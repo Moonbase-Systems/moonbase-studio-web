@@ -1,0 +1,13 @@
+{
+  "type": "devices.changed",
+  "payload": {
+    "devices": [
+      {
+        "id": "usb-camera-1",
+        "kind": "camera",
+        "name": "FaceTime",
+        "isDefault": true
+      }
+    ]
+  }
+}

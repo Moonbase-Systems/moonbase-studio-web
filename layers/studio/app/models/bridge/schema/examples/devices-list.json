@@ -1,0 +1,5 @@
+{
+  "type": "devices.list",
+  "id": "c-8",
+  "payload": { "kinds": ["camera", "audio_input"] }
+}

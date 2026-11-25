@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "Version": {
+      "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
+      "properties": {
+        "major": {
+          "description": "Incremented on a breaking change.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minor": {
+          "description": "Incremented on a backwards-compatible addition.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "major",
+        "minor"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "bridge-contract://health/1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Body of GET /health. Contract 1.0.",
+  "properties": {
+    "arch": {
+      "description": "`std::env::consts::ARCH`.",
+      "type": "string"
+    },
+    "bridgeVersion": {
+      "description": "Package version of the Bridge executable.",
+      "type": "string"
+    },
+    "contract": {
+      "$ref": "#/$defs/Version",
+      "description": "Contract version this process speaks."
+    },
+    "os": {
+      "description": "`std::env::consts::OS`.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract",
+    "bridgeVersion",
+    "os",
+    "arch"
+  ],
+  "title": "HealthResponse",
+  "type": "object"
+}

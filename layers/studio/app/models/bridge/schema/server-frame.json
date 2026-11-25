@@ -1,0 +1,711 @@
+{
+  "$defs": {
+    "BridgeHello": {
+      "description": "First frame Bridge sends after the socket opens. It has no request id.",
+      "properties": {
+        "arch": {
+          "description": "`std::env::consts::ARCH`, for example `x86_64` or `aarch64`.",
+          "type": "string"
+        },
+        "bridgeVersion": {
+          "description": "Package version of the Bridge executable (`CARGO_PKG_VERSION`).",
+          "type": "string"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/Capabilities",
+          "description": "Device backend, encoders, and feature flags."
+        },
+        "contract": {
+          "$ref": "#/$defs/Version",
+          "description": "Contract version this process speaks."
+        },
+        "os": {
+          "description": "`std::env::consts::OS`, for example `windows` or `linux`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract",
+        "bridgeVersion",
+        "os",
+        "arch",
+        "capabilities"
+      ],
+      "type": "object"
+    },
+    "Capabilities": {
+      "description": "What this Bridge build can do.",
+      "properties": {
+        "devicePlatform": {
+          "$ref": "#/$defs/DevicePlatform",
+          "description": "Device backend compiled into this process."
+        },
+        "encoders": {
+          "description": "Encoders available on this machine. Empty until the encoder stage.",
+          "items": {
+            "$ref": "#/$defs/EncoderInfo"
+          },
+          "type": "array"
+        },
+        "features": {
+          "description": "Feature flags added in a minor version, for example `program_preview`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "devicePlatform",
+        "encoders",
+        "features"
+      ],
+      "type": "object"
+    },
+    "Device": {
+      "description": "One device in a `devices.changed` event.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/DeviceId",
+          "description": "Stable id for this process. Studio sends it back when it picks the device."
+        },
+        "isDefault": {
+          "description": "Whether the operating system marks this device as the default of its kind.",
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/$defs/DeviceKind",
+          "description": "What the device is."
+        },
+        "name": {
+          "description": "Name shown to the operator.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "isDefault"
+      ],
+      "type": "object"
+    },
+    "DeviceId": {
+      "description": "Device id reported by Bridge.\n\nOn Windows this is a Media Foundation symbolic link. On Linux it is a path such as\n`/dev/v4l/by-id/...`. Studio stores the id and sends it back unchanged.",
+      "type": "string"
+    },
+    "DeviceKind": {
+      "description": "Kind of a capture or playback device.",
+      "oneOf": [
+        {
+          "const": "camera",
+          "description": "Camera.",
+          "type": "string"
+        },
+        {
+          "const": "audio_input",
+          "description": "Microphone or other audio input.",
+          "type": "string"
+        },
+        {
+          "const": "audio_output",
+          "description": "Speaker or other audio output.",
+          "type": "string"
+        },
+        {
+          "const": "display",
+          "description": "A display that can be captured.",
+          "type": "string"
+        }
+      ]
+    },
+    "DevicePlatform": {
+      "description": "Where device enumeration comes from on this Bridge.",
+      "oneOf": [
+        {
+          "const": "media_foundation",
+          "description": "Windows Media Foundation.",
+          "type": "string"
+        },
+        {
+          "const": "v4l2",
+          "description": "Linux Video4Linux2.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "This build has no device backend.",
+          "type": "string"
+        }
+      ]
+    },
+    "DevicesChanged": {
+      "description": "Body of `devices.changed`.",
+      "properties": {
+        "devices": {
+          "description": "Devices currently visible to Bridge. This replaces the previous list.",
+          "items": {
+            "$ref": "#/$defs/Device"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "devices"
+      ],
+      "type": "object"
+    },
+    "Empty": {
+      "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
+      "type": "object"
+    },
+    "EncoderInfo": {
+      "description": "An encoder the process can use.\n\nThe list is empty until the encoder stage fills it.",
+      "properties": {
+        "hardware": {
+          "description": "`true` when the encoder runs on dedicated hardware.",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "Stable id, for example `libx264` or `h264_nvenc`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Name shown to the operator.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hardware"
+      ],
+      "type": "object"
+    },
+    "ErrorCode": {
+      "description": "Why a command or a connection failed.",
+      "oneOf": [
+        {
+          "const": "contract_mismatch",
+          "description": "The two sides disagree on the contract major version.",
+          "type": "string"
+        },
+        {
+          "const": "handshake_required",
+          "description": "A command arrived before `hello`.",
+          "type": "string"
+        },
+        {
+          "const": "invalid_frame",
+          "description": "The bytes are not a frame.",
+          "type": "string"
+        },
+        {
+          "const": "unknown_command",
+          "description": "`type` is not a command this Bridge knows.",
+          "type": "string"
+        },
+        {
+          "const": "invalid_payload",
+          "description": "`type` is known, but `payload` does not match it.",
+          "type": "string"
+        },
+        {
+          "const": "invalid_state",
+          "description": "The command is not valid in the current session or RTMP state.",
+          "type": "string"
+        },
+        {
+          "const": "revision_conflict",
+          "description": "`baseRevision` does not match the project Bridge has loaded.",
+          "type": "string"
+        },
+        {
+          "const": "invalid_project",
+          "description": "The project object failed the contract check.",
+          "type": "string"
+        },
+        {
+          "const": "not_supported",
+          "description": "The command is known, but this Bridge does not implement it yet.",
+          "type": "string"
+        },
+        {
+          "const": "internal",
+          "description": "Bridge failed for a reason that is not one of the cases above.",
+          "type": "string"
+        }
+      ]
+    },
+    "ErrorPayload": {
+      "description": "Body of an `error` frame.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode",
+          "description": "Machine-readable reason. Studio maps this to a translated message."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "Extra context for logs. Omitted when empty.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "Log text. Not shown to the operator as-is.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "RequestId": {
+      "description": "Id Studio assigns to a command, for example `c-42`.\n\nBridge copies it onto the single `ack` or `error` that answers the command.",
+      "type": "string"
+    },
+    "RtmpState": {
+      "description": "Lifecycle of the RTMP publication.",
+      "oneOf": [
+        {
+          "const": "idle",
+          "description": "Nothing is publishing.",
+          "type": "string"
+        },
+        {
+          "const": "connecting",
+          "description": "FFmpeg is opening the RTMP connection.",
+          "type": "string"
+        },
+        {
+          "const": "live",
+          "description": "Frames are going out.",
+          "type": "string"
+        },
+        {
+          "const": "paused",
+          "description": "The publication was disconnected on purpose. The process and the project stay.",
+          "type": "string"
+        },
+        {
+          "const": "error",
+          "description": "The publication failed. The session stays up.",
+          "type": "string"
+        }
+      ]
+    },
+    "RtmpStatePayload": {
+      "description": "Body of an `rtmp.state` event.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present when `state` is `error`."
+        },
+        "since": {
+          "description": "RFC 3339 time of the transition into `state`.",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/RtmpState",
+          "description": "State of the publication."
+        }
+      },
+      "required": [
+        "state",
+        "since"
+      ],
+      "type": "object"
+    },
+    "RuntimeStats": {
+      "description": "Body of `runtime.stats`.\n\nA missing measurement is `null`, not `0` and not an omitted field.",
+      "properties": {
+        "at": {
+          "description": "RFC 3339 time of the sample.",
+          "type": "string"
+        },
+        "bitrateKbps": {
+          "description": "Video bitrate in kilobits per second. `null` when FFmpeg did not report it.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpuPercent": {
+          "description": "Process CPU percent. `null` when it was not sampled.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "droppedFrames": {
+          "description": "Frames FFmpeg dropped. `null` when it was not reported.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "fps": {
+          "description": "Frames per second. `null` when FFmpeg did not report it.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "memoryBytes": {
+          "description": "Process memory in bytes. `null` when it was not sampled.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "speed": {
+          "description": "FFmpeg `speed`. `null` when it was not reported.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "fps",
+        "bitrateKbps",
+        "speed",
+        "droppedFrames",
+        "cpuPercent",
+        "memoryBytes"
+      ],
+      "type": "object"
+    },
+    "SessionState": {
+      "description": "Lifecycle of the loaded project inside Bridge.",
+      "oneOf": [
+        {
+          "const": "connected",
+          "description": "The socket is up and no project is loaded.",
+          "type": "string"
+        },
+        {
+          "const": "initializing",
+          "description": "`session.load` is in progress.",
+          "type": "string"
+        },
+        {
+          "const": "ready",
+          "description": "A project is loaded and the program is not running.",
+          "type": "string"
+        },
+        {
+          "const": "running",
+          "description": "The program is running. RTMP may still be paused.",
+          "type": "string"
+        },
+        {
+          "const": "stopping",
+          "description": "`stream.stop` is in progress.",
+          "type": "string"
+        },
+        {
+          "const": "error",
+          "description": "The session failed. RTMP is left as it was.",
+          "type": "string"
+        }
+      ]
+    },
+    "SessionStatePayload": {
+      "description": "Body of a `session.state` event.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present when `state` is `error`."
+        },
+        "revision": {
+          "description": "Revision of the project Bridge has loaded. Absent when nothing is loaded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/SessionState",
+          "description": "State Bridge is in now."
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "SourceError": {
+      "description": "Body of `source.error`.\n\nThe rest of the program keeps drawing.",
+      "properties": {
+        "code": {
+          "description": "Short machine-readable reason. This is not an `ErrorCode`.",
+          "type": "string"
+        },
+        "elementId": {
+          "description": "Scene element that uses the source, when the failure is tied to one element.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "Log text.",
+          "type": "string"
+        },
+        "sourceId": {
+          "$ref": "#/$defs/SourceId",
+          "description": "Source that failed."
+        }
+      },
+      "required": [
+        "sourceId",
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "SourceId": {
+      "description": "Source id from the project document.",
+      "type": "string"
+    },
+    "SourceRecovered": {
+      "description": "Body of `source.recovered`.",
+      "properties": {
+        "sourceId": {
+          "$ref": "#/$defs/SourceId",
+          "description": "Source that is producing frames again."
+        }
+      },
+      "required": [
+        "sourceId"
+      ],
+      "type": "object"
+    },
+    "Version": {
+      "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
+      "properties": {
+        "major": {
+          "description": "Incremented on a breaking change.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minor": {
+          "description": "Incremented on a backwards-compatible addition.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "major",
+        "minor"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "bridge-contract://server-frame/1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Frames Bridge sends to Studio. Contract 1.0.",
+  "oneOf": [
+    {
+      "description": "The command was accepted. The effect arrives later as an event.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "ack",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The command or the connection failed.\n\n`id` is omitted when the bytes could not be parsed, so there is no command to answer.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ErrorPayload"
+        },
+        "type": {
+          "const": "error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Sent once, immediately after the socket opens, before Studio says `hello`.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/BridgeHello"
+        },
+        "type": {
+          "const": "bridge.hello",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Current session state. Also part of the snapshot after `hello`.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/SessionStatePayload"
+        },
+        "type": {
+          "const": "session.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Current RTMP state. Also part of the snapshot after `hello`.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/RtmpStatePayload"
+        },
+        "type": {
+          "const": "rtmp.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Full device list. Replaces the previous list.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/DevicesChanged"
+        },
+        "type": {
+          "const": "devices.changed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "One sample of encoder and process numbers.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/RuntimeStats"
+        },
+        "type": {
+          "const": "runtime.stats",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "One source failed. The rest of the program keeps drawing.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/SourceError"
+        },
+        "type": {
+          "const": "source.error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "A source that had failed is producing frames again.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/SourceRecovered"
+        },
+        "type": {
+          "const": "source.recovered",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ServerFrame"
+}
