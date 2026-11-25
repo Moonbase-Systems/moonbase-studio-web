@@ -20,7 +20,7 @@ layers/studio          → studio domain models, schemas, commands, session stor
 app/                   → global shell
 ```
 
-Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.
+Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Bridge frame types are generated into `layers/studio/app/models/bridge/` (`pnpm bridge:types`). Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.
 
 ## Canonical ownership tree
 
@@ -65,6 +65,7 @@ Sources and assets are **not** children of a scene. Elements and animations only
 
 ## Related docs
 
+- [bridge-contract.md](./bridge-contract.md) — generated Studio ↔ Bridge frame types
 - [data-models.md](./data-models.md) — field-level model spec
 - [output-frame.md](./output-frame.md) — output profile, editor viewport, and output canvas
 - [output-capture.md](./output-capture.md) — profile-sized canvas and program-mix audio
