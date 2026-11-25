@@ -1,0 +1,9 @@
+{
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-1",
+    "elementId": "el-1",
+    "code": "device_lost",
+    "message": "camera disconnected"
+  }
+}

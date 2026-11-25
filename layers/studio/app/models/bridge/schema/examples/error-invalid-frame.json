@@ -1,0 +1,7 @@
+{
+  "type": "error",
+  "payload": {
+    "code": "invalid_frame",
+    "message": "frame is not valid JSON"
+  }
+}
