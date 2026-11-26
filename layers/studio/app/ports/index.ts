@@ -1,3 +1,4 @@
+export type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from './bridge-client';
 export type {
   CompositionEngine,
   CompositionEngineError,
