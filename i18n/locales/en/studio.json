@@ -281,6 +281,19 @@
         "kind": "Kind",
         "none": "None"
       },
+      "bridge": {
+        "devices": "Devices reported by Bridge",
+        "incompatible": "The installed Bridge {version} does not match Studio. Update Bridge to see these settings.",
+        "isDefault": "default",
+        "kinds": {
+          "audio_input": "Audio input",
+          "audio_output": "Audio output",
+          "camera": "Camera",
+          "display": "Display"
+        },
+        "noDevices": "Bridge has not reported any devices yet.",
+        "offline": "Start Bridge on this computer to see these settings. The values in the project stay as they are."
+      },
       "close": "Close",
       "fields": {
         "audioBitrateKbps": "Audio bitrate, kb/s",
@@ -742,6 +755,13 @@
     },
     "transport": {
       "bridge": "Bridge",
+      "bridgeStatus": {
+        "connected": "Bridge {version} · {os} {arch}",
+        "connecting": "Connecting to Bridge…",
+        "incompatible": "Update Bridge to a version with contract {studioMajor}.x. The installed Bridge {version} speaks contract {bridgeMajor}.x.",
+        "offline": "Bridge is not running on this computer",
+        "stopped": "Bridge is not being checked"
+      },
       "controller": "Controller",
       "group": "Broadcast",
       "pause": "Pause",

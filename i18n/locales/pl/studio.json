@@ -281,6 +281,19 @@
         "kind": "Rodzaj",
         "none": "Brak"
       },
+      "bridge": {
+        "devices": "Urządzenia zgłoszone przez Bridge",
+        "incompatible": "Zainstalowany Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge, żeby zobaczyć te ustawienia.",
+        "isDefault": "domyślne",
+        "kinds": {
+          "audio_input": "Wejście audio",
+          "audio_output": "Wyjście audio",
+          "camera": "Kamera",
+          "display": "Ekran"
+        },
+        "noDevices": "Bridge nie zgłosił jeszcze żadnych urządzeń.",
+        "offline": "Uruchom Bridge na tym komputerze, żeby zobaczyć te ustawienia. Wartości w projekcie zostają bez zmian."
+      },
       "close": "Zamknij",
       "fields": {
         "audioBitrateKbps": "Bitrate dźwięku, kb/s",
@@ -742,6 +755,13 @@
     },
     "transport": {
       "bridge": "Bridge",
+      "bridgeStatus": {
+        "connected": "Bridge {version} · {os} {arch}",
+        "connecting": "Łączenie z Bridge…",
+        "incompatible": "Zaktualizuj Bridge do wersji z kontraktem {studioMajor}.x. Zainstalowany Bridge {version} mówi kontraktem {bridgeMajor}.x.",
+        "offline": "Bridge nie działa na tym komputerze",
+        "stopped": "Bridge nie jest sprawdzany"
+      },
       "controller": "Kontroler",
       "group": "Transmisja",
       "pause": "Pauza",

@@ -11,7 +11,9 @@ import {
 
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
 import type { ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import { BRIDGE_SECTIONS, bridgeSectionAvailability } from './bridge-section-availability';
 import { OPTION_FIELD_CATALOG, type OptionFieldSpec, type StudioOptionSelectChoice } from './studio-option-catalog';
 import { optionGroupClass, optionLabelClass, optionReadoutRowClass, optionRowClass } from './studio-option-classes';
 import StudioOptionField from './StudioOptionField.vue';
@@ -23,6 +25,7 @@ const open = defineModel<boolean>({ required: true });
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const bridge = useBridgeConnectionStore();
 
 const SECTIONS = [
   'transmission',
@@ -151,8 +154,18 @@ function fieldChoices(row: OptionFieldSpec): { value: string; label: string }[] 
   }));
 }
 
-/** Sections whose fields wait for the Bridge process. */
-const BRIDGE_SECTIONS = new Set<SectionId>(['transmission', 'devices', 'readout', 'connection']);
+function availability(section: SectionId) {
+  return bridgeSectionAvailability(section, bridge.state);
+}
+
+/** "After Bridge" on the tab while the section waits for a connected Bridge. */
+function waitsForBridge(section: SectionId): boolean {
+  return BRIDGE_SECTIONS.has(section) && availability(section) !== 'shown';
+}
+
+function deviceKindLabel(kind: string): string {
+  return t(`studio.options.bridge.kinds.${kind}`);
+}
 
 /** Note under a section: what is not live yet and why. */
 const SECTION_NOTE: Partial<Record<SectionId, string>> = {
@@ -325,7 +338,7 @@ function onAssetChange(assetId: string) {
             >
               <span class="min-w-0 truncate">{{ t(`studio.options.sections.${section}`) }}</span>
               <span
-                v-if="BRIDGE_SECTIONS.has(section)"
+                v-if="waitsForBridge(section)"
                 class="text-label text-warning shrink-0 font-mono uppercase"
               >
                 {{ t('studio.options.rebuild.bridge') }}
@@ -503,6 +516,22 @@ function onAssetChange(assetId: string) {
               </div>
 
               <div
+                v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"
+                class="gap-xxx-sm flex flex-col"
+              >
+                <p
+                  class="text-body-sm max-w-[46rem] font-sans"
+                  :class="availability(sectionId) === 'incompatible' ? 'text-error' : 'text-on-surface-dim'"
+                >
+                  {{
+                    availability(sectionId) === 'incompatible'
+                      ? t('studio.options.bridge.incompatible', { version: bridge.bridgeVersion ?? '?' })
+                      : t('studio.options.bridge.offline')
+                  }}
+                </p>
+              </div>
+
+              <div
                 v-else
                 class="gap-xxx-sm flex flex-col"
               >
@@ -524,6 +553,38 @@ function onAssetChange(assetId: string) {
                     :checked="row.checked"
                     :choices="fieldChoices(row)"
                   />
+                </template>
+                <template v-if="sectionId === 'devices'">
+                  <p :class="[optionGroupClass, 'mt-xx-lg']">{{ t('studio.options.bridge.devices') }}</p>
+                  <ul
+                    v-if="bridge.devices.length > 0"
+                    class="flex flex-col"
+                  >
+                    <li
+                      v-for="device in bridge.devices"
+                      :key="`${device.kind}:${device.id}`"
+                      :class="optionReadoutRowClass"
+                    >
+                      <span class="text-body-sm text-on-surface min-w-0 truncate font-sans">
+                        {{ device.name }}
+                        <span
+                          v-if="device.isDefault"
+                          class="text-on-surface-dim"
+                        >
+                          · {{ t('studio.options.bridge.isDefault') }}
+                        </span>
+                      </span>
+                      <span class="text-label text-on-surface-dim shrink-0 font-mono uppercase">
+                        {{ deviceKindLabel(device.kind) }}
+                      </span>
+                    </li>
+                  </ul>
+                  <p
+                    v-else
+                    class="text-body-sm text-on-surface-dim font-sans"
+                  >
+                    {{ t('studio.options.bridge.noDevices') }}
+                  </p>
                 </template>
               </div>
             </div>

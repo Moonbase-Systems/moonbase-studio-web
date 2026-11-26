@@ -2,6 +2,8 @@
 import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigger } from 'reka-ui';
 
 import { useStudioRecording } from '../../composables/useStudioRecording';
+import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 
@@ -10,8 +12,50 @@ const localePath = useLocalePath();
 const recording = useStudioRecording();
 
 const open = ref(false);
-/** Bridge is not wired yet — keep transport actions disabled. */
-const bridgeOnline = ref(false);
+const bridge = useBridgeConnectionStore();
+
+/** Bridge cannot publish before the encoder stage; every stream command is `not_supported`. */
+const BRIDGE_CAN_STREAM = false;
+const streamDisabled = computed(() => !(bridge.isSessionUsable && BRIDGE_CAN_STREAM));
+
+const bridgeBadgeState = computed(() => {
+  switch (bridge.status) {
+    case 'connected':
+      return 'ok' as const;
+    case 'connecting':
+    case 'handshaking':
+      return 'idle' as const;
+    case 'incompatible':
+      return 'error' as const;
+    default:
+      return 'offline' as const;
+  }
+});
+
+const bridgeBadgeTitle = computed(() => {
+  const state = bridge.state;
+  switch (state.status) {
+    case 'connected':
+      return t('studio.transport.bridgeStatus.connected', {
+        version: state.hello.bridgeVersion,
+        os: state.hello.os,
+        arch: state.hello.arch,
+      });
+    case 'connecting':
+    case 'handshaking':
+      return t('studio.transport.bridgeStatus.connecting');
+    case 'incompatible':
+      return t('studio.transport.bridgeStatus.incompatible', {
+        version: state.bridgeVersion,
+        bridgeMajor: state.contract.major,
+        studioMajor: BRIDGE_CONTRACT.major,
+      });
+    case 'offline':
+      return t('studio.transport.bridgeStatus.offline');
+    default:
+      return t('studio.transport.bridgeStatus.stopped');
+  }
+});
 
 const elapsedLabel = computed(() => recording.elapsedLabel.value);
 
@@ -99,7 +143,7 @@ async function leaveToHome() {
         <BaseTransportControl
           :state="transportState"
           :time="elapsedLabel"
-          :stream-disabled="!bridgeOnline"
+          :stream-disabled="streamDisabled"
           :labels="transportLabels"
           @start="onTransportStart"
           @pause="recording.pause"
@@ -112,8 +156,11 @@ async function leaveToHome() {
         />
         <div class="gap-md flex shrink-0 items-center">
           <BaseStatusBadge
-            :state="bridgeOnline ? 'ok' : 'offline'"
+            :state="bridgeBadgeState"
             :label="t('studio.transport.bridge')"
+            :title="bridgeBadgeTitle"
+            :aria-description="bridgeBadgeTitle"
+            live
           />
           <BaseStatusBadge
             state="offline"
