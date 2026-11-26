@@ -16,6 +16,22 @@ pnpm bridge:types
 
 `pnpm bridge:types --check` regenerates the TypeScript from the committed schema copy and fails if `contract.generated.ts` differs. CI runs that check before `pnpm typecheck`.
 
-The generated file is types only. It stays under `models/` so the domain layer can import it without a Vue, Pinia, or DOM dependency. The WebSocket port and its adapter, added in a later stage, import the frames from here. Do not edit the generated file or re-export it from `models/index.ts`.
+The generated file holds the types and one constant, `BRIDGE_CONTRACT`. The generator reads it from the `hello` and `health` examples, which Bridge writes from `CONTRACT_VERSION`, and fails when the two disagree. Studio sends that version in `hello`. The file stays under `models/` so the domain layer can import it without a Vue, Pinia, or DOM dependency. Do not edit the generated file or re-export it from `models/index.ts`.
+
+## Connection
+
+| Layer          | File                                               | Job                                                                                                                                                          |
+| -------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| application    | `application/bridge-connection.ts`                 | Pure reducer: `stopped`, `offline`, `connecting`, `handshaking`, `connected`, `incompatible`. Events in, state and effects out. No I/O.                      |
+| port           | `ports/bridge-client.ts`                           | `BridgeClient`: `start`, `stop`, `getState`, `subscribe`, `send`.                                                                                            |
+| infrastructure | `infrastructure/bridge/websocket-bridge-client.ts` | Probes `GET /health`, opens `/ws`, runs the handshake, correlates `ack` / `error` by id, reconnects. `fetch`, `WebSocket` and timers are injected for tests. |
+| store          | `store/bridge-connection.store.ts`                 | Exposes the state to components. Not persisted, never written to `ProjectFile` (ADR-010).                                                                    |
+| composable     | `composables/useBridgeConnection.ts`               | One client per page, started while `StudioWorkspace` is mounted.                                                                                             |
+
+Studio probes `/health` first and opens the socket only when the contract major matches. Probes back off 1, 2, 5, 10 s (±20 %). While Bridge reports another major, Studio probes every 30 s and opens no socket. A dropped socket goes back to probing. Bridge sends the snapshot again on the new socket.
+
+`isBridgeSessionUsable` decides whether the Bridge-only option sections show their fields. Today it is the finished handshake. Stage 5 narrows it to `session.state` `ready` or `running`.
+
+The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.

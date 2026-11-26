@@ -20,7 +20,7 @@ layers/studio          → studio domain models, schemas, commands, session stor
 app/                   → global shell
 ```
 
-Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Bridge frame types are generated into `layers/studio/app/models/bridge/` (`pnpm bridge:types`). Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.
+Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Bridge frame types are generated into `layers/studio/app/models/bridge/` (`pnpm bridge:types`). The Bridge connection lives in its own store, `useBridgeConnectionStore`, outside the document (see [bridge-contract.md](./bridge-contract.md)). Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.
 
 ## Canonical ownership tree
 
