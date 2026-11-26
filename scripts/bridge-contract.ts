@@ -127,7 +127,30 @@ const generate = async (): Promise<string> => {
     }
   }
 
-  return `${header}${parts.join('\n')}`;
+  return `${header}${contractConstant()}\n${parts.join('\n')}`;
+};
+
+const readContract = (fileName: string, pick: (value: Record<string, unknown>) => unknown): string => {
+  const contract = pick(readJson(join(examplesDir, fileName))) as { major?: unknown; minor?: unknown } | undefined;
+  if (typeof contract?.major !== 'number' || typeof contract.minor !== 'number') {
+    fail(`${fileName} has no numeric contract version`);
+  }
+  return `{ major: ${String(contract?.major)}, minor: ${String(contract?.minor)} }`;
+};
+
+/**
+ * Contract version Studio speaks. Bridge writes it into its `hello` and `health` examples
+ * from `CONTRACT_VERSION`, so Studio does not type the number by hand.
+ */
+const contractConstant = (): string => {
+  const fromHello = readContract('hello.json', (value) => (value.payload as Record<string, unknown>).contract);
+  const fromHealth = readContract('health.json', (value) => value.contract);
+  if (fromHello !== fromHealth) {
+    fail('hello.json and health.json disagree on the contract version');
+  }
+  return `/** Contract version Studio sends in \`hello\`. Taken from the Bridge examples. */
+export const BRIDGE_CONTRACT = ${fromHello} as const satisfies Version;
+`;
 };
 
 /** `type` constants of every variant in a frame schema. The schema is the only list of commands. */

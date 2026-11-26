@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ClientFrame, HealthResponse, ServerFrame } from './contract.generated';
+import { BRIDGE_CONTRACT, type ClientFrame, type HealthResponse, type ServerFrame } from './contract.generated';
 import {
   ack,
   bridgeHello,
@@ -85,5 +85,10 @@ describe('bridge contract examples', () => {
 
     expect(helloCommand.payload.client.name).toBe('studio');
     expect(sessionEvent.payload.state).toBe('ready');
+  });
+
+  it('speaks the contract version of the Bridge examples', () => {
+    expect(BRIDGE_CONTRACT).toEqual(hello.payload.contract);
+    expect(BRIDGE_CONTRACT).toEqual(health.contract);
   });
 });
