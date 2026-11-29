@@ -21,8 +21,8 @@ const props = defineProps<{
   renaming?: boolean;
   renameDraft?: string;
   renameError?: string | null;
-  /** Bridge reports this scene on Program. */
-  program?: boolean;
+  /** Bridge reports this scene on Program (`program`), and RTMP is live (`on_air`). */
+  program?: 'program' | 'on_air' | null;
 }>();
 
 const emit = defineEmits<{
