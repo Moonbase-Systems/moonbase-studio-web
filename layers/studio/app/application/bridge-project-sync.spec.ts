@@ -138,7 +138,11 @@ describe('bridge project sync', () => {
     ]);
     expect(refused.last).toEqual({ kind: 'none' });
     expect(refused.state.refused).toMatchObject({ kind: 'invalid_project', details: { path: 'project.scenes[0]' } });
-    expect(run([ready()], { ...refused.state, connected: false }).last).toEqual({ kind: 'none' });
+    // A restarted (possibly updated) Bridge gets the same document again.
+    expect(run([{ kind: 'bridge_lost' }, ready()], refused.state).last).toEqual({
+      kind: 'send_load',
+      revision: T * 1000,
+    });
 
     const next = run([{ kind: 'document_changed', now: T + 1 }], refused.state);
     expect(next.last).toEqual({ kind: 'send_load', revision: (T + 1) * 1000 });
