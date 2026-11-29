@@ -18,6 +18,17 @@ pnpm bridge:types
 
 The generated file holds the types and one constant, `BRIDGE_CONTRACT`. The generator reads it from the `hello` and `health` examples, which Bridge writes from `CONTRACT_VERSION`, and fails when the two disagree. Studio sends that version in `hello`. The file stays under `models/` so the domain layer can import it without a Vue, Pinia, or DOM dependency. Do not edit the generated file or re-export it from `models/index.ts`.
 
+## Project fixtures for Bridge
+
+Bridge parses `ProjectFile` with its own Rust model (`bridge-project`). It tests that model on documents Studio writes. `layers/studio/app/serialization/bridge-fixtures.ts` builds sample projects with the editor commands, with fixed ids and times. Its spec checks that every sample opens in Studio and that two runs give the same bytes.
+
+```bash
+# with the two checkouts side by side
+pnpm bridge:fixtures
+```
+
+That writes the samples into `moonbase-bridge/crates/bridge-project/tests/fixtures/studio/`. Run it after a change to the document format and commit the result in Bridge. A new element, source, or effect type belongs in one of the samples.
+
 ## Connection
 
 | Layer          | File                                               | Job                                                                                                                                                          |
