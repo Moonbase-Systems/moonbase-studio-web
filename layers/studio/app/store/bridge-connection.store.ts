@@ -45,6 +45,19 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const sessionState = computed(() => connected.value?.session?.state ?? null);
   const rtmpState = computed(() => connected.value?.rtmp?.state ?? null);
   const devices = computed(() => connected.value?.devices ?? []);
+  /** Scene on Program, as Bridge reports it. */
+  const programSceneId = computed(() => connected.value?.session?.programSceneId ?? null);
+  /** Bridge can publish: an encoder, or `--simulate-output` (`simulated_output`). */
+  const canPublish = computed(() => {
+    const capabilities = connected.value?.hello.capabilities;
+    return Boolean(
+      capabilities && (capabilities.encoders.length > 0 || capabilities.features.includes('simulated_output')),
+    );
+  });
+  /** The stream is simulated: nothing leaves the machine. */
+  const isSimulated = computed(
+    () => connected.value?.hello.capabilities.features.includes('simulated_output') ?? false,
+  );
 
   /** Starts the connection through `next`. A second call with the same client does nothing. */
   function connect(next: BridgeClient) {
@@ -90,6 +103,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     sessionState,
     rtmpState,
     devices,
+    programSceneId,
+    canPublish,
+    isSimulated,
     connect,
     disconnect,
     send,
