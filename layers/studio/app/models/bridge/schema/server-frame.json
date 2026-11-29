@@ -53,6 +53,16 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "projectFormatVersions": {
+          "default": [],
+          "description": "`formatVersion` values of the project file this Bridge reads. Added in 1.1.\n\nStudio checks its document against the list before `session.load`. Absent from a\n1.0 Bridge, which reads as an empty list.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -395,6 +405,10 @@
       ],
       "type": "object"
     },
+    "SceneId": {
+      "description": "Scene id from the project document.",
+      "type": "string"
+    },
     "SessionState": {
       "description": "Lifecycle of the loaded project inside Bridge.",
       "oneOf": [
@@ -443,6 +457,17 @@
             }
           ],
           "description": "Present when `state` is `error`."
+        },
+        "programSceneId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SceneId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Scene on Program. Absent when nothing is loaded. Added in 1.1."
         },
         "revision": {
           "description": "Revision of the project Bridge has loaded. Absent when nothing is loaded.",
@@ -535,9 +560,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.0",
+  "$id": "bridge-contract://server-frame/1.1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.0.",
+  "description": "Frames Bridge sends to Studio. Contract 1.1.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",

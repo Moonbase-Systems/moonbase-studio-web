@@ -15,7 +15,7 @@ export const bridgeHello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 0
+      "minor": 1
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
@@ -23,7 +23,10 @@ export const bridgeHello = {
     "capabilities": {
       "devicePlatform": "media_foundation",
       "encoders": [],
-      "features": []
+      "features": [],
+      "projectFormatVersions": [
+        4
+      ]
     }
   }
 } as const satisfies ServerFrame;
@@ -61,6 +64,18 @@ export const errorInvalidFrame = {
   }
 } as const satisfies ServerFrame;
 
+export const errorInvalidProject = {
+  "type": "error",
+  "id": "c-2",
+  "payload": {
+    "code": "invalid_project",
+    "message": "project.scenes[0].elements[2].transform: missing field `transform`",
+    "details": {
+      "path": "project.scenes[0].elements[2].transform"
+    }
+  }
+} as const satisfies ServerFrame;
+
 export const errorRevisionConflict = {
   "type": "error",
   "id": "c-3",
@@ -73,7 +88,7 @@ export const errorRevisionConflict = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 0
+    "minor": 1
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -86,7 +101,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 0
+      "minor": 1
     },
     "client": {
       "name": "studio",
@@ -151,7 +166,8 @@ export const sessionState = {
   "type": "session.state",
   "payload": {
     "state": "ready",
-    "revision": 3
+    "revision": 3,
+    "programSceneId": "scene-1"
   }
 } as const satisfies ServerFrame;
 

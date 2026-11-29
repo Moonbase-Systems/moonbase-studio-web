@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 0 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 1 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.0.
+ * Commands Studio sends to Bridge. Contract 1.1.
  */
 export type ClientFrame =
   | {
@@ -125,8 +125,8 @@ export interface SessionLoad {
 /**
  * Project document as JSON.
  *
- * The typed model arrives in `bridge-project`. Until then Bridge only checks
- * that the value is an object with a numeric `formatVersion`.
+ * The schema does not describe the document. Studio owns that type, and Bridge parses it
+ * with `bridge-project`.
  */
 export interface ProjectBlob {
   [k: string]: unknown;
@@ -174,7 +174,7 @@ export interface DevicesList {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.0.
+ * Frames Bridge sends to Studio. Contract 1.1.
  */
 export type ServerFrame =
   | {
@@ -309,6 +309,13 @@ export interface Capabilities {
    * Feature flags added in a minor version, for example `program_preview`.
    */
   features: string[];
+  /**
+   * `formatVersion` values of the project file this Bridge reads. Added in 1.1.
+   *
+   * Studio checks its document against the list before `session.load`. Absent from a
+   * 1.0 Bridge, which reads as an empty list.
+   */
+  projectFormatVersions?: number[];
 }
 
 /**
@@ -339,6 +346,10 @@ export interface SessionStatePayload {
    * Present when `state` is `error`.
    */
   error?: ErrorPayload | null;
+  /**
+   * Scene on Program. Absent when nothing is loaded. Added in 1.1.
+   */
+  programSceneId?: SceneId | null;
   /**
    * Revision of the project Bridge has loaded. Absent when nothing is loaded.
    */
@@ -452,7 +463,7 @@ export interface SourceRecovered {
 }
 
 /**
- * Body of GET /health. Contract 1.0.
+ * Body of GET /health. Contract 1.1.
  */
 export interface HealthResponse {
   /**

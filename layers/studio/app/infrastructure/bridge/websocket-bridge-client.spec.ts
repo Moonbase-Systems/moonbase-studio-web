@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ServerFrame } from '../../models/bridge/contract.generated';
+import { BRIDGE_CONTRACT, type ServerFrame } from '../../models/bridge/contract.generated';
 import { bridgeHello, devicesChanged, health, rtmpState, sessionState } from '../../models/bridge/examples.generated';
 import type { BridgeClient } from '../../ports/bridge-client';
 import { type BridgeSocket, createWebSocketBridgeClient, healthUrl, socketUrl } from './websocket-bridge-client';
@@ -100,7 +100,7 @@ const completeHandshake = async (harness: Harness) => {
   expect(hello).toEqual({
     type: 'hello',
     id: hello.id,
-    payload: { contract: { major: 1, minor: 0 }, client: { name: 'studio', version: '0.1.0' } },
+    payload: { contract: BRIDGE_CONTRACT, client: { name: 'studio', version: '0.1.0' } },
   });
   socket.push({ type: 'ack', id: hello.id, payload: {} });
   await flush();

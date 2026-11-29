@@ -1,4 +1,4 @@
 {
   "type": "session.state",
-  "payload": { "state": "ready", "revision": 3 }
+  "payload": { "state": "ready", "revision": 3, "programSceneId": "scene-1" }
 }

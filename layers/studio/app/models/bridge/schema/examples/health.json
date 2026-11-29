@@ -1,5 +1,5 @@
 {
-  "contract": { "major": 1, "minor": 0 },
+  "contract": { "major": 1, "minor": 1 },
   "bridgeVersion": "0.1.0",
   "os": "linux",
   "arch": "x86_64"
