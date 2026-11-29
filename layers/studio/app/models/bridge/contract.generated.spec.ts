@@ -74,7 +74,7 @@ describe('bridge contract examples', () => {
       'source.recovered',
     ]);
     expect(health satisfies HealthResponse).toMatchObject({
-      contract: { major: 1, minor: 0 },
+      contract: BRIDGE_CONTRACT,
     });
     expect(runtimeStats.payload.fps).toBeNull();
   });

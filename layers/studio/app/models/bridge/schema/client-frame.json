@@ -96,7 +96,7 @@
     },
     "ProjectBlob": {
       "additionalProperties": true,
-      "description": "Project document as JSON.\n\nThe typed model arrives in `bridge-project`. Until then Bridge only checks\nthat the value is an object with a numeric `formatVersion`.",
+      "description": "Project document as JSON.\n\nThe schema does not describe the document. Studio owns that type, and Bridge parses it\nwith `bridge-project`.",
       "type": "object"
     },
     "ProjectUpdate": {
@@ -179,9 +179,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.0",
+  "$id": "bridge-contract://client-frame/1.1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.0.",
+  "description": "Commands Studio sends to Bridge. Contract 1.1.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",

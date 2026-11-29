@@ -1,0 +1,9 @@
+{
+  "type": "error",
+  "id": "c-2",
+  "payload": {
+    "code": "invalid_project",
+    "message": "project.scenes[0].elements[2].transform: missing field `transform`",
+    "details": { "path": "project.scenes[0].elements[2].transform" }
+  }
+}

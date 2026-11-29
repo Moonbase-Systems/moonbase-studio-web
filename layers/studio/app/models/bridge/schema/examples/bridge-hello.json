@@ -1,14 +1,15 @@
 {
   "type": "bridge.hello",
   "payload": {
-    "contract": { "major": 1, "minor": 0 },
+    "contract": { "major": 1, "minor": 1 },
     "bridgeVersion": "0.1.0",
     "os": "windows",
     "arch": "x86_64",
     "capabilities": {
       "devicePlatform": "media_foundation",
       "encoders": [],
-      "features": []
+      "features": [],
+      "projectFormatVersions": [4]
     }
   }
 }
