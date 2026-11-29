@@ -67,7 +67,7 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 
 - Stream is enabled when Bridge runs this tab's document in `ready` and can publish: an encoder in `capabilities.encoders`, or `simulated_output` in `capabilities.features` (`--simulate-output`). A simulated stream says so in the status word.
 - While the program runs, the transport control belongs to the stream. RTMP `connecting` and `live` show as live, `paused` and `error` as paused (Resume and Stop are valid there).
-- `application/program-view.ts` names the Program scene from `session.state.programSceneId` and this tab's document. Three places show it: the top bar ("Program: <scene>", live while RTMP is live), the preview header (whether the edited scene is on Program, and which one is otherwise), and the scene list (an outlined mark, filled while on air).
+- `application/program-view.ts` names the Program scene from `session.state.programSceneId` and this tab's document. Two places show it: the preview header (whether the edited scene is on Program, and which one is otherwise), and the scene list (a red tally: a bar on the row and a PGM tag, filled and pulsing while on air). The preview frame takes red corners while the edited scene is on Program.
 - The scene list marks the scene Bridge reports in `session.state.programSceneId`. The scene menu has "Send to Program" (`program.setScene`). The mark moves when Bridge reports it, not on the click.
 
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
