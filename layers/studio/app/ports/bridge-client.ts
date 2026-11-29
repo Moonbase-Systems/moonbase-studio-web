@@ -9,7 +9,7 @@ export type BridgeCommandPayload<T extends BridgeCommandType> = Extract<ClientFr
 
 export type BridgeCommandError =
   /** Bridge answered `error`. */
-  | { kind: 'rejected'; code: ErrorCode; message: string }
+  | { kind: 'rejected'; code: ErrorCode; message: string; details?: Record<string, unknown> }
   /** No `ack` or `error` within the timeout. */
   | { kind: 'timeout' }
   /** The handshake is not done, or the socket dropped before the answer. */

@@ -59,6 +59,8 @@ const deepFreeze = (value: unknown): void => {
 export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () => {
   const sessionRef = shallowRef(createEmptyStudioSession());
   const audioMigrationConflicts = ref<AudioMigrationConflict[]>([]);
+  /** A pointer gesture is in progress. Its edits are not committed until it ends. */
+  const gestureActive = ref(false);
 
   const service = createStudioService({
     state: {
@@ -100,8 +102,15 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     redo: () => service.redo(),
     runTransaction: (fn: () => StudioResult<StudioSession> | undefined) => service.runTransaction(fn),
     /** Edits between begin and end (a drag on the preview) undo as one step. */
-    beginGesture: () => service.beginGesture(),
-    endGesture: () => service.endGesture(),
+    beginGesture: () => {
+      gestureActive.value = true;
+      service.beginGesture();
+    },
+    endGesture: () => {
+      gestureActive.value = false;
+      service.endGesture();
+    },
+    gestureActive,
     createProject: (input?: { name?: string; type?: ProjectType }) => {
       audioMigrationConflicts.value = [];
       return service.createProject(input);

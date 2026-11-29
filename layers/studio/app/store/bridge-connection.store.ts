@@ -7,7 +7,8 @@ import {
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
-import type { BridgeClient } from '../ports/bridge-client';
+import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
+import { portErr, type PortResult } from '../ports/result';
 
 /**
  * Connection to the local Bridge process.
@@ -59,6 +60,14 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     next.start();
   }
 
+  /** Sends a command through the connected client. Without one the answer is `not-connected`. */
+  function send<T extends BridgeCommandType>(
+    type: T,
+    payload: BridgeCommandPayload<T>,
+  ): Promise<PortResult<void, BridgeCommandError>> {
+    return client ? client.send(type, payload) : Promise.resolve(portErr({ kind: 'not-connected' }));
+  }
+
   function disconnect() {
     if (!client) {
       return;
@@ -83,5 +92,6 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     devices,
     connect,
     disconnect,
+    send,
   };
 });
