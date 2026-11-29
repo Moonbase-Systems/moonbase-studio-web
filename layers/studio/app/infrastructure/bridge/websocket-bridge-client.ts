@@ -307,7 +307,12 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
         case 'ack':
           return portOk(undefined);
         case 'error':
-          return portErr({ kind: 'rejected', code: answer.payload.code, message: answer.payload.message });
+          return portErr({
+            kind: 'rejected',
+            code: answer.payload.code,
+            message: answer.payload.message,
+            ...(answer.payload.details ? { details: answer.payload.details } : {}),
+          });
         case 'timeout':
           return portErr({ kind: 'timeout' });
         case 'lost':

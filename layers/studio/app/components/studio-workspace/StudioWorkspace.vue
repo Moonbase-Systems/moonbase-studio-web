@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useBridgeConnection } from '../../composables/useBridgeConnection';
+import { useBridgeProjectSync } from '../../composables/useBridgeProjectSync';
 import { useCameraPreview } from '../../composables/useCameraPreview';
 import { provideStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useHistoryShortcuts } from '../../composables/useHistoryShortcuts';
@@ -21,6 +22,7 @@ import ScenePreviewFrame from './ScenePreviewFrame.vue';
 useHistoryShortcuts();
 useLayerStackShortcuts();
 useBridgeConnection();
+useBridgeProjectSync();
 const audioEngine = provideStudioAudioEngine();
 const composition = provideStudioCompositionEngine(audioEngine);
 provideStudioRecording(composition, audioEngine);

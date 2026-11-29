@@ -41,6 +41,24 @@ That writes the samples into `moonbase-bridge/crates/bridge-project/tests/fixtur
 
 Studio probes `/health` first and opens the socket only when the contract major matches. Probes back off 1, 2, 5, 10 s (±20 %). While Bridge reports another major, Studio probes every 30 s and opens no socket. A dropped socket goes back to probing. Bridge sends the snapshot again on the new socket.
 
+## Project sync
+
+Bridge executes the document open in the tab. Studio sends it whole: `session.load` when Bridge has another document, then `project.update` after every committed change. Undo does not travel as an operation. The document after undo does.
+
+| Layer          | File                                                  | Job                                                                                                                                     |
+| -------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| application    | `application/bridge-project-sync.ts`                  | Pure reducer: revisions, one command in flight, conflict and refusal handling. Events in, state and one action out.                     |
+| infrastructure | `infrastructure/bridge/bridge-project-sync-driver.ts` | Serializes the newest document when an action asks for it, checks the 16 MiB limit, sends it, and feeds the answer back.                |
+| store          | `store/bridge-project-sync.store.ts`                  | Whether Bridge has this tab's document, and why it refused one. Not persisted.                                                          |
+| composable     | `composables/useBridgeProjectSync.ts`                 | Watches the connection and the session store. A change of the persistable document counts. Selection, active scene, and history do not. |
+
+- Revisions grow monotonically and start from the current time in microseconds, so a reloaded tab does not reuse the revision of an earlier document.
+- After the handshake Studio compares the snapshot `revision` with its own. A later `session.state` from another tab does not trigger a reload.
+- A running Bridge refuses `session.load`. A tab reloaded during a stream sends its document as `project.update` on top of the revision Bridge reports.
+- Edits during a drag on the preview are not sent. The end of the gesture sends one update.
+- `revision_conflict` falls back to `session.load`. `invalid_project` waits for the next change. A format outside `capabilities.projectFormatVersions` stops sending until Bridge changes.
+- Editing one Bridge from two tabs is not supported. The tab that edits last wins.
+
 `isBridgeSessionUsable` decides whether the Bridge-only option sections show their fields. Today it is the finished handshake. Stage 5 narrows it to `session.state` `ready` or `running`.
 
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).

@@ -5,6 +5,7 @@ export const STORE_KEYS = {
   STUDIO_SESSION: 'studioSession',
   SHORTCUTS: 'shortcuts',
   BRIDGE_CONNECTION: 'bridgeConnection',
+  BRIDGE_PROJECT_SYNC: 'bridgeProjectSync',
 };
 
 export type StoreKeys = typeof STORE_KEYS;
