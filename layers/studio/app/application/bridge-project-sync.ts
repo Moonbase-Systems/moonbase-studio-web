@@ -203,7 +203,9 @@ export const reduceBridgeProjectSync = (
         bridgeSession: event.session,
         inFlight: null,
         waitingForBridge: false,
-        refused: unsupported ?? (state.refused?.kind === 'unsupported_format' ? null : state.refused),
+        // A new connection may be a newer Bridge: a refusal from the old one is not kept. Only the
+        // size limit stays, because it does not depend on Bridge.
+        refused: unsupported ?? (state.refused?.kind === 'too_large' ? state.refused : null),
       };
       if (next.local !== null && next.bridge !== null && next.local < next.bridge) {
         // A revision from an earlier tab is higher than this one. Move past it.
