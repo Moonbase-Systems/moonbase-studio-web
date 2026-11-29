@@ -8,6 +8,7 @@ import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import { ProgramTally } from '../program-tally';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 
@@ -327,11 +328,17 @@ async function leaveToHome() {
           aria-hidden="true"
         />
         <div class="gap-md flex shrink-0 items-center">
+          <ProgramTally
+            v-if="programBadge?.state === 'live' || programBadge?.state === 'ok'"
+            variant="inline"
+            :label="programBadge.label"
+            :on-air="programBadge.state === 'live'"
+            role="status"
+          />
           <BaseStatusBadge
-            v-if="programBadge"
+            v-else-if="programBadge"
             :state="programBadge.state"
             :label="programBadge.label"
-            data-program-badge
             live
           />
           <BaseStatusBadge

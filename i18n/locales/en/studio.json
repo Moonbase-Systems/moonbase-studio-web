@@ -750,6 +750,7 @@
       "expand": "Expand scene",
       "invalidName": "Name must be between 1 and 128 characters.",
       "onAir": "On air",
+      "pgm": "PGM",
       "program": "Program",
       "toggleGroup": "Expand or collapse group"
     },

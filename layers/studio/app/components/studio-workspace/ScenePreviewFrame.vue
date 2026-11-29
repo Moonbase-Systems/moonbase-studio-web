@@ -7,6 +7,7 @@ import { outputFrame } from '../../models/output-profile.domain';
 import type { AudioVisualElement } from '../../models/scene-elements/audio-element.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import { ProgramTally } from '../program-tally';
 import { screenStreamRevision } from '../properties-inspector/screen-preview-stream';
 import PreviewSignalField from './PreviewSignalField.vue';
 import SceneBrowserFrames from './SceneBrowserFrames.vue';
@@ -21,9 +22,14 @@ const { host, isReady, lastError } = compositionEngine;
 const activeScene = computed(() => store.activeScene ?? undefined);
 const bridge = useBridgeConnectionStore();
 
+const program = computed(() => programView(bridge.state, store.project?.scenes ?? [], store.activeSceneId));
+/** The edited scene is the one on Program: the frame takes the red tally. */
+const editingProgram = computed(() => program.value.kind === 'scene' && program.value.activeIsProgram);
+const programOnAir = computed(() => program.value.kind === 'scene' && program.value.onAir);
+
 /** Whether the scene in the editor is the one Bridge has on Program, and what is there otherwise. */
 const programBadge = computed(() => {
-  const view = programView(bridge.state, store.project?.scenes ?? [], store.activeSceneId);
+  const view = program.value;
   switch (view.kind) {
     case 'standalone':
       return { state: 'idle' as const, label: t('studio.preview.resting') };
@@ -178,11 +184,19 @@ watch(
     >
       <BaseFrame
         :active="Boolean(activeScene)"
+        :tone="editingProgram ? 'error' : 'accent'"
         corners="all"
         class="relative max-h-full max-w-full bg-transparent p-0"
         :style="frameStyle"
       >
         <PreviewSignalField />
+        <ProgramTally
+          v-if="editingProgram"
+          class="top-x-sm left-x-sm pointer-events-none absolute z-10"
+          :label="programOnAir ? t('studio.preview.onAir') : t('studio.scene.pgm')"
+          :on-air="programOnAir"
+          :title="programOnAir ? t('studio.preview.onAir') : t('studio.preview.onProgram')"
+        />
         <div
           ref="host"
           class="absolute inset-0 overflow-hidden"

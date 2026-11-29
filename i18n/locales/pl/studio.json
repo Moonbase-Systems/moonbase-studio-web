@@ -750,6 +750,7 @@
       "expand": "Rozwiń scenę",
       "invalidName": "Nazwa musi mieć od 1 do 128 znaków.",
       "onAir": "Na antenie",
+      "pgm": "PGM",
       "program": "Program",
       "toggleGroup": "Rozwiń lub zwiń grupę"
     },
