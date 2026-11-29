@@ -29,5 +29,10 @@ export default withNuxt([
       ],
     },
   },
-  globalIgnores(['coverage/**']),
+  globalIgnores([
+    'coverage/**',
+    'layers/studio/app/models/bridge/contract.generated.ts',
+    'layers/studio/app/models/bridge/examples.generated.ts',
+    'layers/studio/app/models/bridge/schema/**',
+  ]),
 ]);

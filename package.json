@@ -5,6 +5,8 @@
   "version": "0.1.0",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
+    "bridge:types": "node --experimental-strip-types scripts/bridge-contract.ts",
+    "bridge:fixtures": "UPDATE_BRIDGE_FIXTURES=1 vitest run layers/studio/app/serialization/bridge-fixtures.spec.ts",
     "build": "nuxt build",
     "dev": "nuxt dev --port 3000",
     "dev:network": "nuxt dev --port 3000 --host 0.0.0.0 --qr",
@@ -69,6 +71,7 @@
     "eslint-plugin-security": "^3.0.1",
     "eslint-plugin-simple-import-sort": "^12.1.1",
     "husky": "^9.1.7",
+    "json-schema-to-typescript": "15.0.4",
     "lint-staged": "^16.2.7",
     "prettier-plugin-sort-json": "4.1.1",
     "prettier-plugin-tailwindcss": "^0.6.14",

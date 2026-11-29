@@ -1,0 +1,9 @@
+{
+  "type": "project.update",
+  "id": "c-3",
+  "payload": {
+    "revision": 4,
+    "baseRevision": 3,
+    "project": { "formatVersion": 4 }
+  }
+}

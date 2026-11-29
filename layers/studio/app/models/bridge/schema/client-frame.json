@@ -1,0 +1,377 @@
+{
+  "$defs": {
+    "ClientHello": {
+      "description": "Body of the `hello` command.",
+      "properties": {
+        "client": {
+          "$ref": "#/$defs/ClientInfo",
+          "description": "Who is connecting."
+        },
+        "contract": {
+          "$ref": "#/$defs/Version",
+          "description": "Contract version Studio speaks."
+        }
+      },
+      "required": [
+        "contract",
+        "client"
+      ],
+      "type": "object"
+    },
+    "ClientInfo": {
+      "description": "Studio, as it introduces itself in `hello`.",
+      "properties": {
+        "name": {
+          "description": "Client name. Studio sends `studio`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Client package version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "DeviceKind": {
+      "description": "Kind of a capture or playback device.",
+      "oneOf": [
+        {
+          "const": "camera",
+          "description": "Camera.",
+          "type": "string"
+        },
+        {
+          "const": "audio_input",
+          "description": "Microphone or other audio input.",
+          "type": "string"
+        },
+        {
+          "const": "audio_output",
+          "description": "Speaker or other audio output.",
+          "type": "string"
+        },
+        {
+          "const": "display",
+          "description": "A display that can be captured.",
+          "type": "string"
+        }
+      ]
+    },
+    "DevicesList": {
+      "description": "Body of `devices.list`.",
+      "properties": {
+        "kinds": {
+          "description": "Kinds to include. Omitted means every kind.",
+          "items": {
+            "$ref": "#/$defs/DeviceKind"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Empty": {
+      "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
+      "type": "object"
+    },
+    "ProgramSetScene": {
+      "description": "Body of `program.setScene`.",
+      "properties": {
+        "sceneId": {
+          "$ref": "#/$defs/SceneId",
+          "description": "Scene that becomes Program."
+        }
+      },
+      "required": [
+        "sceneId"
+      ],
+      "type": "object"
+    },
+    "ProjectBlob": {
+      "additionalProperties": true,
+      "description": "Project document as JSON.\n\nThe schema does not describe the document. Studio owns that type, and Bridge parses it\nwith `bridge-project`.",
+      "type": "object"
+    },
+    "ProjectUpdate": {
+      "description": "Body of `project.update`.\n\nCarries the whole document after a committed edit. Undo does not travel.",
+      "properties": {
+        "baseRevision": {
+          "description": "Revision Bridge must already have loaded. A mismatch is `revision_conflict`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "project": {
+          "$ref": "#/$defs/ProjectBlob",
+          "description": "Whole project file after the edit."
+        },
+        "revision": {
+          "description": "Revision of `project`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "baseRevision",
+        "project"
+      ],
+      "type": "object"
+    },
+    "RequestId": {
+      "description": "Id Studio assigns to a command, for example `c-42`.\n\nBridge copies it onto the single `ack` or `error` that answers the command.",
+      "type": "string"
+    },
+    "SceneId": {
+      "description": "Scene id from the project document.",
+      "type": "string"
+    },
+    "SessionLoad": {
+      "description": "Body of `session.load`.",
+      "properties": {
+        "project": {
+          "$ref": "#/$defs/ProjectBlob",
+          "description": "Whole project file."
+        },
+        "revision": {
+          "description": "Revision Studio assigns to this document.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "project"
+      ],
+      "type": "object"
+    },
+    "Version": {
+      "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
+      "properties": {
+        "major": {
+          "description": "Incremented on a breaking change.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minor": {
+          "description": "Incremented on a backwards-compatible addition.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "major",
+        "minor"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "bridge-contract://client-frame/1.1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Commands Studio sends to Bridge. Contract 1.1.",
+  "oneOf": [
+    {
+      "description": "Studio introduces itself. Required before any other command.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ClientHello"
+        },
+        "type": {
+          "const": "hello",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Replace the loaded project.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/SessionLoad"
+        },
+        "type": {
+          "const": "session.load",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Replace the loaded project after an edit. `baseRevision` must match.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProjectUpdate"
+        },
+        "type": {
+          "const": "project.update",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Switch Program to another scene without dropping RTMP.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProgramSetScene"
+        },
+        "type": {
+          "const": "program.setScene",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Start the program and the publication. Settings come from the loaded document.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Stop the program. The loaded project stays.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Disconnect RTMP. The process and the project stay.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.pause",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Publish again after `stream.pause`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.resume",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Ask for a device list. The list arrives as `devices.changed`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/DevicesList"
+        },
+        "type": {
+          "const": "devices.list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ClientFrame"
+}

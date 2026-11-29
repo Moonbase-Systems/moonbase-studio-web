@@ -15,6 +15,8 @@ defineProps<{
   canRename: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
+  /** Bridge has a loaded project and can switch Program to this scene. */
+  canSetProgram?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -22,6 +24,7 @@ const emit = defineEmits<{
   rename: [];
   moveUp: [];
   moveDown: [];
+  setProgram: [];
 }>();
 
 const { t } = useI18n();
@@ -40,6 +43,14 @@ const itemClass =
         data-scene-context-menu
         :class="cn('border-line bg-surface-container p-tiny z-50 min-w-[20.8rem] border outline-none')"
       >
+        <ContextMenuItem
+          :class="itemClass"
+          :disabled="!canSetProgram"
+          @select="emit('setProgram')"
+        >
+          {{ t('studio.contextMenu.setProgram') }}
+        </ContextMenuItem>
+        <ContextMenuSeparator class="my-tiny bg-line h-px" />
         <ContextMenuItem
           :class="itemClass"
           :disabled="!canRename"

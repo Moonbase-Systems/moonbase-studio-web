@@ -20,7 +20,7 @@ layers/studio          → studio domain models, schemas, commands, session stor
 app/                   → global shell
 ```
 
-Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.
+Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Bridge frame types are generated into `layers/studio/app/models/bridge/` (`pnpm bridge:types`). The Bridge connection lives in its own store, `useBridgeConnectionStore`, outside the document (see [bridge-contract.md](./bridge-contract.md)). Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.
 
 ## Canonical ownership tree
 
@@ -65,7 +65,13 @@ Sources and assets are **not** children of a scene. Elements and animations only
 
 ## Related docs
 
+- [bridge-contract.md](./bridge-contract.md) — generated Studio ↔ Bridge frame types
 - [data-models.md](./data-models.md) — field-level model spec
+- [output-frame.md](./output-frame.md) — output profile, editor viewport, and output canvas
+- [output-capture.md](./output-capture.md) — profile-sized canvas and program-mix audio
+- [recording-engine.md](./recording-engine.md) — local MediaRecorder, file writer, and recording library
+- [audio-engine.md](./audio-engine.md) — browser mixer graph, overlay bus, monitor, and program stream
+- [browser-layer.md](./browser-layer.md) — iframe preview, project-frame adoption, crop, and tab audio
 - [stores.md](./stores.md) — `studioSession`
 - [diagrams.md](./diagrams.md) — Mermaid diagrams
 - [decisions.md](./decisions.md) — ADRs

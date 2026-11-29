@@ -1,0 +1,75 @@
+# Bridge contract types
+
+Studio does not hand-write the frames it exchanges with MoonBase Bridge. The source of truth is the Rust crate `bridge-contract` in `moonbase-bridge`. That crate generates JSON Schema into `moonbase-bridge/schema/`.
+
+`pnpm bridge:types` copies that schema, and the JSON examples next to it, into `layers/studio/app/models/bridge/schema/`. It then writes `layers/studio/app/models/bridge/contract.generated.ts` and `examples.generated.ts`. The copy is committed because Studio CI does not have the Bridge repository. The examples file keeps each sample as a const object so TypeScript still sees the `type` discriminant. A JSON import would widen those strings.
+
+Refresh after a contract change:
+
+```bash
+# in moonbase-bridge, after the Rust types change
+just schema
+
+# in moonbase-studio-web, with the two checkouts side by side
+pnpm bridge:types
+```
+
+`pnpm bridge:types --check` regenerates the TypeScript from the committed schema copy and fails if `contract.generated.ts` differs. CI runs that check before `pnpm typecheck`.
+
+The generated file holds the types and one constant, `BRIDGE_CONTRACT`. The generator reads it from the `hello` and `health` examples, which Bridge writes from `CONTRACT_VERSION`, and fails when the two disagree. Studio sends that version in `hello`. The file stays under `models/` so the domain layer can import it without a Vue, Pinia, or DOM dependency. Do not edit the generated file or re-export it from `models/index.ts`.
+
+## Project fixtures for Bridge
+
+Bridge parses `ProjectFile` with its own Rust model (`bridge-project`). It tests that model on documents Studio writes. `layers/studio/app/serialization/bridge-fixtures.ts` builds sample projects with the editor commands, with fixed ids and times. Its spec checks that every sample opens in Studio and that two runs give the same bytes.
+
+```bash
+# with the two checkouts side by side
+pnpm bridge:fixtures
+```
+
+That writes the samples into `moonbase-bridge/crates/bridge-project/tests/fixtures/studio/`. Run it after a change to the document format and commit the result in Bridge. A new element, source, or effect type belongs in one of the samples.
+
+## Connection
+
+| Layer          | File                                               | Job                                                                                                                                                          |
+| -------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| application    | `application/bridge-connection.ts`                 | Pure reducer: `stopped`, `offline`, `connecting`, `handshaking`, `connected`, `incompatible`. Events in, state and effects out. No I/O.                      |
+| port           | `ports/bridge-client.ts`                           | `BridgeClient`: `start`, `stop`, `getState`, `subscribe`, `send`.                                                                                            |
+| infrastructure | `infrastructure/bridge/websocket-bridge-client.ts` | Probes `GET /health`, opens `/ws`, runs the handshake, correlates `ack` / `error` by id, reconnects. `fetch`, `WebSocket` and timers are injected for tests. |
+| store          | `store/bridge-connection.store.ts`                 | Exposes the state to components. Not persisted, never written to `ProjectFile` (ADR-010).                                                                    |
+| composable     | `composables/useBridgeConnection.ts`               | One client per page, started while `StudioWorkspace` is mounted.                                                                                             |
+
+Studio probes `/health` first and opens the socket only when the contract major matches. Probes back off 1, 2, 5, 10 s (±20 %). While Bridge reports another major, Studio probes every 30 s and opens no socket. A dropped socket goes back to probing. Bridge sends the snapshot again on the new socket.
+
+## Project sync
+
+Bridge executes the document open in the tab. Studio sends it whole: `session.load` when Bridge has another document, then `project.update` after every committed change. Undo does not travel as an operation. The document after undo does.
+
+| Layer          | File                                                  | Job                                                                                                                                     |
+| -------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| application    | `application/bridge-project-sync.ts`                  | Pure reducer: revisions, one command in flight, conflict and refusal handling. Events in, state and one action out.                     |
+| infrastructure | `infrastructure/bridge/bridge-project-sync-driver.ts` | Serializes the newest document when an action asks for it, checks the 16 MiB limit, sends it, and feeds the answer back.                |
+| store          | `store/bridge-project-sync.store.ts`                  | Whether Bridge has this tab's document, and why it refused one. Not persisted.                                                          |
+| composable     | `composables/useBridgeProjectSync.ts`                 | Watches the connection and the session store. A change of the persistable document counts. Selection, active scene, and history do not. |
+
+- Revisions grow monotonically and start from the current time in microseconds, so a reloaded tab does not reuse the revision of an earlier document.
+- After the handshake Studio compares the snapshot `revision` with its own. A later `session.state` from another tab does not trigger a reload.
+- A running Bridge refuses `session.load`. A tab reloaded during a stream sends its document as `project.update` on top of the revision Bridge reports.
+- Edits during a drag on the preview are not sent. The end of the gesture sends one update.
+- `revision_conflict` falls back to `session.load`. `invalid_project` waits for the next change. A format outside `capabilities.projectFormatVersions` stops sending until Bridge changes.
+- Editing one Bridge from two tabs is not supported. The tab that edits last wins.
+
+`isBridgeSessionUsable` decides whether the Bridge-only option sections show their fields: the handshake is done and `session.state` is `ready` or `running`.
+
+## Stream and Program
+
+`application/stream-controls.ts` turns the reported session and RTMP states into the buttons of the shared transport control. Each button follows the commands `moonbase-bridge/docs/contract.md` allows in that state. A command waiting for its answer disables the buttons. The state shown still comes only from Bridge.
+
+- Stream is enabled when Bridge runs this tab's document in `ready` and can publish: an encoder in `capabilities.encoders`, or `simulated_output` in `capabilities.features` (`--simulate-output`). A simulated stream says so in the status word.
+- While the program runs, the transport control belongs to the stream. RTMP `connecting` and `live` show as live, `paused` and `error` as paused (Resume and Stop are valid there).
+- `application/program-view.ts` names the Program scene from `session.state.programSceneId` and this tab's document. Two places show it: the preview header (whether the edited scene is on Program, and which one is otherwise), and the scene list (a red tally: a bar on the row and a PGM tag, filled and pulsing while on air). The preview frame takes red corners while the edited scene is on Program.
+- The scene list marks the scene Bridge reports in `session.state.programSceneId`. The scene menu has "Send to Program" (`program.setScene`). The mark moves when Bridge reports it, not on the click.
+
+The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
+
+The conversation those types describe is `moonbase-bridge/docs/contract.md`.

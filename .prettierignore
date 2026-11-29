@@ -1,4 +1,7 @@
 .gitkeep
+layers/studio/app/models/bridge/contract.generated.ts
+layers/studio/app/models/bridge/examples.generated.ts
+layers/studio/app/models/bridge/schema/**
 .editorconfig
 *.example
 .gitignore
