@@ -79,7 +79,18 @@ describe('bridge connection', () => {
       rtmp: null,
       devices: [],
     });
-    expect(isBridgeSessionUsable(state)).toBe(true);
+    // The handshake alone is not enough: Bridge has no project yet.
+    expect(isBridgeSessionUsable(state)).toBe(false);
+  });
+
+  it('is usable once Bridge reports a loaded project', () => {
+    const at = (value: 'connected' | 'ready' | 'running' | 'stopping') =>
+      run([...handshake, { kind: 'frame', frame: { type: 'session.state', payload: { state: value, revision: 1 } } }])
+        .state;
+    expect(isBridgeSessionUsable(at('connected'))).toBe(false);
+    expect(isBridgeSessionUsable(at('ready'))).toBe(true);
+    expect(isBridgeSessionUsable(at('running'))).toBe(true);
+    expect(isBridgeSessionUsable(at('stopping'))).toBe(false);
   });
 
   it('applies the snapshot after the handshake', () => {

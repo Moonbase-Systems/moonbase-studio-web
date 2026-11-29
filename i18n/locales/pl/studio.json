@@ -202,6 +202,7 @@
       "moveTop": "Na górę",
       "moveUp": "Przesuń w górę",
       "rename": "Zmień nazwę",
+      "setProgram": "Na program",
       "ungroup": "Wyciągnij z grupy"
     },
     "document": {
@@ -744,6 +745,7 @@
       },
       "expand": "Rozwiń scenę",
       "invalidName": "Nazwa musi mieć od 1 do 128 znaków.",
+      "program": "Program",
       "toggleGroup": "Rozwiń lub zwiń grupę"
     },
     "sceneList": {
@@ -767,11 +769,23 @@
       "pause": "Pauza",
       "record": "Nagrywanie",
       "resume": "Wznów",
+      "simulated": "{status} (symulacja)",
+      "statusConnecting": "Łączenie…",
+      "statusError": "Błąd RTMP",
       "statusIdle": "Cisza",
       "statusLive": "Na żywo",
       "statusPaused": "Pauza",
+      "statusStopping": "Zatrzymywanie…",
       "stop": "Zatrzymaj",
-      "stream": "Stream"
+      "stream": "Stream",
+      "sync": {
+        "invalid": "Bridge nie przyjął projektu: {path}",
+        "sending": "Wysyłanie projektu do Bridge…",
+        "synced": "Projekt w Bridge, rewizja {revision}",
+        "tooLarge": "Projekt jest za duży dla Bridge ({size} MB).",
+        "unsupported": "Zaktualizuj Bridge: nie czyta projektu w formacie {format}, czyta {supported}.",
+        "waiting": "Bridge jest zajęty. Projekt pójdzie, gdy skończy."
+      }
     }
   }
 }

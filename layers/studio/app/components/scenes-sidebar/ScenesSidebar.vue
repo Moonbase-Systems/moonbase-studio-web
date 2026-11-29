@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { SceneId } from '../../models/ids.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
+import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
 import { useShortcutStore } from '../../store/shortcut.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { SceneElementListScene } from '../scene-element-list';
@@ -8,6 +10,20 @@ import OverlaySoundList from './OverlaySoundList.vue';
 import SceneContextMenu from './SceneContextMenu.vue';
 
 const store = useStudioSessionStore();
+const bridge = useBridgeConnectionStore();
+const projectSync = useBridgeProjectSyncStore();
+
+/** Program can switch once Bridge runs this tab's document. */
+const canSetProgram = computed(
+  () => projectSync.inSync && (bridge.sessionState === 'ready' || bridge.sessionState === 'running'),
+);
+
+async function setProgram(sceneId: SceneId) {
+  const result = await bridge.send('program.setScene', { sceneId });
+  if (!result.ok) {
+    console.warn('[bridge] program.setScene failed', result.error);
+  }
+}
 const shortcuts = useShortcutStore();
 const { t } = useI18n();
 
@@ -153,6 +169,8 @@ function handleKeyDown(event: KeyboardEvent) {
         :can-rename="true"
         :can-move-up="index > 0"
         :can-move-down="index < scenes.length - 1"
+        :can-set-program="canSetProgram && bridge.programSceneId !== scene.id"
+        @set-program="setProgram(scene.id)"
         @delete="onDelete(scene.id)"
         @rename="beginRename(scene.id)"
         @move-up="moveScene(scene.id, 'up')"
@@ -166,6 +184,7 @@ function handleKeyDown(event: KeyboardEvent) {
             :renaming="renameId === scene.id"
             :rename-draft="renameValue"
             :rename-error="renameId === scene.id ? renameError : null"
+            :program="projectSync.inSync && bridge.programSceneId === scene.id"
             @update:open="openBySceneId[scene.id] = $event"
             @update:add-panel-open="addPanelOpenBySceneId[scene.id] = $event"
             @select-scene="onSelect(scene.id)"

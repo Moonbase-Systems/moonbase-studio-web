@@ -7,7 +7,7 @@ import { bridgeSectionAvailability } from './bridge-section-availability';
 const connected: BridgeConnectionState = {
   status: 'connected',
   hello: bridgeHello.payload,
-  session: null,
+  session: { state: 'ready', revision: 1 },
   rtmp: null,
   devices: [],
 };
@@ -23,6 +23,8 @@ describe('bridgeSectionAvailability', () => {
       { status: 'stopped' },
       { status: 'offline', attempt: 0 },
       { status: 'handshaking', hello: bridgeHello.payload },
+      { ...connected, session: null },
+      { ...connected, session: { state: 'connected' } },
     ] satisfies BridgeConnectionState[]) {
       expect(bridgeSectionAvailability('transmission', state)).toBe('offline');
     }

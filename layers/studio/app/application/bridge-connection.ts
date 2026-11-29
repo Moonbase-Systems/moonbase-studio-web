@@ -216,8 +216,8 @@ export const reduceBridgeConnection = (
 };
 
 /**
- * Whether the Bridge-only settings can be shown.
- *
- * Stage 3: the handshake is done. Stage 5 narrows this to `session.state` in `ready` or `running`.
+ * Whether the Bridge-only settings can be shown: the handshake is done and Bridge reports a
+ * loaded project (`session.state` `ready` or `running`).
  */
-export const isBridgeSessionUsable = (state: BridgeConnectionState): boolean => state.status === 'connected';
+export const isBridgeSessionUsable = (state: BridgeConnectionState): boolean =>
+  state.status === 'connected' && (state.session?.state === 'ready' || state.session?.state === 'running');

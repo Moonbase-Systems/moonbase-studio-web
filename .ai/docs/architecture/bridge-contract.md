@@ -59,7 +59,15 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - `revision_conflict` falls back to `session.load`. `invalid_project` waits for the next change. A format outside `capabilities.projectFormatVersions` stops sending until Bridge changes.
 - Editing one Bridge from two tabs is not supported. The tab that edits last wins.
 
-`isBridgeSessionUsable` decides whether the Bridge-only option sections show their fields. Today it is the finished handshake. Stage 5 narrows it to `session.state` `ready` or `running`.
+`isBridgeSessionUsable` decides whether the Bridge-only option sections show their fields: the handshake is done and `session.state` is `ready` or `running`.
+
+## Stream and Program
+
+`application/stream-controls.ts` turns the reported session and RTMP states into the buttons of the shared transport control. Each button follows the commands `moonbase-bridge/docs/contract.md` allows in that state. A command waiting for its answer disables the buttons. The state shown still comes only from Bridge.
+
+- Stream is enabled when Bridge runs this tab's document in `ready` and can publish: an encoder in `capabilities.encoders`, or `simulated_output` in `capabilities.features` (`--simulate-output`). A simulated stream says so in the status word.
+- While the program runs, the transport control belongs to the stream. RTMP `connecting` and `live` show as live, `paused` and `error` as paused (Resume and Stop are valid there).
+- The scene list marks the scene Bridge reports in `session.state.programSceneId`. The scene menu has "Send to Program" (`program.setScene`). The mark moves when Bridge reports it, not on the click.
 
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 

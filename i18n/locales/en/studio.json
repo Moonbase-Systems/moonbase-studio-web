@@ -202,6 +202,7 @@
       "moveTop": "Move to top",
       "moveUp": "Move up",
       "rename": "Rename",
+      "setProgram": "Send to Program",
       "ungroup": "Remove from group"
     },
     "document": {
@@ -744,6 +745,7 @@
       },
       "expand": "Expand scene",
       "invalidName": "Name must be between 1 and 128 characters.",
+      "program": "Program",
       "toggleGroup": "Expand or collapse group"
     },
     "sceneList": {
@@ -767,11 +769,23 @@
       "pause": "Pause",
       "record": "Record",
       "resume": "Resume",
+      "simulated": "{status} (simulated)",
+      "statusConnecting": "Connecting…",
+      "statusError": "RTMP error",
       "statusIdle": "Idle",
       "statusLive": "Live",
       "statusPaused": "Paused",
+      "statusStopping": "Stopping…",
       "stop": "Stop",
-      "stream": "Stream"
+      "stream": "Stream",
+      "sync": {
+        "invalid": "Bridge refused the project: {path}",
+        "sending": "Sending the project to Bridge…",
+        "synced": "Project in Bridge, revision {revision}",
+        "tooLarge": "The project is too large for Bridge ({size} MB).",
+        "unsupported": "Update Bridge: it cannot read project format {format}, it reads {supported}.",
+        "waiting": "Bridge is busy. The project goes once it is done."
+      }
     }
   }
 }

@@ -21,6 +21,8 @@ const props = defineProps<{
   renaming?: boolean;
   renameDraft?: string;
   renameError?: string | null;
+  /** Bridge reports this scene on Program. */
+  program?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -183,6 +185,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
     :renaming="renaming"
     :rename-draft="renameDraft"
     :rename-error="renameError"
+    :program="program"
     @update:open="emit('update:open', $event)"
     @select="emit('selectScene')"
     @deselect="emit('deselect')"

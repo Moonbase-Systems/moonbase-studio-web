@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<SceneViewProps>(), {
   renaming: false,
   renameDraft: '',
   renameError: null,
+  program: false,
 });
 
 const emit = defineEmits<{
@@ -151,6 +152,14 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
           >
             {{ name }}
           </button>
+
+          <span
+            v-if="program && !renaming"
+            class="text-label tracking-label border-error text-error mr-xxx-sm shrink-0 border px-[0.4rem] font-mono uppercase"
+            :title="t('studio.scene.program')"
+          >
+            {{ t('studio.scene.program') }}
+          </span>
 
           <div class="flex shrink-0 items-center gap-0">
             <BaseIconButton
