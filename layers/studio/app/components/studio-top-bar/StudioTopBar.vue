@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigger } from 'reka-ui';
 
-import { programView } from '../../application/program-view';
 import { type PendingStreamCommand, streamControls } from '../../application/stream-controls';
 import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
-import { useStudioSessionStore } from '../../store/studio-session.store';
-import { ProgramTally } from '../program-tally';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 
@@ -19,25 +16,6 @@ const recording = useStudioRecording();
 const open = ref(false);
 const bridge = useBridgeConnectionStore();
 const projectSync = useBridgeProjectSyncStore();
-const session = useStudioSessionStore();
-
-/** What Bridge has on Program. Hidden without Bridge. */
-const programBadge = computed(() => {
-  const view = programView(bridge.state, session.project?.scenes ?? [], session.activeSceneId);
-  switch (view.kind) {
-    case 'standalone':
-      return null;
-    case 'not_loaded':
-      return { state: 'offline' as const, label: t('studio.transport.programNotLoaded') };
-    case 'empty':
-      return { state: 'offline' as const, label: t('studio.transport.programEmpty') };
-    default:
-      return {
-        state: view.onAir ? ('live' as const) : ('ok' as const),
-        label: t('studio.transport.program', { scene: view.name ?? '—' }),
-      };
-  }
-});
 
 /** Stream command sent and not answered yet. The buttons wait; the state still comes from Bridge. */
 const pendingStream = ref<PendingStreamCommand>(null);
@@ -328,19 +306,6 @@ async function leaveToHome() {
           aria-hidden="true"
         />
         <div class="gap-md flex shrink-0 items-center">
-          <ProgramTally
-            v-if="programBadge?.state === 'live' || programBadge?.state === 'ok'"
-            variant="inline"
-            :label="programBadge.label"
-            :on-air="programBadge.state === 'live'"
-            role="status"
-          />
-          <BaseStatusBadge
-            v-else-if="programBadge"
-            :state="programBadge.state"
-            :label="programBadge.label"
-            live
-          />
           <BaseStatusBadge
             :state="bridgeBadgeState"
             :label="t('studio.transport.bridge')"
