@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { programView } from '../../application/program-view';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { channelAudibleInScene, normalizeLevelDb } from '../../models/audio.domain';
 import { outputFrame } from '../../models/output-profile.domain';
 import type { AudioVisualElement } from '../../models/scene-elements/audio-element.domain';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { screenStreamRevision } from '../properties-inspector/screen-preview-stream';
 import PreviewSignalField from './PreviewSignalField.vue';
@@ -17,6 +19,30 @@ const audioEngine = useStudioAudioEngine();
 const { host, isReady, lastError } = compositionEngine;
 
 const activeScene = computed(() => store.activeScene ?? undefined);
+const bridge = useBridgeConnectionStore();
+
+/** Whether the scene in the editor is the one Bridge has on Program, and what is there otherwise. */
+const programBadge = computed(() => {
+  const view = programView(bridge.state, store.project?.scenes ?? [], store.activeSceneId);
+  switch (view.kind) {
+    case 'standalone':
+      return { state: 'idle' as const, label: t('studio.preview.resting') };
+    case 'not_loaded':
+      return { state: 'idle' as const, label: t('studio.preview.programNotLoaded') };
+    case 'empty':
+      return { state: 'idle' as const, label: t('studio.preview.programEmpty') };
+    default:
+      if (view.activeIsProgram) {
+        return view.onAir
+          ? { state: 'live' as const, label: t('studio.preview.onAir') }
+          : { state: 'ok' as const, label: t('studio.preview.onProgram') };
+      }
+      return {
+        state: 'idle' as const,
+        label: t('studio.preview.programElsewhere', { scene: view.name ?? '—' }),
+      };
+  }
+});
 
 function onEmptyPreviewPointerDown(event: PointerEvent) {
   const target = event.target;
@@ -140,8 +166,9 @@ watch(
         </h1>
       </div>
       <BaseStatusBadge
-        state="idle"
-        :label="t('studio.preview.resting')"
+        :state="programBadge.state"
+        :label="programBadge.label"
+        live
       />
     </div>
 

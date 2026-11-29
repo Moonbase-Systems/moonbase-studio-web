@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<SceneViewProps>(), {
   renaming: false,
   renameDraft: '',
   renameError: null,
-  program: false,
+  program: null,
 });
 
 const emit = defineEmits<{
@@ -155,10 +155,16 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
 
           <span
             v-if="program && !renaming"
-            class="text-label tracking-label border-error text-error mr-xxx-sm shrink-0 border px-[0.4rem] font-mono uppercase"
-            :title="t('studio.scene.program')"
+            data-program-marker
+            :class="
+              cn(
+                'text-label tracking-label border-error mr-xxx-sm shrink-0 border px-[0.4rem] font-mono font-bold uppercase',
+                program === 'on_air' ? 'bg-error text-on-status' : 'text-error',
+              )
+            "
+            :title="program === 'on_air' ? t('studio.scene.onAir') : t('studio.scene.program')"
           >
-            {{ t('studio.scene.program') }}
+            {{ program === 'on_air' ? t('studio.scene.onAir') : t('studio.scene.program') }}
           </span>
 
           <div class="flex shrink-0 items-center gap-0">
