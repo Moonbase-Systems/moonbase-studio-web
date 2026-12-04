@@ -50,7 +50,7 @@ export function useProjectDocument() {
   }
 
   function createNewProject() {
-    const created = store.createProject({ name: 'MoonBase' });
+    const created = store.createProject({ name: 'Moonbase' });
     if (!created.ok) {
       statusMessage.value = t('studio.document.createFailed');
       return;

@@ -8,8 +8,8 @@ This document defines how an AI assistant should behave when working on the `moo
 
 `moonbase-studio-web` edits and saves the project. It does not render Program Output, publish the stream, or score cameras.
 
-- Program Output, devices, the program mix, and RTMP belong in MoonBase Bridge. The publish protocol is RTMP through FFmpeg, not WebRTC.
-- Shot scoring belongs in MoonBase AI. The module must not write `ProjectFile` or open devices.
+- Program Output, devices, the program mix, and RTMP belong in Moonbase Bridge. The publish protocol is RTMP through FFmpeg, not WebRTC.
+- Shot scoring belongs in Moonbase AI. The module must not write `ProjectFile` or open devices.
 - Edit, undo, and save must keep working when Bridge is absent (Standalone). Connected mode turns on the program frame, monitoring, transport, and the director only while a Bridge session is ready.
 - Do not put `MediaStream`, sockets, FFmpeg progress, or AI scores in domain types. A future RTMP address is serializable document data. The open connection is not.
 

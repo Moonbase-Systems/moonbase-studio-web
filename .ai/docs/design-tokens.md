@@ -2,7 +2,7 @@
 
 All design tokens are defined in `moonbase-core` and exposed as Tailwind utility classes. CSS custom properties live in `moonbase-core/app/assets/css/tokens.css`; the Tailwind extension is in `moonbase-core/tailwind.config.ts`. This app adds no token overrides.
 
-The design source is the **MoonBase Studio Design System** (claude.ai artifact), direction **Orbit**, `tokens.json` v2. The Moonbase Commander 7" screen uses the same values (`electronics/moonbase-commander/docs/ekran-7.md`, section 2).
+The design source is the **Moonbase Studio Design System** (claude.ai artifact), direction **Orbit**, `tokens.json` v2. The Moonbase Commander 7" screen uses the same values (`electronics/moonbase-commander/docs/ekran-7.md`, section 2).
 
 `1rem = 10px` (root-font-size plugin in the core layer).
 
@@ -53,7 +53,7 @@ Avoid opacity modifiers; disabled is `text-on-surface-dim` with a dashed border.
 | `text-state`                            | Space Grotesk 700 | 14 / 20            | State values, key labels                   |
 | `text-label` + `font-mono uppercase`    | Space Mono 400    | 12 / 16, 0.14em    | Labels, units, group headings, state words |
 | `text-label-lg` + `font-mono uppercase` | Space Mono 400    | 14 / 20, 0.12em    | Labels at console distance                 |
-| `text-brand-logo` + `font-brand`        | Lalezar 400       | 28 / 36            | MoonBase wordmark only                     |
+| `text-brand-logo` + `font-brand`        | Lalezar 400       | 28 / 36            | Moonbase wordmark only                     |
 
 Families: `font-sans`, `font-mono`, `font-brand`. Weights: `font-light`, `font-normal`, `font-bold`. Numbers: `tabular-nums`.
 

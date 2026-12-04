@@ -28,9 +28,9 @@ function goTo(path: (typeof links)[number]['to']) {
   <header class="px-x-lg py-md flex items-center justify-between">
     <NuxtLink
       :to="localePath('/')"
-      class="text-accent text-brand-logo font-brand"
+      class="text-on-surface hover:text-accent"
     >
-      {{ t('nav.logo') }}
+      <BrandLogo :label="t('nav.logo')" />
     </NuxtLink>
 
     <nav class="gap-x-lg flex items-center">

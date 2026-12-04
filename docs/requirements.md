@@ -7,7 +7,7 @@ System powinien umożliwiać konfigurację parametrów transmisji strumieniowej 
 - wybór docelowego miejsca wysyłania transmisji;
 - określenie adresu serwera odbierającego strumień;
 - konfigurację parametrów jakościowych transmisji;
-- przygotowanie połączenia sieciowego z wykorzystaniem RTMP. Połączenie otwiera MoonBase Bridge, nie przeglądarka.
+- przygotowanie połączenia sieciowego z wykorzystaniem RTMP. Połączenie otwiera Moonbase Bridge, nie przeglądarka.
 
 ## FR-03 Zarządzanie transmisją na żywo
 
