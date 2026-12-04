@@ -391,6 +391,15 @@
         "rebuild": "Rozdzielczość wyjścia, przestrzeń koloru, format i zakres to wymagana przebudowa kodera.",
         "width": "Szerokość"
       },
+      "readout": {
+        "dropped": "Zgubione klatki",
+        "encoder": "Koder",
+        "history": "Bitrate, ostatnia minuta",
+        "idle": "Liczby pojawią się po starcie transmisji.",
+        "speed": "Prędkość kodera",
+        "stale": "Brak danych z Bridge od kilku sekund.",
+        "target": "cel {fps}"
+      },
       "rebuild": {
         "audio": "Bitrate, kodek, częstotliwość, liczba kanałów, urządzenie odsłuchu i opóźnienie całego miksu nie zmieniają grafu podglądu. Skutek na strumieniu wymaga kodera.",
         "bridge": "Po Bridge",
@@ -398,7 +407,7 @@
         "control": "Start, pauza, wznowienie i stop publikacji czekają na sesję. Przełączenie sceny w edytorze już działa.",
         "devices": "Mikrofon programu, kamera i konkretny ekran przychodzą z listy urządzeń Bridge. Przeglądarka nadal sama pyta o ekran.",
         "label": "Wymagana przebudowa",
-        "readout": "Jakość połączenia, bitrate, klatki procesu, opóźnienie, CPU i pamięć przychodzą z procesu Bridge.",
+        "readout": "Jakość połączenia i opóźnienie od kamery do widza wymagają pomiaru po stronie serwera. Reszta liczb przychodzi z Bridge co sekundę.",
         "recording": "Zapis pliku jest osobnym koderem programu. Przycisk nagrywania zostaje wyłączony.",
         "transmission": "Cel, adres RTMP, klucz, jakość i koder ruszają dopiero z publikacją. Sam zapis tych pól nie otwiera strumienia."
       },
@@ -421,6 +430,21 @@
         "record": "Start lub stop nagrania",
         "start": "Start transmisji",
         "stop": "Stop transmisji"
+      },
+      "stream": {
+        "encoderMissing": "{id} (nie działa na tym Bridge, pójdzie x264)",
+        "frame": "Ramka",
+        "frameValue": "{width}×{height} · {fps} fps z ramki wyjścia",
+        "hideKey": "Ukryj klucz",
+        "invalid": "Wartość spoza zakresu. Zostaje poprzednia.",
+        "issue": {
+          "bad_scheme": "Adres musi zaczynać się od rtmp:// albo rtmps://.",
+          "missing_destination": "Ustaw adres RTMP, żeby nadawać.",
+          "missing_url": "Ustaw adres RTMP, żeby nadawać."
+        },
+        "keyHint": "Klucz zapisuje się w pliku projektu.",
+        "nextStart": "Transmisja trwa. Zmiany wejdą przy następnym starcie.",
+        "showKey": "Pokaż klucz"
       },
       "title": "Opcje",
       "values": {
@@ -762,6 +786,7 @@
       "title": "Sceny"
     },
     "transport": {
+      "badAddress": "Adres musi zaczynać się od rtmp:// albo rtmps://.",
       "bridge": "Bridge",
       "bridgeStatus": {
         "connected": "Bridge {version} · {os} {arch}",
@@ -772,9 +797,21 @@
       },
       "controller": "Kontroler",
       "group": "Transmisja",
+      "notConfigured": "Ustaw adres RTMP, żeby nadawać.",
       "pause": "Pauza",
       "record": "Nagrywanie",
       "resume": "Wznów",
+      "rtmpError": {
+        "auth_failed": "Serwer nie przyjął klucza transmisji.",
+        "connect_timeout": "Serwer nie odpowiedział w czasie.",
+        "connection_refused": "Serwer odrzucił połączenie.",
+        "encoder_failed": "Koder {encoder} nie działa na tym komputerze.",
+        "exited": "Transmisja przerwana.",
+        "ffmpeg_missing": "Bridge nie ma FFmpeg.",
+        "host_not_found": "Nie ma takiego serwera. Sprawdź adres.",
+        "spawn_failed": "Bridge nie uruchomił FFmpeg.",
+        "unknown": "Transmisja przerwana."
+      },
       "simulated": "{status} (symulacja)",
       "statusConnecting": "Łączenie…",
       "statusError": "Błąd RTMP",

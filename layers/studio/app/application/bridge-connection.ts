@@ -3,6 +3,7 @@ import type {
   Device,
   HealthResponse,
   RtmpStatePayload,
+  RuntimeStats,
   ServerFrame,
   SessionStatePayload,
   Version,
@@ -29,6 +30,8 @@ export type BridgeConnectionState =
       session: SessionStatePayload | null;
       rtmp: RtmpStatePayload | null;
       devices: Device[];
+      /** Latest `runtime.stats` samples, oldest first, at most `RUNTIME_STATS_KEPT`. */
+      stats: RuntimeStats[];
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -57,6 +60,9 @@ export type BridgeConnectionStep = {
   state: BridgeConnectionState;
   effects: BridgeConnectionEffect[];
 };
+
+/** Samples kept for the monitor: one minute at one per second. */
+export const RUNTIME_STATS_KEPT = 60;
 
 /** Close code Bridge sends after `error contract_mismatch` (`CLOSE_CONTRACT_MISMATCH`). */
 export const CLOSE_CONTRACT_MISMATCH = 4001;
@@ -127,14 +133,19 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
   }
 
   switch (frame.type) {
-    case 'session.state':
-      return stay({ ...state, session: frame.payload });
+    case 'session.state': {
+      // A new stream starts a new graph. Samples from the last one end when it is over.
+      const over = frame.payload.state !== 'running' && frame.payload.state !== 'stopping';
+      return stay({ ...state, session: frame.payload, stats: over ? [] : state.stats });
+    }
+    case 'runtime.stats':
+      return stay({ ...state, stats: [...state.stats, frame.payload].slice(-RUNTIME_STATS_KEPT) });
     case 'rtmp.state':
       return stay({ ...state, rtmp: frame.payload });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     default:
-      // Answers are correlated by the adapter. Later events (stats, source errors) belong to later stages.
+      // Answers are correlated by the adapter. Source errors belong to a later stage.
       return stay(state);
   }
 };
@@ -184,7 +195,7 @@ export const reduceBridgeConnection = (
       if (state.status !== 'handshaking') {
         return stay(state);
       }
-      return stay({ status: 'connected', hello: state.hello, session: null, rtmp: null, devices: [] });
+      return stay({ status: 'connected', hello: state.hello, session: null, rtmp: null, devices: [], stats: [] });
 
     case 'hello_rejected': {
       if (state.status !== 'handshaking') {

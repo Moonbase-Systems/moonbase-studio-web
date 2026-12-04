@@ -10,6 +10,7 @@ const connected: BridgeConnectionState = {
   session: { state: 'ready', revision: 1 },
   rtmp: null,
   devices: [],
+  stats: [],
 };
 
 describe('bridgeSectionAvailability', () => {

@@ -18,6 +18,7 @@ const connected = (
   session,
   rtmp: { state: rtmp, since: '2026-01-01T00:00:00Z' },
   devices: [],
+  stats: [],
 });
 
 describe('programView', () => {

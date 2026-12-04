@@ -13,7 +13,11 @@ import type {
   OverlayTriggerChanges,
   OverlayTriggerDraft,
 } from '../application/commands/overlay-sound-commands';
-import type { OutputProfileChanges, ProjectChanges } from '../application/commands/project-commands';
+import type {
+  OutputProfileChanges,
+  ProjectChanges,
+  StreamOutputChanges,
+} from '../application/commands/project-commands';
 import type {
   AnimationSourceChanges,
   BrowserSourceChanges,
@@ -198,6 +202,7 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     updateOutputProfile: (changes: OutputProfileChanges) => service.updateOutputProfile(changes),
     updateOutputProfileName: (name: string) => service.updateOutputProfileName(name),
     applyOutputPreset: (presetId: string) => service.applyOutputPreset(presetId),
+    updateStreamOutput: (changes: StreamOutputChanges) => service.updateStreamOutput(changes),
     addAsset: (draft: AssetDraft) => service.addAsset(draft),
     updateAsset: (assetId: AssetId, changes: AssetChanges) => service.updateAsset(assetId, changes),
     removeAsset: (assetId: AssetId) => service.removeAsset(assetId),
