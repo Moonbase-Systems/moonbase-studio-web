@@ -19,7 +19,9 @@ import { optionGroupClass, optionLabelClass, optionReadoutRowClass, optionRowCla
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
+import StudioReadoutSection from './StudioReadoutSection.vue';
 import StudioRecordingSection from './StudioRecordingSection.vue';
+import StudioTransmissionSection from './StudioTransmissionSection.vue';
 
 const open = defineModel<boolean>({ required: true });
 
@@ -82,7 +84,6 @@ const ACTION_LABEL: Record<ShortcutActionId, string> = {
 const BRIDGE_SHORTCUTS = [
   { label: 'studio.options.shortcuts.start', keys: 'Ctrl+Shift+Enter' },
   { label: 'studio.options.shortcuts.stop', keys: 'Ctrl+Shift+Backspace' },
-  { label: 'studio.options.shortcuts.pause', keys: 'Ctrl+Shift+P' },
   { label: 'studio.options.shortcuts.record', keys: 'Ctrl+Shift+R' },
 ] as const;
 
@@ -169,7 +170,6 @@ function deviceKindLabel(kind: string): string {
 
 /** Note under a section: what is not live yet and why. */
 const SECTION_NOTE: Partial<Record<SectionId, string>> = {
-  transmission: 'studio.options.rebuild.transmission',
   picture: 'studio.options.picture.rebuild',
   devices: 'studio.options.rebuild.devices',
   control: 'studio.options.rebuild.control',
@@ -535,13 +535,18 @@ function onAssetChange(assetId: string) {
                 v-else
                 class="gap-xxx-sm flex flex-col"
               >
+                <StudioTransmissionSection v-if="sectionId === 'transmission'" />
+                <StudioReadoutSection v-if="sectionId === 'readout'" />
                 <template
                   v-for="(row, index) in fieldRows(sectionId)"
                   :key="row.id"
                 >
                   <p
                     v-if="showsFieldGroup(sectionId, index)"
-                    :class="[optionGroupClass, index === 0 ? '' : 'mt-xx-lg']"
+                    :class="[
+                      optionGroupClass,
+                      index === 0 && sectionId !== 'transmission' && sectionId !== 'readout' ? '' : 'mt-xx-lg',
+                    ]"
                   >
                     {{ t(row.groupKey) }}
                   </p>

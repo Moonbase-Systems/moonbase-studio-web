@@ -11,6 +11,7 @@ import {
   INCOMPATIBLE_PROBE_MS,
   isBridgeSessionUsable,
   reduceBridgeConnection,
+  RUNTIME_STATS_KEPT,
 } from './bridge-connection';
 
 const run = (events: BridgeConnectionEvent[], from: BridgeConnectionState = createBridgeConnectionState()) => {
@@ -78,6 +79,7 @@ describe('bridge connection', () => {
       session: null,
       rtmp: null,
       devices: [],
+      stats: [],
     });
     // The handshake alone is not enough: Bridge has no project yet.
     expect(isBridgeSessionUsable(state)).toBe(false);
@@ -105,6 +107,7 @@ describe('bridge connection', () => {
       session: sessionState.payload,
       rtmp: rtmpState.payload,
       devices: devicesChanged.payload.devices,
+      stats: [],
     });
   });
 
@@ -181,5 +184,52 @@ describe('bridge connection', () => {
     ).toEqual({
       status: 'stopped',
     });
+  });
+});
+
+describe('runtime stats', () => {
+  const sample = (at: string, fps: number | null) => ({
+    type: 'runtime.stats' as const,
+    payload: {
+      at,
+      fps,
+      bitrateKbps: 4500,
+      speed: 1,
+      droppedFrames: 0,
+      cpuPercent: 12,
+      memoryBytes: 1_000_000,
+    },
+  });
+
+  const connectedState = (): BridgeConnectionState => ({
+    status: 'connected',
+    hello: bridgeHello.payload,
+    session: { state: 'running', revision: 1 },
+    rtmp: null,
+    devices: [],
+    stats: [],
+  });
+
+  it('keeps the last minute of samples', () => {
+    let state = connectedState();
+    for (let index = 0; index < RUNTIME_STATS_KEPT + 5; index += 1) {
+      state = reduceBridgeConnection(state, { kind: 'frame', frame: sample(String(index), 30) }).state;
+    }
+    expect(state.status === 'connected' && state.stats.length).toBe(RUNTIME_STATS_KEPT);
+    expect(state.status === 'connected' && state.stats[0]?.at).toBe('5');
+  });
+
+  it('drops the samples when the stream is over', () => {
+    let state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: sample('1', null) }).state;
+    state = reduceBridgeConnection(state, {
+      kind: 'frame',
+      frame: { type: 'session.state', payload: { state: 'stopping', revision: 1 } },
+    }).state;
+    expect(state.status === 'connected' && state.stats.length).toBe(1);
+    state = reduceBridgeConnection(state, {
+      kind: 'frame',
+      frame: { type: 'session.state', payload: { state: 'ready', revision: 1 } },
+    }).state;
+    expect(state.status === 'connected' && state.stats).toEqual([]);
   });
 });

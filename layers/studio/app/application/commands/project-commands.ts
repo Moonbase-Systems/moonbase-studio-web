@@ -1,12 +1,15 @@
 import { outputPresetById } from '../../models/output-profile.domain';
 import type { ProjectSettings, ProjectType } from '../../models/project.domain';
+import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from '../../models/stream-output.domain';
 import { portErr, portOk } from '../../ports/result';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { outputFrameNumberSchema } from '../../schemas/output-profile.schema';
+import { streamAudioSchema, streamDestinationSchema, streamVideoSchema } from '../../schemas/stream-output.schema';
 import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
 import type { StudioResult } from '../errors';
 import type { StudioSession } from '../session';
+import { resolveStreamSettings } from '../stream-settings';
 
 export type ProjectSettingsChanges = {
   video?: Partial<ProjectSettings['video']>;
@@ -199,6 +202,74 @@ export const applyOutputPreset = (
         height: preset.height,
         frameRate: preset.frameRate,
         originPresetId: preset.id,
+      };
+    },
+    ctx,
+  );
+};
+
+export type StreamOutputChanges = {
+  destination?: Partial<StreamDestination>;
+  video?: Partial<StreamVideoSettings>;
+  audio?: Partial<StreamAudioSettings>;
+};
+
+/**
+ * Edits where and how Bridge publishes (FR-02). Missing parts start from the defaults.
+ *
+ * The address is not checked for `rtmp://` here: the operator may still be typing. Numbers are.
+ * An edit that changes nothing does not create a history entry.
+ */
+export const updateStreamOutput = (
+  session: StudioSession,
+  changes: StreamOutputChanges,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+
+  const current = resolveStreamSettings(session.project.settings.output);
+  const destination = changes.destination
+    ? streamDestinationSchema.safeParse({ ...current.destination, ...changes.destination })
+    : null;
+  const video = changes.video ? streamVideoSchema.safeParse({ ...current.video, ...changes.video }) : null;
+  const audio = changes.audio ? streamAudioSchema.safeParse({ ...current.audio, ...changes.audio }) : null;
+  for (const parsed of [destination, video, audio]) {
+    if (parsed && !parsed.success) {
+      return portErr({
+        kind: 'invalid-argument',
+        message: parsed.error.issues[0]?.message ?? 'Invalid stream settings',
+      });
+    }
+  }
+
+  const output = session.project.settings.output;
+  const next = {
+    destination: destination?.success ? destination.data : output.destination,
+    video: video?.success ? video.data : output.video,
+    audio: audio?.success ? audio.data : output.audio,
+  };
+  if (
+    JSON.stringify([next.destination, next.video, next.audio]) ===
+    JSON.stringify([output.destination, output.video, output.audio])
+  ) {
+    return portOk(session);
+  }
+
+  return withClonedProject(
+    session,
+    (project) => {
+      const { profile } = project.settings.output;
+      project.settings.output = {
+        ...(profile === undefined ? {} : { profile }),
+        ...(next.destination ? { destination: { ...next.destination } } : {}),
+        ...(next.video ? { video: { ...next.video } } : {}),
+        ...(next.audio ? { audio: { ...next.audio } } : {}),
       };
     },
     ctx,

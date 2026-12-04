@@ -8,6 +8,7 @@ import { overlayBusFieldSchema } from './overlay-sound.schema';
 import { sceneAnimationSchema } from './scene-animation.schema';
 import { appearanceSchema, transform2DSchema } from './scene-elements/element-shared.schema';
 import { overlayElementSchema, sourceBackedElementSchema } from './scene-elements/scene-element.schema';
+import { streamAudioSchema, streamDestinationSchema, streamVideoSchema } from './stream-output.schema';
 
 const idSchema = z.string().min(1);
 
@@ -238,6 +239,9 @@ const projectSettingsSchema = z.object({
   }),
   output: z.object({
     profile: z.string().optional(),
+    destination: streamDestinationSchema.optional(),
+    video: streamVideoSchema.optional(),
+    audio: streamAudioSchema.optional(),
   }),
   preferences: z.object({
     defaultSceneName: z.string().optional(),
