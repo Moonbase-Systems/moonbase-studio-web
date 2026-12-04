@@ -1,9 +1,15 @@
 import type { RtmpState, SessionState } from '../models/bridge/contract.generated';
 
 /** Stream command waiting for its answer. The buttons wait, the state still comes from Bridge. */
-export type PendingStreamCommand = 'start' | 'stop' | 'pause' | 'resume' | null;
+export type PendingStreamCommand = 'start' | 'stop' | 'resume' | null;
 
-/** What the transport control shows for the Bridge stream. */
+/**
+ * What the transport control shows for the Bridge stream.
+ *
+ * Studio does not pause a stream: `stream.pause` disconnects RTMP, and Twitch or YouTube then end
+ * the broadcast for viewers. Resume stays, to retry after an RTMP error, and for an RTMP pause
+ * another client caused.
+ */
 export type StreamControls = {
   /** Bridge runs the program, so the transport control belongs to the stream, not to recording. */
   active: boolean;
@@ -12,7 +18,6 @@ export type StreamControls = {
   /** Status word: what Bridge reports, in more detail than `transport`. */
   status: 'idle' | 'connecting' | 'live' | 'paused' | 'error' | 'stopping';
   canStart: boolean;
-  canPause: boolean;
   canResume: boolean;
   canStop: boolean;
 };
@@ -30,6 +35,8 @@ export const streamControls = (input: {
   canPublish: boolean;
   /** Bridge has this tab's document. */
   inSync: boolean;
+  /** The document has a usable RTMP destination (`streamSettingsIssue` is `null`). */
+  configured: boolean;
   pending: PendingStreamCommand;
 }): StreamControls => {
   const { session, rtmp, pending } = input;
@@ -56,8 +63,13 @@ export const streamControls = (input: {
     active: running || stopping,
     transport,
     status,
-    canStart: !waiting && input.canPublish && input.inSync && session === 'ready' && (rtmp ?? 'idle') === 'idle',
-    canPause: !waiting && running && rtmp === 'live',
+    canStart:
+      !waiting &&
+      input.canPublish &&
+      input.inSync &&
+      input.configured &&
+      session === 'ready' &&
+      (rtmp ?? 'idle') === 'idle',
     canResume: !waiting && running && (rtmp === 'paused' || rtmp === 'error'),
     canStop: !waiting && running,
   };

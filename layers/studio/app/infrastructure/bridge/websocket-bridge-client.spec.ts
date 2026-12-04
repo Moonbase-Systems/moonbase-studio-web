@@ -155,6 +155,7 @@ describe('WebSocket Bridge client', () => {
       session: sessionState.payload,
       rtmp: rtmpState.payload,
       devices: devicesChanged.payload.devices,
+      stats: [],
     });
     expect(seen).toEqual(['offline', 'connecting', 'handshaking', 'connected', 'connected', 'connected', 'connected']);
   });

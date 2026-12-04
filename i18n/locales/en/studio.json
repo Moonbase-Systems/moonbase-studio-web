@@ -391,6 +391,15 @@
         "rebuild": "Output resolution, color space, format and range need an encoder rebuild.",
         "width": "Width"
       },
+      "readout": {
+        "dropped": "Dropped frames",
+        "encoder": "Encoder",
+        "history": "Bitrate, last minute",
+        "idle": "Numbers appear once the stream starts.",
+        "speed": "Encoder speed",
+        "stale": "No data from Bridge for a few seconds.",
+        "target": "target {fps}"
+      },
       "rebuild": {
         "audio": "Bitrate, codec, sample rate, channel count, monitor device and program delay do not change the preview graph. A stream effect needs an encoder.",
         "bridge": "After Bridge",
@@ -398,7 +407,7 @@
         "control": "Start, pause, resume and stop wait for a session. Switching the scene in the editor already works.",
         "devices": "The program microphone, camera and a specific display come from the Bridge device list. The browser still asks which screen to share.",
         "label": "Rebuild required",
-        "readout": "Link quality, bitrate, process frame rate, latency, CPU and memory come from the Bridge process.",
+        "readout": "Link quality and glass-to-glass latency need a measurement on the server side. The other numbers come from Bridge every second.",
         "recording": "Writing a file is a separate program encoder. The record button stays disabled.",
         "transmission": "Target, RTMP address, key, quality and encoder start only with publishing. Saving those fields does not open a stream."
       },
@@ -421,6 +430,21 @@
         "record": "Start or stop recording",
         "start": "Start stream",
         "stop": "Stop stream"
+      },
+      "stream": {
+        "encoderMissing": "{id} (does not work on this Bridge, x264 will be used)",
+        "frame": "Frame",
+        "frameValue": "{width}×{height} · {fps} fps from the output frame",
+        "hideKey": "Hide key",
+        "invalid": "Value out of range. The previous one stays.",
+        "issue": {
+          "bad_scheme": "The address must start with rtmp:// or rtmps://.",
+          "missing_destination": "Set an RTMP address to stream.",
+          "missing_url": "Set an RTMP address to stream."
+        },
+        "keyHint": "The key is saved in the project file.",
+        "nextStart": "The stream is running. Changes apply on the next start.",
+        "showKey": "Show key"
       },
       "title": "Options",
       "values": {
@@ -762,6 +786,7 @@
       "title": "Scenes"
     },
     "transport": {
+      "badAddress": "The address must start with rtmp:// or rtmps://.",
       "bridge": "Bridge",
       "bridgeStatus": {
         "connected": "Bridge {version} · {os} {arch}",
@@ -772,9 +797,21 @@
       },
       "controller": "Controller",
       "group": "Broadcast",
+      "notConfigured": "Set an RTMP address to stream.",
       "pause": "Pause",
       "record": "Record",
       "resume": "Resume",
+      "rtmpError": {
+        "auth_failed": "The server did not accept the stream key.",
+        "connect_timeout": "The server did not answer in time.",
+        "connection_refused": "The server refused the connection.",
+        "encoder_failed": "Encoder {encoder} does not work on this computer.",
+        "exited": "The stream was interrupted.",
+        "ffmpeg_missing": "Bridge has no FFmpeg.",
+        "host_not_found": "No such server. Check the address.",
+        "spawn_failed": "Bridge could not start FFmpeg.",
+        "unknown": "The stream was interrupted."
+      },
       "simulated": "{status} (simulated)",
       "statusConnecting": "Connecting…",
       "statusError": "RTMP error",

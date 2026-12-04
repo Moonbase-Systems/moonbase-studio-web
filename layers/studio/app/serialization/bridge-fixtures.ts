@@ -12,6 +12,7 @@ import { addAudioEffect } from '../application/commands/audio-effect-commands';
 import { createGroupFromElements } from '../application/commands/group-commands';
 import { addLayer, type LayerUpdateChanges, updateLayer } from '../application/commands/layer-commands';
 import { updateAudioMaster } from '../application/commands/mixer-commands';
+import { type StreamOutputChanges, updateStreamOutput } from '../application/commands/project-commands';
 import { createScene, setSceneBackground, setSceneDefaultTransition } from '../application/commands/scene-commands';
 import { createProject, initializeSession } from '../application/commands/session-commands';
 import { addSource, type SourceDefinition } from '../application/commands/source-commands';
@@ -100,6 +101,10 @@ class Builder {
 
   update(sceneId: string, layerId: string, changes: LayerUpdateChanges): void {
     this.session = must(updateLayer(this.session, sceneId, layerId, changes, this.ctx), `updateLayer ${layerId}`);
+  }
+
+  streamOutput(changes: StreamOutputChanges): void {
+    this.session = must(updateStreamOutput(this.session, changes, this.ctx), 'updateStreamOutput');
   }
 
   background(sceneId: string, background: SceneBackground): void {
@@ -360,6 +365,17 @@ const fractionalFps = (): ProjectFile => {
   return b.file();
 };
 
+const outputRtmp = (): ProjectFile => {
+  const b = new Builder('RTMP output');
+  b.scene('Scene 1');
+  b.streamOutput({
+    destination: { service: 'youtube', url: 'rtmp://a.rtmp.youtube.com/live2', streamKey: 'fixture-key-1234' },
+    video: { bitrateKbps: 6000, encoder: 'h264_nvenc', keyframeIntervalSec: 2 },
+    audio: { bitrateKbps: 128 },
+  });
+  return b.file();
+};
+
 /** File name → document. The names are what Bridge tests open. */
 export const bridgeFixtures = (): Record<string, ProjectFile> => ({
   'empty.json': empty(),
@@ -372,4 +388,5 @@ export const bridgeFixtures = (): Record<string, ProjectFile> => ({
   'audio-mixer.json': audioMixer(),
   'transitions.json': transitions(),
   'fractional-fps.json': fractionalFps(),
+  'output-rtmp.json': outputRtmp(),
 });

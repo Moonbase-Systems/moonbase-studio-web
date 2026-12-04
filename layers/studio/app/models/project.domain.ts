@@ -7,6 +7,7 @@ import type { ProjectId } from './ids.domain';
 import { createDefaultOutputProfile, type OutputProfile } from './output-profile.domain';
 import { createEmptyScene, type Scene } from './scene.domain';
 import type { Source } from './source.domain';
+import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from './stream-output.domain';
 import type { Transition } from './transition.domain';
 
 export type ProjectType = 'podcast' | 'gaming' | 'broadcast' | 'general';
@@ -21,9 +22,15 @@ export type ProjectAudioSettings = {
   channels: number;
 };
 
-/** Transmission slot. Not the output frame. */
+/** Where and how Bridge publishes the program (FR-02). Not the output frame. */
 export type ProjectOutputSettings = {
   profile?: string;
+  /** RTMP target. Absent until the operator sets one. */
+  destination?: StreamDestination;
+  /** Absent means `DEFAULT_STREAM_VIDEO`. */
+  video?: StreamVideoSettings;
+  /** Absent means `DEFAULT_STREAM_AUDIO`. */
+  audio?: StreamAudioSettings;
 };
 
 export type ProjectPreferences = {

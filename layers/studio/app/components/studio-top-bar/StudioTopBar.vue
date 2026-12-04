@@ -2,10 +2,13 @@
 import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigger } from 'reka-ui';
 
 import { type PendingStreamCommand, streamControls } from '../../application/stream-controls';
+import { rtmpFailure } from '../../application/stream-errors';
+import { streamSettingsIssue } from '../../application/stream-settings';
 import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
+import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 
@@ -16,6 +19,10 @@ const recording = useStudioRecording();
 const open = ref(false);
 const bridge = useBridgeConnectionStore();
 const projectSync = useBridgeProjectSyncStore();
+const studio = useStudioSessionStore();
+
+/** Why the document cannot stream yet, by the same rule Bridge applies to `stream.start`. */
+const streamIssue = computed(() => streamSettingsIssue(studio.project?.settings.output));
 
 /** Stream command sent and not answered yet. The buttons wait; the state still comes from Bridge. */
 const pendingStream = ref<PendingStreamCommand>(null);
@@ -26,6 +33,7 @@ const stream = computed(() =>
     rtmp: bridge.rtmpState,
     canPublish: bridge.canPublish,
     inSync: projectSync.inSync,
+    configured: streamIssue.value === null,
     pending: pendingStream.value,
   }),
 );
@@ -34,7 +42,6 @@ const streamDisabled = computed(() => !stream.value.canStart);
 const STREAM_COMMANDS = {
   start: 'stream.start',
   stop: 'stream.stop',
-  pause: 'stream.pause',
   resume: 'stream.resume',
 } as const;
 
@@ -111,8 +118,8 @@ const bridgeBadgeTitle = computed(() => {
         os: state.hello.os,
         arch: state.hello.arch,
       });
-      const sync = syncText.value;
-      return sync ? `${identity}. ${sync}` : identity;
+      const parts = [identity, syncText.value, streamHint.value].filter(Boolean);
+      return parts.join('. ');
     }
     case 'connecting':
     case 'handshaking':
@@ -156,6 +163,24 @@ const syncText = computed(() => {
   return sync.waitingForBridge ? t('studio.transport.sync.waiting') : t('studio.transport.sync.sending');
 });
 
+/** Tells the operator what keeps Stream off while Bridge could publish. */
+const streamHint = computed(() => {
+  if (!bridge.canPublish || bridge.sessionState !== 'ready' || !streamIssue.value) {
+    return null;
+  }
+  return streamIssue.value === 'bad_scheme' ? t('studio.transport.badAddress') : t('studio.transport.notConfigured');
+});
+
+/** The reason Bridge gave for the RTMP error. */
+const rtmpErrorText = computed(() => {
+  const state = bridge.state;
+  const failure = rtmpFailure(state.status === 'connected' ? state.rtmp?.error : null);
+  if (!failure) {
+    return null;
+  }
+  return t(`studio.transport.rtmpError.${failure.reason}`, { encoder: failure.encoder ?? '?' });
+});
+
 const elapsedLabel = computed(() => (stream.value.active ? streamElapsed.value : recording.elapsedLabel.value));
 
 const transportState = computed(() => {
@@ -184,7 +209,9 @@ const streamStatus = computed(() => {
     case 'paused':
       return t('studio.transport.statusPaused');
     case 'error':
-      return t('studio.transport.statusError');
+      return rtmpErrorText.value
+        ? `${t('studio.transport.statusError')}: ${rtmpErrorText.value}`
+        : t('studio.transport.statusError');
     case 'stopping':
       return t('studio.transport.statusStopping');
     default:
@@ -228,11 +255,10 @@ function onTransportStart(mode: 'stream' | 'record') {
   }
 }
 
+/** Only recording pauses. The stream has no pause (see `stream-controls.ts`). */
 function onTransportPause() {
   if (!stream.value.active) {
     recording.pause();
-  } else if (stream.value.canPause) {
-    void sendStream('pause');
   }
 }
 
@@ -294,6 +320,7 @@ async function leaveToHome() {
           :state="transportState"
           :time="elapsedLabel"
           :stream-disabled="streamDisabled"
+          :pausable="!stream.active"
           :labels="transportLabels"
           :disabled="stream.active && pendingStream !== null"
           @start="onTransportStart"

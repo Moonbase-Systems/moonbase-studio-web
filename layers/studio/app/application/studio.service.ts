@@ -97,6 +97,7 @@ import {
   updateOverlaySound,
   updateOverlayTrigger,
   updateProject,
+  updateStreamOutput,
   updateTransition,
 } from './commands';
 import type { AssetChanges, AssetDraft } from './commands/asset-commands';
@@ -110,7 +111,7 @@ import type {
   OverlayTriggerChanges,
   OverlayTriggerDraft,
 } from './commands/overlay-sound-commands';
-import type { OutputProfileChanges, ProjectChanges } from './commands/project-commands';
+import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from './commands/project-commands';
 import type { AnimationSourceChanges, BrowserSourceChanges, SourceDefinition } from './commands/source-commands';
 import type { TransitionChanges, TransitionDraft } from './commands/transition-commands';
 import type { CommandContext } from './context';
@@ -381,6 +382,8 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
       run((session, context) => updateOutputProfileName(session, name, context)),
 
     applyOutputPreset: (presetId: string) => run((session, context) => applyOutputPreset(session, presetId, context)),
+    updateStreamOutput: (changes: StreamOutputChanges) =>
+      run((session, context) => updateStreamOutput(session, changes, context)),
 
     addAsset: (draft: AssetDraft) => run((session, context) => addAsset(session, draft, context)),
 
