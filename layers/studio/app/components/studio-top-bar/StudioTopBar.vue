@@ -95,7 +95,7 @@ const streamElapsed = computed(() => {
 const bridgeBadgeState = computed(() => {
   switch (bridge.status) {
     case 'connected':
-      if (projectSync.refusal) {
+      if (projectSync.refusal || projectSync.foreign) {
         return 'error' as const;
       }
       return projectSync.inSync || projectSync.state.local === null ? ('ok' as const) : ('idle' as const);
@@ -139,6 +139,10 @@ const bridgeBadgeTitle = computed(() => {
 
 /** What the tooltip says about the project Bridge executes. */
 const syncText = computed(() => {
+  const foreign = projectSync.foreign;
+  if (foreign) {
+    return t('studio.transport.sync.foreign', { name: foreign.name ?? foreign.id });
+  }
   const sync = projectSync.state;
   const refusal = sync.refused;
   if (refusal?.kind === 'invalid_project') {

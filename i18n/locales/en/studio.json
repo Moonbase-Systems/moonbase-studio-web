@@ -822,6 +822,7 @@
       "stop": "Stop",
       "stream": "Stream",
       "sync": {
+        "foreign": "Bridge is streaming another project: “{name}”. This project goes to Bridge once that stream stops.",
         "invalid": "Bridge refused the project: {path}",
         "sending": "Sending the project to Bridge…",
         "synced": "Project in Bridge, revision {revision}",

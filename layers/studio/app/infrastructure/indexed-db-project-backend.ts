@@ -6,8 +6,10 @@ const DB_NAME = 'moonbase-studio';
 const STORE_NAME = 'projects';
 export const RECORDINGS_STORE_NAME = 'recordings';
 export const ASSETS_STORE_NAME = 'assets';
+/** One record: the document open in Studio, saved or not, restored after a reload. */
+export const WORKING_COPY_STORE_NAME = 'working-copy';
 const LEGACY_RECORDING_DIRECTORY_STORE = 'recording-directory';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 export const requestToPromise = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -26,6 +28,9 @@ export const upgradeStudioDatabase = (database: IDBDatabase): void => {
   }
   if (database.objectStoreNames.contains(LEGACY_RECORDING_DIRECTORY_STORE)) {
     database.deleteObjectStore(LEGACY_RECORDING_DIRECTORY_STORE);
+  }
+  if (!database.objectStoreNames.contains(WORKING_COPY_STORE_NAME)) {
+    database.createObjectStore(WORKING_COPY_STORE_NAME);
   }
   if (!database.objectStoreNames.contains(ASSETS_STORE_NAME)) {
     const assets = database.createObjectStore(ASSETS_STORE_NAME, { keyPath: ['projectId', 'key'] });

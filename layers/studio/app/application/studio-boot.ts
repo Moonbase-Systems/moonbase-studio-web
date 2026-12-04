@@ -12,6 +12,8 @@ export type RunStudioBootOptions = {
   isInitialized: () => boolean;
   hasProject: () => boolean;
   initialize: () => { ok: boolean };
+  /** Opens the working copy of the last session. `false` when there is none. */
+  restoreProject?: () => Promise<boolean>;
   createProject: (input: { name: string }) => { ok: boolean };
   isEngineReady: () => boolean;
   /** Starts the composition engine; resolves after its first frame. */
@@ -41,9 +43,12 @@ export async function runStudioBoot(options: RunStudioBootOptions): Promise<{ ok
 
   if (!options.hasProject()) {
     await options.onStep('studio.boot.project');
-    const created = options.createProject({ name: 'MoonBase' });
-    if (!created.ok) {
-      return { ok: false };
+    const restored = options.restoreProject ? await options.restoreProject() : false;
+    if (!restored) {
+      const created = options.createProject({ name: 'MoonBase' });
+      if (!created.ok) {
+        return { ok: false };
+      }
     }
     await delay(pause);
   }

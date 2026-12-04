@@ -1,6 +1,8 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 
+import type { BridgeProjectRef } from '../application/bridge-project-sync';
 import { createBridgeProjectSyncDriver } from '../infrastructure/bridge/bridge-project-sync-driver';
+import type { SessionStatePayload } from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
 import {
   CURRENT_PROJECT_FILE_FORMAT_VERSION,
@@ -15,6 +17,14 @@ import { useStudioSessionStore } from '../store/studio-session.store';
  * Sends the open project to Bridge: `session.load` when Bridge has another document, then
  * `project.update` after every committed change. Client only. Mount next to `useBridgeConnection`.
  */
+/** The project Bridge reports. A 1.2 Bridge does not, and `undefined` keeps what the reducer knows. */
+const projectRef = (session: SessionStatePayload): BridgeProjectRef | null | undefined => {
+  if (session.projectId === undefined) {
+    return undefined;
+  }
+  return session.projectId === null ? null : { id: session.projectId, name: session.projectName ?? null };
+};
+
 export function useBridgeProjectSync() {
   const bridge = useBridgeConnectionStore();
   const session = useStudioSessionStore();
@@ -54,10 +64,11 @@ export function useBridgeProjectSync() {
               formats: state.hello.capabilities.projectFormatVersions,
               formatVersion: CURRENT_PROJECT_FILE_FORMAT_VERSION,
               now: Date.now(),
+              project: projectRef(state.session),
             });
             return;
           }
-          driver.dispatch({ kind: 'bridge_session', session: state.session.state });
+          driver.dispatch({ kind: 'bridge_session', session: state.session.state, project: projectRef(state.session) });
         },
         { immediate: true },
       ),
@@ -82,7 +93,12 @@ export function useBridgeProjectSync() {
       if (project.id !== openId) {
         openId = project.id;
         lastSent = serialized;
-        driver.dispatch({ kind: 'project_opened', now: Date.now() });
+        driver.dispatch({
+          kind: 'project_opened',
+          now: Date.now(),
+          projectId: project.id,
+          revision: sync.takeRestoredRevision(project.id),
+        });
         return;
       }
       if (serialized !== lastSent) {

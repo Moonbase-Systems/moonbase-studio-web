@@ -19,6 +19,10 @@ export type BridgeProjectSyncState = {
   connected: boolean;
   /** Revision of the document open in this tab. `null` when no project is open. */
   local: number | null;
+  /** `project.id` open in this tab. */
+  localProjectId: string | null;
+  /** Project Bridge has loaded, from `session.state` (contract 1.3). `null` when unknown. */
+  bridgeProject: { id: string; name: string | null } | null;
   /** Revision Bridge has loaded, as far as this tab knows. */
   bridge: number | null;
   /** Bridge session state from the snapshot and later events. */
@@ -48,17 +52,24 @@ export type BridgeProjectSyncEvent =
       formats: number[] | undefined;
       formatVersion: number;
       now: number;
+      project?: BridgeProjectRef | null;
     }
   /** A later `session.state` event. Its revision is not compared, so another tab does not cause a reload. */
-  | { kind: 'bridge_session'; session: SessionState }
+  | { kind: 'bridge_session'; session: SessionState; project?: BridgeProjectRef | null }
   | { kind: 'bridge_lost' }
-  /** A project was opened or created in this tab. */
-  | { kind: 'project_opened'; now: number }
+  /**
+   * A project was opened or created in this tab. `revision` is set when the tab restored its
+   * working copy: Bridge may already run exactly that document.
+   */
+  | { kind: 'project_opened'; now: number; projectId: string; revision?: number | null }
   | { kind: 'project_closed' }
   /** The persistable part of the document changed (edit, undo, redo). */
   | { kind: 'document_changed'; now: number }
   | { kind: 'answer'; result: SyncAnswer }
   | { kind: 'too_large'; bytes: number };
+
+/** The project Bridge reports in `session.state`. */
+export type BridgeProjectRef = { id: string; name: string | null };
 
 export type SyncAnswer =
   | { kind: 'ack' }
@@ -76,6 +87,8 @@ export type BridgeProjectSyncStep = { state: BridgeProjectSyncState; action: Bri
 export const createBridgeProjectSyncState = (): BridgeProjectSyncState => ({
   connected: false,
   local: null,
+  localProjectId: null,
+  bridgeProject: null,
   bridge: null,
   bridgeSession: null,
   inFlight: null,
@@ -99,6 +112,21 @@ const canUpdate = (session: SessionState | null): boolean =>
   session === 'ready' || session === 'running' || session === 'stopping';
 
 /**
+ * Bridge is on air with a project other than the one open in this tab.
+ *
+ * The tab must not replace a running program with its own document. It waits until the stream
+ * stops, then loads its document as usual.
+ */
+export const foreignProgram = (state: BridgeProjectSyncState): BridgeProjectRef | null => {
+  const onAir = state.bridgeSession === 'running' || state.bridgeSession === 'stopping';
+  const other = state.bridgeProject;
+  if (!onAir || !other || state.localProjectId === null || other.id === state.localProjectId) {
+    return null;
+  }
+  return other;
+};
+
+/**
  * Sends the open document if Bridge does not have it and nothing is in flight.
  *
  * A running Bridge refuses `session.load`, so a tab reloaded during a stream sends its document
@@ -117,6 +145,9 @@ const sync = (state: BridgeProjectSyncState): BridgeProjectSyncStep => {
   }
   if (bridge === local) {
     return { state, action: NONE };
+  }
+  if (foreignProgram(state)) {
+    return { state: { ...state, waitingForBridge: true }, action: NONE };
   }
   if (bridge !== null && canUpdate(state.bridgeSession)) {
     return {
@@ -143,7 +174,15 @@ const onAnswer = (state: BridgeProjectSyncState, result: SyncAnswer): BridgeProj
     case 'ack': {
       // An accepted `session.load` always ends in `ready`. Its `session.state` may still be on the way.
       const bridgeSession = sent.kind === 'load' ? 'ready' : settled.bridgeSession;
-      return sync({ ...settled, bridge: sent.revision, bridgeSession, refused: null });
+      // Bridge now holds this tab's project. Its `session.state` may still be on the way.
+      const bridgeProject =
+        settled.localProjectId === null
+          ? settled.bridgeProject
+          : {
+              id: settled.localProjectId,
+              name: settled.bridgeProject?.id === settled.localProjectId ? settled.bridgeProject.name : null,
+            };
+      return sync({ ...settled, bridge: sent.revision, bridgeSession, bridgeProject, refused: null });
     }
     case 'rejected':
       switch (result.code) {
@@ -201,6 +240,7 @@ export const reduceBridgeProjectSync = (
         connected: true,
         bridge: event.revision,
         bridgeSession: event.session,
+        bridgeProject: event.project ?? null,
         inFlight: null,
         waitingForBridge: false,
         // A new connection may be a newer Bridge: a refusal from the old one is not kept. Only the
@@ -214,18 +254,32 @@ export const reduceBridgeProjectSync = (
       return sync(next);
     }
     case 'bridge_session': {
-      const next = { ...state, bridgeSession: event.session };
+      const next = {
+        ...state,
+        bridgeSession: event.session,
+        bridgeProject: event.project === undefined ? state.bridgeProject : event.project,
+      };
       return state.waitingForBridge ? sync(next) : { state: next, action: NONE };
     }
     case 'bridge_lost':
       return {
-        state: { ...state, connected: false, bridge: null, bridgeSession: null, inFlight: null },
+        state: {
+          ...state,
+          connected: false,
+          bridge: null,
+          bridgeSession: null,
+          bridgeProject: null,
+          inFlight: null,
+        },
         action: NONE,
       };
-    case 'project_opened':
-      return sync({ ...state, local: nextRevision(state, event.now), refused: null });
+    case 'project_opened': {
+      const local =
+        event.revision !== undefined && event.revision !== null ? event.revision : nextRevision(state, event.now);
+      return sync({ ...state, local, localProjectId: event.projectId, refused: null });
+    }
     case 'project_closed':
-      return { state: { ...state, local: null }, action: NONE };
+      return { state: { ...state, local: null, localProjectId: null }, action: NONE };
     case 'document_changed': {
       if (state.local === null) {
         return { state, action: NONE };
