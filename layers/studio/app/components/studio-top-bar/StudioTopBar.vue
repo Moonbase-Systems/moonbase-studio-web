@@ -32,9 +32,9 @@ async function leaveToHome() {
       <AlertDialogTrigger as-child>
         <button
           type="button"
-          class="text-brand-logo text-accent hover:text-accent-dim focus-visible:ring-accent focus-visible:ring-offset-surface font-brand outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          class="text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-          MoonBase
+          <BrandLogo :label="t('nav.logo')" />
         </button>
       </AlertDialogTrigger>
 

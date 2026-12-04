@@ -1,4 +1,4 @@
-# User Stories — MoonBase Studio
+# User Stories — Moonbase Studio
 
 Format: ID, title, story, acceptance (Given/When/Then), related models, priority, dependencies.
 

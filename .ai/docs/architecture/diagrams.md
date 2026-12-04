@@ -1,4 +1,4 @@
-# Architecture Diagrams — MoonBase Studio
+# Architecture Diagrams — Moonbase Studio
 
 ## 1. Model relationships
 

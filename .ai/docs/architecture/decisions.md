@@ -1,4 +1,4 @@
-# Architectural Decisions — MoonBase Studio Domain
+# Architectural Decisions — Moonbase Studio Domain
 
 ## ADR-001: Single studio session
 
@@ -90,8 +90,8 @@ Validated with Zod on import and on every committed document change. A `formatVe
 **Decision:** `moonbase-studio-web` is the editor of the project document.
 
 - **Standalone.** Edit, undo, and save work with Bridge stopped. The editor preview draws the active scene in the browser. It is not Program Output.
-- **Connected.** A downloaded process for Windows and Linux, MoonBase Bridge (Rust, no operator window, x64 and arm64, same features on both systems), loads the whole project and renders one Program Output. FFmpeg publishes that same picture and the program mix over RTMP. The transport is not WebRTC.
-- **AI.** A separate module, MoonBase AI, reads camera frames, including cameras that are not on Program, and returns a score with a camera id and a reason. It does not write the project and does not open devices. A recommendation reaches Bridge as a command. Failure of the module does not stop RTMP.
+- **Connected.** A downloaded process for Windows and Linux, Moonbase Bridge (Rust, no operator window, x64 and arm64, same features on both systems), loads the whole project and renders one Program Output. FFmpeg publishes that same picture and the program mix over RTMP. The transport is not WebRTC.
+- **AI.** A separate module, Moonbase AI, reads camera frames, including cameras that are not on Program, and returns a score with a camera id and a reason. It does not write the project and does not open devices. A recommendation reaches Bridge as a command. Failure of the module does not stop RTMP.
 
 Serializable RTMP settings (target, address, key, resolution, frame rate, bitrate) belong in the document. Connection state, FFmpeg progress, device sessions, and AI scores do not. Losing Studio does not stop a running program. Losing Bridge does not block edit or save. Losing one source does not stop the program.
 
