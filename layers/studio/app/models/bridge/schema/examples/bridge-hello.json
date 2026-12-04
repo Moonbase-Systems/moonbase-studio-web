@@ -1,13 +1,16 @@
 {
   "type": "bridge.hello",
   "payload": {
-    "contract": { "major": 1, "minor": 1 },
+    "contract": { "major": 1, "minor": 3 },
     "bridgeVersion": "0.1.0",
     "os": "windows",
     "arch": "x86_64",
     "capabilities": {
       "devicePlatform": "media_foundation",
-      "encoders": [],
+      "encoders": [
+        { "id": "h264_nvenc", "name": "NVIDIA NVENC", "hardware": true },
+        { "id": "libx264", "name": "x264 (CPU)", "hardware": false }
+      ],
       "features": [],
       "projectFormatVersions": [4]
     }
