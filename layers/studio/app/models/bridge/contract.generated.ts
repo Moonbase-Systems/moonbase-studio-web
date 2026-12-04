@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 1 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 3 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.1.
+ * Commands Studio sends to Bridge. Contract 1.3.
  */
 export type ClientFrame =
   | {
@@ -174,7 +174,7 @@ export interface DevicesList {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.1.
+ * Frames Bridge sends to Studio. Contract 1.3.
  */
 export type ServerFrame =
   | {
@@ -229,7 +229,9 @@ export type ErrorCode =
   | "revision_conflict"
   | "invalid_project"
   | "not_supported"
-  | "internal";
+  | "internal"
+  | "stream_not_configured"
+  | "output_failed";
 
 /**
  * Where device enumeration comes from on this Bridge.
@@ -302,7 +304,9 @@ export interface BridgeHello {
 export interface Capabilities {
   devicePlatform: DevicePlatform;
   /**
-   * Encoders available on this machine. Empty until the encoder stage.
+   * H.264 encoders that work on this machine, most preferred first. Filled from 1.2.
+   *
+   * Empty when `ffmpeg` is missing. Then `stream.start` answers `not_supported`.
    */
   encoders: EncoderInfo[];
   /**
@@ -321,7 +325,7 @@ export interface Capabilities {
 /**
  * An encoder the process can use.
  *
- * The list is empty until the encoder stage fills it.
+ * Bridge lists an encoder only after a test encode with it succeeded on this machine.
  */
 export interface EncoderInfo {
   /**
@@ -350,6 +354,16 @@ export interface SessionStatePayload {
    * Scene on Program. Absent when nothing is loaded. Added in 1.1.
    */
   programSceneId?: SceneId | null;
+  /**
+   * `project.id` of the loaded project. Absent when nothing is loaded. Added in 1.3.
+   *
+   * A tab with another project open does not overwrite a running program with it.
+   */
+  projectId?: string | null;
+  /**
+   * `project.name` of the loaded project, for the operator. Added in 1.3.
+   */
+  projectName?: string | null;
   /**
    * Revision of the project Bridge has loaded. Absent when nothing is loaded.
    */
@@ -413,7 +427,8 @@ export interface RuntimeStats {
    */
   bitrateKbps: number | null;
   /**
-   * Process CPU percent. `null` when it was not sampled.
+   * CPU used by Bridge and `ffmpeg` together, as a percent of the whole machine (0–100).
+   * `null` when it was not sampled.
    */
   cpuPercent: number | null;
   /**
@@ -425,7 +440,7 @@ export interface RuntimeStats {
    */
   fps: number | null;
   /**
-   * Process memory in bytes. `null` when it was not sampled.
+   * Resident memory of Bridge and `ffmpeg` together, in bytes. `null` when it was not sampled.
    */
   memoryBytes: number | null;
   /**
@@ -463,7 +478,7 @@ export interface SourceRecovered {
 }
 
 /**
- * Body of GET /health. Contract 1.1.
+ * Body of GET /health. Contract 1.3.
  */
 export interface HealthResponse {
   /**

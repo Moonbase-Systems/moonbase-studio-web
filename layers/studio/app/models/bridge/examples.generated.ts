@@ -15,14 +15,25 @@ export const bridgeHello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 1
+      "minor": 3
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
     "arch": "x86_64",
     "capabilities": {
       "devicePlatform": "media_foundation",
-      "encoders": [],
+      "encoders": [
+        {
+          "id": "h264_nvenc",
+          "name": "NVIDIA NVENC",
+          "hardware": true
+        },
+        {
+          "id": "libx264",
+          "name": "x264 (CPU)",
+          "hardware": false
+        }
+      ],
       "features": [],
       "projectFormatVersions": [
         4
@@ -85,10 +96,22 @@ export const errorRevisionConflict = {
   }
 } as const satisfies ServerFrame;
 
+export const errorStreamNotConfigured = {
+  "type": "error",
+  "id": "c-7",
+  "payload": {
+    "code": "stream_not_configured",
+    "message": "stream.start needs settings.output.destination.url",
+    "details": {
+      "field": "settings.output.destination.url"
+    }
+  }
+} as const satisfies ServerFrame;
+
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 1
+    "minor": 3
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -101,7 +124,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 1
+      "minor": 3
     },
     "client": {
       "name": "studio",
@@ -129,6 +152,27 @@ export const projectUpdate = {
     }
   }
 } as const satisfies ClientFrame;
+
+export const rtmpStateError = {
+  "type": "rtmp.state",
+  "payload": {
+    "state": "error",
+    "since": "2026-12-04T12:00:05Z",
+    "error": {
+      "code": "output_failed",
+      "message": "ffmpeg exited with code 1 before the publication was up",
+      "details": {
+        "reason": "connection_refused",
+        "exitCode": 1,
+        "encoder": "libx264",
+        "url": "rtmp://127.0.0.1:1935/live/****",
+        "stderr": [
+          "[tcp @ 0x5581] Connection to tcp://127.0.0.1:1935?tcp_nodelay=0 failed: Connection refused"
+        ]
+      }
+    }
+  }
+} as const satisfies ServerFrame;
 
 export const rtmpState = {
   "type": "rtmp.state",
@@ -167,7 +211,9 @@ export const sessionState = {
   "payload": {
     "state": "ready",
     "revision": 3,
-    "programSceneId": "scene-1"
+    "programSceneId": "scene-1",
+    "projectId": "project-1",
+    "projectName": "Podcast #12"
   }
 } as const satisfies ServerFrame;
 
