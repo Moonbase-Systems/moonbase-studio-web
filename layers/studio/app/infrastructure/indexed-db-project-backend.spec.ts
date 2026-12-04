@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { ASSETS_STORE_NAME, RECORDINGS_STORE_NAME, upgradeStudioDatabase } from './indexed-db-project-backend';
+import {
+  ASSETS_STORE_NAME,
+  RECORDINGS_STORE_NAME,
+  upgradeStudioDatabase,
+  WORKING_COPY_STORE_NAME,
+} from './indexed-db-project-backend';
 
 describe('upgradeStudioDatabase', () => {
   const databaseWith = (initial: string[]) => {
@@ -34,7 +39,7 @@ describe('upgradeStudioDatabase', () => {
     upgradeStudioDatabase(database as unknown as IDBDatabase);
     upgradeStudioDatabase(database as unknown as IDBDatabase);
 
-    expect(names).toEqual(['projects', RECORDINGS_STORE_NAME, ASSETS_STORE_NAME]);
+    expect(names).toEqual(['projects', RECORDINGS_STORE_NAME, WORKING_COPY_STORE_NAME, ASSETS_STORE_NAME]);
     expect(indexes).toEqual(['projectId', 'projectId']);
   });
 
@@ -43,6 +48,6 @@ describe('upgradeStudioDatabase', () => {
 
     upgradeStudioDatabase(database as unknown as IDBDatabase);
 
-    expect(names).toEqual(['projects', RECORDINGS_STORE_NAME, ASSETS_STORE_NAME]);
+    expect(names).toEqual(['projects', RECORDINGS_STORE_NAME, WORKING_COPY_STORE_NAME, ASSETS_STORE_NAME]);
   });
 });

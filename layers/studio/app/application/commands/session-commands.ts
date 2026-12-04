@@ -67,6 +67,20 @@ export const openProject = (
   });
 };
 
+/**
+ * Opens the working copy restored after a reload. Same as `openProject`, but an unsaved copy
+ * stays marked as changed, so Save still means something.
+ */
+export const restoreProject = (
+  session: StudioSession,
+  project: Project,
+  dirty: boolean,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const opened = openProject(session, project, ctx);
+  return opened.ok ? portOk({ ...opened.value, isDirty: dirty }) : opened;
+};
+
 export const closeProject = (session: StudioSession): StudioResult<StudioSession> => {
   const ready = assertInitialized(session);
   if (!ready.ok) {

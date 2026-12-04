@@ -70,6 +70,7 @@ import {
   renameSource,
   reorderAudioEffect,
   resetAudioEffectCommand,
+  restoreProject,
   saveAudioChannelPreset,
   saveAudioEffectPreset,
   selectGlobalChannel,
@@ -246,6 +247,8 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     closeProject: () => run((session) => closeProject(session), { recordHistory: false }),
 
     markSaved: () => run((session) => markProjectSaved(session), { recordHistory: false }),
+    restoreProject: (project: Project, dirty: boolean) =>
+      run((session, context) => restoreProject(session, project, dirty, context), { recordHistory: false }),
 
     undo: () => run((session, context) => undo(session, context), { recordHistory: false }),
 
