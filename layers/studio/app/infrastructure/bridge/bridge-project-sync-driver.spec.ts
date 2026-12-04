@@ -32,7 +32,7 @@ describe('bridge project sync driver', () => {
     const send = vi.fn<BridgeClient['send']>().mockResolvedValue(portOk(undefined));
     const { driver } = setup(send, () => file);
 
-    driver.dispatch({ kind: 'project_opened', now: T });
+    driver.dispatch({ kind: 'project_opened', now: T, projectId: 'p1' });
     driver.dispatch(ready);
     await flush();
     expect(send).toHaveBeenCalledWith('session.load', { revision: T * 1000, project: file });
@@ -58,7 +58,7 @@ describe('bridge project sync driver', () => {
       }),
     );
     const { driver } = setup(send);
-    driver.dispatch({ kind: 'project_opened', now: T });
+    driver.dispatch({ kind: 'project_opened', now: T, projectId: 'p1' });
     driver.dispatch(ready);
     await flush();
     expect(driver.getState().refused).toMatchObject({
@@ -72,7 +72,7 @@ describe('bridge project sync driver', () => {
     const huge = createValidProjectFile();
     huge.project.metadata.description = 'x'.repeat(MAX_PROJECT_BYTES + 1);
     const { driver } = setup(send, () => huge);
-    driver.dispatch({ kind: 'project_opened', now: T });
+    driver.dispatch({ kind: 'project_opened', now: T, projectId: 'p1' });
     driver.dispatch(ready);
     await flush();
     expect(send).not.toHaveBeenCalled();
@@ -82,7 +82,7 @@ describe('bridge project sync driver', () => {
   it('sends nothing when the project closed before the command went out', async () => {
     const send = vi.fn<BridgeClient['send']>();
     const { driver } = setup(send, () => null);
-    driver.dispatch({ kind: 'project_opened', now: T });
+    driver.dispatch({ kind: 'project_opened', now: T, projectId: 'p1' });
     driver.dispatch(ready);
     await flush();
     expect(send).not.toHaveBeenCalled();

@@ -4,6 +4,7 @@ import {
   type BridgeProjectSyncEvent,
   type BridgeProjectSyncState,
   createBridgeProjectSyncState,
+  foreignProgram,
   isProjectInSync,
   reduceBridgeProjectSync,
 } from './bridge-project-sync';
@@ -30,24 +31,24 @@ const ack = { kind: 'answer', result: { kind: 'ack' } } as const;
 
 describe('bridge project sync', () => {
   it('loads the open project after the handshake', () => {
-    const { state, last } = run([{ kind: 'project_opened', now: T }, ready()]);
+    const { state, last } = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready()]);
     expect(last).toEqual({ kind: 'send_load', revision: T * 1000 });
     expect(state.inFlight).toEqual({ kind: 'load', revision: T * 1000 });
   });
 
   it('loads when a project opens while connected', () => {
-    const { last } = run([ready(), { kind: 'project_opened', now: T + 5 }]);
+    const { last } = run([ready(), { kind: 'project_opened', now: T + 5, projectId: 'p1' }]);
     expect(last).toEqual({ kind: 'send_load', revision: (T + 5) * 1000 });
   });
 
   it('sends nothing without a project or without Bridge', () => {
     expect(run([ready()]).last).toEqual({ kind: 'none' });
-    expect(run([{ kind: 'project_opened', now: T }]).last).toEqual({ kind: 'none' });
+    expect(run([{ kind: 'project_opened', now: T, projectId: 'p1' }]).last).toEqual({ kind: 'none' });
   });
 
   it('updates on top of the confirmed revision after a change', () => {
     const { state, last } = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       ready(),
       ack,
       { kind: 'document_changed', now: T + 1 },
@@ -58,7 +59,7 @@ describe('bridge project sync', () => {
 
   it('keeps one command in flight and sends only the newest document after the answer', () => {
     const { actions, state } = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       ready(),
       ack,
       { kind: 'document_changed', now: T + 1 },
@@ -76,14 +77,14 @@ describe('bridge project sync', () => {
   });
 
   it('is in sync once Bridge confirms the newest revision', () => {
-    const { state } = run([{ kind: 'project_opened', now: T }, ready(), ack]);
+    const { state } = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready(), ack]);
     expect(isProjectInSync(state)).toBe(true);
     expect(isProjectInSync(run([{ kind: 'document_changed', now: T + 1 }], state).state)).toBe(false);
   });
 
   it('revisions grow even when the clock does not', () => {
     const { state } = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       { kind: 'document_changed', now: T },
       { kind: 'document_changed', now: T - 10 },
     ]);
@@ -91,13 +92,13 @@ describe('bridge project sync', () => {
   });
 
   it('does not reload when Bridge already has this revision after a reconnect', () => {
-    const { state } = run([{ kind: 'project_opened', now: T }, ready(), ack, { kind: 'bridge_lost' }]);
+    const { state } = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready(), ack, { kind: 'bridge_lost' }]);
     expect(run([ready(T * 1000, 'ready')], state).last).toEqual({ kind: 'none' });
   });
 
   it('a revision conflict falls back to session.load', () => {
     const { last } = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       ready(),
       ack,
       { kind: 'document_changed', now: T + 1 },
@@ -107,24 +108,24 @@ describe('bridge project sync', () => {
   });
 
   it('a session.state from another tab does not trigger a reload', () => {
-    const { state } = run([{ kind: 'project_opened', now: T }, ready(), ack]);
+    const { state } = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready(), ack]);
     expect(run([{ kind: 'bridge_session', session: 'ready' }], state).last).toEqual({ kind: 'none' });
   });
 
   it('a tab reloaded during a stream updates on top of the running revision', () => {
-    const { last } = run([{ kind: 'project_opened', now: T }, ready(5, 'running')]);
+    const { last } = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready(5, 'running')]);
     expect(last).toEqual({ kind: 'send_update', baseRevision: 5, revision: T * 1000 });
   });
 
   it('moves past a higher revision left by an earlier tab', () => {
     const higher = (T + 60_000) * 1000;
-    const { last } = run([{ kind: 'project_opened', now: T }, ready(higher, 'running')]);
+    const { last } = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready(higher, 'running')]);
     expect(last).toEqual({ kind: 'send_update', baseRevision: higher, revision: higher + 1 });
   });
 
   it('a refused document waits for the next change', () => {
     const refused = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       ready(),
       {
         kind: 'answer',
@@ -151,7 +152,7 @@ describe('bridge project sync', () => {
 
   it('an unsupported format stops sending until Bridge changes', () => {
     const fromHello = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       { kind: 'bridge_ready', session: 'connected', revision: null, formats: [5], formatVersion: 4, now: T },
     ]);
     expect(fromHello.last).toEqual({ kind: 'none' });
@@ -162,7 +163,7 @@ describe('bridge project sync', () => {
     expect(updated.last).toMatchObject({ kind: 'send_load' });
 
     const fromError = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       { kind: 'bridge_ready', session: 'connected', revision: null, formats: undefined, formatVersion: 4, now: T },
       {
         kind: 'answer',
@@ -179,7 +180,7 @@ describe('bridge project sync', () => {
 
   it('a busy Bridge is retried when its session allows it', () => {
     const busy = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       ready(null, 'connected'),
       { kind: 'answer', result: { kind: 'rejected', code: 'invalid_state', message: 'running' } },
     ]);
@@ -191,7 +192,7 @@ describe('bridge project sync', () => {
 
   it('a timeout resends on the last confirmed revision', () => {
     const { last } = run([
-      { kind: 'project_opened', now: T },
+      { kind: 'project_opened', now: T, projectId: 'p1' },
       ready(),
       ack,
       { kind: 'document_changed', now: T + 1 },
@@ -201,7 +202,7 @@ describe('bridge project sync', () => {
   });
 
   it('losing Bridge drops the command in flight, and a closed project stops sending', () => {
-    const lost = run([{ kind: 'project_opened', now: T }, ready(), { kind: 'bridge_lost' }]);
+    const lost = run([{ kind: 'project_opened', now: T, projectId: 'p1' }, ready(), { kind: 'bridge_lost' }]);
     expect(lost.state.inFlight).toBeNull();
     expect(lost.state.connected).toBe(false);
 
@@ -210,10 +211,68 @@ describe('bridge project sync', () => {
   });
 
   it('a document above the frame limit is not sent again until it changes', () => {
-    const big = run([{ kind: 'project_opened', now: T }, ready(), { kind: 'too_large', bytes: 20_000_000 }]);
+    const big = run([
+      { kind: 'project_opened', now: T, projectId: 'p1' },
+      ready(),
+      { kind: 'too_large', bytes: 20_000_000 },
+    ]);
     expect(big.state.refused).toEqual({ kind: 'too_large', bytes: 20_000_000 });
     expect(big.state.inFlight).toBeNull();
     expect(run([{ kind: 'bridge_session', session: 'ready' }], big.state).last).toEqual({ kind: 'none' });
     expect(run([{ kind: 'document_changed', now: T + 1 }], big.state).last).toMatchObject({ kind: 'send_load' });
+  });
+});
+
+describe('reload during a stream', () => {
+  const live = (revision: number, project: { id: string; name: string | null }): BridgeProjectSyncEvent => ({
+    kind: 'bridge_ready',
+    session: 'running',
+    revision,
+    formats: [4],
+    formatVersion: 4,
+    now: T,
+    project,
+  });
+
+  it('a restored working copy with the revision Bridge runs sends nothing', () => {
+    const { state, actions } = run([
+      { kind: 'project_opened', now: T, projectId: 'p1', revision: 42 },
+      live(42, { id: 'p1', name: 'Show' }),
+    ]);
+    expect(actions.every((action) => action.kind === 'none')).toBe(true);
+    expect(isProjectInSync(state)).toBe(true);
+  });
+
+  it('a restored copy behind Bridge updates the same project', () => {
+    const { last } = run([
+      { kind: 'project_opened', now: T, projectId: 'p1', revision: 40 },
+      live(42, { id: 'p1', name: 'Show' }),
+    ]);
+    expect(last).toMatchObject({ kind: 'send_update', baseRevision: 42 });
+  });
+
+  it('never replaces a running program of another project', () => {
+    const { state, last } = run([
+      { kind: 'project_opened', now: T, projectId: 'p2' },
+      live(42, { id: 'p1', name: 'Show' }),
+    ]);
+    expect(last).toEqual({ kind: 'none' });
+    expect(foreignProgram(state)).toEqual({ id: 'p1', name: 'Show' });
+    expect(state.waitingForBridge).toBe(true);
+  });
+
+  it('loads its project once the other stream stops', () => {
+    const { state } = run([{ kind: 'project_opened', now: T, projectId: 'p2' }, live(42, { id: 'p1', name: 'Show' })]);
+    const step = reduceBridgeProjectSync(state, { kind: 'bridge_session', session: 'ready' });
+    expect(step.action).toMatchObject({ kind: 'send_update', baseRevision: 42 });
+    expect(foreignProgram(step.state)).toBeNull();
+  });
+
+  it('a Bridge that does not report its project is trusted as before', () => {
+    const { last } = run([
+      { kind: 'project_opened', now: T, projectId: 'p2' },
+      { kind: 'bridge_ready', session: 'running', revision: 42, formats: [4], formatVersion: 4, now: T },
+    ]);
+    expect(last).toMatchObject({ kind: 'send_update' });
   });
 });

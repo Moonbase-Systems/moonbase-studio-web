@@ -10,6 +10,7 @@ import { provideStudioAudioEngine } from '../../composables/useStudioAudioEngine
 import { useStudioOverlayEventBridge } from '../../composables/useStudioOverlayEventBridge';
 import { provideStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
 import { provideStudioRecording } from '../../composables/useStudioRecording';
+import { useWorkingCopyAutosave } from '../../composables/useWorkingCopy';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { AppBootScreen } from '../app-boot';
 import { STUDIO_BOOT_REVEAL_KEY } from '../app-boot/studio-boot-chrome';
@@ -23,6 +24,7 @@ useHistoryShortcuts();
 useLayerStackShortcuts();
 useBridgeConnection();
 useBridgeProjectSync();
+useWorkingCopyAutosave();
 const audioEngine = provideStudioAudioEngine();
 const composition = provideStudioCompositionEngine(audioEngine);
 provideStudioRecording(composition, audioEngine);

@@ -131,6 +131,7 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       return service.closeProject();
     },
     markSaved: () => service.markSaved(),
+    restoreProject: (project: Project, dirty: boolean) => service.restoreProject(project, dirty),
     setActiveScene: (sceneId: SceneId) => service.setActiveScene(sceneId),
     selectLayer: (layerId: ElementId) => service.selectLayer(layerId),
     selectOverlaySound: (soundId: OverlaySoundId) => service.selectOverlaySound(soundId),

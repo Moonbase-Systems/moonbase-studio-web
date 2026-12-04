@@ -822,6 +822,7 @@
       "stop": "Zatrzymaj",
       "stream": "Stream",
       "sync": {
+        "foreign": "Bridge nadaje inny projekt: „{name}”. Ten projekt trafi do Bridge po zatrzymaniu transmisji.",
         "invalid": "Bridge nie przyjął projektu: {path}",
         "sending": "Wysyłanie projektu do Bridge…",
         "synced": "Projekt w Bridge, rewizja {revision}",
