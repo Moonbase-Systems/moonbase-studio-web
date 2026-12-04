@@ -1,0 +1,18 @@
+{
+  "type": "rtmp.state",
+  "payload": {
+    "state": "error",
+    "since": "2026-12-04T12:00:05Z",
+    "error": {
+      "code": "output_failed",
+      "message": "ffmpeg exited with code 1 before the publication was up",
+      "details": {
+        "reason": "connection_refused",
+        "exitCode": 1,
+        "encoder": "libx264",
+        "url": "rtmp://127.0.0.1:1935/live/****",
+        "stderr": ["[tcp @ 0x5581] Connection to tcp://127.0.0.1:1935?tcp_nodelay=0 failed: Connection refused"]
+      }
+    }
+  }
+}
