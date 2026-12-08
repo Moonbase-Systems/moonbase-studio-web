@@ -98,6 +98,9 @@ export default defineNuxtConfig({
       {
         name: 'Arlon-Bold',
       },
+      // Same static files Bridge embeds: regular, bold, italic, bold italic.
+      { name: 'Inter', weights: [400, 700], styles: ['normal', 'italic'] },
+      { name: 'Roboto', weights: [400, 700], styles: ['normal', 'italic'] },
     ],
     provider: 'local',
   },

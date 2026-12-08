@@ -14,6 +14,7 @@ bun.lock
 *.snap
 *.png
 *.svg
+*.ttf
 *.txt
 *.ico
 *.tsbuildinfo
