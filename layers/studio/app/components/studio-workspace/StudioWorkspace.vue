@@ -20,6 +20,7 @@ import { PropertiesInspector } from '../properties-inspector';
 import { ScenesSidebar } from '../scenes-sidebar';
 import { StudioTopBar } from '../studio-top-bar';
 import AudioMigrationReport from './AudioMigrationReport.vue';
+import ProgramMonitor from './ProgramMonitor.vue';
 import ScenePreviewFrame from './ScenePreviewFrame.vue';
 
 useHistoryShortcuts();
@@ -138,6 +139,9 @@ function onResizePointerUp(event: PointerEvent) {
         data-editor-column
       >
         <AudioMigrationReport />
+        <div class="px-md pt-sm flex shrink-0 justify-end">
+          <ProgramMonitor />
+        </div>
         <div class="min-h-0 flex-1">
           <ScenePreviewFrame />
         </div>

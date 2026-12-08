@@ -57,6 +57,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   });
   /** Open `source.error` reports by source id. */
   const sourceErrors = computed(() => connected.value?.sourceErrors ?? {});
+  /** Bridge serves the Program monitor (`GET /program.mjpeg`). */
+  const canPreviewProgram = computed(
+    () => connected.value?.hello.capabilities.features.includes('program_preview') ?? false,
+  );
   /** Bridge accepts asset files over HTTP (contract 1.4). */
   const canUploadAssets = computed(
     () => connected.value?.hello.capabilities.features.includes('asset_upload') ?? false,
@@ -121,6 +125,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canPublish,
     isSimulated,
     sourceErrors,
+    canPreviewProgram,
     canUploadAssets,
     assetUpload,
     setAssetUpload,
