@@ -103,14 +103,6 @@ const assets = computed((): { text: string; level: MonitorLevel } | null => {
   return { text: upload.active ? '…' : t('studio.options.readout.assetsDone'), level: 'ok' };
 });
 
-const software = computed(() => bridge.hello?.capabilities.renderer?.software === true);
-
-const preview = computed(() => {
-  void bridgePreviewRevision.value;
-  void now.value;
-  return bridgePreviewSnapshot();
-});
-
 const encoder = computed(() => {
   const encoders = bridge.hello?.capabilities.encoders ?? [];
   return encoders.length > 0 ? encoders.map((item) => item.name).join(', ') : '—';
@@ -158,36 +150,6 @@ const encoder = computed(() => {
       <li :class="optionReadoutRowClass">
         <span class="text-body-sm text-on-surface-dim font-sans">{{ t('studio.options.readout.encoder') }}</span>
         <span class="text-body-sm text-on-surface shrink-0 font-sans">{{ encoder }}</span>
-      </li>
-      <li
-        v-if="software"
-        :class="optionReadoutRowClass"
-        role="status"
-      >
-        <span class="text-body-sm text-warning font-sans">{{ t('studio.options.readout.software') }}</span>
-      </li>
-      <li
-        v-if="preview"
-        :class="optionReadoutRowClass"
-      >
-        <span class="text-body-sm text-on-surface-dim font-sans">{{ t('studio.options.readout.preview') }}</span>
-        <span class="text-body-sm text-on-surface shrink-0 font-mono tabular-nums">
-          {{
-            t('studio.options.readout.previewValue', {
-              fps: n(preview.decodedFps, { maximumFractionDigits: 0 }),
-              age: n(preview.frameAgeMs ?? 0, { maximumFractionDigits: 0 }),
-              width: preview.width ?? 0,
-              height: preview.height ?? 0,
-              transport: t(`studio.options.clocks.transport_${preview.transport}`),
-            })
-          }}
-        </span>
-      </li>
-      <li
-        v-if="preview?.fellBack"
-        :class="optionReadoutRowClass"
-      >
-        <span class="text-body-sm text-warning font-sans">{{ t('studio.options.readout.previewFellBack') }}</span>
       </li>
       <li
         v-if="assets"
