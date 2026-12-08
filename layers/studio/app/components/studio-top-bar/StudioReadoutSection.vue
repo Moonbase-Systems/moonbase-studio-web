@@ -102,6 +102,8 @@ const assets = computed((): { text: string; level: MonitorLevel } | null => {
   return { text: upload.active ? '…' : t('studio.options.readout.assetsDone'), level: 'ok' };
 });
 
+const software = computed(() => bridge.hello?.capabilities.renderer?.software === true);
+
 const encoder = computed(() => {
   const encoders = bridge.hello?.capabilities.encoders ?? [];
   return encoders.length > 0 ? encoders.map((item) => item.name).join(', ') : '—';
@@ -149,6 +151,13 @@ const encoder = computed(() => {
       <li :class="optionReadoutRowClass">
         <span class="text-body-sm text-on-surface-dim font-sans">{{ t('studio.options.readout.encoder') }}</span>
         <span class="text-body-sm text-on-surface shrink-0 font-sans">{{ encoder }}</span>
+      </li>
+      <li
+        v-if="software"
+        :class="optionReadoutRowClass"
+        role="status"
+      >
+        <span class="text-body-sm text-warning font-sans">{{ t('studio.options.readout.software') }}</span>
       </li>
       <li
         v-if="assets"

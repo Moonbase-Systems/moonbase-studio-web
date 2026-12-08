@@ -401,6 +401,7 @@
         "encoder": "Koder",
         "history": "Bitrate, ostatnia minuta",
         "idle": "Liczby pojawią się po starcie transmisji.",
+        "software": "Adapter programowy: transmisja może nie nadążać.",
         "speed": "Prędkość kodera",
         "stale": "Brak danych z Bridge od kilku sekund.",
         "target": "cel {fps}"
@@ -488,6 +489,8 @@
       "placeholder": "Podgląd sceny",
       "programElsewhere": "Podgląd · na programie: {scene}",
       "programEmpty": "Program bez sceny",
+      "programMonitor": "Program",
+      "programMonitorLive": "Program, na antenie",
       "programNotLoaded": "Bridge bez projektu",
       "renderFailed": "Nie udało się narysować sceny.",
       "resize": "Zmień wysokość podglądu",
