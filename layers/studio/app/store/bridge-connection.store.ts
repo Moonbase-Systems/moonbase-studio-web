@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
+import { type BridgeAssetUploadState, createBridgeAssetUploadState } from '../application/bridge-asset-upload';
 import {
   type BridgeConnectionState,
   createBridgeConnectionState,
@@ -54,6 +55,19 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
       capabilities && (capabilities.encoders.length > 0 || capabilities.features.includes('simulated_output')),
     );
   });
+  /** Open `source.error` reports by source id. */
+  const sourceErrors = computed(() => connected.value?.sourceErrors ?? {});
+  /** Bridge accepts asset files over HTTP (contract 1.4). */
+  const canUploadAssets = computed(
+    () => connected.value?.hello.capabilities.features.includes('asset_upload') ?? false,
+  );
+  /** Asset files on their way to Bridge. Written by `useBridgeAssetUpload`. */
+  const assetUpload = shallowRef<BridgeAssetUploadState>(createBridgeAssetUploadState());
+
+  function setAssetUpload(next: BridgeAssetUploadState) {
+    assetUpload.value = next;
+  }
+
   /** The stream is simulated: nothing leaves the machine. */
   const isSimulated = computed(
     () => connected.value?.hello.capabilities.features.includes('simulated_output') ?? false,
@@ -106,6 +120,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     programSceneId,
     canPublish,
     isSimulated,
+    sourceErrors,
+    canUploadAssets,
+    assetUpload,
+    setAssetUpload,
     connect,
     disconnect,
     send,

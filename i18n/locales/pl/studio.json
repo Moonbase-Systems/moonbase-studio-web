@@ -392,6 +392,11 @@
         "width": "Szerokość"
       },
       "readout": {
+        "assets": "Pliki dla Bridge",
+        "assetsDone": "Wszystkie na miejscu",
+        "assetsFailed": "Nie wysłano: {count}",
+        "assetsOff": "Ten Bridge nie przyjmuje plików",
+        "assetsRemaining": "Zostało: {count}",
         "dropped": "Zgubione klatki",
         "encoder": "Koder",
         "history": "Bitrate, ostatnia minuta",

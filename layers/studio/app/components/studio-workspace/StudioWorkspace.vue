@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBridgeAssetUpload } from '../../composables/useBridgeAssetUpload';
 import { useBridgeConnection } from '../../composables/useBridgeConnection';
 import { useBridgeProjectSync } from '../../composables/useBridgeProjectSync';
 import { useCameraPreview } from '../../composables/useCameraPreview';
@@ -24,6 +25,7 @@ useHistoryShortcuts();
 useLayerStackShortcuts();
 useBridgeConnection();
 useBridgeProjectSync();
+useBridgeAssetUpload();
 useWorkingCopyAutosave();
 const audioEngine = provideStudioAudioEngine();
 const composition = provideStudioCompositionEngine(audioEngine);

@@ -6,6 +6,7 @@ import type {
   RuntimeStats,
   ServerFrame,
   SessionStatePayload,
+  SourceError,
   Version,
 } from '../models/bridge/contract.generated';
 import { BRIDGE_CONTRACT } from '../models/bridge/contract.generated';
@@ -32,6 +33,8 @@ export type BridgeConnectionState =
       devices: Device[];
       /** Latest `runtime.stats` samples, oldest first, at most `RUNTIME_STATS_KEPT`. */
       stats: RuntimeStats[];
+      /** Open `source.error` reports by source id. `source.recovered` removes one. */
+      sourceErrors: Record<string, SourceError>;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -144,8 +147,17 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, rtmp: frame.payload });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
+    case 'source.error':
+      return stay({ ...state, sourceErrors: { ...state.sourceErrors, [frame.payload.sourceId]: frame.payload } });
+    case 'source.recovered': {
+      if (!(frame.payload.sourceId in state.sourceErrors)) {
+        return stay(state);
+      }
+      const { [frame.payload.sourceId]: _recovered, ...sourceErrors } = state.sourceErrors;
+      return stay({ ...state, sourceErrors });
+    }
     default:
-      // Answers are correlated by the adapter. Source errors belong to a later stage.
+      // Answers are correlated by the adapter.
       return stay(state);
   }
 };
@@ -195,7 +207,15 @@ export const reduceBridgeConnection = (
       if (state.status !== 'handshaking') {
         return stay(state);
       }
-      return stay({ status: 'connected', hello: state.hello, session: null, rtmp: null, devices: [], stats: [] });
+      return stay({
+        status: 'connected',
+        hello: state.hello,
+        session: null,
+        rtmp: null,
+        devices: [],
+        stats: [],
+        sourceErrors: {},
+      });
 
     case 'hello_rejected': {
       if (state.status !== 'handshaking') {

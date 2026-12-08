@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { useStudioAudioDevices } from '../../composables/useStudioAudioDevices';
+import { sha256Hex } from '../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../infrastructure/assets/asset-session';
 import type { AudioInputView } from '../../infrastructure/audio/audio-devices';
 import { shortDeviceName } from '../../infrastructure/audio/device-label';
@@ -111,17 +112,18 @@ function addFromAsset(assetId: AssetId, name: string) {
   }
 }
 
-function onFileChange(event: Event) {
+async function onFileChange(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) {
     return;
   }
+  const sha256 = await sha256Hex(file);
   const added = store.addAsset({
     name: file.name,
     type: 'audio',
     location: { kind: 'storageKey', key: `local/${crypto.randomUUID?.() ?? `${Date.now()}-${file.name}`}` },
     availability: 'available',
-    metadata: { mimeType: file.type || undefined, byteSize: file.size },
+    metadata: { mimeType: file.type || undefined, byteSize: file.size, sha256 },
   });
   if (!added.ok) {
     return;

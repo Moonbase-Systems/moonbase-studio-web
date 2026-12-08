@@ -12,6 +12,8 @@ export type AssetMetadata = {
   width?: number;
   height?: number;
   durationMs?: number;
+  /** Lowercase hex SHA-256 of the file bytes. Bridge keeps its copy of the file under this name. */
+  sha256?: string;
 };
 
 export type Asset = {
