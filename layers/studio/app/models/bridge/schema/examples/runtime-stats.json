@@ -7,6 +7,9 @@
     "speed": null,
     "droppedFrames": null,
     "cpuPercent": null,
-    "memoryBytes": null
+    "memoryBytes": null,
+    "renderFps": null,
+    "renderLateFrames": null,
+    "encoderSkippedFrames": null
   }
 }

@@ -1,0 +1,15 @@
+{
+  "type": "runtime.stats",
+  "payload": {
+    "at": "2026-12-08T18:00:00Z",
+    "fps": 29.97,
+    "bitrateKbps": 4498.2,
+    "speed": 1.0,
+    "droppedFrames": 0,
+    "cpuPercent": 18.5,
+    "memoryBytes": 412000000,
+    "renderFps": 29.97,
+    "renderLateFrames": 2,
+    "encoderSkippedFrames": 0
+  }
+}
