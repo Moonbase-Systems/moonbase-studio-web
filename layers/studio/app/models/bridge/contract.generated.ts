@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 3 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 4 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.3.
+ * Commands Studio sends to Bridge. Contract 1.4.
  */
 export type ClientFrame =
   | {
@@ -174,7 +174,7 @@ export interface DevicesList {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.3.
+ * Frames Bridge sends to Studio. Contract 1.4.
  */
 export type ServerFrame =
   | {
@@ -320,6 +320,13 @@ export interface Capabilities {
    * 1.0 Bridge, which reads as an empty list.
    */
   projectFormatVersions?: number[];
+  /**
+   * Adapter that draws the Program Output. Added in 1.4.
+   *
+   * `null` when Bridge has no renderer: then `stream.start` answers `not_supported` with
+   * `details.reason = "render_unavailable"`. Absent from a 1.3 Bridge, which reads as `null`.
+   */
+  renderer?: RendererInfo | null;
 }
 
 /**
@@ -340,6 +347,24 @@ export interface EncoderInfo {
    * Name shown to the operator.
    */
   name: string;
+}
+
+/**
+ * The GPU adapter that draws the Program Output. Added in 1.4.
+ */
+export interface RendererInfo {
+  /**
+   * Adapter name as the driver reports it, for example `NVIDIA GeForce RTX 3060`.
+   */
+  adapter: string;
+  /**
+   * Graphics API, for example `dx12` or `vulkan`.
+   */
+  backend: string;
+  /**
+   * `true` for a software adapter (WARP, lavapipe). It may not keep up with the frame rate.
+   */
+  software: boolean;
 }
 
 /**
@@ -436,6 +461,11 @@ export interface RuntimeStats {
    */
   droppedFrames: number | null;
   /**
+   * Frames the encoder writer skipped because `ffmpeg` did not take them in time, since
+   * `stream.start`. `null` without a publication. Added in 1.4.
+   */
+  encoderSkippedFrames?: number | null;
+  /**
    * Frames per second. `null` when FFmpeg did not report it.
    */
   fps: number | null;
@@ -443,6 +473,14 @@ export interface RuntimeStats {
    * Resident memory of Bridge and `ffmpeg` together, in bytes. `null` when it was not sampled.
    */
   memoryBytes: number | null;
+  /**
+   * Frames per second the Program Output drew. `null` while nothing renders. Added in 1.4.
+   */
+  renderFps?: number | null;
+  /**
+   * Render ticks skipped because the GPU was late, since the renderer started. Added in 1.4.
+   */
+  renderLateFrames?: number | null;
   /**
    * FFmpeg `speed`. `null` when it was not reported.
    */
@@ -456,7 +494,11 @@ export interface RuntimeStats {
  */
 export interface SourceError {
   /**
-   * Short machine-readable reason. This is not an `ErrorCode`.
+   * Asset the failure is about, for `asset_missing` and `decode_failed`. Added in 1.4.
+   */
+  assetId?: string | null;
+  /**
+   * Short machine-readable reason, see [`source_error_code`]. This is not an `ErrorCode`.
    */
   code: string;
   /**
@@ -478,7 +520,7 @@ export interface SourceRecovered {
 }
 
 /**
- * Body of GET /health. Contract 1.3.
+ * Body of GET /health. Contract 1.4.
  */
 export interface HealthResponse {
   /**
@@ -494,4 +536,14 @@ export interface HealthResponse {
    * `std::env::consts::OS`.
    */
   os: string;
+}
+
+/**
+ * Body of POST /assets/missing, request and response. Contract 1.4.
+ */
+export interface AssetList {
+  /**
+   * Lowercase hex SHA-256 digests, 64 characters each.
+   */
+  sha256: string[];
 }

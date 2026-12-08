@@ -1,0 +1,19 @@
+{
+  "$id": "bridge-contract://asset-list/1.4",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Body of POST /assets/missing, request and response. Contract 1.4.",
+  "properties": {
+    "sha256": {
+      "description": "Lowercase hex SHA-256 digests, 64 characters each.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "sha256"
+  ],
+  "title": "AssetList",
+  "type": "object"
+}

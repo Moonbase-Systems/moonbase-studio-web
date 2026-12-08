@@ -63,6 +63,18 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "renderer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RendererInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Adapter that draws the Program Output. Added in 1.4.\n\n`null` when Bridge has no renderer: then `stream.start` answers `not_supported` with\n`details.reason = \"render_unavailable\"`. Absent from a 1.3 Bridge, which reads as `null`."
         }
       },
       "required": [
@@ -283,6 +295,29 @@
       ],
       "type": "object"
     },
+    "RendererInfo": {
+      "description": "The GPU adapter that draws the Program Output. Added in 1.4.",
+      "properties": {
+        "adapter": {
+          "description": "Adapter name as the driver reports it, for example `NVIDIA GeForce RTX 3060`.",
+          "type": "string"
+        },
+        "backend": {
+          "description": "Graphics API, for example `dx12` or `vulkan`.",
+          "type": "string"
+        },
+        "software": {
+          "description": "`true` for a software adapter (WARP, lavapipe). It may not keep up with the frame rate.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "adapter",
+        "backend",
+        "software"
+      ],
+      "type": "object"
+    },
     "RequestId": {
       "description": "Id Studio assigns to a command, for example `c-42`.\n\nBridge copies it onto the single `ack` or `error` that answers the command.",
       "type": "string"
@@ -378,6 +413,16 @@
             "null"
           ]
         },
+        "encoderSkippedFrames": {
+          "default": null,
+          "description": "Frames the encoder writer skipped because `ffmpeg` did not take them in time, since\n`stream.start`. `null` without a publication. Added in 1.4.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "fps": {
           "description": "Frames per second. `null` when FFmpeg did not report it.",
           "format": "double",
@@ -388,6 +433,25 @@
         },
         "memoryBytes": {
           "description": "Resident memory of Bridge and `ffmpeg` together, in bytes. `null` when it was not sampled.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "renderFps": {
+          "default": null,
+          "description": "Frames per second the Program Output drew. `null` while nothing renders. Added in 1.4.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "renderLateFrames": {
+          "default": null,
+          "description": "Render ticks skipped because the GPU was late, since the renderer started. Added in 1.4.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -515,8 +579,15 @@
     "SourceError": {
       "description": "Body of `source.error`.\n\nThe rest of the program keeps drawing.",
       "properties": {
+        "assetId": {
+          "description": "Asset the failure is about, for `asset_missing` and `decode_failed`. Added in 1.4.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "code": {
-          "description": "Short machine-readable reason. This is not an `ErrorCode`.",
+          "description": "Short machine-readable reason, see [`source_error_code`]. This is not an `ErrorCode`.",
           "type": "string"
         },
         "elementId": {
@@ -584,9 +655,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.3",
+  "$id": "bridge-contract://server-frame/1.4",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.3.",
+  "description": "Frames Bridge sends to Studio. Contract 1.4.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",

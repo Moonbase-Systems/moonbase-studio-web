@@ -1,7 +1,7 @@
 {
   "type": "bridge.hello",
   "payload": {
-    "contract": { "major": 1, "minor": 3 },
+    "contract": { "major": 1, "minor": 4 },
     "bridgeVersion": "0.1.0",
     "os": "windows",
     "arch": "x86_64",
@@ -11,8 +11,9 @@
         { "id": "h264_nvenc", "name": "NVIDIA NVENC", "hardware": true },
         { "id": "libx264", "name": "x264 (CPU)", "hardware": false }
       ],
-      "features": [],
-      "projectFormatVersions": [4]
+      "features": ["program_preview", "asset_upload"],
+      "projectFormatVersions": [4],
+      "renderer": { "adapter": "NVIDIA GeForce RTX 3060", "backend": "dx12", "software": false }
     }
   }
 }

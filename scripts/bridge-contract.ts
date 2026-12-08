@@ -21,7 +21,7 @@ const examplesDir = join(schemaDir, 'examples');
 const generatedPath = join(outDir, 'contract.generated.ts');
 const examplesGeneratedPath = join(outDir, 'examples.generated.ts');
 
-const schemaFiles = ['client-frame.json', 'server-frame.json', 'health.json'] as const;
+const schemaFiles = ['client-frame.json', 'server-frame.json', 'health.json', 'asset-list.json'] as const;
 const bridgeSchemaDir = join(bridgeRoot, 'schema');
 const bridgeExamplesDir = join(bridgeRoot, 'crates/bridge-contract/tests/examples');
 const check = process.argv.includes('--check');
@@ -180,6 +180,9 @@ const exampleTarget = (fileName: string, value: Record<string, unknown>, command
   if (fileName === 'health.json') {
     return 'HealthResponse';
   }
+  if (fileName === 'asset-list.json') {
+    return 'AssetList';
+  }
   const frameType = value.type;
   if (typeof frameType !== 'string') {
     fail(`${fileName} has no type`);
@@ -199,7 +202,7 @@ const generateExamples = (): string => {
     return `export const ${exampleIdentifier(fileName)} = ${literal} as const satisfies ${exampleTarget(fileName, value, commands)};`;
   });
 
-  return `${header}import type { ClientFrame, HealthResponse, ServerFrame } from './contract.generated';\n\n${blocks.join('\n\n')}\n`;
+  return `${header}import type { AssetList, ClientFrame, HealthResponse, ServerFrame } from './contract.generated';\n\n${blocks.join('\n\n')}\n`;
 };
 
 const jsonFiles = (directory: string): string[] => {
