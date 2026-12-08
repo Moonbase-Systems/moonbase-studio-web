@@ -319,11 +319,6 @@ watch(
 
 /** The first paint can run before Inter and Roboto finish loading. Measure again once they have. */
 onMounted(() => {
-  const readPace = (): void => {
-    creatorPace.value = compositionEngine.readCreatorPace();
-  };
-  readPace();
-  paceTimer = setInterval(readPace, 500);
   void document.fonts.load('400 16px Inter');
   void document.fonts.load('400 16px Roboto');
   void document.fonts.ready.then(() => {
@@ -332,12 +327,6 @@ onMounted(() => {
       void compositionEngine.render(scene);
     }
   });
-});
-
-onBeforeUnmount(() => {
-  if (paceTimer) {
-    clearInterval(paceTimer);
-  }
 });
 </script>
 
