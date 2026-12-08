@@ -12,6 +12,15 @@ body {
   font-family: 'Space Grotesk', system-ui, sans-serif;
 }
 
+/* Each family is its own rule: @nuxt/fonts only resolves the first name in a stack. */
+.program-typeface {
+  font-family: Inter, sans-serif;
+}
+
+.program-typeface-roboto {
+  font-family: Roboto, sans-serif;
+}
+
 h1,
 h2,
 h3 {

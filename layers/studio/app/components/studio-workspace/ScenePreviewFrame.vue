@@ -153,6 +153,18 @@ watch(
     }
   },
 );
+
+/** The first paint can run before Inter and Roboto finish loading. Measure again once they have. */
+onMounted(() => {
+  void document.fonts.load('400 16px Inter');
+  void document.fonts.load('400 16px Roboto');
+  void document.fonts.ready.then(() => {
+    const scene = store.activeScene;
+    if (scene && isReady.value) {
+      void compositionEngine.render(scene);
+    }
+  });
+});
 </script>
 
 <template>
@@ -162,6 +174,13 @@ watch(
     tabindex="0"
     @pointerdown="onPreviewPointerDown"
   >
+    <span
+      class="sr-only"
+      aria-hidden="true"
+    >
+      <span class="program-typeface">Ag</span>
+      <span class="program-typeface-roboto">Ag</span>
+    </span>
     <div class="gap-md flex shrink-0 flex-wrap items-baseline justify-between">
       <div class="gap-tiny flex min-w-0 flex-col">
         <span class="text-label text-on-surface-dim font-mono uppercase">
