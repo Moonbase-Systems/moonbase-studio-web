@@ -22,7 +22,7 @@ export const bridgeHello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 5
+      "minor": 4
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
@@ -43,11 +43,7 @@ export const bridgeHello = {
       ],
       "features": [
         "program_preview",
-        "asset_upload",
-        "screen_capture",
-        "window_capture",
-        "camera_capture",
-        "source_preview"
+        "asset_upload"
       ],
       "projectFormatVersions": [
         4
@@ -55,21 +51,7 @@ export const bridgeHello = {
       "renderer": {
         "adapter": "NVIDIA GeForce RTX 3060",
         "backend": "dx12",
-        "software": false,
-        "adapters": [
-          {
-            "name": "NVIDIA GeForce RTX 3060",
-            "backend": "dx12",
-            "software": false,
-            "selected": true
-          },
-          {
-            "name": "Intel(R) UHD Graphics 770",
-            "backend": "dx12",
-            "software": false,
-            "selected": false
-          }
-        ]
+        "software": false
       }
     }
   }
@@ -183,7 +165,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 5
+    "minor": 4
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -196,7 +178,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 5
+      "minor": 4
     },
     "client": {
       "name": "studio",
@@ -266,61 +248,7 @@ export const runtimeStatsRender = {
     "memoryBytes": 412000000,
     "renderFps": 29.97,
     "renderLateFrames": 2,
-    "encoderSkippedFrames": 0,
-    "sources": [],
-    "previews": null
-  }
-} as const satisfies ServerFrame;
-
-export const runtimeStatsSources = {
-  "type": "runtime.stats",
-  "payload": {
-    "at": "2026-12-09T18:00:00Z",
-    "fps": 30,
-    "bitrateKbps": 6012.5,
-    "speed": 1,
-    "droppedFrames": 0,
-    "cpuPercent": 9.5,
-    "memoryBytes": 520000000,
-    "renderFps": 30,
-    "renderLateFrames": 0,
-    "encoderSkippedFrames": 0,
-    "sources": [
-      {
-        "sourceId": "src-screen",
-        "path": "gpu",
-        "fps": 59.94,
-        "ageMs": 4.2
-      },
-      {
-        "sourceId": "src-camera",
-        "path": "cpu",
-        "reason": "device_memory",
-        "fps": 30,
-        "ageMs": 21.5
-      },
-      {
-        "sourceId": "src-window",
-        "path": "cpu",
-        "reason": "other_adapter",
-        "fps": null,
-        "ageMs": null
-      }
-    ],
-    "previews": {
-      "open": 2,
-      "encodeMs": 3.1,
-      "droppedFrames": 0,
-      "requestedFps": null,
-      "actualFps": null,
-      "sourceFps": null,
-      "frameDeliveryMs": null,
-      "previewWidth": null,
-      "gpuResizeMs": null,
-      "readbackMs": null,
-      "skippedReadbacks": 0,
-      "previewHeight": null
-    }
+    "encoderSkippedFrames": 0
   }
 } as const satisfies ServerFrame;
 
@@ -336,9 +264,7 @@ export const runtimeStats = {
     "memoryBytes": null,
     "renderFps": null,
     "renderLateFrames": null,
-    "encoderSkippedFrames": null,
-    "sources": [],
-    "previews": null
+    "encoderSkippedFrames": null
   }
 } as const satisfies ServerFrame;
 
@@ -372,26 +298,6 @@ export const sourceErrorAssetMissing = {
     "assetId": "asset-logo",
     "code": "asset_missing",
     "message": "asset-logo: no file with sha256 3f2a… in the Bridge cache"
-  }
-} as const satisfies ServerFrame;
-
-export const sourceErrorDeviceBusy = {
-  "type": "source.error",
-  "payload": {
-    "sourceId": "src-camera",
-    "elementId": "el-camera",
-    "code": "device_busy",
-    "message": "Logitech C922 Pro Stream Webcam is in use by another program"
-  }
-} as const satisfies ServerFrame;
-
-export const sourceErrorWindowAmbiguous = {
-  "type": "source.error",
-  "payload": {
-    "sourceId": "src-window",
-    "elementId": "el-window",
-    "code": "window_ambiguous",
-    "message": "3 chrome.exe windows match and none has the saved title; pick the window again"
   }
 } as const satisfies ServerFrame;
 

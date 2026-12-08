@@ -359,147 +359,12 @@
       ],
       "type": "object"
     },
-    "PreviewStats": {
-      "description": "Source previews in `runtime.stats`. Added in 1.5.",
-      "properties": {
-        "actualFps": {
-          "default": null,
-          "description": "JPEGs sent in the last second. Not a repeated frame: only a new source sequence counts.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "capturePath": {
-          "description": "`gpu` when the picture was scaled on the GPU, `cpu` when it came from memory.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "droppedFrames": {
-          "description": "Preview frames dropped because encoding was behind, since Bridge started. Program Output\nnever waits for a preview.",
-          "format": "uint64",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "encodeMs": {
-          "description": "Mean time to encode one preview JPEG in the last second. `null` when none was encoded.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "frameDeliveryMs": {
-          "default": null,
-          "description": "Mean time from noticing a sequence until its JPEG was ready, in the last second.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "gpuResizeMs": {
-          "default": null,
-          "description": "Mean GPU resize time in the last second. `null` when preview scaled in memory.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "open": {
-          "description": "Preview streams open now.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "previewHeight": {
-          "default": null,
-          "description": "Height of the newest preview picture. `null` until one was encoded.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "previewStatus": {
-          "description": "`streaming`, `starved` (no new frame), or `behind` (encodes are dropping frames).",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "previewWidth": {
-          "default": null,
-          "description": "Widest preview asked for, in pixels.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "readbackMs": {
-          "default": null,
-          "description": "Mean time to read the small preview picture back. `null` when nothing was read back.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "requestedFps": {
-          "default": null,
-          "description": "Highest fps an open client asked for. `null` while none is open. Added after 1.5.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "skippedReadbacks": {
-          "default": 0,
-          "description": "Readbacks skipped because the previous one was still on the GPU, since Bridge started.",
-          "format": "uint64",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "sourceFps": {
-          "default": null,
-          "description": "New source sequences the preview noticed per open client, in the last second.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "open",
-        "encodeMs",
-        "droppedFrames"
-      ],
-      "type": "object"
-    },
     "RendererInfo": {
       "description": "The GPU adapter that draws the Program Output. Added in 1.4.",
       "properties": {
         "adapter": {
           "description": "Adapter name as the driver reports it, for example `NVIDIA GeForce RTX 3060`.",
           "type": "string"
-        },
-        "adapters": {
-          "default": [],
-          "description": "Adapters Bridge sees, the selected one included. `--gpu` picks another. Added in 1.5.\n\nAbsent from a 1.4 Bridge, which reads as an empty list.",
-          "items": {
-            "$ref": "#/$defs/AdapterInfo"
-          },
-          "type": "array"
         },
         "backend": {
           "description": "Graphics API, for example `dx12` or `vulkan`.",
@@ -639,18 +504,6 @@
             "null"
           ]
         },
-        "previews": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PreviewStats"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Source previews served over HTTP. `null` while none is open. Added in 1.5."
-        },
         "renderFps": {
           "default": null,
           "description": "Frames per second the Program Output drew. `null` while nothing renders. Added in 1.4.",
@@ -669,14 +522,6 @@
             "integer",
             "null"
           ]
-        },
-        "sources": {
-          "default": [],
-          "description": "Live sources Bridge captures now: screens, windows, cameras. Empty when none. Added in 1.5.",
-          "items": {
-            "$ref": "#/$defs/SourceStats"
-          },
-          "type": "array"
         },
         "speed": {
           "description": "FFmpeg `speed`. `null` when it was not reported.",
@@ -1000,9 +845,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.5",
+  "$id": "bridge-contract://server-frame/1.4",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.5.",
+  "description": "Frames Bridge sends to Studio. Contract 1.4.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",

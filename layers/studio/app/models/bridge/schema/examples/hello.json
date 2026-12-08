@@ -2,7 +2,7 @@
   "type": "hello",
   "id": "c-1",
   "payload": {
-    "contract": { "major": 1, "minor": 5 },
+    "contract": { "major": 1, "minor": 4 },
     "client": { "name": "studio", "version": "0.1.0" }
   }
 }

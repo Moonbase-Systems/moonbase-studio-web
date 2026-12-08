@@ -179,9 +179,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.5",
+  "$id": "bridge-contract://client-frame/1.4",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.5.",
+  "description": "Commands Studio sends to Bridge. Contract 1.4.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
