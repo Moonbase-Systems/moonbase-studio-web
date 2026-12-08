@@ -58,6 +58,7 @@ describe('useBridgeConnectionStore', () => {
     expect(store.isSessionUsable).toBe(true);
     expect(store.bridgeVersion).toBe('0.1.0');
     expect(store.sessionState).toBe('ready');
+    expect(store.canPreviewProgram).toBe(true);
     expect(store.rtmpState).toBe(rtmpState.payload.state);
     expect(store.devices).toEqual(devicesChanged.payload.devices);
   });
