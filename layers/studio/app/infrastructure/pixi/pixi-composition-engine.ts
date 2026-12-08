@@ -3,7 +3,6 @@ import 'pixi.js/unsafe-eval';
 
 import {
   Application,
-  type BLEND_MODES,
   BlurFilter,
   CanvasTextMetrics,
   Container,
@@ -21,7 +20,7 @@ import {
   Ticker,
 } from 'pixi.js';
 
-import type { Appearance, BlendMode, ElementCrop, Transform2D } from '../../models/common.domain';
+import type { ElementCrop } from '../../models/common.domain';
 import { effectPlayback } from '../../models/effects';
 import type { AssetId, ElementId, GroupId, SceneId, SourceId } from '../../models/ids.domain';
 import type { Scene, SceneBackground } from '../../models/scene.domain';
@@ -48,13 +47,13 @@ import {
   isValidSize,
   letterboxComposition,
   linearGradientPoints,
-  placementForTransform,
   type Rect,
   type Size,
   toFontWeight,
 } from './composition-geometry';
 import { BROWSER_PLATE_CAPTION, layerDrawKind, overlayText } from './composition-layer';
 import { elementContentKey, planSceneSync } from './composition-scene-sync';
+import { applyPlacement, createTransformNode, type TransformNode } from './pixi-placement';
 import { createPixiTextureCache, type PixiTextureCache, type TextureScaleMode } from './pixi-texture-cache';
 import { type FadeCurve, fadeProgress, transitionPlayer } from './transition-playback';
 
@@ -167,13 +166,6 @@ type ContentHolder = {
   disposables: { destroy(): void }[];
 };
 
-type TransformNode = {
-  /** Placement, opacity, visibility, blend mode. */
-  root: Container;
-  /** Mirrors around the box centre so flipping does not move the box. */
-  flip: Container;
-};
-
 type ElementNode = TransformNode & ContentHolder & { id: ElementId };
 type GroupNode = TransformNode & { id: GroupId };
 
@@ -226,8 +218,6 @@ const PLACEHOLDER_TEXT = '#cbd5e1';
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-const toBlendMode = (blendMode: BlendMode | undefined): BLEND_MODES => blendMode ?? 'inherit';
-
 const SCHEDULER_INTERVAL_MS = 1000;
 
 /**
@@ -247,30 +237,6 @@ const quietSystemTicker = (app: Application): (() => void) => {
   Ticker.system.remove(update, scheduler);
   const timer = window.setInterval(() => update.call(scheduler), SCHEDULER_INTERVAL_MS);
   return () => window.clearInterval(timer);
-};
-
-const applyPlacement = (node: TransformNode, transform: Transform2D, appearance: Appearance, visible: boolean) => {
-  const placement = placementForTransform(transform);
-  node.root.position.set(placement.x, placement.y);
-  node.root.pivot.set(placement.pivotX, placement.pivotY);
-  node.root.scale.set(placement.scaleX, placement.scaleY);
-  node.root.rotation = placement.rotation;
-  node.root.alpha = appearance.opacity;
-  node.root.visible = visible;
-  node.root.blendMode = toBlendMode(appearance.blendMode);
-
-  const centreX = transform.width / 2;
-  const centreY = transform.height / 2;
-  node.flip.position.set(centreX, centreY);
-  node.flip.pivot.set(centreX, centreY);
-  node.flip.scale.set(transform.flipX ? -1 : 1, transform.flipY ? -1 : 1);
-};
-
-const createTransformNode = (): TransformNode => {
-  const root = new Container();
-  const flip = new Container();
-  root.addChild(flip);
-  return { root, flip };
 };
 
 const createContentHolder = (): ContentHolder => ({
