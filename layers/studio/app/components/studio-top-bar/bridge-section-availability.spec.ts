@@ -11,6 +11,7 @@ const connected: BridgeConnectionState = {
   rtmp: null,
   devices: [],
   stats: [],
+  sourceErrors: {},
 };
 
 describe('bridgeSectionAvailability', () => {

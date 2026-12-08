@@ -84,6 +84,24 @@ const sparkline = computed(() => {
   return segments;
 });
 
+/** Upload of asset files to Bridge. `null` while Bridge is not connected. */
+const assets = computed((): { text: string; level: MonitorLevel } | null => {
+  if (!bridge.isOnline) {
+    return null;
+  }
+  if (!bridge.canUploadAssets) {
+    return { text: t('studio.options.readout.assetsOff'), level: 'none' };
+  }
+  const upload = bridge.assetUpload;
+  if (upload.remaining > 0) {
+    return { text: t('studio.options.readout.assetsRemaining', { count: upload.remaining }), level: 'warn' };
+  }
+  if (upload.failed > 0) {
+    return { text: t('studio.options.readout.assetsFailed', { count: upload.failed }), level: 'bad' };
+  }
+  return { text: upload.active ? '…' : t('studio.options.readout.assetsDone'), level: 'ok' };
+});
+
 const encoder = computed(() => {
   const encoders = bridge.hello?.capabilities.encoders ?? [];
   return encoders.length > 0 ? encoders.map((item) => item.name).join(', ') : '—';
@@ -131,6 +149,19 @@ const encoder = computed(() => {
       <li :class="optionReadoutRowClass">
         <span class="text-body-sm text-on-surface-dim font-sans">{{ t('studio.options.readout.encoder') }}</span>
         <span class="text-body-sm text-on-surface shrink-0 font-sans">{{ encoder }}</span>
+      </li>
+      <li
+        v-if="assets"
+        :class="optionReadoutRowClass"
+      >
+        <span class="text-body-sm text-on-surface-dim font-sans">{{ t('studio.options.readout.assets') }}</span>
+        <span
+          class="text-body-sm shrink-0 font-sans"
+          :class="LEVEL_CLASS[assets.level]"
+          role="status"
+        >
+          {{ assets.text }}
+        </span>
       </li>
     </ul>
 

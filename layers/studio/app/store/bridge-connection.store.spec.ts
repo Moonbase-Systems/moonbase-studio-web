@@ -52,6 +52,7 @@ describe('useBridgeConnectionStore', () => {
       rtmp: rtmpState.payload,
       devices: devicesChanged.payload.devices,
       stats: [],
+      sourceErrors: {},
     });
     expect(store.isOnline).toBe(true);
     expect(store.isSessionUsable).toBe(true);

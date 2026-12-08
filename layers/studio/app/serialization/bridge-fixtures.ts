@@ -38,6 +38,13 @@ import { createDefaultElementTransform } from '../models/scene-elements/scene-el
 import { createDefaultAnimationSourceFields } from '../models/source.domain';
 import { toProjectFile } from './project-file';
 
+/** Stand-in digest for a fixture file: the name's character codes in hex, padded to 64 digits. */
+const fixtureDigest = (name: string): string =>
+  Array.from(name, (char) => char.charCodeAt(0).toString(16).padStart(2, '0'))
+    .join('')
+    .padEnd(64, '0')
+    .slice(0, 64);
+
 const FIXED_NOW = '2026-01-01T00:00:00.000Z';
 
 /** `00000000-0000-4000-8000-000000000001`, `…002`, … */
@@ -157,7 +164,7 @@ const imageAsset = (name: string): AssetDraft => ({
   type: 'image',
   location: { kind: 'storageKey', key: `assets/${name}` },
   availability: 'available',
-  metadata: { mimeType: 'image/png', width: 1280, height: 720, byteSize: 20480 },
+  metadata: { mimeType: 'image/png', width: 1280, height: 720, byteSize: 20480, sha256: fixtureDigest(name) },
 });
 
 const empty = (): ProjectFile => {

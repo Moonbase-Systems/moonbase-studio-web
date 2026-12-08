@@ -30,6 +30,10 @@ const assetSchema = z.object({
       width: z.number().positive().optional(),
       height: z.number().positive().optional(),
       durationMs: z.number().nonnegative().optional(),
+      sha256: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .optional(),
     })
     .optional(),
 });

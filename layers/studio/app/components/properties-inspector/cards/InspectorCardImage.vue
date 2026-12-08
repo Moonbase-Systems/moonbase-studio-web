@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
+import { sha256Hex } from '../../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../../infrastructure/assets/asset-session';
 import type { FitMode } from '../../../models/common.domain';
 import type { SceneId } from '../../../models/ids.domain';
@@ -113,6 +114,7 @@ async function onFile(event: Event) {
   const preview = URL.createObjectURL(file);
   const size = await readImageSize(preview);
   URL.revokeObjectURL(preview);
+  const sha256 = await sha256Hex(file);
   const assetIdsBefore = new Set(store.project?.assets.map((asset) => asset.id) ?? []);
   const sourceIdsBefore = new Set(store.project?.sources.map((source) => source.id) ?? []);
   const previousSourceId = props.element.sourceId;
@@ -131,6 +133,7 @@ async function onFile(event: Event) {
         byteSize: file.size,
         width: size.width,
         height: size.height,
+        sha256,
       },
     });
     if (!added.ok) {

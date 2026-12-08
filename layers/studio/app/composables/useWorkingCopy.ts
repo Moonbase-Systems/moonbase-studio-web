@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { WORKING_COPY_BYTES_ID, WORKING_COPY_DELAY_MS, type WorkingCopyStore } from '../application/working-copy';
+import { withAssetDigests } from '../infrastructure/assets/asset-digest';
 import { peekAssetBlob } from '../infrastructure/assets/asset-session';
 import { createIndexedDbAssetByteStore } from '../infrastructure/assets/indexed-db-asset-byte-store';
 import { createIndexedDbWorkingCopyStore } from '../infrastructure/working-copy/indexed-db-working-copy';
@@ -58,12 +59,16 @@ export async function restoreWorkingCopy(): Promise<boolean> {
   } catch (error) {
     console.warn('[studio] working copy assets not readable', error);
   }
-  rememberBytes(parsed.project);
-  if (copy.revision !== null) {
-    sync.offerRestoredRevision(parsed.project.id, copy.revision);
+  // A copy saved before asset digests existed gets them now. It is then another document than the
+  // one Bridge may hold under the saved revision, so that revision is not offered.
+  const project = await withAssetDigests(parsed.project).catch(() => parsed.project);
+  const unchanged = project === parsed.project;
+  rememberBytes(project);
+  if (copy.revision !== null && unchanged) {
+    sync.offerRestoredRevision(project.id, copy.revision);
   }
   store.setAudioMigrationConflicts(parsed.conflicts);
-  return store.restoreProject(parsed.project, copy.dirty).ok;
+  return store.restoreProject(project, copy.dirty || !unchanged).ok;
 }
 
 /**

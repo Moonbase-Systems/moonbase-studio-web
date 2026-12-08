@@ -1,4 +1,5 @@
 import { createSceneRepository } from '../application/scene-repository';
+import { withAssetDigests } from '../infrastructure/assets/asset-digest';
 import { clearAssetSession } from '../infrastructure/assets/asset-session';
 import { createIndexedDbAssetByteStore } from '../infrastructure/assets/indexed-db-asset-byte-store';
 import {
@@ -118,10 +119,12 @@ export function useProjectDocument() {
     }
   }
 
-  async function openLoaded(project: Project, conflicts: Parameters<typeof store.setAudioMigrationConflicts>[0]) {
+  async function openLoaded(loaded: Project, conflicts: Parameters<typeof store.setAudioMigrationConflicts>[0]) {
     const previous = store.project;
+    let project = loaded;
     try {
-      await hydrateProjectAssets(byteStore, project);
+      await hydrateProjectAssets(byteStore, loaded);
+      project = await withAssetDigests(loaded);
     } catch {
       if (previous) {
         await hydrateProjectAssets(byteStore, previous).catch(() => undefined);

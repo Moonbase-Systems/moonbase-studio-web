@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BridgeHello, HealthResponse } from '../models/bridge/contract.generated';
-import { bridgeHello, devicesChanged, health, rtmpState, sessionState } from '../models/bridge/examples.generated';
+import {
+  bridgeHello,
+  devicesChanged,
+  health,
+  rtmpState,
+  sessionState,
+  sourceError,
+  sourceErrorAssetMissing,
+  sourceRecovered,
+} from '../models/bridge/examples.generated';
 import {
   backoffDelay,
   type BridgeConnectionEvent,
@@ -80,6 +89,7 @@ describe('bridge connection', () => {
       rtmp: null,
       devices: [],
       stats: [],
+      sourceErrors: {},
     });
     // The handshake alone is not enough: Bridge has no project yet.
     expect(isBridgeSessionUsable(state)).toBe(false);
@@ -108,6 +118,7 @@ describe('bridge connection', () => {
       rtmp: rtmpState.payload,
       devices: devicesChanged.payload.devices,
       stats: [],
+      sourceErrors: {},
     });
   });
 
@@ -208,6 +219,7 @@ describe('runtime stats', () => {
     rtmp: null,
     devices: [],
     stats: [],
+    sourceErrors: {},
   });
 
   it('keeps the last minute of samples', () => {
@@ -231,5 +243,34 @@ describe('runtime stats', () => {
       frame: { type: 'session.state', payload: { state: 'ready', revision: 1 } },
     }).state;
     expect(state.status === 'connected' && state.stats).toEqual([]);
+  });
+});
+
+describe('source errors', () => {
+  const connectedState = (): BridgeConnectionState => ({
+    status: 'connected',
+    hello: bridgeHello.payload,
+    session: { state: 'ready', revision: 1 },
+    rtmp: null,
+    devices: [],
+    stats: [],
+    sourceErrors: {},
+  });
+
+  const errors = (state: BridgeConnectionState) => (state.status === 'connected' ? state.sourceErrors : null);
+
+  it('keeps an open report per source until it recovers', () => {
+    let state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: sourceErrorAssetMissing }).state;
+    state = reduceBridgeConnection(state, { kind: 'frame', frame: sourceError }).state;
+    expect(Object.keys(errors(state) ?? {}).sort()).toEqual(['src-1', 'src-logo']);
+    expect(errors(state)?.['src-logo']?.code).toBe('asset_missing');
+
+    state = reduceBridgeConnection(state, { kind: 'frame', frame: sourceRecovered }).state;
+    expect(Object.keys(errors(state) ?? {})).toEqual(['src-logo']);
+  });
+
+  it('ignores a recovery for a source without a report', () => {
+    const before = connectedState();
+    expect(reduceBridgeConnection(before, { kind: 'frame', frame: sourceRecovered }).state).toBe(before);
   });
 });

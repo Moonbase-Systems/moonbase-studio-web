@@ -392,6 +392,11 @@
         "width": "Width"
       },
       "readout": {
+        "assets": "Files for Bridge",
+        "assetsDone": "All in place",
+        "assetsFailed": "Not sent: {count}",
+        "assetsOff": "This Bridge does not accept files",
+        "assetsRemaining": "Remaining: {count}",
         "dropped": "Dropped frames",
         "encoder": "Encoder",
         "history": "Bitrate, last minute",
