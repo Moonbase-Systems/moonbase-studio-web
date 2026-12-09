@@ -59,6 +59,7 @@ const cameraSourceSettingsSchema = z.object({
 
 const screenSourceSettingsSchema = z.object({
   captureTarget: z.enum(['display', 'window']).optional(),
+  windowTitle: z.string().max(512).optional(),
 });
 
 const sourceSchema = z.discriminatedUnion('type', [

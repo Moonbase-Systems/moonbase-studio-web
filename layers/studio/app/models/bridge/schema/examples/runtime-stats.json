@@ -10,6 +10,8 @@
     "memoryBytes": null,
     "renderFps": null,
     "renderLateFrames": null,
-    "encoderSkippedFrames": null
+    "encoderSkippedFrames": null,
+    "sources": [],
+    "previews": null
   }
 }

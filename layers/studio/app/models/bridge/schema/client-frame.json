@@ -179,9 +179,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.4",
+  "$id": "bridge-contract://client-frame/1.5",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.4.",
+  "description": "Commands Studio sends to Bridge. Contract 1.5.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -362,6 +362,27 @@
         },
         "type": {
           "const": "devices.list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Ask for the windows that can be captured. The list arrives as `windows.listed`. Added in 1.5.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "windows.list",
           "type": "string"
         }
       },
