@@ -3,6 +3,7 @@ import { cn } from '~/utils/index';
 
 import { type BridgeDisplayChoice, bridgeDisplays } from '../../../application/bridge-screen-preview';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
+import { captureFrameRateOf } from '../../../models/capture-rate.domain';
 import type { SceneId } from '../../../models/ids.domain';
 import { outputFrame } from '../../../models/output-profile.domain';
 import type { ScreenElement } from '../../../models/scene-elements';
@@ -202,7 +203,7 @@ async function pickDisplay() {
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
       video: {
-        ...(frame ? captureConstraints(projectCaptureFrame(frame)) : {}),
+        ...(frame ? captureConstraints(projectCaptureFrame(frame, captureFrameRateOf(store.project))) : {}),
         cursor: props.element.settings.showCursor ? 'always' : 'never',
       } as MediaTrackConstraints,
       audio: false,

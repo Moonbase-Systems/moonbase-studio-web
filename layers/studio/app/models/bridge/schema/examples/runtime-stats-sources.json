@@ -16,6 +16,19 @@
       { "sourceId": "src-camera", "path": "cpu", "reason": "device_memory", "fps": 30.0, "ageMs": 21.5 },
       { "sourceId": "src-window", "path": "cpu", "reason": "other_adapter", "fps": null, "ageMs": null }
     ],
-    "previews": { "open": 2, "encodeMs": 3.1, "droppedFrames": 0 }
+    "previews": {
+      "open": 2,
+      "encodeMs": 3.1,
+      "droppedFrames": 0,
+      "requestedFps": null,
+      "actualFps": null,
+      "sourceFps": null,
+      "frameDeliveryMs": null,
+      "previewWidth": null,
+      "gpuResizeMs": null,
+      "readbackMs": null,
+      "skippedReadbacks": 0,
+      "previewHeight": null
+    }
   }
 }

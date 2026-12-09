@@ -91,12 +91,14 @@ import {
   updateAudioEffectParameters,
   updateAudioMaster,
   updateBrowserSource,
+  updateCaptureFrameRate,
   updateLayer,
   updateOutputProfile,
   updateOutputProfileName,
   updateOverlayBus,
   updateOverlaySound,
   updateOverlayTrigger,
+  updatePreviewFrameRate,
   updateProject,
   updateScreenSource,
   updateStreamOutput,
@@ -394,6 +396,12 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
       run((session, context) => updateOutputProfileName(session, name, context)),
 
     applyOutputPreset: (presetId: string) => run((session, context) => applyOutputPreset(session, presetId, context)),
+
+    updateCaptureFrameRate: (frameRate: 15 | 30 | 60) =>
+      run((session, context) => updateCaptureFrameRate(session, frameRate, context)),
+
+    updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) =>
+      run((session, context) => updatePreviewFrameRate(session, frameRate, context)),
     updateStreamOutput: (changes: StreamOutputChanges) =>
       run((session, context) => updateStreamOutput(session, changes, context)),
 

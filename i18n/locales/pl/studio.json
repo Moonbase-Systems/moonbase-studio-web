@@ -295,6 +295,23 @@
         "noDevices": "Bridge nie zgłosił jeszcze żadnych urządzeń.",
         "offline": "Uruchom Bridge na tym komputerze, żeby zobaczyć te ustawienia. Wartości w projekcie zostają bez zmian."
       },
+      "clocks": {
+        "creator": "Kreator (odświeżanie płótna)",
+        "creatorHint": "Kreator: jak często odświeża się płótno edytora na tym komputerze. Nie przyspiesza źródeł ponad FPS podglądu. 120 i 144 tylko gdy ekran tyle odświeża.",
+        "creatorUnavailable": "Ten ekran odświeża wolniej",
+        "preview": "Podgląd źródeł",
+        "previewAuto": "Auto {fps}",
+        "previewHint": "Podgląd źródeł: ile klatek na sekundę mają ekrany i kamery w kreatorze. Auto daje 30 (15 przy programie poniżej 23 fps). Bez Bridge przechwytywanie przeglądarki ma co najmniej FPS programu.",
+        "program": "Program Output",
+        "programCustom": "W projekcie jest {fps}",
+        "programHint": "Program Output: FPS obrazu, który Bridge renderuje, nagrywa i wysyła. Nie zmienia podglądu w kreatorze.",
+        "transport": "Transport podglądu",
+        "transportAuto": "Auto ({format})",
+        "transportHint": "Transport podglądu: jak obraz źródeł idzie z Bridge do kreatora. Surowe RGBA: bez kompresji, najmniejsze opóźnienie i zero kodowania, ok. 2 MB na klatkę, więc tylko gdy Bridge jest na tym komputerze. JPEG: działa też przez sieć. Auto wybiera surowe dla Bridge pod localhost. Ustawienie tego komputera, nie projektu.",
+        "transport_auto": "Auto",
+        "transport_jpeg": "JPEG",
+        "transport_raw": "Surowe RGBA"
+      },
       "close": "Zamknij",
       "fields": {
         "audioBitrateKbps": "Bitrate dźwięku, kb/s",
@@ -374,7 +391,7 @@
       "outputFormat": {
         "frameRate": "Klatki na sekundę",
         "height": "Wysokość",
-        "invalid": "Podaj nazwę oraz dodatnią szerokość, wysokość i liczbę klatek.",
+        "invalid": "Podaj nazwę oraz dodatnią szerokość i wysokość.",
         "name": "Nazwa",
         "presets": {
           "portrait-4x5": "Format portretowy",
@@ -401,6 +418,9 @@
         "encoder": "Koder",
         "history": "Bitrate, ostatnia minuta",
         "idle": "Liczby pojawią się po starcie transmisji.",
+        "preview": "Podgląd źródła",
+        "previewFellBack": "Ten Bridge nie wysyła surowego podglądu, używam JPEG",
+        "previewValue": "{fps} kl./s · {age} ms · {width}×{height} · {transport}",
         "software": "Adapter programowy: transmisja może nie nadążać.",
         "speed": "Prędkość kodera",
         "stale": "Brak danych z Bridge od kilku sekund.",
@@ -472,7 +492,18 @@
       }
     },
     "preview": {
+      "clocks": "Kreator {creator} · podgląd źródeł {capture} · program {program}",
       "heading": "Podgląd · {width} × {height}",
+      "layout": {
+        "insetHint": "Przeciągnij, aby przenieść. Kliknij, aby zamienić okna.",
+        "label": "Układ podglądu",
+        "pip": "Obraz w obrazie",
+        "preview": "Podgląd",
+        "program": "Program na antenie",
+        "resize": "Zmień rozmiar okna",
+        "split": "Podgląd i program obok siebie",
+        "swap": "Zamień okna"
+      },
       "master": "Master",
       "metrics": {
         "bitrate": "Bitrate",
@@ -490,7 +521,7 @@
       "programElsewhere": "Podgląd · na programie: {scene}",
       "programEmpty": "Program bez sceny",
       "programMonitor": "Program",
-      "programMonitorLive": "Program, na antenie",
+      "programMonitorLive": "Program · na antenie",
       "programNotLoaded": "Bridge bez projektu",
       "renderFailed": "Nie udało się narysować sceny.",
       "resize": "Zmień wysokość podglądu",

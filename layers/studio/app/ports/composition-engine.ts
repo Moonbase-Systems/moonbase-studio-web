@@ -21,6 +21,12 @@ export type FrameDelivery = {
   height: number;
 };
 
+/** Creator-canvas pace. `achievedFps` is null while the canvas is idle. */
+export type CreatorPace = {
+  cap: number;
+  achievedFps: number | null;
+};
+
 /**
  * Renders a scene composition independently of the Vue UI.
  * Implementations must not leak renderer types (e.g. PixiJS) into this contract.
@@ -33,8 +39,10 @@ export type CompositionEngine = {
   previewCrop?(elementId: ElementId | null): void;
   /** Profile-sized canvas. It is not part of the editor layout. */
   getOutputCanvas(): HTMLCanvasElement | null;
-  /** While active, every preview frame is also copied to the output canvas. */
+  /** While active, the output canvas is published on the program clock, not the creator clock. */
   setOutputCaptureActive(active: boolean): void;
   readFrameDelivery(): FrameDelivery;
+  /** Cap and recent paint rate of the editor canvas. */
+  readCreatorPace(): CreatorPace;
   dispose(): Promise<PortResult<void, CompositionEngineError>>;
 };

@@ -310,7 +310,16 @@ export const runtimeStatsSources = {
     "previews": {
       "open": 2,
       "encodeMs": 3.1,
-      "droppedFrames": 0
+      "droppedFrames": 0,
+      "requestedFps": null,
+      "actualFps": null,
+      "sourceFps": null,
+      "frameDeliveryMs": null,
+      "previewWidth": null,
+      "gpuResizeMs": null,
+      "readbackMs": null,
+      "skippedReadbacks": 0,
+      "previewHeight": null
     }
   }
 } as const satisfies ServerFrame;

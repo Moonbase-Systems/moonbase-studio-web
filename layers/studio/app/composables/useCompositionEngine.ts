@@ -3,13 +3,21 @@ import type { InjectionKey, Ref } from 'vue';
 import { peekCameraPreviewStream } from '../components/properties-inspector/camera-preview-stream';
 import { peekScreenPreviewStream } from '../components/properties-inspector/screen-preview-stream';
 import { sessionUrlForAsset } from '../infrastructure/assets/asset-session';
+import { peekBridgePreview } from '../infrastructure/bridge/bridge-preview-feed';
 import type { PixiCompositionEngineOptions } from '../infrastructure/pixi/pixi-composition-engine';
 import type { ElementId } from '../models/ids.domain';
 import { outputFrame } from '../models/output-profile.domain';
+import { sourceCaptureFrameRate } from '../models/project-frame-rates';
 import type { Scene } from '../models/scene.domain';
-import type { CompositionEngine, CompositionEngineError, FrameDelivery } from '../ports/composition-engine';
+import type {
+  CompositionEngine,
+  CompositionEngineError,
+  CreatorPace,
+  FrameDelivery,
+} from '../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../ports/result';
 import { useStudioSessionStore } from '../store/studio-session.store';
+import { useFrameClocks } from './useFrameClocks';
 import { useScreenCaptureQuality } from './useScreenCaptureQuality';
 import { useScreenLayerFraming } from './useScreenLayerFraming';
 
@@ -32,6 +40,7 @@ export type CompositionEngineHandle = {
   getOutputCanvas(): HTMLCanvasElement | null;
   setOutputCaptureActive(active: boolean): void;
   readFrameDelivery(): FrameDelivery;
+  readCreatorPace(): CreatorPace;
   dispose(): Promise<EngineResult>;
 };
 
@@ -133,6 +142,10 @@ export function useCompositionEngine(environment: CompositionEngineEnvironment):
     );
   }
 
+  function readCreatorPace(): CreatorPace {
+    return engine?.readCreatorPace() ?? { cap: 60, achievedFps: null };
+  }
+
   async function dispose(): Promise<EngineResult> {
     generation += 1;
     isReady.value = false;
@@ -161,6 +174,7 @@ export function useCompositionEngine(environment: CompositionEngineEnvironment):
     getOutputCanvas,
     setOutputCaptureActive,
     readFrameDelivery,
+    readCreatorPace,
     dispose,
   };
 }
@@ -174,6 +188,7 @@ export function provideStudioCompositionEngine(audio?: {
   const store = useStudioSessionStore();
   const { t } = useI18n();
   const captureQuality = useScreenCaptureQuality();
+  const clocks = useFrameClocks();
   const { fitLayersToPicture } = useScreenLayerFraming();
 
   const handle = useCompositionEngine({
@@ -198,6 +213,7 @@ export function provideStudioCompositionEngine(audio?: {
       return t('studio.properties.screen.choose');
     },
     resolveScreenStream: (sourceId) => peekScreenPreviewStream(sourceId) ?? null,
+    resolveScreenFeed: (sourceId) => peekBridgePreview(sourceId),
     resolveCameraStream: (sourceId) => peekCameraPreviewStream(sourceId) ?? null,
     resolveVideoFile: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
@@ -241,6 +257,9 @@ export function provideStudioCompositionEngine(audio?: {
       };
     },
     getCapturePreviewFrameRate: () => captureQuality.previewFrameRateCap.value,
+    getCaptureFrameRate: () => sourceCaptureFrameRate(store.project),
+    getCreatorFrameRate: () => clocks.effective.value,
+    getProgramFrameRate: () => outputFrame(store.project).frameRate,
     onCapturePicture: (sourceId, picture, change) =>
       fitLayersToPicture(sourceId, picture, change === 'shown' ? 'contain' : 'keep-longest'),
   });

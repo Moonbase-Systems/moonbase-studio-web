@@ -46,6 +46,18 @@ describe('project document commands', () => {
       originPresetId: 'shorts-1080',
     });
 
+    const atSixty = updateOutputProfile(applied.value, { frameRate: 60 }, ctx);
+    expect(atSixty.ok).toBe(true);
+    if (!atSixty.ok) {
+      return;
+    }
+    const kept = applyOutputPreset(atSixty.value, 'youtube-1080p', ctx);
+    expect(kept.ok).toBe(true);
+    if (kept.ok) {
+      expect(kept.value.project?.settings.outputProfile.frameRate).toBe(60);
+      expect(kept.value.project?.settings.outputProfile.width).toBe(1920);
+    }
+
     const edited = updateOutputProfile(applied.value, { width: 2560, frameRate: 29.97 }, ctx);
     expect(edited.ok).toBe(true);
     if (!edited.ok) {

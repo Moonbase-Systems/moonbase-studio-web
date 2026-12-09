@@ -362,6 +362,22 @@
     "PreviewStats": {
       "description": "Source previews in `runtime.stats`. Added in 1.5.",
       "properties": {
+        "actualFps": {
+          "default": null,
+          "description": "JPEGs sent in the last second. Not a repeated frame: only a new source sequence counts.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "capturePath": {
+          "description": "`gpu` when the picture was scaled on the GPU, `cpu` when it came from memory.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "droppedFrames": {
           "description": "Preview frames dropped because encoding was behind, since Bridge started. Program Output\nnever waits for a preview.",
           "format": "uint64",
@@ -376,11 +392,91 @@
             "null"
           ]
         },
+        "frameDeliveryMs": {
+          "default": null,
+          "description": "Mean time from noticing a sequence until its JPEG was ready, in the last second.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpuResizeMs": {
+          "default": null,
+          "description": "Mean GPU resize time in the last second. `null` when preview scaled in memory.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "open": {
           "description": "Preview streams open now.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "previewHeight": {
+          "default": null,
+          "description": "Height of the newest preview picture. `null` until one was encoded.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "previewStatus": {
+          "description": "`streaming`, `starved` (no new frame), or `behind` (encodes are dropping frames).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "previewWidth": {
+          "default": null,
+          "description": "Widest preview asked for, in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "readbackMs": {
+          "default": null,
+          "description": "Mean time to read the small preview picture back. `null` when nothing was read back.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "requestedFps": {
+          "default": null,
+          "description": "Highest fps an open client asked for. `null` while none is open. Added after 1.5.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "skippedReadbacks": {
+          "default": 0,
+          "description": "Readbacks skipped because the previous one was still on the GPU, since Bridge started.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sourceFps": {
+          "default": null,
+          "description": "New source sequences the preview noticed per open client, in the last second.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [

@@ -6,6 +6,8 @@ import {
   peekCameraPreviewStream,
   releaseCameraPreviewStreams,
 } from '../components/properties-inspector/camera-preview-stream';
+import { requestedCaptureFrameRate } from '../models/capture-rate.domain';
+import { sourceCaptureFrameRate } from '../models/project-frame-rates';
 import type { CameraSource } from '../models/source.domain';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
@@ -24,24 +26,36 @@ export function useCameraPreview(onChange: () => void): void {
     return sources.filter((source): source is CameraSource => source.type === 'camera' && ids.has(source.id));
   };
 
+  const rateFor = (source: CameraSource): number =>
+    requestedCaptureFrameRate(source, sourceCaptureFrameRate(store.project));
+
   watch(
     () =>
       camerasOnActiveScene()
-        .map((source) => `${source.id}:${source.deviceId ?? ''}`)
+        .map((source) => `${source.id}:${source.deviceId ?? ''}:${rateFor(source)}`)
         .join('|'),
     async () => {
       const token = ++generation;
       for (const source of camerasOnActiveScene()) {
         const deviceId = source.deviceId ?? '';
+        const frameRate = rateFor(source);
         const existing = peekCameraPreviewStream(source.id);
         const live = existing?.getVideoTracks().some((track) => track.readyState === 'live') ?? false;
         if (live && cameraPreviewDeviceId(source.id) === deviceId) {
+          void Promise.all(
+            (existing?.getVideoTracks() ?? []).map((track) =>
+              track.applyConstraints({ frameRate: { ideal: frameRate, max: frameRate } }).catch(() => undefined),
+            ),
+          );
           continue;
         }
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: deviceId ? { deviceId: { exact: deviceId } } : true,
+            video: {
+              ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+              frameRate: { ideal: frameRate, max: frameRate },
+            },
           });
           if (token !== generation) {
             for (const track of stream.getTracks()) {

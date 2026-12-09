@@ -4,6 +4,7 @@ import {
   createDefaultOutputProfile,
   formatAspectRatio,
   matchingOutputPreset,
+  matchingOutputPresetSize,
   OUTPUT_PRESETS,
   outputFrame,
   outputPresetById,
@@ -51,6 +52,8 @@ describe('output profile', () => {
     expect(matchingOutputPreset({ width: 1080, height: 1350, frameRate: 30 })?.id).toBe('portrait-4x5');
     expect(matchingOutputPreset({ width: 1920, height: 1080, frameRate: 29.97 })).toBeNull();
     expect(matchingOutputPreset({ width: 2560, height: 1440, frameRate: 30 })).toBeNull();
+    expect(matchingOutputPreset({ width: 1920, height: 1080, frameRate: 60 })).toBeNull();
+    expect(matchingOutputPresetSize({ width: 1920, height: 1080 })?.id).toBe('youtube-1080p');
     expect(formatAspectRatio(1080, 1350)).toBe('4:5');
     expect(formatAspectRatio(1920, 1080)).toBe('16:9');
   });

@@ -207,6 +207,8 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     updateOutputProfile: (changes: OutputProfileChanges) => service.updateOutputProfile(changes),
     updateOutputProfileName: (name: string) => service.updateOutputProfileName(name),
     applyOutputPreset: (presetId: string) => service.applyOutputPreset(presetId),
+    updateCaptureFrameRate: (frameRate: 15 | 30 | 60) => service.updateCaptureFrameRate(frameRate),
+    updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) => service.updatePreviewFrameRate(frameRate),
     updateStreamOutput: (changes: StreamOutputChanges) => service.updateStreamOutput(changes),
     addAsset: (draft: AssetDraft) => service.addAsset(draft),
     updateAsset: (assetId: AssetId, changes: AssetChanges) => service.updateAsset(assetId, changes),
