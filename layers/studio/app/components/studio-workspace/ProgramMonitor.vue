@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 
+const props = withDefaults(
+  defineProps<{
+    /** `main` fills a large pane and asks Bridge for a sharper, smoother stream. */
+    size?: 'main' | 'inset';
+    /** Width over height of the Program frame. */
+    aspect?: number;
+  }>(),
+  { size: 'main', aspect: 16 / 9 },
+);
+
 const { t } = useI18n();
 const bridge = useBridgeConnectionStore();
 const config = useRuntimeConfig();
@@ -9,17 +19,25 @@ const pageVisible = ref(true);
 const inView = ref(true);
 const root = ref<HTMLElement | null>(null);
 
-const show = computed(() => bridge.isSessionUsable && bridge.canPreviewProgram);
 const live = computed(() => bridge.rtmpState === 'live');
-const playing = computed(() => show.value && pageVisible.value && inView.value);
+const playing = computed(() => pageVisible.value && inView.value);
+
+/** Fits the Program frame in the pane, like the editor preview. */
+const frameStyle = computed(() =>
+  // The small window is already sized to the Program frame, so the monitor covers it exactly.
+  props.size === 'inset'
+    ? {}
+    : { aspectRatio: String(props.aspect), width: `min(100cqw, calc(100cqh * ${props.aspect}))` },
+);
 
 const src = computed(() => {
   if (!playing.value) {
     return null;
   }
   const url = new URL('/program.mjpeg', String(config.public.bridgeUrl));
-  url.searchParams.set('fps', '5');
-  url.searchParams.set('width', '320');
+  // Bridge allows 15 frames a second and 1280 pixels at most.
+  url.searchParams.set('fps', props.size === 'main' ? '15' : '10');
+  url.searchParams.set('width', props.size === 'main' ? '1280' : '640');
   return url.toString();
 });
 
@@ -42,13 +60,6 @@ onMounted(() => {
   }
 });
 
-watch(root, (node) => {
-  observer?.disconnect();
-  if (node) {
-    observer?.observe(node);
-  }
-});
-
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibility);
   observer?.disconnect();
@@ -57,24 +68,33 @@ onBeforeUnmount(() => {
 
 <template>
   <figure
-    v-if="show"
     ref="root"
-    class="border-2 bg-black"
-    :class="live ? 'border-error' : 'border-line'"
+    :class="[
+      size === 'inset' ? 'absolute inset-0' : 'relative max-h-full max-w-full',
+      live ? 'border-error' : 'border-line',
+    ]"
+    class="m-0 box-border border bg-black"
+    :style="frameStyle"
     data-program-monitor
     :data-on-air="live ? '' : undefined"
   >
     <img
       v-if="src"
+      :key="src"
       :src="src"
       alt=""
-      class="block h-auto w-[16rem]"
+      class="absolute inset-0 block size-full object-contain"
     />
-    <div
-      v-else
-      class="h-[9rem] w-[16rem]"
-    />
-    <figcaption class="sr-only">
+    <figcaption
+      v-if="size === 'main'"
+      class="text-label gap-x-tiny top-x-sm left-x-sm px-xxx-sm py-tiny pointer-events-none absolute flex items-center bg-black/70 font-mono uppercase"
+      :class="live ? 'text-error' : 'text-on-surface-dim'"
+    >
+      <span
+        class="size-[0.6rem] rounded-full"
+        :class="live ? 'bg-error' : 'bg-line'"
+        aria-hidden="true"
+      />
       {{ live ? t('studio.preview.programMonitorLive') : t('studio.preview.programMonitor') }}
     </figcaption>
   </figure>
