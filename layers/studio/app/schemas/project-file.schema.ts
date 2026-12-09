@@ -233,11 +233,26 @@ const transitionSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+const captureFrameRateSchema = z.union([z.literal(15), z.literal(30), z.literal(60)]);
+
 const projectSettingsSchema = z.object({
   video: z.object({
     colorSpace: z.string().optional(),
   }),
   outputProfile: outputProfileSchema,
+  capture: z
+    .object({
+      frameRate: captureFrameRateSchema.default(30),
+    })
+    .default({ frameRate: 30 }),
+  preview: z
+    .object({
+      frameRate: z
+        .union([z.literal(15), z.literal(30), z.literal(60)])
+        .nullable()
+        .default(null),
+    })
+    .default({ frameRate: null }),
   audio: z.object({
     sampleRate: z.number().positive(),
     channels: z.number().int().positive(),

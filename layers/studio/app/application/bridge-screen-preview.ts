@@ -3,8 +3,8 @@ import type { Device } from '../models/bridge/contract.generated';
 /** Width of the preview Studio asks Bridge for. The editor draws it at most this wide. */
 export const BRIDGE_PREVIEW_WIDTH = 960;
 
-/** Frame rate of the preview. Bridge allows up to 30; the editor does not need more. */
-export const BRIDGE_PREVIEW_FPS = 15;
+/** Frame rate of the preview when the caller does not choose one. Bridge allows up to 60. */
+export const BRIDGE_PREVIEW_FPS = 30;
 
 /** A display Bridge listed, ready for the picker. */
 export type BridgeDisplayChoice = {
@@ -26,13 +26,17 @@ export const bridgeDisplays = (devices: readonly Device[]): BridgeDisplayChoice[
       ...(device.video ? { width: device.video.width, height: device.video.height } : {}),
     }));
 
-/** `GET /sources/{sourceId}.mjpeg` on Bridge. */
+/**
+ * `GET /sources/{sourceId}.mjpeg` on Bridge, or `.rgba` for raw pictures. A Bridge older than the
+ * raw stream answers `.rgba` with 404, and the feed falls back to `.mjpeg`.
+ */
 export const bridgeSourcePreviewUrl = (
   baseUrl: string,
   sourceId: string,
-  options: { width?: number; fps?: number; attempt?: number } = {},
+  options: { width?: number; fps?: number; attempt?: number; format?: 'raw' | 'jpeg' } = {},
 ): string => {
-  const url = new URL(`/sources/${encodeURIComponent(sourceId)}.mjpeg`, baseUrl);
+  const extension = options.format === 'raw' ? 'rgba' : 'mjpeg';
+  const url = new URL(`/sources/${encodeURIComponent(sourceId)}.${extension}`, baseUrl);
   url.searchParams.set('width', String(options.width ?? BRIDGE_PREVIEW_WIDTH));
   url.searchParams.set('fps', String(options.fps ?? BRIDGE_PREVIEW_FPS));
   if (options.attempt) {

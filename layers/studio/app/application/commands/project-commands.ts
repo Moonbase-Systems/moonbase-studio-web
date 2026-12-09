@@ -1,4 +1,6 @@
+import { type CaptureFrameRate, isCaptureFrameRate } from '../../models/capture-rate.domain';
 import { outputPresetById } from '../../models/output-profile.domain';
+import { isPreviewFrameRate, type PreviewFrameRateSetting } from '../../models/preview-rate.domain';
 import type { ProjectSettings, ProjectType } from '../../models/project.domain';
 import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from '../../models/stream-output.domain';
 import { portErr, portOk } from '../../ports/result';
@@ -186,7 +188,6 @@ export const applyOutputPreset = (
     current.name === preset.name &&
     current.width === preset.width &&
     current.height === preset.height &&
-    current.frameRate === preset.frameRate &&
     current.originPresetId === preset.id
   ) {
     return portOk(session);
@@ -200,9 +201,64 @@ export const applyOutputPreset = (
         name: preset.name,
         width: preset.width,
         height: preset.height,
-        frameRate: preset.frameRate,
         originPresetId: preset.id,
       };
+    },
+    ctx,
+  );
+};
+
+/** Sets the project capture clock. 15, 30 or 60. Does not change Program Output. */
+export const updateCaptureFrameRate = (
+  session: StudioSession,
+  frameRate: CaptureFrameRate,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  if (!isCaptureFrameRate(frameRate)) {
+    return invalidProfile('Invalid capture frame rate');
+  }
+  if (session.project.settings.capture.frameRate === frameRate) {
+    return portOk(session);
+  }
+  return withClonedProject(
+    session,
+    (project) => {
+      project.settings.capture = { frameRate };
+    },
+    ctx,
+  );
+};
+
+/** Sets the Bridge preview clock. `null` follows the program and never asks for more than 30. */
+export const updatePreviewFrameRate = (
+  session: StudioSession,
+  frameRate: PreviewFrameRateSetting,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  if (frameRate !== null && !isPreviewFrameRate(frameRate)) {
+    return invalidProfile('Invalid preview frame rate');
+  }
+  if (session.project.settings.preview.frameRate === frameRate) {
+    return portOk(session);
+  }
+  return withClonedProject(
+    session,
+    (project) => {
+      project.settings.preview = { frameRate };
     },
     ctx,
   );

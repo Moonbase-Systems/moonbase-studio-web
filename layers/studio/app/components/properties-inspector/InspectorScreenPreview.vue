@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { bridgePreviewRevision, peekBridgePreview } from '../../infrastructure/bridge/bridge-preview-feed';
 import type { ScreenElement } from '../../models/scene-elements';
 import { reuseScreenSourceOnPick, screenPreviewMessageKey } from '../../playback/screen-recapture';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -14,11 +15,17 @@ const props = defineProps<{
 const { t } = useI18n();
 const store = useStudioSessionStore();
 const host = ref<HTMLVideoElement | null>(null);
+const canvas = ref<HTMLCanvasElement | null>(null);
 const failed = ref(false);
 
 const stream = computed(() => {
   void screenStreamRevision.value;
   return peekScreenPreviewStream(props.element.sourceId) ?? null;
+});
+
+const feed = computed(() => {
+  void bridgePreviewRevision.value;
+  return peekBridgePreview(props.element.sourceId);
 });
 
 const savedScreen = computed(() => {
@@ -37,6 +44,34 @@ function resume() {
   video.srcObject = current;
   void video.play().catch(() => undefined);
 }
+
+watch([canvas, feed], ([board, current], _previous, onCleanup) => {
+  if (!board || !current) {
+    return;
+  }
+  const context = board.getContext('2d');
+  const draw = (): void => {
+    const frame = current.latest();
+    if (!context || !frame) {
+      return;
+    }
+    if (board.width !== frame.width || board.height !== frame.height) {
+      board.width = frame.width;
+      board.height = frame.height;
+    }
+    if (frame.kind === 'bitmap') {
+      context.drawImage(frame.bitmap, 0, 0);
+    } else {
+      // The reader allocates every body in its own ArrayBuffer, never a shared one.
+      const buffer = frame.pixels.buffer as ArrayBuffer;
+      const pixels = new Uint8ClampedArray(buffer, frame.pixels.byteOffset, frame.pixels.byteLength);
+      context.putImageData(new ImageData(pixels, frame.width, frame.height), 0, 0);
+    }
+  };
+  draw();
+  const stop = current.subscribe(() => draw());
+  onCleanup(stop);
+});
 
 watch([host, stream], ([, current], _previous, onCleanup) => {
   const video = host.value;
@@ -66,8 +101,13 @@ watch([host, stream], ([, current], _previous, onCleanup) => {
 
 <template>
   <div class="border-line flex h-[88px] w-full max-w-[180px] items-center justify-center overflow-hidden border">
+    <canvas
+      v-show="feed"
+      ref="canvas"
+      class="size-full"
+    />
     <video
-      v-show="stream && !failed"
+      v-show="stream && !feed && !failed"
       ref="host"
       class="size-full"
       :style="{ objectFit: element.settings.fitMode }"
@@ -77,7 +117,7 @@ watch([host, stream], ([, current], _previous, onCleanup) => {
       @error="failed = true"
     />
     <p
-      v-if="!stream || failed"
+      v-if="(!stream && !feed) || failed"
       :class="cn(inspectorBodyTextClass, 'px-x-sm text-on-surface-dim text-center')"
     >
       {{ t(screenPreviewMessageKey(Boolean(stream), savedScreen)) }}

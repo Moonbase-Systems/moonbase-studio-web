@@ -92,6 +92,28 @@ describe('project file serialization', () => {
     expect(source?.type === 'animation' && source.volume).toBe(1);
   });
 
+  it('defaults a missing capture rate to 30 and rejects anything else', () => {
+    const file = structuredClone(createValidProjectFile());
+    delete (file.project.settings as { capture?: unknown }).capture;
+    const missing = parseProjectFile(file);
+    expect(missing.ok).toBe(true);
+    if (missing.ok) {
+      expect(missing.project.settings.capture.frameRate).toBe(30);
+    }
+
+    file.project.settings.capture = { frameRate: 15 };
+    const slow = parseProjectFile(file);
+    expect(slow.ok && slow.project.settings.capture.frameRate).toBe(15);
+
+    file.project.settings.capture = { frameRate: 60 };
+    const fast = parseProjectFile(file);
+    expect(fast.ok && fast.project.settings.capture.frameRate).toBe(60);
+
+    file.project.settings.capture = { frameRate: 24 as 15 };
+    const rejected = parseProjectFile(file);
+    expect(rejected.ok).toBe(false);
+  });
+
   it('returns validation errors for invalid JSON payload', () => {
     const result = parseProjectFile({ formatVersion: 99, project: null });
     expect(result.ok).toBe(false);

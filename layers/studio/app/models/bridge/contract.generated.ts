@@ -573,6 +573,14 @@ export interface RuntimeStats {
  */
 export interface PreviewStats {
   /**
+   * JPEGs sent in the last second. Not a repeated frame: only a new source sequence counts.
+   */
+  actualFps?: number | null;
+  /**
+   * `gpu` when the picture was scaled on the GPU, `cpu` when it came from memory.
+   */
+  capturePath?: string | null;
+  /**
    * Preview frames dropped because encoding was behind, since Bridge started. Program Output
    * never waits for a preview.
    */
@@ -582,9 +590,45 @@ export interface PreviewStats {
    */
   encodeMs: number | null;
   /**
+   * Mean time from noticing a sequence until its JPEG was ready, in the last second.
+   */
+  frameDeliveryMs?: number | null;
+  /**
+   * Mean GPU resize time in the last second. `null` when preview scaled in memory.
+   */
+  gpuResizeMs?: number | null;
+  /**
    * Preview streams open now.
    */
   open: number;
+  /**
+   * Height of the newest preview picture. `null` until one was encoded.
+   */
+  previewHeight?: number | null;
+  /**
+   * `streaming`, `starved` (no new frame), or `behind` (encodes are dropping frames).
+   */
+  previewStatus?: string | null;
+  /**
+   * Widest preview asked for, in pixels.
+   */
+  previewWidth?: number | null;
+  /**
+   * Mean time to read the small preview picture back. `null` when nothing was read back.
+   */
+  readbackMs?: number | null;
+  /**
+   * Highest fps an open client asked for. `null` while none is open. Added after 1.5.
+   */
+  requestedFps?: number | null;
+  /**
+   * Readbacks skipped because the previous one was still on the GPU, since Bridge started.
+   */
+  skippedReadbacks?: number;
+  /**
+   * New source sequences the preview noticed per open client, in the last second.
+   */
+  sourceFps?: number | null;
 }
 
 /**

@@ -1,10 +1,12 @@
 import type { Asset } from './asset.domain';
 import type { AudioMixer } from './audio.domain';
 import { createDefaultAudioMixer } from './audio.domain';
+import { type CaptureSettings, DEFAULT_CAPTURE_FRAME_RATE } from './capture-rate.domain';
 import type { ProjectHistory } from './history.domain';
 import { createEmptyHistory } from './history.domain';
 import type { ProjectId } from './ids.domain';
 import { createDefaultOutputProfile, type OutputProfile } from './output-profile.domain';
+import type { PreviewFrameRateSetting } from './preview-rate.domain';
 import { createEmptyScene, type Scene } from './scene.domain';
 import type { Source } from './source.domain';
 import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from './stream-output.domain';
@@ -41,6 +43,10 @@ export type ProjectSettings = {
   video: ProjectVideoSettings;
   /** The project's single output frame. */
   outputProfile: OutputProfile;
+  /** How fast cameras and screens are asked to capture. Not the program frame rate. */
+  capture: CaptureSettings;
+  /** Bridge editor preview. `null` follows the program and stays at most 30. */
+  preview: { frameRate: PreviewFrameRateSetting };
   audio: ProjectAudioSettings;
   output: ProjectOutputSettings;
   preferences: ProjectPreferences;
@@ -83,6 +89,8 @@ export type ProjectFile = {
 export const createDefaultProjectSettings = (): ProjectSettings => ({
   video: {},
   outputProfile: createDefaultOutputProfile(crypto.randomUUID()),
+  capture: { frameRate: DEFAULT_CAPTURE_FRAME_RATE },
+  preview: { frameRate: null },
   audio: { sampleRate: 48000, channels: 2 },
   output: {},
   preferences: {},

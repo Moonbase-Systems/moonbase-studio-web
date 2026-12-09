@@ -295,6 +295,23 @@
         "noDevices": "Bridge has not reported any devices yet.",
         "offline": "Start Bridge on this computer to see these settings. The values in the project stay as they are."
       },
+      "clocks": {
+        "creator": "Creator (canvas refresh)",
+        "creatorHint": "Creator: how often the editor canvas repaints on this computer. It does not make sources faster than the preview rate. 120 and 144 only when the display refreshes that fast.",
+        "creatorUnavailable": "This display refreshes slower",
+        "preview": "Source preview",
+        "previewAuto": "Auto {fps}",
+        "previewHint": "Source preview: frames per second of screens and cameras in the creator. Auto is 30 (15 when the program is below 23 fps). Without Bridge, browser capture runs at least at the program rate.",
+        "program": "Program Output",
+        "programCustom": "This project stores {fps}",
+        "programHint": "Program Output: the rate Bridge renders, records and streams. It does not change the creator preview.",
+        "transport": "Preview transport",
+        "transportAuto": "Auto ({format})",
+        "transportHint": "Preview transport: how source pictures travel from Bridge to the creator. Raw RGBA: uncompressed, lowest latency and no encoding, about 2 MB a frame, so only when Bridge runs on this computer. JPEG: also works over the network. Auto picks raw for Bridge on localhost. A setting of this computer, not of the project.",
+        "transport_auto": "Auto",
+        "transport_jpeg": "JPEG",
+        "transport_raw": "Raw RGBA"
+      },
       "close": "Close",
       "fields": {
         "audioBitrateKbps": "Audio bitrate, kb/s",
@@ -374,7 +391,7 @@
       "outputFormat": {
         "frameRate": "Frame rate",
         "height": "Height",
-        "invalid": "Enter a name and a positive width, height and frame rate.",
+        "invalid": "Enter a name and a positive width and height.",
         "name": "Name",
         "presets": {
           "portrait-4x5": "Portrait frame",
@@ -401,6 +418,9 @@
         "encoder": "Encoder",
         "history": "Bitrate, last minute",
         "idle": "Numbers appear once the stream starts.",
+        "preview": "Source preview",
+        "previewFellBack": "This Bridge does not send raw previews, using JPEG",
+        "previewValue": "{fps} fps · {age} ms · {width}×{height} · {transport}",
         "software": "Software adapter: the stream may not keep up.",
         "speed": "Encoder speed",
         "stale": "No data from Bridge for a few seconds.",
@@ -472,7 +492,18 @@
       }
     },
     "preview": {
+      "clocks": "Creator {creator} · source preview {capture} · program {program}",
       "heading": "Preview · {width} × {height}",
+      "layout": {
+        "insetHint": "Drag to move. Click to swap the windows.",
+        "label": "Monitor layout",
+        "pip": "Picture in picture",
+        "preview": "Preview",
+        "program": "Program on air",
+        "resize": "Resize the window",
+        "split": "Preview and Program side by side",
+        "swap": "Swap windows"
+      },
       "master": "Master",
       "metrics": {
         "bitrate": "Bitrate",
@@ -490,7 +521,7 @@
       "programElsewhere": "Preview · on Program: {scene}",
       "programEmpty": "Program has no scene",
       "programMonitor": "Program",
-      "programMonitorLive": "Program, on air",
+      "programMonitorLive": "Program · on air",
       "programNotLoaded": "Bridge has no project",
       "renderFailed": "The scene could not be drawn.",
       "resize": "Resize preview",

@@ -1,19 +1,43 @@
 <script setup lang="ts">
+import { useFrameClocks } from '../../composables/useFrameClocks';
+import { usePreviewTransport } from '../../composables/usePreviewTransport';
 import {
   formatAspectRatio,
-  matchingOutputPreset,
+  matchingOutputPresetSize,
   OUTPUT_PRESETS,
   type OutputPreset,
 } from '../../models/output-profile.domain';
+import {
+  effectivePreviewFrameRate,
+  PREVIEW_FRAME_RATES,
+  type PreviewFrameRate,
+} from '../../models/preview-rate.domain';
+import { PREVIEW_TRANSPORTS, type PreviewTransport, previewWireFormat } from '../../models/preview-transport.domain';
+import { CREATOR_FRAME_RATES, type CreatorFrameRate, PROGRAM_FRAME_RATES } from '../../playback/frame-clock';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { inspectorFocusRingClass } from '../properties-inspector/inspector-control-classes';
 import { optionBoxClass, optionGroupClass, optionLabelClass, optionRowClass } from './studio-option-classes';
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const {
+  effective: creatorRate,
+  stored: storedCreatorRate,
+  available: creatorRateAvailable,
+  setCreatorFrameRate,
+} = useFrameClocks();
+
+const config = useRuntimeConfig();
+const { transport: previewTransport, setPreviewTransport } = usePreviewTransport();
+/** What `auto` resolves to on this computer, shown on its button. */
+const autoTransport = computed(() => previewWireFormat('auto', String(config.public.bridgeUrl)));
+const transportLabel = (value: PreviewTransport): string =>
+  value === 'auto'
+    ? t('studio.options.clocks.transportAuto', { format: t(`studio.options.clocks.transport_${autoTransport.value}`) })
+    : t(`studio.options.clocks.transport_${value}`);
 
 const profile = computed(() => store.project?.settings.outputProfile ?? null);
-const drafts = reactive({ name: '', width: '', height: '', frameRate: '' });
+const drafts = reactive({ name: '', width: '', height: '' });
 const formatError = ref('');
 
 watch(
@@ -25,7 +49,6 @@ watch(
     drafts.name = value.name;
     drafts.width = String(value.width);
     drafts.height = String(value.height);
-    drafts.frameRate = String(value.frameRate);
     formatError.value = '';
   },
   { immediate: true },
@@ -36,7 +59,14 @@ const matchedPresetId = computed(() => {
   if (!current) {
     return null;
   }
-  return matchingOutputPreset(current)?.id ?? null;
+  return matchingOutputPresetSize(current)?.id ?? null;
+});
+
+const previewStored = computed(() => store.project?.settings.preview?.frameRate ?? null);
+const previewRate = computed(() => effectivePreviewFrameRate(previewStored.value, profile.value?.frameRate ?? 30));
+const programIsCustom = computed(() => {
+  const rate = profile.value?.frameRate;
+  return rate !== undefined && rate !== 30 && rate !== 60;
 });
 
 function revertDrafts(): void {
@@ -47,7 +77,6 @@ function revertDrafts(): void {
   drafts.name = current.name;
   drafts.width = String(current.width);
   drafts.height = String(current.height);
-  drafts.frameRate = String(current.frameRate);
 }
 
 function parsePositive(raw: string): number | null {
@@ -89,7 +118,7 @@ function commitName(): void {
   store.updateOutputProfileName(name);
 }
 
-function commitNumber(key: 'width' | 'height' | 'frameRate'): void {
+function commitNumber(key: 'width' | 'height'): void {
   const current = profile.value;
   if (!current) {
     return;
@@ -107,6 +136,28 @@ function commitNumber(key: 'width' | 'height' | 'frameRate'): void {
   }
   store.updateOutputProfile({ [key]: parsed });
 }
+
+function setProgramRate(rate: 30 | 60): void {
+  formatError.value = '';
+  store.updateOutputProfile({ frameRate: rate });
+}
+
+function setPreviewRate(rate: PreviewFrameRate | null): void {
+  store.updatePreviewFrameRate(rate);
+}
+
+function setCreatorRate(rate: CreatorFrameRate): void {
+  setCreatorFrameRate(rate);
+}
+
+const rateButtonClass = (pressed: boolean, disabled = false): string =>
+  [
+    'h-row min-w-[5.6rem] border px-xxx-sm font-mono text-label uppercase tabular-nums transition-colors duration-short',
+    inspectorFocusRingClass,
+    disabled ? 'cursor-not-allowed border-dashed border-line text-on-surface-dim' : '',
+    !disabled && pressed ? 'border-accent text-accent' : '',
+    !disabled && !pressed ? 'border-line text-on-surface hover:border-on-surface-dim' : '',
+  ].join(' ');
 </script>
 
 <template>
@@ -146,8 +197,7 @@ function commitNumber(key: 'width' | 'height' | 'frameRate'): void {
             {{ preset.name }}
           </span>
           <span class="text-label text-on-surface-dim block font-mono uppercase tabular-nums">
-            {{ preset.width }}×{{ preset.height }} · {{ formatAspectRatio(preset.width, preset.height) }} ·
-            {{ preset.frameRate }} fps
+            {{ preset.width }}×{{ preset.height }} · {{ formatAspectRatio(preset.width, preset.height) }}
           </span>
           <span class="text-body-x-sm text-on-surface-dim block truncate font-sans">
             {{ t(`studio.options.outputFormat.presets.${preset.id}`) }}
@@ -174,7 +224,7 @@ function commitNumber(key: 'width' | 'height' | 'frameRate'): void {
       />
     </div>
     <div
-      v-for="key in ['width', 'height', 'frameRate'] as const"
+      v-for="key in ['width', 'height'] as const"
       :key="key"
       :class="optionRowClass"
     >
@@ -198,9 +248,114 @@ function commitNumber(key: 'width' | 'height' | 'frameRate'): void {
         class="text-label text-on-surface-dim w-[4.8rem] shrink-0 font-mono uppercase"
         aria-hidden="true"
       >
-        {{ key === 'frameRate' ? 'fps' : 'px' }}
+        px
       </span>
     </div>
+
+    <div :class="[optionRowClass, 'mt-md']">
+      <span :class="optionLabelClass">{{ t('studio.options.clocks.program') }}</span>
+      <div
+        class="gap-xxx-sm flex min-w-0 flex-1 flex-wrap"
+        role="group"
+        :aria-label="t('studio.options.clocks.program')"
+      >
+        <button
+          v-for="rate in PROGRAM_FRAME_RATES"
+          :key="rate"
+          type="button"
+          :class="rateButtonClass(profile?.frameRate === rate)"
+          :aria-pressed="profile?.frameRate === rate"
+          :disabled="!profile"
+          @click="setProgramRate(rate)"
+        >
+          {{ rate }}
+        </button>
+        <span
+          v-if="programIsCustom"
+          class="text-label text-on-surface-dim self-center font-mono uppercase tabular-nums"
+        >
+          {{ t('studio.options.clocks.programCustom', { fps: profile?.frameRate }) }}
+        </span>
+      </div>
+    </div>
+
+    <div :class="optionRowClass">
+      <span :class="optionLabelClass">{{ t('studio.options.clocks.preview') }}</span>
+      <div
+        class="gap-xxx-sm flex min-w-0 flex-1 flex-wrap"
+        role="group"
+        :aria-label="t('studio.options.clocks.preview')"
+      >
+        <button
+          type="button"
+          :class="rateButtonClass(previewStored === null)"
+          :aria-pressed="previewStored === null"
+          :disabled="!profile"
+          @click="setPreviewRate(null)"
+        >
+          {{ t('studio.options.clocks.previewAuto', { fps: previewRate }) }}
+        </button>
+        <button
+          v-for="rate in PREVIEW_FRAME_RATES"
+          :key="rate"
+          type="button"
+          :class="rateButtonClass(previewStored === rate)"
+          :aria-pressed="previewStored === rate"
+          :disabled="!profile"
+          @click="setPreviewRate(rate)"
+        >
+          {{ rate }}
+        </button>
+      </div>
+    </div>
+
+    <div :class="optionRowClass">
+      <span :class="optionLabelClass">{{ t('studio.options.clocks.transport') }}</span>
+      <div
+        class="gap-xxx-sm flex min-w-0 flex-1 flex-wrap"
+        role="group"
+        :aria-label="t('studio.options.clocks.transport')"
+      >
+        <button
+          v-for="value in PREVIEW_TRANSPORTS"
+          :key="value"
+          type="button"
+          :class="rateButtonClass(previewTransport === value)"
+          :aria-pressed="previewTransport === value"
+          @click="setPreviewTransport(value)"
+        >
+          {{ transportLabel(value) }}
+        </button>
+      </div>
+    </div>
+
+    <div :class="optionRowClass">
+      <span :class="optionLabelClass">{{ t('studio.options.clocks.creator') }}</span>
+      <div
+        class="gap-xxx-sm flex min-w-0 flex-1 flex-wrap"
+        role="group"
+        :aria-label="t('studio.options.clocks.creator')"
+      >
+        <button
+          v-for="rate in CREATOR_FRAME_RATES"
+          :key="rate"
+          type="button"
+          :class="rateButtonClass(creatorRate === rate, !creatorRateAvailable(rate))"
+          :aria-pressed="storedCreatorRate === rate"
+          :disabled="!creatorRateAvailable(rate)"
+          :title="creatorRateAvailable(rate) ? undefined : t('studio.options.clocks.creatorUnavailable')"
+          @click="setCreatorRate(rate)"
+        >
+          {{ rate }}
+        </button>
+      </div>
+    </div>
+    <ul class="text-body-x-sm text-on-surface-dim max-w-[56rem] list-none font-sans">
+      <li>{{ t('studio.options.clocks.programHint') }}</li>
+      <li>{{ t('studio.options.clocks.previewHint') }}</li>
+      <li>{{ t('studio.options.clocks.transportHint') }}</li>
+      <li>{{ t('studio.options.clocks.creatorHint') }}</li>
+    </ul>
     <p
       v-if="formatError"
       class="text-body-x-sm text-error font-sans"

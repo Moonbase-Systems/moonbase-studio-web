@@ -4,6 +4,7 @@ import 'pixi.js/unsafe-eval';
 import {
   Application,
   BlurFilter,
+  BufferImageSource,
   CanvasTextMetrics,
   Container,
   FillGradient,
@@ -32,13 +33,16 @@ import type {
   TextElement,
 } from '../../models/scene-element.domain';
 import type { SceneGroup } from '../../models/scene-group.domain';
+import { createFrameClock, resetFrameClock, retargetFrameClock, takeFrameSlot } from '../../playback/frame-clock';
 import type {
   CompositionEngine,
   CompositionEngineError,
   CompositionViewport,
+  CreatorPace,
   FrameDelivery,
 } from '../../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../../ports/result';
+import type { BridgePreviewFeed, BridgePreviewFrame } from '../bridge/bridge-preview-feed';
 import { sizeOutputCanvas } from '../output/output-surface';
 import {
   alignTextBlock,
@@ -67,10 +71,18 @@ export type PixiCompositionEngineOptions = {
   resolveAssetUrl: (assetId: AssetId) => string | null;
   /** Live display capture for a screen source, when the user has picked one. */
   resolveScreenStream: (sourceId: SourceId) => MediaStream | null;
+  /** Bridge preview decoded straight into a bitmap. When set, the screen does not use a video element. */
+  resolveScreenFeed?: (sourceId: SourceId) => BridgePreviewFeed | null;
   /** Shown when a saved screen capture was not restored. */
   missingScreenCaption?: (sourceId: SourceId) => string;
-  /** Highest rate the preview redraws captures at; null or omitted redraws on every new capture frame. */
+  /** Highest rate a capture texture is uploaded at. Null redraws on every new capture frame. */
   getCapturePreviewFrameRate?: () => number | null;
+  /** Device request for a capture track. Independent of the preview upload cap. */
+  getCaptureFrameRate?: () => number | null;
+  /** Editor canvas cap. 60, 120 or 144. */
+  getCreatorFrameRate?: () => number | null;
+  /** Program Output clock for the local output canvas. */
+  getProgramFrameRate?: () => number | null;
   /** Fill inside the project frame when the scene has no background; preview-only by default. */
   compositionFillWhenBackgroundNone?: number;
   /** Capture size when its first frame shows and whenever the captured window changes size afterwards. */
@@ -202,6 +214,11 @@ type Runtime = {
   outputContext: CanvasRenderingContext2D | null;
   outputTexture: RenderTexture | null;
   outputCaptureActive: boolean;
+  creatorClock: ReturnType<typeof createFrameClock>;
+  programClock: ReturnType<typeof createFrameClock>;
+  /** An edit or a new source frame is waiting for the next creator slot. */
+  creatorPending: boolean;
+  creatorPaintTimes: number[];
   deliveredFrames: number;
   firstDeliveredAt: number | null;
   lastDeliveredAt: number | null;
@@ -732,20 +749,78 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
   };
 
+  const positiveRate = (value: number | null | undefined, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+
+  const syncClockRates = (rt: Runtime): void => {
+    retargetFrameClock(rt.creatorClock, positiveRate(options.getCreatorFrameRate?.(), 60));
+    retargetFrameClock(rt.programClock, positiveRate(options.getProgramFrameRate?.(), 30));
+  };
+
+  const noteCreatorPaint = (rt: Runtime, now: number): void => {
+    rt.creatorPaintTimes.push(now);
+    const cutoff = now - 1000;
+    while (rt.creatorPaintTimes.length > 0 && (rt.creatorPaintTimes[0] ?? 0) < cutoff) {
+      rt.creatorPaintTimes.shift();
+    }
+  };
+
+  const paintCreator = (rt: Runtime, now: number): void => {
+    paintAudioBars(rt);
+    advanceFade(rt);
+    rt.app.render();
+    rt.creatorPending = false;
+    noteCreatorPaint(rt, now);
+  };
+
+  const creatorWantsPaint = (rt: Runtime): boolean => rt.creatorPending || rt.fade !== null || hasAudioBars(rt);
+
+  const needsCapturePoll = (rt: Runtime): boolean => {
+    for (const state of rt.scenes.values()) {
+      if (!state.container.visible) {
+        continue;
+      }
+      for (const node of state.elements.values()) {
+        const binding = node.capture;
+        if (
+          binding?.texture &&
+          !supportsVideoFrameCallback(binding.element) &&
+          !binding.element.paused &&
+          !binding.element.ended &&
+          !binding.suspended
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const stepClocks = (rt: Runtime, now: number, polling: boolean): void => {
+    syncClockRates(rt);
+    if (creatorWantsPaint(rt) && takeFrameSlot(rt.creatorClock, now)) {
+      paintCreator(rt, now);
+    }
+    if (rt.outputCaptureActive && takeFrameSlot(rt.programClock, now)) {
+      publishOutput(rt);
+    }
+    if (creatorWantsPaint(rt) || polling || needsCapturePoll(rt) || rt.outputCaptureActive) {
+      requestFrame(rt);
+    }
+  };
+
   const renderNow = (rt: Runtime): void => {
     if (rt.frameRequest !== null) {
       cancelAnimationFrame(rt.frameRequest);
       rt.frameRequest = null;
     }
-    paintAudioBars(rt);
-    advanceFade(rt);
-    rt.app.render();
-    if (rt.outputCaptureActive) {
-      publishOutput(rt);
-    }
-    if (rt.outputCaptureActive || rt.fade || hasAudioBars(rt)) {
-      requestFrame(rt);
-    }
+    rt.creatorPending = true;
+    stepClocks(rt, performance.now(), false);
+  };
+
+  const askCreatorPaint = (rt: Runtime): void => {
+    rt.creatorPending = true;
+    requestFrame(rt);
   };
 
   const requestFrame = (rt: Runtime): void => {
@@ -757,16 +832,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       if (runtime !== rt) {
         return;
       }
-      const polling = pollCaptureFrames(rt, performance.now());
-      paintAudioBars(rt);
-      advanceFade(rt);
-      rt.app.render();
-      if (rt.outputCaptureActive) {
-        publishOutput(rt);
-      }
-      if (polling || rt.outputCaptureActive || rt.fade || hasAudioBars(rt)) {
-        requestFrame(rt);
-      }
+      const now = performance.now();
+      const polling = pollCaptureFrames(rt, now);
+      stepClocks(rt, now, polling);
     });
   };
 
@@ -847,7 +915,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       // Only upload when the browser reports a new frame (or metadata is missing). Re-uploading a
       // frozen minimise frame every callback would hide the fact that capture has stopped.
       if (isNewFrame && presentCaptureFrame(binding, now)) {
-        requestFrame(rt);
+        rt.creatorPending = true;
+        askCreatorPaint(rt);
       }
       watchCaptureFrames(rt, binding);
     });
@@ -865,7 +934,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         if (!binding?.texture || supportsVideoFrameCallback(binding.element)) {
           continue;
         }
-        presentCaptureFrame(binding, now);
+        if (presentCaptureFrame(binding, now)) {
+          rt.creatorPending = true;
+        }
         if (!binding.element.paused && !binding.element.ended) {
           polling = true;
         }
@@ -910,7 +981,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       if (track.readyState !== 'live') {
         continue;
       }
-      void track.applyConstraints({ frameRate: { ideal: 30, max: 60 } }).catch(() => undefined);
+      const rate = positiveRate(options.getCaptureFrameRate?.() ?? options.getCapturePreviewFrameRate?.(), 30);
+      void track.applyConstraints({ frameRate: { ideal: rate, max: rate } }).catch(() => undefined);
     }
   };
 
@@ -947,7 +1019,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
     binding.nextDrawAt = Number.NEGATIVE_INFINITY;
     if (presentCaptureFrame(binding, now)) {
-      requestFrame(rt);
+      rt.creatorPending = true;
+      askCreatorPaint(rt);
     }
     watchCaptureFrames(rt, binding);
   };
@@ -1001,7 +1074,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         watchCaptureFrames(rt, binding);
       } else if (!supportsVideoFrameCallback(video) && captureHasPicture(binding)) {
         if (presentCaptureFrame(binding, performance.now())) {
-          requestFrame(rt);
+          askCreatorPaint(rt);
         }
       }
     }, CAPTURE_WATCHDOG_MS);
@@ -1122,7 +1195,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           return;
         }
         onLoaded(texture, binding);
-        requestFrame(rt);
+        askCreatorPaint(rt);
       },
       (error: unknown) => {
         if (runtime !== rt || holder.image !== binding) {
@@ -1131,7 +1204,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         report({ kind: 'render-failed', message: `${describe} failed to load: ${errorMessage(error)}` });
         if (onFailed) {
           onFailed();
-          requestFrame(rt);
+          askCreatorPaint(rt);
         }
       },
     );
@@ -1195,6 +1268,130 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     return options.resolveAssetUrl(assetId);
   };
 
+  const drawBridgePreview = (
+    rt: Runtime,
+    node: ElementNode,
+    element: ScreenElement,
+    feed: BridgePreviewFeed,
+  ): Promise<void> => {
+    const box = { width: element.transform.width, height: element.transform.height };
+    const placeholder = new Container();
+    drawPlaceholder(placeholder, box, element.name, 'loading screen');
+    node.content.addChild(placeholder);
+
+    let texture: Texture | null = null;
+    let sprite: Sprite | null = null;
+    let ghost: CropGhost | null = null;
+    let fit: ((contentWidth: number, contentHeight: number) => void) | null = null;
+    let kind: BridgePreviewFrame['kind'] | null = null;
+    let width = 0;
+    let height = 0;
+    let seq = -1;
+    let stopped = false;
+
+    // A JPEG is a decoded bitmap. A raw part is tight RGBA, uploaded as it is.
+    const sourceFor = (frame: BridgePreviewFrame): Texture['source'] =>
+      frame.kind === 'bitmap'
+        ? new ImageSource({ resource: frame.bitmap })
+        : new BufferImageSource({
+            resource: frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            format: 'rgba8unorm',
+          });
+
+    const show = (frame: BridgePreviewFrame | null): void => {
+      if (stopped || runtime !== rt || !frame) {
+        return;
+      }
+      if (seq === frame.seq && texture) {
+        return;
+      }
+      seq = frame.seq;
+      if (!texture || !sprite) {
+        texture = new Texture({
+          source: sourceFor(frame),
+          frame: new Rectangle(0, 0, frame.width, frame.height),
+          dynamic: true,
+        });
+        kind = frame.kind;
+        sprite = new Sprite(texture);
+        const cropGhost = createCropGhost(node, texture.source, node.id === cropPreviewId);
+        ghost = cropGhost;
+        let fitLayout: ContentLayout = { ...box, crop: element.crop };
+        const picture = sprite;
+        const shown = texture;
+        fit = (contentWidth, contentHeight) => {
+          const whole = { width: contentWidth, height: contentHeight };
+          const cropped = cropFrame(fitLayout.crop, whole);
+          shown.frame.copyFrom(new Rectangle(cropped.x, cropped.y, cropped.width, cropped.height));
+          shown.update();
+          const rect = fitContentRect(element.settings.fitMode, fitLayout, cropped);
+          picture.position.set(rect.x, rect.y);
+          picture.setSize(rect.width, rect.height);
+          fitCropGhost(cropGhost, whole, cropped, rect);
+        };
+        width = frame.width;
+        height = frame.height;
+        fit(width, height);
+        if (placeholder.parent) {
+          placeholder.destroy(DESTROY_OWNED);
+        }
+        node.content.addChild(picture);
+        const mask = clipTo(node.content, picture, box, element.settings.cornerRadius);
+        node.relayout = (next) => {
+          fitLayout = next;
+          fit?.(width, height);
+          drawClipShape(mask, next, element.settings.cornerRadius);
+        };
+        options.onCapturePicture?.(element.sourceId, { width, height }, 'shown');
+      } else {
+        const resized = width !== frame.width || height !== frame.height;
+        if (frame.kind !== kind || (frame.kind === 'rgba' && resized)) {
+          // A new kind of picture, or a raw buffer of another size: swap the source under the
+          // texture and its crop ghost instead of rebuilding the element.
+          const previous = texture.source;
+          const next = sourceFor(frame);
+          texture.source = next;
+          if (ghost) {
+            ghost.texture.source = next;
+          }
+          previous.destroy();
+          kind = frame.kind;
+        } else if (frame.kind === 'bitmap') {
+          texture.source.resource = frame.bitmap;
+          if (resized) {
+            texture.source.resize(frame.width, frame.height);
+          } else {
+            texture.source.update();
+          }
+        } else {
+          texture.source.resource = frame.pixels;
+          texture.source.update();
+        }
+        if (resized) {
+          width = frame.width;
+          height = frame.height;
+          fit?.(width, height);
+          options.onCapturePicture?.(element.sourceId, { width, height }, 'resized');
+        }
+      }
+      feed.noteTextureUpdate(frame.ageMs);
+      askCreatorPaint(rt);
+    };
+
+    const stop = feed.subscribe(show);
+    node.disposables.push({
+      destroy: () => {
+        stopped = true;
+        stop();
+        texture?.destroy(true);
+        texture = null;
+      },
+    });
+    return Promise.resolve();
+  };
+
   const drawScreen = (
     rt: Runtime,
     node: ElementNode,
@@ -1255,7 +1452,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         placeholder.destroy(DESTROY_OWNED);
         drawPlaceholder(node.content, box, element.name, 'screen failed');
         report({ kind: 'render-failed', message: `Screen for element ${element.id} failed to show` });
-        requestFrame(rt);
+        askCreatorPaint(rt);
         resolve();
       };
 
@@ -1306,7 +1503,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         binding.lastCallbackAt = performance.now();
         watchCaptureFrames(rt, binding);
         binding.stopWatching = watchCaptureHealth(rt, binding);
-        requestFrame(rt);
+        askCreatorPaint(rt);
         options.onCapturePicture?.(element.sourceId, { width, height }, 'shown');
         resolve();
       };
@@ -1315,7 +1512,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       video.addEventListener('error', fail, { once: true });
       video.addEventListener('play', () => {
         if (stillCurrent()) {
-          requestFrame(rt);
+          askCreatorPaint(rt);
         }
       });
     });
@@ -1326,6 +1523,10 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       return resolveImageUrl(element);
     }
     if (element.type === 'screen') {
+      const feed = options.resolveScreenFeed?.(element.sourceId);
+      if (feed) {
+        return feed.id;
+      }
       return options.resolveScreenStream(element.sourceId)?.id ?? null;
     }
     if (element.type === 'camera') {
@@ -1399,7 +1600,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         node.content.addChild(sprite);
         node.content.mask = sprite;
         node.disposables.push({ destroy: () => rt.textures.release(url, 'linear') });
-        requestFrame(rt);
+        askCreatorPaint(rt);
       },
       () => {
         report({ kind: 'render-failed', message: `Mask image for element ${element.id} failed to load` });
@@ -1475,7 +1676,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         placeholder.destroy(DESTROY_OWNED);
         drawPlaceholder(node.content, box, element.name, failure);
         report({ kind: 'render-failed', message: `${failure} (${element.id})` });
-        requestFrame(rt);
+        askCreatorPaint(rt);
         resolve();
       };
       const showFrame = () => {
@@ -1519,7 +1720,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         };
         void video.play().catch(() => fail());
         watchCaptureFrames(rt, binding);
-        requestFrame(rt);
+        askCreatorPaint(rt);
         resolve();
       };
       if (video.readyState >= 2 && video.videoWidth > 0) {
@@ -1583,7 +1784,12 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         return finish();
       case 'screen':
         if (element.type === 'screen') {
-          return finish(drawScreen(rt, node, element, options.resolveScreenStream(element.sourceId)));
+          const feed = options.resolveScreenFeed?.(element.sourceId) ?? null;
+          return finish(
+            feed
+              ? drawBridgePreview(rt, node, element, feed)
+              : drawScreen(rt, node, element, options.resolveScreenStream(element.sourceId)),
+          );
         }
         return finish();
       case 'browser-plate':
@@ -1605,7 +1811,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           if (runtime === rt && node.capture?.sourceId === element.sourceId) {
             clearContent(rt, node);
             drawPlaceholder(node.content, element.transform, element.name, 'camera ended');
-            requestFrame(rt);
+            askCreatorPaint(rt);
           }
         });
         return finish(
@@ -1915,6 +2121,10 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           outputContext: outputCanvas.getContext('2d'),
           outputTexture: null,
           outputCaptureActive: false,
+          creatorClock: createFrameClock(60),
+          programClock: createFrameClock(30),
+          creatorPending: false,
+          creatorPaintTimes: [],
           deliveredFrames: 0,
           firstDeliveredAt: null,
           lastDeliveredAt: null,
@@ -2021,9 +2231,33 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         rt.deliveredFrames = 0;
         rt.firstDeliveredAt = null;
         rt.lastDeliveredAt = null;
-        publishOutput(rt);
+        resetFrameClock(rt.programClock);
+        syncClockRates(rt);
+        if (takeFrameSlot(rt.programClock, performance.now())) {
+          publishOutput(rt);
+        }
         requestFrame(rt);
       }
+    },
+
+    readCreatorPace(): CreatorPace {
+      const rt = runtime;
+      const cap = positiveRate(options.getCreatorFrameRate?.(), 60);
+      if (!rt) {
+        return { cap, achievedFps: null };
+      }
+      const now = performance.now();
+      const cutoff = now - 1000;
+      while (rt.creatorPaintTimes.length > 0 && (rt.creatorPaintTimes[0] ?? 0) < cutoff) {
+        rt.creatorPaintTimes.shift();
+      }
+      const times = rt.creatorPaintTimes;
+      const first = times[0];
+      const last = times[times.length - 1];
+      if (times.length < 2 || first === undefined || last === undefined || last <= first) {
+        return { cap, achievedFps: null };
+      }
+      return { cap, achievedFps: ((times.length - 1) * 1000) / (last - first) };
     },
 
     readFrameDelivery(): FrameDelivery {
@@ -2053,7 +2287,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           }
         }
       }
-      requestFrame(rt);
+      renderNow(rt);
     },
 
     dispose() {

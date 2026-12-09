@@ -2,6 +2,14 @@ import { ref } from 'vue';
 
 const streams = new Map<string, MediaStream>();
 let activeConstraints: MediaTrackConstraints | null = null;
+let heldFrameRate = 30;
+
+/** The capture clock new streams ask for. The project sets this; it is not the program rate. */
+export function noteScreenCaptureFrameRate(rate: number): void {
+  if (rate > 0) {
+    heldFrameRate = rate;
+  }
+}
 export const screenStreamRevision = ref(0);
 
 const touchStreams = (): void => {
@@ -40,7 +48,9 @@ export function holdScreenPreviewStream(sourceId: string, stream: MediaStream) {
   void Promise.all(
     stream
       .getVideoTracks()
-      .map((track) => track.applyConstraints({ frameRate: { ideal: 30, max: 60 } }).catch(() => undefined)),
+      .map((track) =>
+        track.applyConstraints({ frameRate: { ideal: heldFrameRate, max: heldFrameRate } }).catch(() => undefined),
+      ),
   );
   if (activeConstraints) {
     void applyToStream(stream, activeConstraints);

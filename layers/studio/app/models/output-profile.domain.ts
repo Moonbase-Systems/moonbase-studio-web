@@ -41,6 +41,10 @@ export const matchingOutputPreset = (frame: OutputFrame): OutputPreset | null =>
     (preset) => preset.width === frame.width && preset.height === frame.height && preset.frameRate === frame.frameRate,
   ) ?? null;
 
+/** Size only. The program frame rate is a separate clock and does not pick the preset. */
+export const matchingOutputPresetSize = (frame: { width: number; height: number }): OutputPreset | null =>
+  OUTPUT_PRESETS.find((preset) => preset.width === frame.width && preset.height === frame.height) ?? null;
+
 const gcd = (left: number, right: number): number => {
   let a = Math.abs(left);
   let b = Math.abs(right);
