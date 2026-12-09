@@ -240,6 +240,12 @@ const sourcesAll = (): ProjectFile => {
   });
   b.source({ type: 'camera', name: 'Camera not assigned' });
   b.source({ type: 'screen', name: 'Display', displayId: 'display-2', settings: { captureTarget: 'display' } });
+  b.source({
+    type: 'screen',
+    name: 'Window',
+    displayId: 'window:chrome.exe:Chrome_WidgetWin_1:0x1A2B3C',
+    settings: { captureTarget: 'window', windowTitle: 'Moonbase Studio - Google Chrome' },
+  });
   b.source({ type: 'screen', name: 'Screen not assigned' });
   b.source({ type: 'audio', name: 'Microphone', deviceId: 'mic-1' });
   b.source({ type: 'audio', name: 'Audio not assigned' });

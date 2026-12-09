@@ -22,7 +22,7 @@ export const bridgeHello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 4
+      "minor": 5
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
@@ -43,7 +43,11 @@ export const bridgeHello = {
       ],
       "features": [
         "program_preview",
-        "asset_upload"
+        "asset_upload",
+        "screen_capture",
+        "window_capture",
+        "camera_capture",
+        "source_preview"
       ],
       "projectFormatVersions": [
         4
@@ -51,7 +55,21 @@ export const bridgeHello = {
       "renderer": {
         "adapter": "NVIDIA GeForce RTX 3060",
         "backend": "dx12",
-        "software": false
+        "software": false,
+        "adapters": [
+          {
+            "name": "NVIDIA GeForce RTX 3060",
+            "backend": "dx12",
+            "software": false,
+            "selected": true
+          },
+          {
+            "name": "Intel(R) UHD Graphics 770",
+            "backend": "dx12",
+            "software": false,
+            "selected": false
+          }
+        ]
       }
     }
   }
@@ -62,9 +80,48 @@ export const devicesChanged = {
   "payload": {
     "devices": [
       {
-        "id": "usb-camera-1",
+        "id": "\\\\?\\DISPLAY#DEL41B8#5&2b4e7a0c&0&UID4352#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}",
+        "kind": "display",
+        "name": "DELL U2720Q (3840×2160)",
+        "isDefault": true,
+        "video": {
+          "width": 3840,
+          "height": 2160,
+          "frameRate": 60
+        }
+      },
+      {
+        "id": "\\\\?\\usb#vid_046d&pid_085c&mi_00#7&1b2c3d4e&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\\global",
         "kind": "camera",
-        "name": "FaceTime",
+        "name": "Logitech C922 Pro Stream Webcam",
+        "isDefault": true,
+        "video": {
+          "width": 1920,
+          "height": 1080,
+          "frameRate": 30
+        },
+        "formats": [
+          {
+            "width": 1920,
+            "height": 1080,
+            "frameRate": 30
+          },
+          {
+            "width": 1280,
+            "height": 720,
+            "frameRate": 60
+          },
+          {
+            "width": 640,
+            "height": 480,
+            "frameRate": 30
+          }
+        ]
+      },
+      {
+        "id": "{0.0.1.00000000}.{a1b2c3d4-0000-4000-8000-000000000001}",
+        "kind": "audio_input",
+        "name": "USB Audio Microphone",
         "isDefault": true
       }
     ]
@@ -126,7 +183,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 4
+    "minor": 5
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -139,7 +196,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 4
+      "minor": 5
     },
     "client": {
       "name": "studio",
@@ -209,7 +266,52 @@ export const runtimeStatsRender = {
     "memoryBytes": 412000000,
     "renderFps": 29.97,
     "renderLateFrames": 2,
-    "encoderSkippedFrames": 0
+    "encoderSkippedFrames": 0,
+    "sources": [],
+    "previews": null
+  }
+} as const satisfies ServerFrame;
+
+export const runtimeStatsSources = {
+  "type": "runtime.stats",
+  "payload": {
+    "at": "2026-12-09T18:00:00Z",
+    "fps": 30,
+    "bitrateKbps": 6012.5,
+    "speed": 1,
+    "droppedFrames": 0,
+    "cpuPercent": 9.5,
+    "memoryBytes": 520000000,
+    "renderFps": 30,
+    "renderLateFrames": 0,
+    "encoderSkippedFrames": 0,
+    "sources": [
+      {
+        "sourceId": "src-screen",
+        "path": "gpu",
+        "fps": 59.94,
+        "ageMs": 4.2
+      },
+      {
+        "sourceId": "src-camera",
+        "path": "cpu",
+        "reason": "device_memory",
+        "fps": 30,
+        "ageMs": 21.5
+      },
+      {
+        "sourceId": "src-window",
+        "path": "cpu",
+        "reason": "other_adapter",
+        "fps": null,
+        "ageMs": null
+      }
+    ],
+    "previews": {
+      "open": 2,
+      "encodeMs": 3.1,
+      "droppedFrames": 0
+    }
   }
 } as const satisfies ServerFrame;
 
@@ -225,7 +327,9 @@ export const runtimeStats = {
     "memoryBytes": null,
     "renderFps": null,
     "renderLateFrames": null,
-    "encoderSkippedFrames": null
+    "encoderSkippedFrames": null,
+    "sources": [],
+    "previews": null
   }
 } as const satisfies ServerFrame;
 
@@ -259,6 +363,26 @@ export const sourceErrorAssetMissing = {
     "assetId": "asset-logo",
     "code": "asset_missing",
     "message": "asset-logo: no file with sha256 3f2a… in the Bridge cache"
+  }
+} as const satisfies ServerFrame;
+
+export const sourceErrorDeviceBusy = {
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-camera",
+    "elementId": "el-camera",
+    "code": "device_busy",
+    "message": "Logitech C922 Pro Stream Webcam is in use by another program"
+  }
+} as const satisfies ServerFrame;
+
+export const sourceErrorWindowAmbiguous = {
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-window",
+    "elementId": "el-window",
+    "code": "window_ambiguous",
+    "message": "3 chrome.exe windows match and none has the saved title; pick the window again"
   }
 } as const satisfies ServerFrame;
 
@@ -302,3 +426,31 @@ export const streamStop = {
   "id": "c-5",
   "payload": {}
 } as const satisfies ClientFrame;
+
+export const windowsList = {
+  "type": "windows.list",
+  "id": "c-9",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const windowsListed = {
+  "type": "windows.listed",
+  "payload": {
+    "windows": [
+      {
+        "id": "window:chrome.exe:Chrome_WidgetWin_1:0x1A2B3C",
+        "title": "Moonbase Studio - Google Chrome",
+        "app": "chrome.exe",
+        "width": 1920,
+        "height": 1040
+      },
+      {
+        "id": "window:notepad.exe:Notepad:0x2B3C4D",
+        "title": "Notes",
+        "app": "notepad.exe",
+        "width": 900,
+        "height": 600
+      }
+    ]
+  }
+} as const satisfies ServerFrame;

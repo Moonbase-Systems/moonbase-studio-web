@@ -1,0 +1,21 @@
+{
+  "type": "runtime.stats",
+  "payload": {
+    "at": "2026-12-09T18:00:00Z",
+    "fps": 30.0,
+    "bitrateKbps": 6012.5,
+    "speed": 1.0,
+    "droppedFrames": 0,
+    "cpuPercent": 9.5,
+    "memoryBytes": 520000000,
+    "renderFps": 30.0,
+    "renderLateFrames": 0,
+    "encoderSkippedFrames": 0,
+    "sources": [
+      { "sourceId": "src-screen", "path": "gpu", "fps": 59.94, "ageMs": 4.2 },
+      { "sourceId": "src-camera", "path": "cpu", "reason": "device_memory", "fps": 30.0, "ageMs": 21.5 },
+      { "sourceId": "src-window", "path": "cpu", "reason": "other_adapter", "fps": null, "ageMs": null }
+    ],
+    "previews": { "open": 2, "encodeMs": 3.1, "droppedFrames": 0 }
+  }
+}

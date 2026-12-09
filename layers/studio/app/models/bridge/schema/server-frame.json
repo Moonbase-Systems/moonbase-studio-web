@@ -1,5 +1,33 @@
 {
   "$defs": {
+    "AdapterInfo": {
+      "description": "A GPU adapter Bridge can render with. Added in 1.5.",
+      "properties": {
+        "backend": {
+          "description": "Graphics API, for example `dx12` or `vulkan`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Adapter name as the driver reports it.",
+          "type": "string"
+        },
+        "selected": {
+          "description": "`true` for the adapter that draws the Program Output.",
+          "type": "boolean"
+        },
+        "software": {
+          "description": "`true` for a software adapter.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "backend",
+        "software",
+        "selected"
+      ],
+      "type": "object"
+    },
     "BridgeHello": {
       "description": "First frame Bridge sends after the socket opens. It has no request id.",
       "properties": {
@@ -84,9 +112,34 @@
       ],
       "type": "object"
     },
+    "CapturePath": {
+      "description": "How frames of a live source reach the renderer. Added in 1.5.",
+      "oneOf": [
+        {
+          "const": "gpu",
+          "description": "The frame stays on the GPU: a texture shared with the renderer.",
+          "type": "string"
+        },
+        {
+          "const": "cpu",
+          "description": "The frame is copied through memory. `reason` in [`SourceStats`] says why.",
+          "type": "string"
+        }
+      ]
+    },
     "Device": {
       "description": "One device in a `devices.changed` event.",
       "properties": {
+        "formats": {
+          "description": "Formats a camera can capture, largest first. Each has a frame rate. Added in 1.5.\n\nAbsent for anything but a camera and from a 1.4 Bridge.",
+          "items": {
+            "$ref": "#/$defs/VideoMode"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "$ref": "#/$defs/DeviceId",
           "description": "Stable id for this process. Studio sends it back when it picks the device."
@@ -102,6 +155,17 @@
         "name": {
           "description": "Name shown to the operator.",
           "type": "string"
+        },
+        "video": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VideoMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Native size of a display, or the largest format of a camera. Added in 1.5.\n\nStudio writes it to `ScreenSource.width` and `height` when the operator picks a display.\nAbsent for audio devices and from a 1.4 Bridge."
         }
       },
       "required": [
@@ -295,12 +359,51 @@
       ],
       "type": "object"
     },
+    "PreviewStats": {
+      "description": "Source previews in `runtime.stats`. Added in 1.5.",
+      "properties": {
+        "droppedFrames": {
+          "description": "Preview frames dropped because encoding was behind, since Bridge started. Program Output\nnever waits for a preview.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "encodeMs": {
+          "description": "Mean time to encode one preview JPEG in the last second. `null` when none was encoded.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "open": {
+          "description": "Preview streams open now.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "open",
+        "encodeMs",
+        "droppedFrames"
+      ],
+      "type": "object"
+    },
     "RendererInfo": {
       "description": "The GPU adapter that draws the Program Output. Added in 1.4.",
       "properties": {
         "adapter": {
           "description": "Adapter name as the driver reports it, for example `NVIDIA GeForce RTX 3060`.",
           "type": "string"
+        },
+        "adapters": {
+          "default": [],
+          "description": "Adapters Bridge sees, the selected one included. `--gpu` picks another. Added in 1.5.\n\nAbsent from a 1.4 Bridge, which reads as an empty list.",
+          "items": {
+            "$ref": "#/$defs/AdapterInfo"
+          },
+          "type": "array"
         },
         "backend": {
           "description": "Graphics API, for example `dx12` or `vulkan`.",
@@ -440,6 +543,18 @@
             "null"
           ]
         },
+        "previews": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreviewStats"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source previews served over HTTP. `null` while none is open. Added in 1.5."
+        },
         "renderFps": {
           "default": null,
           "description": "Frames per second the Program Output drew. `null` while nothing renders. Added in 1.4.",
@@ -458,6 +573,14 @@
             "integer",
             "null"
           ]
+        },
+        "sources": {
+          "default": [],
+          "description": "Live sources Bridge captures now: screens, windows, cameras. Empty when none. Added in 1.5.",
+          "items": {
+            "$ref": "#/$defs/SourceStats"
+          },
+          "type": "array"
         },
         "speed": {
           "description": "FFmpeg `speed`. `null` when it was not reported.",
@@ -630,6 +753,49 @@
       ],
       "type": "object"
     },
+    "SourceStats": {
+      "description": "One live source in `runtime.stats`. Added in 1.5.",
+      "properties": {
+        "ageMs": {
+          "description": "Age of the newest frame when the sample was taken, in milliseconds. `null` before the\nfirst frame. A growing age means the device stopped delivering.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fps": {
+          "description": "Frames per second the source delivered in the last second. `null` before the first frame.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/CapturePath",
+          "description": "How its frames reach the renderer."
+        },
+        "reason": {
+          "description": "Why the path is `cpu`, see [`capture_path_reason`]. Absent for `gpu`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceId": {
+          "$ref": "#/$defs/SourceId",
+          "description": "Source the numbers are about."
+        }
+      },
+      "required": [
+        "sourceId",
+        "path",
+        "fps",
+        "ageMs"
+      ],
+      "type": "object"
+    },
     "Version": {
       "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
       "properties": {
@@ -653,11 +819,94 @@
         "minor"
       ],
       "type": "object"
+    },
+    "VideoMode": {
+      "description": "A picture size, with the frame rate when the device reports one. Added in 1.5.",
+      "properties": {
+        "frameRate": {
+          "description": "Frames per second. A display reports its refresh rate. Absent when unknown.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "height": {
+          "description": "Height in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "description": "Width in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "WindowInfo": {
+      "description": "One window in a `windows.listed` event. Added in 1.5.",
+      "properties": {
+        "app": {
+          "description": "Executable that owns the window, for example `chrome.exe`.",
+          "type": "string"
+        },
+        "height": {
+          "description": "Client area height in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "`window:{exe}:{class}:{hwnd}`. Studio stores it in `ScreenSource.displayId` with\n`captureTarget: window`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "Window title now. Studio stores it in `ScreenSource.settings.windowTitle`.",
+          "type": "string"
+        },
+        "width": {
+          "description": "Client area width in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "app",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "WindowsListed": {
+      "description": "Body of `windows.listed`. Added in 1.5.",
+      "properties": {
+        "windows": {
+          "description": "Visible, titled windows that are not minimized and not Bridge's own. Empty where the\nsystem picks the window itself (the Linux portal).",
+          "items": {
+            "$ref": "#/$defs/WindowInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "windows"
+      ],
+      "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.4",
+  "$id": "bridge-contract://server-frame/1.5",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.4.",
+  "description": "Frames Bridge sends to Studio. Contract 1.5.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -817,6 +1066,23 @@
         },
         "type": {
           "const": "source.recovered",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Windows that can be captured, after `windows.list`. Added in 1.5.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/WindowsListed"
+        },
+        "type": {
+          "const": "windows.listed",
           "type": "string"
         }
       },

@@ -10,6 +10,8 @@
     "memoryBytes": 412000000,
     "renderFps": 29.97,
     "renderLateFrames": 2,
-    "encoderSkippedFrames": 0
+    "encoderSkippedFrames": 0,
+    "sources": [],
+    "previews": null
   }
 }

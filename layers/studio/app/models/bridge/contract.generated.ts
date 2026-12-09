@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 4 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 5 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.4.
+ * Commands Studio sends to Bridge. Contract 1.5.
  */
 export type ClientFrame =
   | {
@@ -53,6 +53,11 @@ export type ClientFrame =
       id: RequestId;
       payload: DevicesList;
       type: "devices.list";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "windows.list";
     };
 
 /**
@@ -174,7 +179,7 @@ export interface DevicesList {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.4.
+ * Frames Bridge sends to Studio. Contract 1.5.
  */
 export type ServerFrame =
   | {
@@ -214,6 +219,10 @@ export type ServerFrame =
   | {
       payload: SourceRecovered;
       type: "source.recovered";
+    }
+  | {
+      payload: WindowsListed;
+      type: "windows.listed";
     };
 
 /**
@@ -255,6 +264,11 @@ export type RtmpState = "idle" | "connecting" | "live" | "paused" | "error";
  * `/dev/v4l/by-id/...`. Studio stores the id and sends it back unchanged.
  */
 export type DeviceId = string;
+
+/**
+ * How frames of a live source reach the renderer. Added in 1.5.
+ */
+export type CapturePath = "gpu" | "cpu";
 
 /**
  * Source id from the project document.
@@ -358,11 +372,39 @@ export interface RendererInfo {
    */
   adapter: string;
   /**
+   * Adapters Bridge sees, the selected one included. `--gpu` picks another. Added in 1.5.
+   *
+   * Absent from a 1.4 Bridge, which reads as an empty list.
+   */
+  adapters?: AdapterInfo[];
+  /**
    * Graphics API, for example `dx12` or `vulkan`.
    */
   backend: string;
   /**
    * `true` for a software adapter (WARP, lavapipe). It may not keep up with the frame rate.
+   */
+  software: boolean;
+}
+
+/**
+ * A GPU adapter Bridge can render with. Added in 1.5.
+ */
+export interface AdapterInfo {
+  /**
+   * Graphics API, for example `dx12` or `vulkan`.
+   */
+  backend: string;
+  /**
+   * Adapter name as the driver reports it.
+   */
+  name: string;
+  /**
+   * `true` for the adapter that draws the Program Output.
+   */
+  selected: boolean;
+  /**
+   * `true` for a software adapter.
    */
   software: boolean;
 }
@@ -425,6 +467,12 @@ export interface DevicesChanged {
  * One device in a `devices.changed` event.
  */
 export interface Device {
+  /**
+   * Formats a camera can capture, largest first. Each has a frame rate. Added in 1.5.
+   *
+   * Absent for anything but a camera and from a 1.4 Bridge.
+   */
+  formats?: VideoMode[] | null;
   id: DeviceId;
   /**
    * Whether the operating system marks this device as the default of its kind.
@@ -435,6 +483,31 @@ export interface Device {
    * Name shown to the operator.
    */
   name: string;
+  /**
+   * Native size of a display, or the largest format of a camera. Added in 1.5.
+   *
+   * Studio writes it to `ScreenSource.width` and `height` when the operator picks a display.
+   * Absent for audio devices and from a 1.4 Bridge.
+   */
+  video?: VideoMode | null;
+}
+
+/**
+ * A picture size, with the frame rate when the device reports one. Added in 1.5.
+ */
+export interface VideoMode {
+  /**
+   * Frames per second. A display reports its refresh rate. Absent when unknown.
+   */
+  frameRate?: number | null;
+  /**
+   * Height in pixels.
+   */
+  height: number;
+  /**
+   * Width in pixels.
+   */
+  width: number;
 }
 
 /**
@@ -474,6 +547,10 @@ export interface RuntimeStats {
    */
   memoryBytes: number | null;
   /**
+   * Source previews served over HTTP. `null` while none is open. Added in 1.5.
+   */
+  previews?: PreviewStats | null;
+  /**
    * Frames per second the Program Output drew. `null` while nothing renders. Added in 1.4.
    */
   renderFps?: number | null;
@@ -482,9 +559,53 @@ export interface RuntimeStats {
    */
   renderLateFrames?: number | null;
   /**
+   * Live sources Bridge captures now: screens, windows, cameras. Empty when none. Added in 1.5.
+   */
+  sources?: SourceStats[];
+  /**
    * FFmpeg `speed`. `null` when it was not reported.
    */
   speed: number | null;
+}
+
+/**
+ * Source previews in `runtime.stats`. Added in 1.5.
+ */
+export interface PreviewStats {
+  /**
+   * Preview frames dropped because encoding was behind, since Bridge started. Program Output
+   * never waits for a preview.
+   */
+  droppedFrames: number;
+  /**
+   * Mean time to encode one preview JPEG in the last second. `null` when none was encoded.
+   */
+  encodeMs: number | null;
+  /**
+   * Preview streams open now.
+   */
+  open: number;
+}
+
+/**
+ * One live source in `runtime.stats`. Added in 1.5.
+ */
+export interface SourceStats {
+  /**
+   * Age of the newest frame when the sample was taken, in milliseconds. `null` before the
+   * first frame. A growing age means the device stopped delivering.
+   */
+  ageMs: number | null;
+  /**
+   * Frames per second the source delivered in the last second. `null` before the first frame.
+   */
+  fps: number | null;
+  path: CapturePath;
+  /**
+   * Why the path is `cpu`, see [`capture_path_reason`]. Absent for `gpu`.
+   */
+  reason?: string | null;
+  sourceId: SourceId;
 }
 
 /**
@@ -520,7 +641,45 @@ export interface SourceRecovered {
 }
 
 /**
- * Body of GET /health. Contract 1.4.
+ * Body of `windows.listed`. Added in 1.5.
+ */
+export interface WindowsListed {
+  /**
+   * Visible, titled windows that are not minimized and not Bridge's own. Empty where the
+   * system picks the window itself (the Linux portal).
+   */
+  windows: WindowInfo[];
+}
+
+/**
+ * One window in a `windows.listed` event. Added in 1.5.
+ */
+export interface WindowInfo {
+  /**
+   * Executable that owns the window, for example `chrome.exe`.
+   */
+  app: string;
+  /**
+   * Client area height in pixels.
+   */
+  height: number;
+  /**
+   * `window:{exe}:{class}:{hwnd}`. Studio stores it in `ScreenSource.displayId` with
+   * `captureTarget: window`.
+   */
+  id: string;
+  /**
+   * Window title now. Studio stores it in `ScreenSource.settings.windowTitle`.
+   */
+  title: string;
+  /**
+   * Client area width in pixels.
+   */
+  width: number;
+}
+
+/**
+ * Body of GET /health. Contract 1.5.
  */
 export interface HealthResponse {
   /**
@@ -539,7 +698,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.4.
+ * Body of POST /assets/missing, request and response. Contract 1.5.
  */
 export interface AssetList {
   /**

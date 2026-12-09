@@ -3,9 +3,28 @@
   "payload": {
     "devices": [
       {
-        "id": "usb-camera-1",
+        "id": "\\\\?\\DISPLAY#DEL41B8#5&2b4e7a0c&0&UID4352#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}",
+        "kind": "display",
+        "name": "DELL U2720Q (3840×2160)",
+        "isDefault": true,
+        "video": { "width": 3840, "height": 2160, "frameRate": 60.0 }
+      },
+      {
+        "id": "\\\\?\\usb#vid_046d&pid_085c&mi_00#7&1b2c3d4e&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\\global",
         "kind": "camera",
-        "name": "FaceTime",
+        "name": "Logitech C922 Pro Stream Webcam",
+        "isDefault": true,
+        "video": { "width": 1920, "height": 1080, "frameRate": 30.0 },
+        "formats": [
+          { "width": 1920, "height": 1080, "frameRate": 30.0 },
+          { "width": 1280, "height": 720, "frameRate": 60.0 },
+          { "width": 640, "height": 480, "frameRate": 30.0 }
+        ]
+      },
+      {
+        "id": "{0.0.1.00000000}.{a1b2c3d4-0000-4000-8000-000000000001}",
+        "kind": "audio_input",
+        "name": "USB Audio Microphone",
         "isDefault": true
       }
     ]
