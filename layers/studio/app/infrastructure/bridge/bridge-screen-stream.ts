@@ -26,6 +26,9 @@ export function createBridgeScreenStream(options: Options): BridgeScreenStream {
   const fps = options.fps ?? BRIDGE_PREVIEW_FPS;
   const retryMs = options.retryMs ?? 1500;
   const image = new Image();
+  // Bridge is another origin. Without this the canvas is tainted and `captureStream` stays empty.
+  // Bridge answers with `Access-Control-Allow-Origin` for the origins it trusts.
+  image.crossOrigin = 'anonymous';
   const canvas = document.createElement('canvas');
   canvas.width = 16;
   canvas.height = 9;
