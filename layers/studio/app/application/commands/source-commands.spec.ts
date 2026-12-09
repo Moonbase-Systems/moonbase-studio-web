@@ -13,6 +13,7 @@ import {
   setBrowserPageAudio,
   updateAnimationSource,
   updateBrowserSource,
+  updateScreenSource,
 } from './source-commands';
 
 describe('source commands', () => {
@@ -101,6 +102,58 @@ describe('source commands', () => {
     expect(rejected.ok).toBe(false);
     const unchanged = added.value.project?.sources[0];
     expect(unchanged?.type === 'browser' && unchanged.url).toBe('https://example.com');
+  });
+
+  it('points a screen source at another display and keeps the rest', () => {
+    const { session, ctx } = createSessionWithProject(['p1', 's1', 'src-screen']);
+    const added = addSource(
+      session,
+      { type: 'screen', name: 'Main', displayId: 'display-a', width: 1920, height: 1080 },
+      ctx,
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) {
+      return;
+    }
+    const sourceId = added.value.project!.sources[0]!.id;
+    const moved = updateScreenSource(
+      added.value,
+      sourceId,
+      { displayId: 'display-b', name: ' Second ', width: 2560, height: 1440 },
+      ctx,
+    );
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    const source = moved.value.project?.sources[0];
+    expect(source?.type === 'screen' && source).toMatchObject({
+      displayId: 'display-b',
+      name: 'Second',
+      width: 2560,
+      height: 1440,
+      settings: { captureTarget: 'display' },
+    });
+  });
+
+  it('refuses an empty display, a bad size, and a source that is not a screen', () => {
+    const { session, ctx } = createSessionWithProject(['p1', 's1', 'src-screen', 'src-text']);
+    const screen = addSource(session, { type: 'screen', name: 'Main', displayId: 'display-a' }, ctx);
+    expect(screen.ok).toBe(true);
+    if (!screen.ok) {
+      return;
+    }
+    const text = addSource(screen.value, { type: 'text', name: 'Title', content: 'Hi' }, ctx);
+    expect(text.ok).toBe(true);
+    if (!text.ok) {
+      return;
+    }
+    const [screenId, textId] = text.value.project!.sources.map((source) => source.id);
+    expect(updateScreenSource(text.value, screenId!, { displayId: '' }, ctx).ok).toBe(false);
+    expect(updateScreenSource(text.value, screenId!, { width: 0 }, ctx).ok).toBe(false);
+    expect(updateScreenSource(text.value, screenId!, { name: '  ' }, ctx).ok).toBe(false);
+    expect(updateScreenSource(text.value, textId!, { displayId: 'display-b' }, ctx).ok).toBe(false);
+    expect(updateScreenSource(text.value, 'missing' as never, { displayId: 'display-b' }, ctx).ok).toBe(false);
   });
 
   it('expands a default browser layer to the project frame when the page is an external overlay', () => {

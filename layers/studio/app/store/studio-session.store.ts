@@ -21,6 +21,7 @@ import type {
 import type {
   AnimationSourceChanges,
   BrowserSourceChanges,
+  ScreenSourceChanges,
   SourceDefinition,
 } from '../application/commands/source-commands';
 import type { TransitionChanges, TransitionDraft } from '../application/commands/transition-commands';
@@ -195,6 +196,9 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     updateBrowserSource: (sourceId: SourceId, changes: BrowserSourceChanges) =>
       service.updateBrowserSource(sourceId, changes),
     setBrowserPageAudio: (sourceId: SourceId, enabled: boolean) => service.setBrowserPageAudio(sourceId, enabled),
+    updateScreenSource: (sourceId: SourceId, changes: ScreenSourceChanges) =>
+      service.updateScreenSource(sourceId, changes),
+
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       service.updateAnimationSource(sourceId, changes),
     findSource: (sourceId: SourceId) => service.findSource(sourceId),

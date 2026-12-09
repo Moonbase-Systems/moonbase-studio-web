@@ -98,6 +98,7 @@ import {
   updateOverlaySound,
   updateOverlayTrigger,
   updateProject,
+  updateScreenSource,
   updateStreamOutput,
   updateTransition,
 } from './commands';
@@ -113,7 +114,12 @@ import type {
   OverlayTriggerDraft,
 } from './commands/overlay-sound-commands';
 import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from './commands/project-commands';
-import type { AnimationSourceChanges, BrowserSourceChanges, SourceDefinition } from './commands/source-commands';
+import type {
+  AnimationSourceChanges,
+  BrowserSourceChanges,
+  ScreenSourceChanges,
+  SourceDefinition,
+} from './commands/source-commands';
 import type { TransitionChanges, TransitionDraft } from './commands/transition-commands';
 import type { CommandContext } from './context';
 import { createDefaultCommandContext as defaultContext } from './context';
@@ -368,6 +374,9 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     setBrowserPageAudio: (sourceId: SourceId, enabled: boolean) =>
       run((session, context) => setBrowserPageAudio(session, sourceId, enabled, context)),
+
+    updateScreenSource: (sourceId: SourceId, changes: ScreenSourceChanges) =>
+      run((session, context) => updateScreenSource(session, sourceId, changes, context)),
 
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       run((session, context) => updateAnimationSource(session, sourceId, changes, context)),
