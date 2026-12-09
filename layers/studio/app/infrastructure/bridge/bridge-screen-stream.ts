@@ -33,7 +33,11 @@ export function createBridgeScreenStream(options: Options): BridgeScreenStream {
   canvas.width = 16;
   canvas.height = 9;
   const context = canvas.getContext('2d');
-  const stream = canvas.captureStream(fps);
+  // Without a rate the track carries every change of the canvas, with no wait of its own.
+  const stream = canvas.captureStream();
+  // The canvas looks for a new picture twice as often as Bridge sends one, so a frame waits
+  // at most half a Bridge period before the editor sees it.
+  const drawEvery = 1000 / (fps * 2);
 
   let disposed = false;
   let attempt = 0;
@@ -59,7 +63,7 @@ export function createBridgeScreenStream(options: Options): BridgeScreenStream {
       return;
     }
     frameRequest = requestAnimationFrame(draw);
-    if (!context || now - lastDrawn < 1000 / fps || image.naturalWidth === 0) {
+    if (!context || now - lastDrawn < drawEvery || image.naturalWidth === 0) {
       return;
     }
     lastDrawn = now;
