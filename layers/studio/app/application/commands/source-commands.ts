@@ -175,6 +175,73 @@ const browserSourceSchema = z.object({
   }),
 });
 
+export type ScreenSourceChanges = {
+  /** Display id from Bridge's device list. */
+  displayId?: string;
+  name?: string;
+  /** Capture size of the chosen display. */
+  width?: number;
+  height?: number;
+};
+
+/** Points a screen source at another display. The element keeps its transform and effects. */
+export const updateScreenSource = (
+  session: StudioSession,
+  sourceId: SourceId,
+  changes: ScreenSourceChanges,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  const source = session.project.sources.find((item) => item.id === sourceId);
+  if (!source) {
+    return portErr({ kind: 'source-not-found', sourceId });
+  }
+  if (source.type !== 'screen') {
+    return portErr({ kind: 'invalid-argument', message: 'Source is not a screen source' });
+  }
+  const name = changes.name?.trim();
+  if (changes.name !== undefined && !name) {
+    return portErr({ kind: 'invalid-argument', message: 'Source name cannot be empty' });
+  }
+  if (changes.displayId !== undefined && !changes.displayId) {
+    return portErr({ kind: 'invalid-argument', message: 'Display id cannot be empty' });
+  }
+  const sized = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value > 0);
+  if (!sized(changes.width) || !sized(changes.height)) {
+    return portErr({ kind: 'invalid-argument', message: 'Capture size must be positive' });
+  }
+
+  return withClonedProject(
+    session,
+    (project) => {
+      const target = project.sources.find((item) => item.id === sourceId);
+      if (!target || target.type !== 'screen') {
+        return;
+      }
+      if (name) {
+        target.name = name.slice(0, 128);
+      }
+      if (changes.displayId !== undefined) {
+        target.displayId = changes.displayId;
+        target.settings = { ...target.settings, captureTarget: 'display' };
+      }
+      if (changes.width !== undefined) {
+        target.width = changes.width;
+      }
+      if (changes.height !== undefined) {
+        target.height = changes.height;
+      }
+    },
+    ctx,
+  );
+};
+
 export type BrowserSourceChanges = {
   url?: string;
   width?: number;

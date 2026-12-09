@@ -47,6 +47,19 @@ export function holdScreenPreviewStream(sourceId: string, stream: MediaStream) {
   }
 }
 
+/** Stops and forgets the capture held for `sourceId`. */
+export function releaseScreenPreviewStream(sourceId: string): void {
+  const stream = streams.get(sourceId);
+  if (!stream) {
+    return;
+  }
+  streams.delete(sourceId);
+  for (const track of stream.getTracks()) {
+    track.stop();
+  }
+  touchStreams();
+}
+
 export function peekScreenPreviewStream(sourceId: string) {
   return streams.get(sourceId);
 }
