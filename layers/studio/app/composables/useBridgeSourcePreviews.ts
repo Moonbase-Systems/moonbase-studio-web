@@ -48,7 +48,10 @@ export function useBridgeSourcePreviews(options: { keepAlive: () => boolean }): 
 
   const support = (): BridgePreviewSupport => ({
     preview: bridge.canPreviewSources,
-    kinds: bridge.canCaptureScreens ? ['screen'] : [],
+    kinds: [
+      ...(bridge.canCaptureScreens ? (['screen'] as const) : []),
+      ...(bridge.canCaptureCameras ? (['camera'] as const) : []),
+    ],
   });
 
   const drop = (sourceId: SourceId): void => {
