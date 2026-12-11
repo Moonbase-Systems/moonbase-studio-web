@@ -1,5 +1,6 @@
 import type { Device } from '../models/bridge/contract.generated';
 import type { ScreenSource, Source } from '../models/source.domain';
+import { BRIDGE_WINDOW_PREFIX } from './bridge-window';
 
 /** Width of the preview Studio asks Bridge for. The editor draws it at most this wide. */
 export const BRIDGE_PREVIEW_WIDTH = 960;
@@ -11,7 +12,7 @@ export const BRIDGE_PREVIEW_FPS = 30;
 export const MAX_BRIDGE_PREVIEWS = 8;
 
 /** The kinds of source Bridge can show a preview of. */
-export type BridgePreviewKind = 'screen' | 'camera';
+export type BridgePreviewKind = 'screen' | 'window' | 'camera';
 
 /** What the connected Bridge offers: source previews at all, and which kinds it captures. */
 export type BridgePreviewSupport = { preview: boolean; kinds: readonly BridgePreviewKind[] };
@@ -57,9 +58,10 @@ export const bridgeSourcePreviewUrl = (
 };
 
 /**
- * The device Bridge shows for `source`: `display:<id>` or `camera:<id>`. `null` when Bridge cannot
- * show it: previews are off, the kind is not captured, a screen follows a window, or the device is
- * not in Bridge's list.
+ * The device Bridge shows for `source`: `display:<id>`, the window id itself (`window:…`), or
+ * `camera:<id>`. `null` when Bridge cannot show it: previews are off, the kind is not captured, or
+ * the device is not in Bridge's list. Windows are not in `devices.changed`, so a window id is not
+ * checked against a list: Bridge finds the window itself (D4).
  */
 export const bridgePreviewKey = (
   source: Source,
@@ -69,8 +71,13 @@ export const bridgePreviewKey = (
   if (!support.preview) {
     return null;
   }
+  if (source.type === 'screen' && source.settings?.captureTarget === 'window') {
+    return support.kinds.includes('window') && source.displayId?.startsWith(BRIDGE_WINDOW_PREFIX)
+      ? source.displayId
+      : null;
+  }
   if (source.type === 'screen' && support.kinds.includes('screen')) {
-    if (source.settings?.captureTarget === 'window' || !source.displayId) {
+    if (!source.displayId) {
       return null;
     }
     const listed = devices.some((device) => device.kind === 'display' && device.id === source.displayId);
@@ -86,12 +93,18 @@ export const bridgePreviewKey = (
   return null;
 };
 
-/** Whether a screen source names a display: none yet, one Bridge lists, or one Bridge does not see now. */
-export type BridgeScreenPick = 'unset' | 'listed' | 'missing';
+/**
+ * What a screen source names: nothing yet, a display Bridge lists, one Bridge does not see now, or
+ * a window (whose state comes from `source.error`, not from a list).
+ */
+export type BridgeScreenPick = 'unset' | 'listed' | 'missing' | 'window';
 
 export const bridgeScreenPick = (source: ScreenSource | null, devices: readonly Device[]): BridgeScreenPick => {
   if (!source?.displayId) {
     return 'unset';
+  }
+  if (source.settings?.captureTarget === 'window') {
+    return 'window';
   }
   return devices.some((device) => device.kind === 'display' && device.id === source.displayId) ? 'listed' : 'missing';
 };

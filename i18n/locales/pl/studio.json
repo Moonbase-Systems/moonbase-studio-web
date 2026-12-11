@@ -737,10 +737,20 @@
       "resize": "Zmień wysokość właściwości",
       "screen": {
         "choose": "Wybierz ekran",
+        "chooseWindow": "Wybierz okno",
         "displayMissing": "Ekran {name} nie jest podłączony",
         "displayMissingShort": "Ekran niepodłączony",
+        "loadingWindows": "Wczytywanie okien…",
         "noBridgeDisplays": "Bridge nie widzi żadnego ekranu",
-        "notLoaded": "Nie udało się wczytać źródła. Wybierz ekran ponownie."
+        "noBridgeWindows": "Bridge nie widzi żadnego okna",
+        "notLoaded": "Nie udało się wczytać źródła. Wybierz ekran ponownie.",
+        "targetDisplay": "Ekran",
+        "targetWindow": "Okno",
+        "windowAmbiguous": "Pasuje kilka okien {name}. Wybierz okno ponownie.",
+        "windowAmbiguousShort": "Wybierz okno ponownie",
+        "windowMissing": "Okno {name} jest zamknięte",
+        "windowMissingShort": "Okno zamknięte",
+        "windowSize": "{app} · {width}×{height}"
       },
       "sections": {
         "appearance": "Wygląd",
