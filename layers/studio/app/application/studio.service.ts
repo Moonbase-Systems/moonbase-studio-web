@@ -30,6 +30,7 @@ import {
   applyAudioEffectPreset,
   applyOutputPreset,
   assignAudioSource,
+  assignScreenDisplay,
   clearSelection,
   closeProject,
   copyAudioEffect,
@@ -119,6 +120,7 @@ import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from '
 import type {
   AnimationSourceChanges,
   BrowserSourceChanges,
+  ScreenDisplayChoice,
   ScreenSourceChanges,
   SourceDefinition,
 } from './commands/source-commands';
@@ -379,6 +381,9 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     updateScreenSource: (sourceId: SourceId, changes: ScreenSourceChanges) =>
       run((session, context) => updateScreenSource(session, sourceId, changes, context)),
+
+    assignScreenDisplay: (sceneId: SceneId, elementId: ElementId, choice: ScreenDisplayChoice) =>
+      run((session, context) => assignScreenDisplay(session, sceneId, elementId, choice, context)),
 
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       run((session, context) => updateAnimationSource(session, sourceId, changes, context)),

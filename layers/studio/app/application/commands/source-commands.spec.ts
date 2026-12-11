@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { BROWSER_TAB_AUDIO_DEVICE_ID, createDefaultAnimationSourceFields } from '../../models/source.domain';
 import { animationSourceSettingsSchema } from '../../schemas/animation-source.schema';
-import { createSessionWithProject } from '../../test-utils/studio-session-fixtures';
+import { createSessionWithProject, createTestContext } from '../../test-utils/studio-session-fixtures';
 import { PLACEHOLDER_PANEL_ASSET_ID } from '../add-element-definitions';
+import type { StudioSession } from '../session';
+import { createEmptyStudioSession } from '../session';
+import { createStudioService } from '../studio.service';
 import { addLayer } from './layer-commands';
 import {
   addSource,
+  assignScreenDisplay,
   findSource,
   removeSource,
   renameSource,
@@ -154,6 +158,138 @@ describe('source commands', () => {
     expect(updateScreenSource(text.value, screenId!, { name: '  ' }, ctx).ok).toBe(false);
     expect(updateScreenSource(text.value, textId!, { displayId: 'display-b' }, ctx).ok).toBe(false);
     expect(updateScreenSource(text.value, 'missing' as never, { displayId: 'display-b' }, ctx).ok).toBe(false);
+  });
+
+  it('forgets the window title when a window source turns to a display', () => {
+    const { session, ctx } = createSessionWithProject(['p1', 's1', 'src-screen']);
+    const added = addSource(
+      session,
+      {
+        type: 'screen',
+        name: 'Editor',
+        width: 800,
+        height: 600,
+        settings: { captureTarget: 'window', windowTitle: 'Notes' },
+      },
+      ctx,
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) {
+      return;
+    }
+    const moved = updateScreenSource(added.value, 'src-screen', { displayId: 'display-a' }, ctx);
+    expect(moved.ok).toBe(true);
+    const source = moved.ok ? moved.value.project?.sources[0] : undefined;
+    expect(source?.type === 'screen' && source.settings).toEqual({ captureTarget: 'display' });
+  });
+
+  describe('assignScreenDisplay', () => {
+    /** A scene with one screen layer on `source`. */
+    const screenLayer = (source: { displayId?: string; width?: number; height?: number }, extraIds: string[] = []) => {
+      const { session, ctx } = createSessionWithProject(['p1', 's1', 'src-old', 'layer-1', ...extraIds]);
+      const added = addSource(session, { type: 'screen', name: 'Old', ...source }, ctx);
+      if (!added.ok) {
+        throw new Error('fixture');
+      }
+      const sceneId = added.value.project!.scenes[0]!.id;
+      const layered = addLayer(added.value, sceneId, 'src-old', undefined, ctx);
+      if (!layered.ok) {
+        throw new Error('fixture');
+      }
+      return { session: layered.value, ctx, sceneId };
+    };
+    const choice = { id: 'display-b', name: 'Side', width: 2560, height: 1440 };
+
+    it('points a source that already names a display at the new one', () => {
+      const { session, ctx, sceneId } = screenLayer({ displayId: 'display-a', width: 1920, height: 1080 });
+      const result = assignScreenDisplay(session, sceneId, 'layer-1', choice, ctx);
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.value.project!.sources).toHaveLength(1);
+      expect(result.value.project!.sources[0]).toMatchObject({ id: 'src-old', displayId: 'display-b', name: 'Side' });
+      expect(result.value.project!.scenes[0]!.elements[0]).toMatchObject({ sourceId: 'src-old' });
+    });
+
+    it('adds a source for an empty one, links the layer to it and drops the empty one', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['src-new']);
+      const result = assignScreenDisplay(session, sceneId, 'layer-1', choice, ctx);
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      const project = result.value.project!;
+      expect(project.sources.map((source) => source.id)).toEqual(['src-new']);
+      expect(project.sources[0]).toMatchObject({
+        type: 'screen',
+        name: 'Side',
+        displayId: 'display-b',
+        width: 2560,
+        height: 1440,
+        settings: { captureTarget: 'display' },
+      });
+      const layer = project.scenes[0]!.elements[0]!;
+      expect(layer).toMatchObject({ sourceId: 'src-new', transform: { width: 2560, height: 1440 } });
+    });
+
+    it('keeps the empty source while another layer still uses it', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['layer-2', 'src-new']);
+      const second = addLayer(session, sceneId, 'src-old', undefined, ctx);
+      expect(second.ok).toBe(true);
+      if (!second.ok) {
+        return;
+      }
+      const result = assignScreenDisplay(second.value, sceneId, 'layer-1', choice, ctx);
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.value.project!.sources.map((source) => source.id)).toEqual(['src-old', 'src-new']);
+      expect(
+        result.value.project!.scenes[0]!.elements.map((element) => 'sourceId' in element && element.sourceId),
+      ).toEqual(['src-new', 'src-old']);
+    });
+
+    it('refuses an empty display, a bad size, an empty name and a layer that is not a screen', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['src-text', 'layer-text']);
+      expect(assignScreenDisplay(session, sceneId, 'layer-1', { ...choice, id: '' }, ctx).ok).toBe(false);
+      expect(assignScreenDisplay(session, sceneId, 'layer-1', { ...choice, width: -1 }, ctx).ok).toBe(false);
+      expect(assignScreenDisplay(session, sceneId, 'layer-1', { ...choice, name: ' ' }, ctx).ok).toBe(false);
+      expect(assignScreenDisplay(session, sceneId, 'missing' as never, choice, ctx).ok).toBe(false);
+      const text = addSource(session, { type: 'text', name: 'Title', content: 'Hi' }, ctx);
+      const layered = text.ok ? addLayer(text.value, sceneId, 'src-text', undefined, ctx) : text;
+      expect(layered.ok).toBe(true);
+      if (layered.ok) {
+        expect(assignScreenDisplay(layered.value, sceneId, 'layer-text', choice, ctx).ok).toBe(false);
+      }
+    });
+
+    it('is one step in the history', () => {
+      let session: StudioSession = createEmptyStudioSession();
+      const service = createStudioService({
+        state: {
+          get: () => session,
+          set: (next) => {
+            session = next;
+          },
+        },
+        context: createTestContext(['p1', 's1', 'h1', 'src-old', 'h2', 'layer-1', 'h3', 'src-new', 'h4', 'h5']),
+      });
+      service.initialize();
+      service.createProject({ name: 'Demo' });
+      service.createScene('Scene 1');
+      const sceneId = session.project!.scenes[0]!.id;
+      expect(service.addSource({ type: 'screen', name: 'Old' }).ok).toBe(true);
+      expect(service.addLayer(sceneId, 'src-old').ok).toBe(true);
+      const before = session.project!.history.past.length;
+
+      expect(service.assignScreenDisplay(sceneId, 'layer-1', choice).ok).toBe(true);
+      expect(session.project!.history.past).toHaveLength(before + 1);
+      service.undo();
+      expect(session.project!.sources.map((source) => source.id)).toEqual(['src-old']);
+      expect(session.project!.scenes[0]!.elements[0]).toMatchObject({ sourceId: 'src-old' });
+    });
   });
 
   it('expands a default browser layer to the project frame when the page is an external overlay', () => {
