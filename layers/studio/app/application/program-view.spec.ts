@@ -20,6 +20,7 @@ const connected = (
   devices: [],
   stats: [],
   sourceErrors: {},
+  windows: null,
 });
 
 describe('programView', () => {

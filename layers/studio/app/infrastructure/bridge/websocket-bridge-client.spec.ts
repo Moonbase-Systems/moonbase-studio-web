@@ -157,6 +157,7 @@ describe('WebSocket Bridge client', () => {
       devices: devicesChanged.payload.devices,
       stats: [],
       sourceErrors: {},
+      windows: null,
     });
     expect(seen).toEqual(['offline', 'connecting', 'handshaking', 'connected', 'connected', 'connected', 'connected']);
   });

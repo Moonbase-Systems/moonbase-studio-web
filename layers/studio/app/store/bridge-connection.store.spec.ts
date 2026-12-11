@@ -53,6 +53,7 @@ describe('useBridgeConnectionStore', () => {
       devices: devicesChanged.payload.devices,
       stats: [],
       sourceErrors: {},
+      windows: null,
     });
     expect(store.isOnline).toBe(true);
     expect(store.isSessionUsable).toBe(true);

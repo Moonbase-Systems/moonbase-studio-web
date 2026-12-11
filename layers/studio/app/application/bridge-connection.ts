@@ -8,6 +8,7 @@ import type {
   SessionStatePayload,
   SourceError,
   Version,
+  WindowInfo,
 } from '../models/bridge/contract.generated';
 import { BRIDGE_CONTRACT } from '../models/bridge/contract.generated';
 
@@ -35,6 +36,8 @@ export type BridgeConnectionState =
       stats: RuntimeStats[];
       /** Open `source.error` reports by source id. `source.recovered` removes one. */
       sourceErrors: Record<string, SourceError>;
+      /** Last `windows.listed` answer, `null` until Studio asks (`windows.list`). */
+      windows: WindowInfo[] | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -147,6 +150,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, rtmp: frame.payload });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
+    case 'windows.listed':
+      return stay({ ...state, windows: frame.payload.windows });
     case 'source.error':
       return stay({ ...state, sourceErrors: { ...state.sourceErrors, [frame.payload.sourceId]: frame.payload } });
     case 'source.recovered': {
@@ -215,6 +220,7 @@ export const reduceBridgeConnection = (
         devices: [],
         stats: [],
         sourceErrors: {},
+        windows: null,
       });
 
     case 'hello_rejected': {

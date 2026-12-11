@@ -90,6 +90,7 @@ describe('bridge connection', () => {
       devices: [],
       stats: [],
       sourceErrors: {},
+      windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
     expect(isBridgeSessionUsable(state)).toBe(false);
@@ -119,6 +120,7 @@ describe('bridge connection', () => {
       devices: devicesChanged.payload.devices,
       stats: [],
       sourceErrors: {},
+      windows: null,
     });
   });
 
@@ -160,6 +162,25 @@ describe('bridge connection', () => {
     const incompatible = run([{ kind: 'start' }, { kind: 'probe_ok', health: otherMajorHealth }]).state;
     expect(run([{ kind: 'probe_ok', health }], incompatible).state.status).toBe('connecting');
     expect(run([{ kind: 'probe_failed' }], incompatible).state).toEqual({ status: 'offline', attempt: 1 });
+  });
+
+  it('keeps the window list Bridge sent and forgets it on a new connection', () => {
+    const window = {
+      id: 'window:chrome.exe:Chrome_WidgetWin_1:0x10',
+      title: 'Docs',
+      app: 'chrome.exe',
+      width: 1280,
+      height: 720,
+    };
+    const listed: BridgeConnectionEvent = {
+      kind: 'frame',
+      frame: { type: 'windows.listed', payload: { windows: [window] } },
+    };
+    const { state } = run([...handshake, listed]);
+    expect(state.status === 'connected' && state.windows).toEqual([window]);
+
+    const again = run([{ kind: 'socket_closed', code: 1006 }, ...handshake.slice(1)], state).state;
+    expect(again.status === 'connected' && again.windows).toBeNull();
   });
 
   it('goes offline and probes again when the socket drops', () => {
@@ -220,6 +241,7 @@ describe('runtime stats', () => {
     devices: [],
     stats: [],
     sourceErrors: {},
+    windows: null,
   });
 
   it('keeps the last minute of samples', () => {
@@ -255,6 +277,7 @@ describe('source errors', () => {
     devices: [],
     stats: [],
     sourceErrors: {},
+    windows: null,
   });
 
   const errors = (state: BridgeConnectionState) => (state.status === 'connected' ? state.sourceErrors : null);
