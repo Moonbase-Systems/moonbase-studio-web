@@ -12,6 +12,7 @@ import {
   resizeInset,
 } from '../../application/monitor-layout';
 import { programView } from '../../application/program-view';
+import { noteEditorCanvasShown } from '../../composables/useBridgeSourcePreviews';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
@@ -173,6 +174,14 @@ watch(layout, (value) => {
 
 const slots = computed(() => monitorSlots(layout.value, programAvailable.value, swapped.value));
 const showsPane = (pane: MonitorPane) => slots.value.main.includes(pane) || slots.value.inset === pane;
+
+// Bridge previews pause while the editor pane is not on screen.
+watch(
+  () => showsPane('preview'),
+  (shown) => noteEditorCanvasShown(shown),
+  { immediate: true },
+);
+onBeforeUnmount(() => noteEditorCanvasShown(false));
 
 const layoutItems = computed(() => [
   { id: 'preview', label: t('studio.preview.layout.preview'), icon: 'material-symbols:edit-square-outline' },

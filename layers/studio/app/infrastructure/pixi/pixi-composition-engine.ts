@@ -26,6 +26,7 @@ import { effectPlayback } from '../../models/effects';
 import type { AssetId, ElementId, GroupId, SceneId, SourceId } from '../../models/ids.domain';
 import type { Scene, SceneBackground } from '../../models/scene.domain';
 import type {
+  CameraElement,
   ImageElement,
   SceneElement,
   ScreenElement,
@@ -42,7 +43,7 @@ import type {
   FrameDelivery,
 } from '../../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../../ports/result';
-import type { BridgePreviewFeed, BridgePreviewFrame } from '../bridge/bridge-preview-feed';
+import type { BridgePreviewFeed, BridgePreviewFrame, BridgePreviewStatus } from '../bridge/bridge-preview-feed';
 import { sizeOutputCanvas } from '../output/output-surface';
 import {
   alignTextBlock,
@@ -71,8 +72,10 @@ export type PixiCompositionEngineOptions = {
   resolveAssetUrl: (assetId: AssetId) => string | null;
   /** Live display capture for a screen source, when the user has picked one. */
   resolveScreenStream: (sourceId: SourceId) => MediaStream | null;
-  /** Bridge preview decoded straight into a bitmap. When set, the screen does not use a video element. */
-  resolveScreenFeed?: (sourceId: SourceId) => BridgePreviewFeed | null;
+  /** Bridge preview of a source, decoded straight into a bitmap. When set, the screen does not use a video element. */
+  resolveSourceFeed?: (sourceId: SourceId) => BridgePreviewFeed | null;
+  /** Caption under the element name while a Bridge preview has not shown a picture yet. */
+  bridgePreviewCaption?: (sourceId: SourceId, status: BridgePreviewStatus) => string;
   /** Shown when a saved screen capture was not restored. */
   missingScreenCaption?: (sourceId: SourceId) => string;
   /** Highest rate a capture texture is uploaded at. Null redraws on every new capture frame. */
@@ -1271,13 +1274,33 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   const drawBridgePreview = (
     rt: Runtime,
     node: ElementNode,
-    element: ScreenElement,
+    element: ScreenElement | CameraElement,
     feed: BridgePreviewFeed,
   ): Promise<void> => {
     const box = { width: element.transform.width, height: element.transform.height };
     const placeholder = new Container();
-    drawPlaceholder(placeholder, box, element.name, 'loading screen');
+    const caption = (): string =>
+      options.bridgePreviewCaption?.(element.sourceId, feed.status()) ??
+      (element.type === 'camera' ? 'loading camera' : 'loading screen');
+    let shownCaption = caption();
+    drawPlaceholder(placeholder, box, element.name, shownCaption);
     node.content.addChild(placeholder);
+    // Until the first picture, the placeholder says why there is none. Afterwards the last picture stays.
+    const stopStatus = feed.subscribeStatus(() => {
+      if (runtime !== rt || placeholder.destroyed || !placeholder.parent) {
+        return;
+      }
+      const next = caption();
+      if (next === shownCaption) {
+        return;
+      }
+      shownCaption = next;
+      for (const child of placeholder.removeChildren()) {
+        child.destroy(DESTROY_OWNED);
+      }
+      drawPlaceholder(placeholder, box, element.name, next);
+      askCreatorPaint(rt);
+    });
 
     let texture: Texture | null = null;
     let sprite: Sprite | null = null;
@@ -1344,7 +1367,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           fit?.(width, height);
           drawClipShape(mask, next, element.settings.cornerRadius);
         };
-        options.onCapturePicture?.(element.sourceId, { width, height }, 'shown');
+        if (element.type === 'screen') {
+          options.onCapturePicture?.(element.sourceId, { width, height }, 'shown');
+        }
       } else {
         const resized = width !== frame.width || height !== frame.height;
         if (frame.kind !== kind || (frame.kind === 'rgba' && resized)) {
@@ -1373,7 +1398,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           width = frame.width;
           height = frame.height;
           fit?.(width, height);
-          options.onCapturePicture?.(element.sourceId, { width, height }, 'resized');
+          if (element.type === 'screen') {
+            options.onCapturePicture?.(element.sourceId, { width, height }, 'resized');
+          }
         }
       }
       feed.noteTextureUpdate(frame.ageMs);
@@ -1385,6 +1412,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       destroy: () => {
         stopped = true;
         stop();
+        stopStatus();
         texture?.destroy(true);
         texture = null;
       },
@@ -1523,7 +1551,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       return resolveImageUrl(element);
     }
     if (element.type === 'screen') {
-      const feed = options.resolveScreenFeed?.(element.sourceId);
+      const feed = options.resolveSourceFeed?.(element.sourceId);
       if (feed) {
         return feed.id;
       }
@@ -1784,7 +1812,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         return finish();
       case 'screen':
         if (element.type === 'screen') {
-          const feed = options.resolveScreenFeed?.(element.sourceId) ?? null;
+          const feed = options.resolveSourceFeed?.(element.sourceId) ?? null;
           return finish(
             feed
               ? drawBridgePreview(rt, node, element, feed)

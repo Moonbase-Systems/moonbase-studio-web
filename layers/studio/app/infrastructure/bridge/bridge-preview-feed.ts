@@ -1,8 +1,14 @@
 import { ref } from 'vue';
 
-import { BRIDGE_PREVIEW_FPS } from '../../application/bridge-screen-preview';
+import {
+  type BridgePreviewStatus,
+  type PreviewAttemptOutcome,
+  previewRetryDelayMs,
+} from '../../application/bridge-preview-retry';
 import type { PreviewWireFormat } from '../../models/preview-transport.domain';
 import { type MjpegFrame, MultipartReader, RGBA_PART_TYPE } from './mjpeg-parts';
+
+export type { BridgePreviewStatus };
 
 type FrameCommon = {
   seq: number;
@@ -36,16 +42,25 @@ export type BridgePreviewClientStats = {
   transport: PreviewWireFormat;
   /** Raw was asked for, and Bridge did not offer it, so the feed reads JPEG. */
   fellBack: boolean;
+  status: BridgePreviewStatus;
 };
 
 export type BridgePreviewFeed = {
-  /** Changes when the stream is opened again, so the editor rebuilds the texture. */
+  /** Stays the same while the feed lives, paused or not. A new feed gets a new id, so the editor rebuilds the texture. */
   id: string;
   subscribe(listener: (frame: BridgePreviewFrame | null) => void): () => void;
   latest(): BridgePreviewFrame | null;
   stats(): BridgePreviewClientStats;
   /** The editor calls this when it points a Pixi texture at the current bitmap. */
   noteTextureUpdate(ageMs: number): void;
+  /**
+   * `true` opens the stream, or keeps it open. `false` closes it, which frees Bridge's slot, and
+   * keeps the last picture and the id, so the editor does not rebuild the element.
+   */
+  setActive(active: boolean): void;
+  status(): BridgePreviewStatus;
+  /** Called when the status changes, never once per frame. Not called with the current one. */
+  subscribeStatus(listener: (status: BridgePreviewStatus) => void): () => void;
   dispose(): void;
 };
 
@@ -53,8 +68,13 @@ type Options = {
   url: (attempt: number, format: PreviewWireFormat) => string;
   /** Wire format to try first. `raw` falls back to `jpeg` when Bridge answers 404. */
   format?: PreviewWireFormat;
-  fps?: number;
-  retryMs?: number;
+  /** Opens the stream right away. Otherwise the feed waits for `setActive(true)`. */
+  autostart?: boolean;
+  fetchImpl?: typeof fetch;
+  /** Random number in [0, 1), for the retry jitter. */
+  random?: () => number;
+  /** Wall clock in milliseconds, for a `Retry-After` date. */
+  now?: () => number;
 };
 
 const feeds = new Map<string, BridgePreviewFeed>();
@@ -104,17 +124,31 @@ export function bridgePreviewSnapshot(): BridgePreviewClientStats | null {
 /**
  * Reads `/sources/{id}.rgba` or `.mjpeg` on its own, off the editor's animation frame. Raw parts
  * go to Pixi as they are. JPEG parts are decoded one at a time, and a newer part replaces one that
- * is still waiting.
+ * is still waiting. The feed starts idle and reads only while active. After a failed attempt it
+ * waits as `previewRetryDelayMs` says: a busy Bridge as long as `Retry-After` asks, a missing
+ * source longer each time.
  */
 export function createBridgePreviewFeed(options: Options): BridgePreviewFeed {
-  const retryMs = options.retryMs ?? 1500;
-  void options.fps;
+  const fetchImpl: typeof fetch = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
+  const random = options.random ?? Math.random;
+  const now = options.now ?? Date.now;
   const id = `bridge-preview-${crypto.randomUUID()}`;
   const listeners = new Set<(frame: BridgePreviewFrame | null) => void>();
+  const statusListeners = new Set<(status: BridgePreviewStatus) => void>();
+  const preferred: PreviewWireFormat = options.format ?? 'jpeg';
   let disposed = false;
+  let active = false;
+  let status: BridgePreviewStatus = 'idle';
   let attempt = 0;
-  let format: PreviewWireFormat = options.format ?? 'jpeg';
+  /** Failed attempts in a row. */
+  let failures = 0;
+  let format: PreviewWireFormat = preferred;
   let fellBack = false;
+  /**
+   * `.rgba` answered 404 and the feed tries `.mjpeg`. Only a JPEG picture proves an older Bridge:
+   * a 404 on both means the source is not there (yet), and the next try asks for raw again.
+   */
+  let probingJpeg = false;
   let controller: AbortController | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let latest: (BridgePreviewFrame & { receivedAt: number; bridgeDelayMs: number }) | null = null;
@@ -234,52 +268,132 @@ export function createBridgePreviewFeed(options: Options): BridgePreviewFeed {
     void decodeNext();
   };
 
-  const open = async (): Promise<void> => {
-    if (disposed) {
+  const setStatus = (next: BridgePreviewStatus): void => {
+    if (status === next) {
       return;
     }
+    status = next;
+    for (const listener of statusListeners) {
+      listener(next);
+    }
+    touch();
+  };
+
+  const clearRetry = (): void => {
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+  };
+
+  const schedule = (outcome: PreviewAttemptOutcome): void => {
+    failures = outcome.kind === 'ended' && outcome.hadFrames ? 1 : failures + 1;
+    const delay = previewRetryDelayMs(outcome, failures, now(), random());
+    setStatus(outcome.kind === 'ended' ? 'retrying' : outcome.kind);
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      attempt += 1;
+      void open();
+    }, delay);
+  };
+
+  const open = async (): Promise<void> => {
+    if (disposed || !active) {
+      return;
+    }
+    clearRetry();
     controller?.abort();
     const next = new AbortController();
     controller = next;
+    const current = (): boolean => !disposed && active && controller === next;
     const parts = new MultipartReader();
-    let retryAt = retryMs;
+    let hadFrames = false;
+    let outcome: PreviewAttemptOutcome;
+    setStatus('connecting');
     try {
-      const response = await fetch(options.url(attempt, format), { signal: next.signal });
-      if (response.status === 404 && format === 'raw') {
-        // A Bridge without the raw stream. Read JPEG from now on, without waiting.
+      const response = await fetchImpl(options.url(attempt, format), { signal: next.signal });
+      if (!current()) {
+        void response.body?.cancel().catch(() => undefined);
+        return;
+      }
+      if (response.status === 503) {
+        void response.body?.cancel().catch(() => undefined);
+        outcome = { kind: 'busy', retryAfter: response.headers.get('Retry-After') };
+      } else if (response.status === 404 && format === 'raw') {
+        // Either a Bridge without the raw stream, or a source it does not show yet. JPEG tells.
+        void response.body?.cancel().catch(() => undefined);
         format = 'jpeg';
-        fellBack = true;
-        retryAt = 0;
-        throw new Error('raw preview not offered');
-      }
-      if (!response.ok || !response.body) {
-        throw new Error(`preview ${response.status}`);
-      }
-      const reader = response.body.getReader();
-      while (!disposed) {
-        const chunk = await reader.read();
-        if (chunk.done) {
-          break;
+        probingJpeg = true;
+        attempt += 1;
+        void open();
+        return;
+      } else if (response.status === 404) {
+        void response.body?.cancel().catch(() => undefined);
+        if (probingJpeg) {
+          format = preferred;
+          probingJpeg = false;
         }
-        const frames = parts.push(chunk.value);
-        const newest = frames.at(-1);
-        if (newest) {
+        outcome = { kind: 'missing' };
+      } else if (!response.ok || !response.body) {
+        void response.body?.cancel().catch(() => undefined);
+        outcome = { kind: 'refused', status: response.status };
+      } else {
+        const reader = response.body.getReader();
+        while (current()) {
+          const chunk = await reader.read();
+          if (chunk.done) {
+            break;
+          }
+          const frames = parts.push(chunk.value);
+          const newest = frames.at(-1);
+          if (!newest) {
+            continue;
+          }
+          if (!hadFrames) {
+            hadFrames = true;
+            failures = 0;
+            if (probingJpeg) {
+              fellBack = true;
+              probingJpeg = false;
+            }
+            setStatus('live');
+          }
           if (frames.length > 1) {
             dropped += frames.length - 1;
           }
           push(newest);
         }
+        outcome = { kind: 'ended', hadFrames };
       }
     } catch {
-      // Abort, network and stream errors all land here. A disposed feed does not retry.
+      // Abort, network and stream errors all land here.
+      outcome = { kind: 'ended', hadFrames };
     }
-    if (disposed || controller !== next) {
+    // A paused or disposed feed, or one opened again meanwhile, does not retry from here.
+    if (!current()) {
       return;
     }
-    retryTimer = setTimeout(() => {
-      attempt += 1;
+    schedule(outcome);
+  };
+
+  const setActive = (value: boolean): void => {
+    if (disposed || active === value) {
+      return;
+    }
+    active = value;
+    if (value) {
       void open();
-    }, retryAt);
+      return;
+    }
+    controller?.abort();
+    controller = null;
+    clearRetry();
+    failures = 0;
+    if (probingJpeg) {
+      format = preferred;
+      probingJpeg = false;
+    }
+    setStatus('idle');
   };
 
   const roll = (): void => {
@@ -296,7 +410,9 @@ export function createBridgePreviewFeed(options: Options): BridgePreviewFeed {
     windowStarted = performance.now();
   };
 
-  void open();
+  if (options.autostart) {
+    setActive(true);
+  }
 
   return {
     id,
@@ -330,21 +446,33 @@ export function createBridgePreviewFeed(options: Options): BridgePreviewFeed {
         path: latest?.path ?? null,
         transport: format,
         fellBack,
+        status,
       };
     },
     noteTextureUpdate(ageMs) {
       updatesInWindow += 1;
       frameAgeMs = ageMs;
     },
+    setActive,
+    status() {
+      return status;
+    },
+    subscribeStatus(listener) {
+      statusListeners.add(listener);
+      return () => {
+        statusListeners.delete(listener);
+      };
+    },
     dispose() {
       if (disposed) {
         return;
       }
       disposed = true;
+      active = false;
       controller?.abort();
-      if (retryTimer) {
-        clearTimeout(retryTimer);
-      }
+      controller = null;
+      clearRetry();
+      statusListeners.clear();
       for (const listener of listeners) {
         listener(null);
       }
@@ -359,6 +487,3 @@ export function createBridgePreviewFeed(options: Options): BridgePreviewFeed {
     },
   };
 }
-
-/** Default rate used when a caller does not pass one. */
-export const bridgePreviewFeedFps = BRIDGE_PREVIEW_FPS;

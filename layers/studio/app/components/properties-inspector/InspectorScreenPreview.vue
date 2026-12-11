@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { bridgePreviewCaptionKey } from '../../application/bridge-preview-retry';
 import { bridgePreviewRevision, peekBridgePreview } from '../../infrastructure/bridge/bridge-preview-feed';
 import type { ScreenElement } from '../../models/scene-elements';
 import { reuseScreenSourceOnPick, screenPreviewMessageKey } from '../../playback/screen-recapture';
@@ -26,6 +27,19 @@ const stream = computed(() => {
 const feed = computed(() => {
   void bridgePreviewRevision.value;
   return peekBridgePreview(props.element.sourceId);
+});
+
+/** The canvas has drawn a picture of the current feed. */
+const feedDrawn = ref(false);
+
+/** Shown instead of the canvas until the Bridge preview has a picture. Status changes bump the revision. */
+const feedCaption = computed(() => {
+  void bridgePreviewRevision.value;
+  const current = feed.value;
+  if (!current || feedDrawn.value || current.latest()) {
+    return null;
+  }
+  return t(bridgePreviewCaptionKey(current.status()));
 });
 
 const savedScreen = computed(() => {
@@ -68,8 +82,14 @@ watch([canvas, feed], ([board, current], _previous, onCleanup) => {
       context.putImageData(new ImageData(pixels, frame.width, frame.height), 0, 0);
     }
   };
+  feedDrawn.value = Boolean(current.latest());
   draw();
-  const stop = current.subscribe(() => draw());
+  const stop = current.subscribe((frame) => {
+    draw();
+    if (frame && !feedDrawn.value) {
+      feedDrawn.value = true;
+    }
+  });
   onCleanup(stop);
 });
 
@@ -102,10 +122,16 @@ watch([host, stream], ([, current], _previous, onCleanup) => {
 <template>
   <div class="border-line flex h-[88px] w-full max-w-[180px] items-center justify-center overflow-hidden border">
     <canvas
-      v-show="feed"
+      v-show="feed && !feedCaption"
       ref="canvas"
       class="size-full"
     />
+    <p
+      v-if="feedCaption"
+      :class="cn(inspectorBodyTextClass, 'px-x-sm text-on-surface-dim text-center')"
+    >
+      {{ feedCaption }}
+    </p>
     <video
       v-show="stream && !feed && !failed"
       ref="host"

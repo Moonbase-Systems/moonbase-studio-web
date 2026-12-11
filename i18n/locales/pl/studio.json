@@ -525,7 +525,13 @@
       "programNotLoaded": "Bridge bez projektu",
       "renderFailed": "Nie udało się narysować sceny.",
       "resize": "Zmień wysokość podglądu",
-      "resting": "Cisza"
+      "resting": "Cisza",
+      "source": {
+        "busy": "Za dużo podglądów, ponawiam",
+        "loading": "Czekam na podgląd z Bridge",
+        "missing": "Bridge jeszcze nie pokazuje tego źródła",
+        "refused": "Bridge odrzucił podgląd"
+      }
     },
     "properties": {
       "animation": {
@@ -712,6 +718,9 @@
       "resize": "Zmień wysokość właściwości",
       "screen": {
         "choose": "Wybierz ekran",
+        "displayMissing": "Ekran {name} nie jest podłączony",
+        "displayMissingShort": "Ekran niepodłączony",
+        "noBridgeDisplays": "Bridge nie widzi żadnego ekranu",
         "notLoaded": "Nie udało się wczytać źródła. Wybierz ekran ponownie."
       },
       "sections": {
