@@ -2,7 +2,7 @@
 import { useBridgeAssetUpload } from '../../composables/useBridgeAssetUpload';
 import { useBridgeConnection } from '../../composables/useBridgeConnection';
 import { useBridgeProjectSync } from '../../composables/useBridgeProjectSync';
-import { useBridgeScreenSources } from '../../composables/useBridgeScreenSources';
+import { useBridgeSourcePreviews } from '../../composables/useBridgeSourcePreviews';
 import { useCameraPreview } from '../../composables/useCameraPreview';
 import { provideStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useHistoryShortcuts } from '../../composables/useHistoryShortcuts';
@@ -25,13 +25,16 @@ import ScenePreviewFrame from './ScenePreviewFrame.vue';
 useHistoryShortcuts();
 useLayerStackShortcuts();
 useBridgeConnection();
-useBridgeScreenSources();
 useBridgeProjectSync();
 useBridgeAssetUpload();
 useWorkingCopyAutosave();
 const audioEngine = provideStudioAudioEngine();
 const composition = provideStudioCompositionEngine(audioEngine);
-provideStudioRecording(composition, audioEngine);
+const recording = provideStudioRecording(composition, audioEngine);
+// Local recording draws the editor canvas, so its previews keep reading while the tab is hidden.
+useBridgeSourcePreviews({
+  keepAlive: () => ['preparing', 'recording', 'paused'].includes(recording.state.value),
+});
 useCameraPreview(() => {
   const scene = useStudioSessionStore().activeScene;
   if (scene) {

@@ -1,5 +1,7 @@
 import type { InjectionKey, Ref } from 'vue';
 
+import { bridgePreviewCaptionKey } from '../application/bridge-preview-retry';
+import { bridgeScreenPick } from '../application/bridge-source-preview';
 import { peekCameraPreviewStream } from '../components/properties-inspector/camera-preview-stream';
 import { peekScreenPreviewStream } from '../components/properties-inspector/screen-preview-stream';
 import { sessionUrlForAsset } from '../infrastructure/assets/asset-session';
@@ -16,6 +18,7 @@ import type {
   FrameDelivery,
 } from '../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../ports/result';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useFrameClocks } from './useFrameClocks';
 import { useScreenCaptureQuality } from './useScreenCaptureQuality';
@@ -186,6 +189,7 @@ export function provideStudioCompositionEngine(audio?: {
   readProgramFrequency: (bins: Uint8Array) => boolean;
 }): CompositionEngineHandle {
   const store = useStudioSessionStore();
+  const bridge = useBridgeConnectionStore();
   const { t } = useI18n();
   const captureQuality = useScreenCaptureQuality();
   const clocks = useFrameClocks();
@@ -207,13 +211,22 @@ export function provideStudioCompositionEngine(audio?: {
     },
     missingScreenCaption: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
+      if (
+        source?.type === 'screen' &&
+        bridge.isSessionUsable &&
+        source.settings?.captureTarget !== 'window' &&
+        bridgeScreenPick(source, bridge.devices) === 'missing'
+      ) {
+        return t('studio.properties.screen.displayMissing', { name: source.name });
+      }
       if (source?.type === 'screen' && source.width && source.height) {
         return t('studio.properties.screen.notLoaded');
       }
       return t('studio.properties.screen.choose');
     },
     resolveScreenStream: (sourceId) => peekScreenPreviewStream(sourceId) ?? null,
-    resolveScreenFeed: (sourceId) => peekBridgePreview(sourceId),
+    resolveSourceFeed: (sourceId) => peekBridgePreview(sourceId),
+    bridgePreviewCaption: (_sourceId, status) => t(bridgePreviewCaptionKey(status)),
     resolveCameraStream: (sourceId) => peekCameraPreviewStream(sourceId) ?? null,
     resolveVideoFile: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);

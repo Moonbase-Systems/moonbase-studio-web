@@ -65,6 +65,14 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canPreviewSources = computed(
     () => connected.value?.hello.capabilities.features.includes('source_preview') ?? false,
   );
+  /** Bridge captures displays and windows itself (`screen_capture`). */
+  const canCaptureScreens = computed(
+    () => connected.value?.hello.capabilities.features.includes('screen_capture') ?? false,
+  );
+  /** Bridge captures cameras itself (`camera_capture`). */
+  const canCaptureCameras = computed(
+    () => connected.value?.hello.capabilities.features.includes('camera_capture') ?? false,
+  );
   /** Bridge accepts asset files over HTTP (contract 1.4). */
   const canUploadAssets = computed(
     () => connected.value?.hello.capabilities.features.includes('asset_upload') ?? false,
@@ -131,6 +139,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     sourceErrors,
     canPreviewProgram,
     canPreviewSources,
+    canCaptureScreens,
+    canCaptureCameras,
     canUploadAssets,
     assetUpload,
     setAssetUpload,

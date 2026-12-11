@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
-import { type BridgeDisplayChoice, bridgeDisplays } from '../../../application/bridge-screen-preview';
+import { type BridgeDisplayChoice, bridgeDisplays, bridgeScreenPick } from '../../../application/bridge-source-preview';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { captureFrameRateOf } from '../../../models/capture-rate.domain';
 import type { SceneId } from '../../../models/ids.domain';
@@ -48,11 +48,9 @@ const linkedScreen = computed(() => (props.linkedSource?.type === 'screen' ? pro
 
 const screenSources = computed(() => store.project?.sources.filter((source) => source.type === 'screen') ?? []);
 
-/** Bridge lists the displays and shows them, so the picker offers its list instead of the browser's. */
-const bridgeChoices = computed<BridgeDisplayChoice[]>(() =>
-  bridge.isSessionUsable && bridge.canPreviewSources ? bridgeDisplays(bridge.devices) : [],
-);
-const fromBridge = computed(() => bridgeChoices.value.length > 0);
+/** Bridge captures the screens, so the picker offers its list instead of the browser's, even an empty one. */
+const fromBridge = computed(() => bridge.isSessionUsable && bridge.canCaptureScreens);
+const bridgeChoices = computed<BridgeDisplayChoice[]>(() => (fromBridge.value ? bridgeDisplays(bridge.devices) : []));
 
 const captureLive = computed(() => {
   void screenStreamRevision.value;
@@ -62,6 +60,15 @@ const captureLive = computed(() => {
 
 const sourceLabel = computed(() => {
   const source = linkedScreen.value;
+  if (fromBridge.value) {
+    const pick = bridgeScreenPick(source, bridge.devices);
+    if (pick === 'listed' && source) {
+      return source.name;
+    }
+    return pick === 'missing'
+      ? t('studio.properties.screen.displayMissingShort')
+      : t('studio.properties.screen.choose');
+  }
   if (!captureLive.value || !source || !source.width || !source.height) {
     return t('studio.properties.screen.choose');
   }
@@ -156,36 +163,11 @@ function pickBridgeDisplay(display: BridgeDisplayChoice) {
   const frame = store.project ? outputFrame(store.project) : null;
   const width = display.width ?? frame?.width;
   const height = display.height ?? frame?.height;
-  const previous = linkedScreen.value;
-  if (previous && (previous.displayId || reuseScreenSourceOnPick(previous))) {
-    // The element keeps its place and effects; only the display behind it changes.
-    store.updateScreenSource(previous.id, {
-      displayId: display.id,
-      name: display.name,
-      ...(width && height ? { width, height } : {}),
-    });
-    return;
-  }
-  const sourceIdsBefore = new Set(store.project?.sources.map((source) => source.id) ?? []);
-  const previousSourceId = props.element.sourceId;
-  const previousWasEmpty = previous ? isEmptyScreen(previous) : false;
-  const added = store.addSource({
-    type: 'screen',
+  store.assignScreenDisplay(props.sceneId, props.element.id, {
+    id: display.id,
     name: display.name,
-    displayId: display.id,
-    settings: { captureTarget: 'display' },
     ...(width && height ? { width, height } : {}),
   });
-  if (!added.ok) {
-    return;
-  }
-  const created = store.project?.sources.find((source) => !sourceIdsBefore.has(source.id));
-  if (!created || !store.updateLayer(props.sceneId, props.element.id, { sourceId: created.id }).ok) {
-    return;
-  }
-  if (previousWasEmpty && previousSourceId !== created.id) {
-    store.removeSource(previousSourceId);
-  }
 }
 
 async function pickDisplay() {
@@ -322,6 +304,12 @@ async function pickDisplay() {
             :style="panelStyle"
           >
             <template v-if="fromBridge">
+              <p
+                v-if="bridgeChoices.length === 0"
+                :class="cn(textControlClass, 'px-xxx-sm text-on-surface-dim')"
+              >
+                {{ t('studio.properties.screen.noBridgeDisplays') }}
+              </p>
               <button
                 v-for="display in bridgeChoices"
                 :key="display.id"
