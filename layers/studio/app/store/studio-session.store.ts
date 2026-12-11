@@ -21,6 +21,7 @@ import type {
 import type {
   AnimationSourceChanges,
   BrowserSourceChanges,
+  ScreenDisplayChoice,
   ScreenSourceChanges,
   SourceDefinition,
 } from '../application/commands/source-commands';
@@ -198,6 +199,8 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     setBrowserPageAudio: (sourceId: SourceId, enabled: boolean) => service.setBrowserPageAudio(sourceId, enabled),
     updateScreenSource: (sourceId: SourceId, changes: ScreenSourceChanges) =>
       service.updateScreenSource(sourceId, changes),
+    assignScreenDisplay: (sceneId: SceneId, elementId: ElementId, choice: ScreenDisplayChoice) =>
+      service.assignScreenDisplay(sceneId, elementId, choice),
 
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       service.updateAnimationSource(sourceId, changes),

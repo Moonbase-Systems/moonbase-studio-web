@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { createDefaultAudioChannel } from '../../models/audio.domain';
-import type { AssetId, SourceId } from '../../models/ids.domain';
+import type { AssetId, ElementId, SceneId, SourceId } from '../../models/ids.domain';
 import { outputFrame } from '../../models/output-profile.domain';
 import type { Project } from '../../models/project.domain';
 import {
@@ -23,6 +23,7 @@ import {
   type TextSource,
   type VideoSource,
 } from '../../models/source.domain';
+import { reuseScreenSourceOnPick } from '../../playback/screen-recapture';
 import { portErr, portOk } from '../../ports/result';
 import { animationSourceSettingsSchema } from '../../schemas/animation-source.schema';
 import {
@@ -33,6 +34,7 @@ import {
 } from '../../schemas/browser-source.schema';
 import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
+import { applyElementFrameRules } from '../element-frame';
 import type { StudioError, StudioReference, StudioResult } from '../errors';
 import type { StudioSession } from '../session';
 
@@ -229,13 +231,103 @@ export const updateScreenSource = (
       }
       if (changes.displayId !== undefined) {
         target.displayId = changes.displayId;
-        target.settings = { ...target.settings, captureTarget: 'display' };
+        // A display has no window title. A stale one would make Bridge look for that window.
+        const { windowTitle: _windowTitle, ...rest } = target.settings ?? {};
+        target.settings = { ...rest, captureTarget: 'display' };
       }
       if (changes.width !== undefined) {
         target.width = changes.width;
       }
       if (changes.height !== undefined) {
         target.height = changes.height;
+      }
+    },
+    ctx,
+  );
+};
+
+/** A display picked from Bridge's list for a screen layer. */
+export type ScreenDisplayChoice = { id: string; name: string; width?: number; height?: number };
+
+/**
+ * Shows the display `choice` on a screen layer, as one step in the history. A source that already
+ * names a display or has a size is pointed at the new display, and every layer using it follows.
+ * Otherwise a new source is added and the layer switches to it; the empty source it leaves is
+ * removed when nothing else uses it.
+ */
+export const assignScreenDisplay = (
+  session: StudioSession,
+  sceneId: SceneId,
+  elementId: ElementId,
+  choice: ScreenDisplayChoice,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  const scene = session.project.scenes.find((item) => item.id === sceneId);
+  if (!scene) {
+    return portErr({ kind: 'scene-not-found', sceneId });
+  }
+  const element = scene.elements.find((item) => item.id === elementId);
+  if (!element) {
+    return portErr({ kind: 'layer-not-found', sceneId, layerId: elementId });
+  }
+  if (element.type !== 'screen') {
+    return portErr({ kind: 'invalid-argument', message: 'Layer is not a screen layer' });
+  }
+  const name = choice.name.trim().slice(0, 128);
+  if (!name) {
+    return portErr({ kind: 'invalid-argument', message: 'Source name cannot be empty' });
+  }
+  if (!choice.id) {
+    return portErr({ kind: 'invalid-argument', message: 'Display id cannot be empty' });
+  }
+  const sized = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value > 0);
+  if (!sized(choice.width) || !sized(choice.height)) {
+    return portErr({ kind: 'invalid-argument', message: 'Capture size must be positive' });
+  }
+  const size = choice.width && choice.height ? { width: choice.width, height: choice.height } : {};
+
+  const previous = session.project.sources.find((item) => item.id === element.sourceId);
+  if (previous?.type === 'screen' && (previous.displayId || reuseScreenSourceOnPick(previous))) {
+    // The layer keeps its place and effects; only the display behind its source changes.
+    return updateScreenSource(session, previous.id, { displayId: choice.id, name, ...size }, ctx);
+  }
+  if (element.locked) {
+    return portErr({ kind: 'rule-violation', rule: 'layer-locked', message: 'Layer is locked' });
+  }
+
+  const sourceId = ctx.generateId();
+  const dropPrevious =
+    previous?.type === 'screen' &&
+    !reuseScreenSourceOnPick(previous) &&
+    collectSourceReferences(session, previous.id).every(
+      (reference) => reference.kind === 'layer' && reference.sceneId === sceneId && reference.layerId === elementId,
+    );
+
+  return withClonedProject(
+    session,
+    (project) => {
+      project.sources.push({
+        id: sourceId,
+        type: 'screen',
+        name,
+        displayId: choice.id,
+        settings: { captureTarget: 'display' },
+        ...size,
+      });
+      const target = project.scenes.find((item) => item.id === sceneId)?.elements.find((item) => item.id === elementId);
+      if (target?.type === 'screen') {
+        target.sourceId = sourceId;
+        applyElementFrameRules(project, target, { sourceId });
+      }
+      if (dropPrevious && previous) {
+        project.sources = project.sources.filter((item) => item.id !== previous.id);
       }
     },
     ctx,
