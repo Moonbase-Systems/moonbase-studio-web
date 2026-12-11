@@ -21,6 +21,8 @@ import type {
 import type {
   AnimationSourceChanges,
   BrowserSourceChanges,
+  CameraDeviceChoice,
+  CameraDeviceReplacementChange,
   ScreenDisplayChoice,
   ScreenSourceChanges,
   SourceDefinition,
@@ -201,6 +203,10 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       service.updateScreenSource(sourceId, changes),
     assignScreenDisplay: (sceneId: SceneId, elementId: ElementId, choice: ScreenDisplayChoice) =>
       service.assignScreenDisplay(sceneId, elementId, choice),
+    assignCameraDevice: (sceneId: SceneId, elementId: ElementId, choice: CameraDeviceChoice) =>
+      service.assignCameraDevice(sceneId, elementId, choice),
+    replaceCameraDevices: (replacements: readonly CameraDeviceReplacementChange[]) =>
+      service.replaceCameraDevices(replacements),
 
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       service.updateAnimationSource(sourceId, changes),
