@@ -1,20 +1,33 @@
 import { onScopeDispose, watch } from 'vue';
 
+import { isBridgeCameraId } from '../application/camera-device-match';
 import {
   cameraPreviewDeviceId,
+  heldCameraPreviewSourceIds,
   holdCameraPreviewStream,
   peekCameraPreviewStream,
+  releaseCameraPreviewStream,
   releaseCameraPreviewStreams,
 } from '../components/properties-inspector/camera-preview-stream';
 import { requestedCaptureFrameRate } from '../models/capture-rate.domain';
 import { sourceCaptureFrameRate } from '../models/project-frame-rates';
 import type { CameraSource } from '../models/source.domain';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
-/** Opens each camera on the active scene once. Recording reuses the same stream. */
+/**
+ * Opens each camera on the active scene once. Recording reuses the same stream.
+ *
+ * While Bridge captures cameras and serves previews, the browser opens none and closes the ones it
+ * holds: a camera cannot be opened twice, and the editor shows Bridge's preview instead.
+ */
 export function useCameraPreview(onChange: () => void): void {
   const store = useStudioSessionStore();
+  const bridge = useBridgeConnectionStore();
   let generation = 0;
+
+  const bridgeShowsCameras = (): boolean =>
+    bridge.isSessionUsable && bridge.canCaptureCameras && bridge.canPreviewSources;
 
   const camerasOnActiveScene = (): CameraSource[] => {
     const scene = store.activeScene;
@@ -31,13 +44,31 @@ export function useCameraPreview(onChange: () => void): void {
 
   watch(
     () =>
+      `${bridgeShowsCameras()}|` +
       camerasOnActiveScene()
         .map((source) => `${source.id}:${source.deviceId ?? ''}:${rateFor(source)}`)
         .join('|'),
     async () => {
       const token = ++generation;
+      if (bridgeShowsCameras()) {
+        let released = false;
+        for (const sourceId of heldCameraPreviewSourceIds()) {
+          released = releaseCameraPreviewStream(sourceId) || released;
+        }
+        if (released) {
+          onChange();
+        }
+        return;
+      }
       for (const source of camerasOnActiveScene()) {
         const deviceId = source.deviceId ?? '';
+        if (isBridgeCameraId(deviceId)) {
+          // Picked from Bridge's list: the browser cannot open it. The canvas asks for Bridge.
+          if (releaseCameraPreviewStream(source.id)) {
+            onChange();
+          }
+          continue;
+        }
         const frameRate = rateFor(source);
         const existing = peekCameraPreviewStream(source.id);
         const live = existing?.getVideoTracks().some((track) => track.readyState === 'live') ?? false;

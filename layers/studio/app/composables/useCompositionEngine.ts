@@ -2,6 +2,7 @@ import type { InjectionKey, Ref } from 'vue';
 
 import { bridgePreviewCaptionKey } from '../application/bridge-preview-retry';
 import { bridgeScreenPick } from '../application/bridge-source-preview';
+import { cameraIssueKey, cameraSourceIssue } from '../application/camera-source-status';
 import { peekCameraPreviewStream } from '../components/properties-inspector/camera-preview-stream';
 import { peekScreenPreviewStream } from '../components/properties-inspector/screen-preview-stream';
 import { sessionUrlForAsset } from '../infrastructure/assets/asset-session';
@@ -20,6 +21,7 @@ import type {
 import { portErr, portOk, type PortResult } from '../ports/result';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
+import { cameraMatchIssues } from './useCameraDeviceMatching';
 import { useFrameClocks } from './useFrameClocks';
 import { useScreenCaptureQuality } from './useScreenCaptureQuality';
 import { useScreenLayerFraming } from './useScreenLayerFraming';
@@ -228,6 +230,21 @@ export function provideStudioCompositionEngine(audio?: {
     resolveSourceFeed: (sourceId) => peekBridgePreview(sourceId),
     bridgePreviewCaption: (_sourceId, status) => t(bridgePreviewCaptionKey(status)),
     resolveCameraStream: (sourceId) => peekCameraPreviewStream(sourceId) ?? null,
+    cameraIssue: (sourceId) => {
+      const source = store.project?.sources.find((item) => item.id === sourceId);
+      const camera = source?.type === 'camera' ? source : null;
+      const issue = cameraSourceIssue({
+        source: camera,
+        bridgeOwnsCameras: bridge.isSessionUsable && bridge.canCaptureCameras,
+        devices: bridge.devices,
+        error: bridge.sourceErrors[sourceId],
+        matchIssue: cameraMatchIssues.value.get(sourceId),
+      });
+      if (!issue) {
+        return null;
+      }
+      return { token: issue, caption: t(cameraIssueKey(issue), { name: camera?.name ?? '' }) };
+    },
     resolveVideoFile: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
       if (!source) {

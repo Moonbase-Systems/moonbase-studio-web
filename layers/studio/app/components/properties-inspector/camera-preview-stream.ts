@@ -38,3 +38,21 @@ export function releaseCameraPreviewStreams(): void {
   streams.clear();
   devices.clear();
 }
+
+/** Stops and forgets the stream of one source. True when one was held. */
+export function releaseCameraPreviewStream(sourceId: string): boolean {
+  const stream = streams.get(sourceId);
+  if (!stream) {
+    return false;
+  }
+  for (const track of stream.getTracks()) {
+    track.stop();
+  }
+  streams.delete(sourceId);
+  devices.delete(sourceId);
+  return true;
+}
+
+export function heldCameraPreviewSourceIds(): string[] {
+  return [...streams.keys()];
+}

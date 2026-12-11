@@ -3,6 +3,7 @@ import { useBridgeAssetUpload } from '../../composables/useBridgeAssetUpload';
 import { useBridgeConnection } from '../../composables/useBridgeConnection';
 import { useBridgeProjectSync } from '../../composables/useBridgeProjectSync';
 import { useBridgeSourcePreviews } from '../../composables/useBridgeSourcePreviews';
+import { useCameraDeviceMatching } from '../../composables/useCameraDeviceMatching';
 import { useCameraPreview } from '../../composables/useCameraPreview';
 import { provideStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useHistoryShortcuts } from '../../composables/useHistoryShortcuts';
@@ -35,6 +36,7 @@ const recording = provideStudioRecording(composition, audioEngine);
 useBridgeSourcePreviews({
   keepAlive: () => ['preparing', 'recording', 'paused'].includes(recording.state.value),
 });
+useCameraDeviceMatching();
 useCameraPreview(() => {
   const scene = useStudioSessionStore().activeScene;
   if (scene) {

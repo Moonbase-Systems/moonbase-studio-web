@@ -10,6 +10,7 @@
         "animation": "Animacja",
         "audio": "Źródło audio",
         "browser": "Przeglądarka",
+        "camera": "Kamera",
         "image": "Obraz",
         "screen": "Źródło ekranu",
         "shape": "Kształt",
@@ -573,6 +574,24 @@
         "unsupported": "Nieobsługiwany format."
       },
       "assetMissing": "Brak assetu",
+      "camera": {
+        "allowAccess": "Zezwól na dostęp do kamery",
+        "ambiguous": "Kilka kamer nazywa się {name}. Wybierz jedną.",
+        "busy": "Kamerę zajmuje inny program",
+        "choose": "Wybierz kamerę",
+        "denied": "System nie pozwala Bridge używać kamery",
+        "failed": "Kamera nie działa",
+        "format": "Format",
+        "formatAuto": "Automatycznie",
+        "formatSize": "{width}×{height}",
+        "formatValue": "{width}×{height} · {fps} kl./s",
+        "lost": "Kamera została odłączona",
+        "missing": "Kamera {name} nie jest podłączona",
+        "missingShort": "Kamera niepodłączona",
+        "needsBridge": "Tę kamerę wybrano w Bridge. Połącz Bridge albo wybierz ponownie.",
+        "noBridgeCameras": "Bridge nie widzi żadnej kamery",
+        "noBrowserCameras": "Przeglądarka nie widzi żadnej kamery"
+      },
       "cardTitles": {
         "animation": "Animacja",
         "audio": "Audio",

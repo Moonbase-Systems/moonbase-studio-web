@@ -10,6 +10,7 @@
         "animation": "Animation",
         "audio": "Audio source",
         "browser": "Browser",
+        "camera": "Camera",
         "image": "Image",
         "screen": "Screen source",
         "shape": "Shape",
@@ -573,6 +574,24 @@
         "unsupported": "Unsupported format."
       },
       "assetMissing": "Missing asset",
+      "camera": {
+        "allowAccess": "Allow camera access",
+        "ambiguous": "Several cameras are named {name}. Choose one.",
+        "busy": "Another program is using the camera",
+        "choose": "Choose camera",
+        "denied": "The system does not let Bridge use the camera",
+        "failed": "The camera does not work",
+        "format": "Format",
+        "formatAuto": "Auto",
+        "formatSize": "{width}×{height}",
+        "formatValue": "{width}×{height} · {fps} fps",
+        "lost": "The camera was disconnected",
+        "missing": "Camera {name} is not connected",
+        "missingShort": "Camera not connected",
+        "needsBridge": "This camera was picked in Bridge. Connect Bridge or choose again.",
+        "noBridgeCameras": "Bridge lists no cameras",
+        "noBrowserCameras": "The browser sees no camera"
+      },
       "cardTitles": {
         "animation": "Animation",
         "audio": "Audio",

@@ -159,4 +159,19 @@ describe('bridge preview demand', () => {
       }),
     ).toEqual([]);
   });
+
+  it('counts a camera only when Bridge captures cameras', () => {
+    const cameraElement = {
+      ...screenElement('cam-el', 'cam'),
+      type: 'camera',
+      settings: { ...createDefaultScreenElementSettings(), mirror: false, preferredAspectRatio: null },
+    } as unknown as SceneElement;
+    const source: Source = { id: 'cam', name: 'cam', type: 'camera', deviceId: 'c1' };
+    const devices = [{ id: 'c1', name: 'Cam', kind: 'camera', isDefault: true } as Device];
+    const input = { scene: sceneWith([cameraElement]), sources: [source], devices, frame: FRAME };
+    expect(wantedBridgePreviews({ ...input, support: SUPPORT })).toEqual([]);
+    expect(wantedBridgePreviews({ ...input, support: { preview: true, kinds: ['screen', 'camera'] } })).toEqual([
+      'cam',
+    ]);
+  });
 });

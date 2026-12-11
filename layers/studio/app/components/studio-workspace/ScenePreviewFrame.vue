@@ -13,6 +13,7 @@ import {
 } from '../../application/monitor-layout';
 import { programView } from '../../application/program-view';
 import { noteEditorCanvasShown } from '../../composables/useBridgeSourcePreviews';
+import { cameraMatchIssues } from '../../composables/useCameraDeviceMatching';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
@@ -318,6 +319,10 @@ watch(
     isReady,
     screenStreamRevision,
     bridgePreviewRevision,
+    // A camera error, a lost camera or a failed name match changes the camera's caption.
+    () => bridge.sourceErrors,
+    () => bridge.devices,
+    cameraMatchIssues,
   ],
   ([scene, , ready]) => {
     if (scene && ready) {

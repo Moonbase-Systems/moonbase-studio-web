@@ -92,6 +92,11 @@ export type PixiCompositionEngineOptions = {
   onCapturePicture?: (sourceId: SourceId, picture: Size, change: 'shown' | 'resized') => void;
   /** Live camera already opened for the editor. Recording must not call getUserMedia again. */
   resolveCameraStream?: (sourceId: SourceId) => MediaStream | null;
+  /**
+   * Why a camera source shows no picture, as a caption, or null. The token changes when the reason
+   * does, so the element is drawn again.
+   */
+  cameraIssue?: (sourceId: SourceId) => { token: string; caption: string } | null;
   /** Video file or animation asset. `image` is a still or GIF; `video` is one shared HTMLVideoElement. */
   resolveVideoFile?: (sourceId: SourceId) => { url: string | null; mediaKind: 'image' | 'video'; loop: boolean } | null;
   /** Program-mix spectrum from the existing AudioContext. Missing data leaves the bars at rest. */
@@ -1271,6 +1276,22 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     return options.resolveAssetUrl(assetId);
   };
 
+  /**
+   * Flips a camera picture inside its rect when the element asks for a mirror. The crop is already
+   * applied, as in Bridge's renderer. The crop ghost stays unmirrored.
+   */
+  const mirrorCamera = (
+    picture: Sprite,
+    element: SceneElement,
+    rect: { x: number; y: number; width: number },
+  ): void => {
+    if (element.type !== 'camera' || !element.settings.mirror) {
+      return;
+    }
+    picture.scale.x = -Math.abs(picture.scale.x);
+    picture.position.x = rect.x + rect.width;
+  };
+
   const drawBridgePreview = (
     rt: Runtime,
     node: ElementNode,
@@ -1352,6 +1373,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           const rect = fitContentRect(element.settings.fitMode, fitLayout, cropped);
           picture.position.set(rect.x, rect.y);
           picture.setSize(rect.width, rect.height);
+          mirrorCamera(picture, element, rect);
           fitCropGhost(cropGhost, whole, cropped, rect);
         };
         width = frame.width;
@@ -1558,7 +1580,13 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       return options.resolveScreenStream(element.sourceId)?.id ?? null;
     }
     if (element.type === 'camera') {
-      return options.resolveCameraStream?.(element.sourceId)?.id ?? null;
+      const issue = options.cameraIssue?.(element.sourceId)?.token ?? '';
+      const feed = options.resolveSourceFeed?.(element.sourceId);
+      if (feed) {
+        return `${feed.id}:${issue}`;
+      }
+      const stream = options.resolveCameraStream?.(element.sourceId)?.id ?? '';
+      return stream || issue ? `${stream}:${issue}` : null;
     }
     if (element.type === 'video' || element.type === 'animation') {
       return options.resolveVideoFile?.(element.sourceId)?.url ?? null;
@@ -1734,6 +1762,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           const rect = fitContentRect(fit.fitMode, fitLayout, frame);
           sprite.position.set(rect.x, rect.y);
           sprite.setSize(rect.width, rect.height);
+          mirrorCamera(sprite, element, rect);
         };
         binding.width = width;
         binding.height = height;
@@ -1828,6 +1857,16 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       case 'camera': {
         if (element.type !== 'camera') {
           return finish();
+        }
+        const issue = options.cameraIssue?.(element.sourceId) ?? null;
+        if (issue) {
+          // Before the feed: a feed hands over its last picture at once, which would hide the reason.
+          drawPlaceholder(node.content, element.transform, element.name, issue.caption);
+          return finish();
+        }
+        const feed = options.resolveSourceFeed?.(element.sourceId) ?? null;
+        if (feed) {
+          return finish(drawBridgePreview(rt, node, element, feed));
         }
         const stream = options.resolveCameraStream?.(element.sourceId) ?? null;
         const track = stream?.getVideoTracks()[0];
