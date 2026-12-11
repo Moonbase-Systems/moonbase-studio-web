@@ -10,10 +10,12 @@ import { createStudioService } from '../studio.service';
 import { addLayer } from './layer-commands';
 import {
   addSource,
+  assignCameraDevice,
   assignScreenDisplay,
   findSource,
   removeSource,
   renameSource,
+  replaceCameraDevices,
   setBrowserPageAudio,
   updateAnimationSource,
   updateBrowserSource,
@@ -289,6 +291,193 @@ describe('source commands', () => {
       service.undo();
       expect(session.project!.sources.map((source) => source.id)).toEqual(['src-old']);
       expect(session.project!.scenes[0]!.elements[0]).toMatchObject({ sourceId: 'src-old' });
+    });
+  });
+
+  describe('camera devices', () => {
+    const MF_ID = '\\\\?\\usb#vid_046d&pid_0825';
+    /** A scene with one camera layer on `src-cam`. */
+    const cameraLayer = (extraIds: string[] = []) => {
+      const { session, ctx } = createSessionWithProject(['p1', 's1', 'src-cam', 'layer-1', ...extraIds]);
+      const added = addSource(
+        session,
+        {
+          type: 'camera',
+          name: 'Browser cam',
+          deviceId: 'browser-1',
+          settings: { width: 640, height: 480, audioInputDeviceId: 'mic' },
+        },
+        ctx,
+      );
+      if (!added.ok) {
+        throw new Error('fixture');
+      }
+      const sceneId = added.value.project!.scenes[0]!.id;
+      const layered = addLayer(added.value, sceneId, 'src-cam', undefined, ctx);
+      if (!layered.ok) {
+        throw new Error('fixture');
+      }
+      return { session: layered.value, ctx, sceneId };
+    };
+    const choice = { deviceId: MF_ID, name: 'Logitech', format: { width: 1280, height: 720, frameRate: 30 } };
+
+    it('sets the device, the name and the format', () => {
+      const { session, ctx, sceneId } = cameraLayer();
+      const result = assignCameraDevice(session, sceneId, 'layer-1', choice, ctx);
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.value.project!.sources[0]).toMatchObject({
+        id: 'src-cam',
+        deviceId: MF_ID,
+        name: 'Logitech',
+        settings: { width: 1280, height: 720, frameRate: 30, audioInputDeviceId: 'mic' },
+      });
+    });
+
+    it('drops the format for Auto and keeps the microphone', () => {
+      const { session, ctx, sceneId } = cameraLayer();
+      const result = assignCameraDevice(session, sceneId, 'layer-1', { ...choice, format: null }, ctx);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        const source = result.value.project!.sources[0]!;
+        expect(source.type === 'camera' && source.settings).toEqual({ audioInputDeviceId: 'mic' });
+      }
+    });
+
+    it('moves every layer on the source', () => {
+      const { session, ctx, sceneId } = cameraLayer(['layer-2']);
+      const second = addLayer(session, sceneId, 'src-cam', undefined, ctx);
+      expect(second.ok).toBe(true);
+      if (!second.ok) {
+        return;
+      }
+      const result = assignCameraDevice(second.value, sceneId, 'layer-2', choice, ctx);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.project!.sources).toHaveLength(1);
+        expect(
+          result.value.project!.scenes[0]!.elements.map((element) => 'sourceId' in element && element.sourceId),
+        ).toEqual(['src-cam', 'src-cam']);
+      }
+    });
+
+    it('refuses bad input', () => {
+      const { session, ctx, sceneId } = cameraLayer(['src-text', 'layer-text']);
+      expect(assignCameraDevice(session, sceneId, 'layer-1', { ...choice, deviceId: '' }, ctx).ok).toBe(false);
+      expect(assignCameraDevice(session, sceneId, 'layer-1', { ...choice, name: ' ' }, ctx).ok).toBe(false);
+      expect(
+        assignCameraDevice(session, sceneId, 'layer-1', { ...choice, format: { width: 0, height: 720 } }, ctx).ok,
+      ).toBe(false);
+      expect(
+        assignCameraDevice(
+          session,
+          sceneId,
+          'layer-1',
+          { ...choice, format: { width: 1280, height: 720, frameRate: -1 } },
+          ctx,
+        ).ok,
+      ).toBe(false);
+      expect(assignCameraDevice(session, sceneId, 'missing' as never, choice, ctx).ok).toBe(false);
+      expect(assignCameraDevice(session, 'missing' as never, 'layer-1', choice, ctx).ok).toBe(false);
+      const text = addSource(session, { type: 'text', name: 'Title', content: 'Hi' }, ctx);
+      const layered = text.ok ? addLayer(text.value, sceneId, 'src-text', undefined, ctx) : text;
+      expect(layered.ok).toBe(true);
+      if (layered.ok) {
+        expect(assignCameraDevice(layered.value, sceneId, 'layer-text', choice, ctx).ok).toBe(false);
+      }
+    });
+
+    it('replaces browser ids on several sources and keeps their settings', () => {
+      const { session, ctx } = cameraLayer(['src-cam-2', 'src-text']);
+      const second = addSource(session, { type: 'camera', name: 'Second', deviceId: 'browser-2' }, ctx);
+      expect(second.ok).toBe(true);
+      if (!second.ok) {
+        return;
+      }
+      const result = replaceCameraDevices(
+        second.value,
+        [
+          { sourceId: 'src-cam', deviceId: MF_ID },
+          { sourceId: 'src-cam-2', deviceId: '/dev/v4l/by-id/x', name: 'Integrated' },
+        ],
+        ctx,
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.value.project!.sources).toEqual([
+        expect.objectContaining({
+          id: 'src-cam',
+          name: 'Browser cam',
+          deviceId: MF_ID,
+          settings: { width: 640, height: 480, audioInputDeviceId: 'mic' },
+        }),
+        expect.objectContaining({ id: 'src-cam-2', name: 'Integrated', deviceId: '/dev/v4l/by-id/x' }),
+      ]);
+      expect(replaceCameraDevices(second.value, [], ctx).ok).toBe(false);
+      expect(replaceCameraDevices(second.value, [{ sourceId: 'nope', deviceId: MF_ID }], ctx).ok).toBe(false);
+      expect(replaceCameraDevices(second.value, [{ sourceId: 'src-cam', deviceId: '' }], ctx).ok).toBe(false);
+      const text = addSource(second.value, { type: 'text', name: 'T', content: '' }, ctx);
+      expect(text.ok).toBe(true);
+      if (text.ok) {
+        expect(replaceCameraDevices(text.value, [{ sourceId: 'src-text', deviceId: MF_ID }], ctx).ok).toBe(false);
+      }
+    });
+
+    it('is one step in the history for a pick and for a replacement', () => {
+      let session: StudioSession = createEmptyStudioSession();
+      const service = createStudioService({
+        state: {
+          get: () => session,
+          set: (next) => {
+            session = next;
+          },
+        },
+        context: createTestContext([
+          'p1',
+          's1',
+          'h1',
+          'src-cam',
+          'h2',
+          'src-cam-2',
+          'h3',
+          'layer-1',
+          'h4',
+          'h5',
+          'h6',
+          'h7',
+        ]),
+      });
+      service.initialize();
+      service.createProject({ name: 'Demo' });
+      service.createScene('Scene 1');
+      const sceneId = session.project!.scenes[0]!.id;
+      expect(service.addSource({ type: 'camera', name: 'One', deviceId: 'browser-1' }).ok).toBe(true);
+      expect(service.addSource({ type: 'camera', name: 'Two', deviceId: 'browser-2' }).ok).toBe(true);
+      expect(service.addLayer(sceneId, 'src-cam').ok).toBe(true);
+
+      const before = session.project!.history.past.length;
+      expect(
+        service.replaceCameraDevices([
+          { sourceId: 'src-cam', deviceId: MF_ID },
+          { sourceId: 'src-cam-2', deviceId: '/dev/x' },
+        ]).ok,
+      ).toBe(true);
+      expect(session.project!.history.past).toHaveLength(before + 1);
+      service.undo();
+      expect(session.project!.sources.map((source) => source.type === 'camera' && source.deviceId)).toEqual([
+        'browser-1',
+        'browser-2',
+      ]);
+
+      const beforePick = session.project!.history.past.length;
+      expect(service.assignCameraDevice(sceneId, 'layer-1', choice).ok).toBe(true);
+      expect(session.project!.history.past).toHaveLength(beforePick + 1);
+      service.undo();
+      expect(session.project!.sources[0]).toMatchObject({ deviceId: 'browser-1', name: 'One' });
     });
   });
 

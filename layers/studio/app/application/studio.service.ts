@@ -30,6 +30,7 @@ import {
   applyAudioEffectPreset,
   applyOutputPreset,
   assignAudioSource,
+  assignCameraDevice,
   assignScreenDisplay,
   clearSelection,
   closeProject,
@@ -70,6 +71,7 @@ import {
   renameScene,
   renameSource,
   reorderAudioEffect,
+  replaceCameraDevices,
   resetAudioEffectCommand,
   restoreProject,
   saveAudioChannelPreset,
@@ -120,6 +122,8 @@ import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from '
 import type {
   AnimationSourceChanges,
   BrowserSourceChanges,
+  CameraDeviceChoice,
+  CameraDeviceReplacementChange,
   ScreenDisplayChoice,
   ScreenSourceChanges,
   SourceDefinition,
@@ -384,6 +388,12 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     assignScreenDisplay: (sceneId: SceneId, elementId: ElementId, choice: ScreenDisplayChoice) =>
       run((session, context) => assignScreenDisplay(session, sceneId, elementId, choice, context)),
+
+    assignCameraDevice: (sceneId: SceneId, elementId: ElementId, choice: CameraDeviceChoice) =>
+      run((session, context) => assignCameraDevice(session, sceneId, elementId, choice, context)),
+
+    replaceCameraDevices: (replacements: readonly CameraDeviceReplacementChange[]) =>
+      run((session, context) => replaceCameraDevices(session, replacements, context)),
 
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       run((session, context) => updateAnimationSource(session, sourceId, changes, context)),

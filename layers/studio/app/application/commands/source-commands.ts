@@ -32,6 +32,7 @@ import {
   browserZoomSchema,
   isExternalBrowserPageUrl,
 } from '../../schemas/browser-source.schema';
+import type { CameraFormat } from '../bridge-camera';
 import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
 import { applyElementFrameRules } from '../element-frame';
@@ -328,6 +329,144 @@ export const assignScreenDisplay = (
       }
       if (dropPrevious && previous) {
         project.sources = project.sources.filter((item) => item.id !== previous.id);
+      }
+    },
+    ctx,
+  );
+};
+
+/** A camera and format picked for a camera layer. `format: null` lets Bridge choose (D7). */
+export type CameraDeviceChoice = { deviceId: string; name: string; format: CameraFormat | null };
+
+const validCameraFormat = (format: CameraFormat | null): boolean =>
+  format === null ||
+  (Number.isFinite(format.width) &&
+    format.width > 0 &&
+    Number.isFinite(format.height) &&
+    format.height > 0 &&
+    (format.frameRate === undefined || (Number.isFinite(format.frameRate) && format.frameRate > 0)));
+
+/**
+ * Shows the camera `choice` on a camera layer, as one step in the history. The layer's source is
+ * changed in place: a camera source is the device, so every layer using it follows.
+ */
+export const assignCameraDevice = (
+  session: StudioSession,
+  sceneId: SceneId,
+  elementId: ElementId,
+  choice: CameraDeviceChoice,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  const scene = session.project.scenes.find((item) => item.id === sceneId);
+  if (!scene) {
+    return portErr({ kind: 'scene-not-found', sceneId });
+  }
+  const element = scene.elements.find((item) => item.id === elementId);
+  if (!element) {
+    return portErr({ kind: 'layer-not-found', sceneId, layerId: elementId });
+  }
+  if (element.type !== 'camera') {
+    return portErr({ kind: 'invalid-argument', message: 'Layer is not a camera layer' });
+  }
+  const source = session.project.sources.find((item) => item.id === element.sourceId);
+  if (!source) {
+    return portErr({ kind: 'source-not-found', sourceId: element.sourceId });
+  }
+  if (source.type !== 'camera') {
+    return portErr({ kind: 'invalid-argument', message: 'Source is not a camera source' });
+  }
+  if (!choice.deviceId) {
+    return portErr({ kind: 'invalid-argument', message: 'Camera id cannot be empty' });
+  }
+  const name = choice.name.trim().slice(0, 128);
+  if (!name) {
+    return portErr({ kind: 'invalid-argument', message: 'Source name cannot be empty' });
+  }
+  if (!validCameraFormat(choice.format)) {
+    return portErr({ kind: 'invalid-argument', message: 'Capture format must be positive' });
+  }
+  const format = choice.format;
+
+  return withClonedProject(
+    session,
+    (project) => {
+      const target = project.sources.find((item) => item.id === source.id);
+      if (!target || target.type !== 'camera') {
+        return;
+      }
+      target.deviceId = choice.deviceId;
+      target.name = name;
+      const { width: _width, height: _height, frameRate: _frameRate, ...rest } = target.settings ?? {};
+      const settings = format
+        ? {
+            ...rest,
+            width: format.width,
+            height: format.height,
+            ...(format.frameRate ? { frameRate: format.frameRate } : {}),
+          }
+        : rest;
+      if (Object.keys(settings).length > 0) {
+        target.settings = settings;
+      } else {
+        delete target.settings;
+      }
+    },
+    ctx,
+  );
+};
+
+/** A camera source pointed at another device id, optionally renamed. */
+export type CameraDeviceReplacementChange = { sourceId: SourceId; deviceId: string; name?: string };
+
+/** Swaps browser camera ids for Bridge ones (D8) on several sources in one history step. Settings stay. */
+export const replaceCameraDevices = (
+  session: StudioSession,
+  replacements: readonly CameraDeviceReplacementChange[],
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  if (replacements.length === 0) {
+    return portErr({ kind: 'invalid-argument', message: 'No camera to replace' });
+  }
+  for (const replacement of replacements) {
+    const source = session.project.sources.find((item) => item.id === replacement.sourceId);
+    if (!source) {
+      return portErr({ kind: 'source-not-found', sourceId: replacement.sourceId });
+    }
+    if (source.type !== 'camera') {
+      return portErr({ kind: 'invalid-argument', message: 'Source is not a camera source' });
+    }
+    if (!replacement.deviceId) {
+      return portErr({ kind: 'invalid-argument', message: 'Camera id cannot be empty' });
+    }
+  }
+
+  return withClonedProject(
+    session,
+    (project) => {
+      for (const replacement of replacements) {
+        const target = project.sources.find((item) => item.id === replacement.sourceId);
+        if (target?.type !== 'camera') {
+          continue;
+        }
+        target.deviceId = replacement.deviceId;
+        const name = replacement.name?.trim().slice(0, 128);
+        if (name) {
+          target.name = name;
+        }
       }
     },
     ctx,
