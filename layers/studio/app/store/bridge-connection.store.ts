@@ -65,10 +65,16 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canPreviewSources = computed(
     () => connected.value?.hello.capabilities.features.includes('source_preview') ?? false,
   );
-  /** Bridge captures displays and windows itself (`screen_capture`). */
+  /** Bridge captures displays itself (`screen_capture`). */
   const canCaptureScreens = computed(
     () => connected.value?.hello.capabilities.features.includes('screen_capture') ?? false,
   );
+  /** Bridge captures single windows itself and lists them on `windows.list` (`window_capture`). */
+  const canCaptureWindows = computed(
+    () => connected.value?.hello.capabilities.features.includes('window_capture') ?? false,
+  );
+  /** Last window list Bridge sent, `null` until `requestWindows` was answered. */
+  const windows = computed(() => connected.value?.windows ?? null);
   /** Bridge captures cameras itself (`camera_capture`). */
   const canCaptureCameras = computed(
     () => connected.value?.hello.capabilities.features.includes('camera_capture') ?? false,
@@ -111,6 +117,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return client ? client.send(type, payload) : Promise.resolve(portErr({ kind: 'not-connected' }));
   }
 
+  /** Asks Bridge for the windows it can capture. The answer arrives as `windows`. */
+  function requestWindows(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('windows.list', {});
+  }
+
   function disconnect() {
     if (!client) {
       return;
@@ -140,6 +151,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canPreviewProgram,
     canPreviewSources,
     canCaptureScreens,
+    canCaptureWindows,
+    windows,
     canCaptureCameras,
     canUploadAssets,
     assetUpload,
@@ -147,5 +160,6 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     connect,
     disconnect,
     send,
+    requestWindows,
   };
 });

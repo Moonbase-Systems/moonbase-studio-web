@@ -954,7 +954,7 @@
           "type": "string"
         },
         "height": {
-          "description": "Client area height in pixels.",
+          "description": "Height of the whole window in physical pixels, as captured.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -968,7 +968,7 @@
           "type": "string"
         },
         "width": {
-          "description": "Client area width in pixels.",
+          "description": "Width of the whole window in physical pixels, as captured (the frame without its shadow).",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"

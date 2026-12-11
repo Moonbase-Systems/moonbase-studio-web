@@ -17,6 +17,7 @@ import {
   type CameraSource,
   defaultAnimationFormat,
   type ImageSource,
+  type ScreenCaptureTarget,
   type ScreenSource,
   type ShapeSource,
   type Source,
@@ -33,6 +34,7 @@ import {
   isExternalBrowserPageUrl,
 } from '../../schemas/browser-source.schema';
 import type { CameraFormat } from '../bridge-camera';
+import { BRIDGE_WINDOW_PREFIX } from '../bridge-window';
 import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
 import { applyElementFrameRules } from '../element-frame';
@@ -179,15 +181,19 @@ const browserSourceSchema = z.object({
 });
 
 export type ScreenSourceChanges = {
-  /** Display id from Bridge's device list. */
+  /** Display id from Bridge's device list, or a window id from `windows.listed`. */
   displayId?: string;
+  /** What `displayId` names. Defaults to a display. Only read together with `displayId`. */
+  captureTarget?: ScreenCaptureTarget;
+  /** Title of the picked window, for `captureTarget: 'window'`. Bridge finds the window by it (D4). */
+  windowTitle?: string;
   name?: string;
   /** Capture size of the chosen display. */
   width?: number;
   height?: number;
 };
 
-/** Points a screen source at another display. The element keeps its transform and effects. */
+/** Points a screen source at another display or window. The element keeps its transform and effects. */
 export const updateScreenSource = (
   session: StudioSession,
   sourceId: SourceId,
@@ -215,6 +221,9 @@ export const updateScreenSource = (
   if (changes.displayId !== undefined && !changes.displayId) {
     return portErr({ kind: 'invalid-argument', message: 'Display id cannot be empty' });
   }
+  if (changes.captureTarget === 'window' && !changes.displayId?.startsWith(BRIDGE_WINDOW_PREFIX)) {
+    return portErr({ kind: 'invalid-argument', message: 'A window needs a window id from Bridge' });
+  }
   const sized = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value > 0);
   if (!sized(changes.width) || !sized(changes.height)) {
     return portErr({ kind: 'invalid-argument', message: 'Capture size must be positive' });
@@ -232,9 +241,12 @@ export const updateScreenSource = (
       }
       if (changes.displayId !== undefined) {
         target.displayId = changes.displayId;
-        // A display has no window title. A stale one would make Bridge look for that window.
         const { windowTitle: _windowTitle, ...rest } = target.settings ?? {};
-        target.settings = { ...rest, captureTarget: 'display' };
+        target.settings =
+          changes.captureTarget === 'window'
+            ? { ...rest, captureTarget: 'window', ...windowTitleSetting(changes.windowTitle) }
+            : // A display has no window title. A stale one would make Bridge look for that window.
+              { ...rest, captureTarget: 'display' };
       }
       if (changes.width !== undefined) {
         target.width = changes.width;
@@ -247,8 +259,21 @@ export const updateScreenSource = (
   );
 };
 
-/** A display picked from Bridge's list for a screen layer. */
-export type ScreenDisplayChoice = { id: string; name: string; width?: number; height?: number };
+/** `windowTitle` as stored, at most 512 characters like the schema allows. Absent when empty. */
+const windowTitleSetting = (title: string | undefined): { windowTitle?: string } =>
+  title ? { windowTitle: title.slice(0, 512) } : {};
+
+/** A display, or a window (`target: 'window'`), picked from Bridge's lists for a screen layer. */
+export type ScreenDisplayChoice = {
+  id: string;
+  name: string;
+  width?: number;
+  height?: number;
+  /** What `id` names. Defaults to a display. */
+  target?: ScreenCaptureTarget;
+  /** Title of the picked window, saved so Bridge can find it again (D4). */
+  windowTitle?: string;
+};
 
 /**
  * Shows the display `choice` on a screen layer, as one step in the history. A source that already
@@ -288,16 +313,22 @@ export const assignScreenDisplay = (
   if (!choice.id) {
     return portErr({ kind: 'invalid-argument', message: 'Display id cannot be empty' });
   }
+  const captureTarget: ScreenCaptureTarget = choice.target ?? 'display';
+  if (captureTarget === 'window' && !choice.id.startsWith(BRIDGE_WINDOW_PREFIX)) {
+    return portErr({ kind: 'invalid-argument', message: 'A window needs a window id from Bridge' });
+  }
   const sized = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value > 0);
   if (!sized(choice.width) || !sized(choice.height)) {
     return portErr({ kind: 'invalid-argument', message: 'Capture size must be positive' });
   }
   const size = choice.width && choice.height ? { width: choice.width, height: choice.height } : {};
+  const pickedWindow: ScreenSourceChanges =
+    captureTarget === 'window' ? { captureTarget, windowTitle: choice.windowTitle } : {};
 
   const previous = session.project.sources.find((item) => item.id === element.sourceId);
   if (previous?.type === 'screen' && (previous.displayId || reuseScreenSourceOnPick(previous))) {
     // The layer keeps its place and effects; only the display behind its source changes.
-    return updateScreenSource(session, previous.id, { displayId: choice.id, name, ...size }, ctx);
+    return updateScreenSource(session, previous.id, { displayId: choice.id, name, ...size, ...pickedWindow }, ctx);
   }
   if (element.locked) {
     return portErr({ kind: 'rule-violation', rule: 'layer-locked', message: 'Layer is locked' });
@@ -319,7 +350,10 @@ export const assignScreenDisplay = (
         type: 'screen',
         name,
         displayId: choice.id,
-        settings: { captureTarget: 'display' },
+        settings:
+          captureTarget === 'window'
+            ? { captureTarget: 'window', ...windowTitleSetting(choice.windowTitle) }
+            : { captureTarget: 'display' },
         ...size,
       });
       const target = project.scenes.find((item) => item.id === sceneId)?.elements.find((item) => item.id === elementId);

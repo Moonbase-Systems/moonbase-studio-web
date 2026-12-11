@@ -704,7 +704,7 @@ export interface WindowInfo {
    */
   app: string;
   /**
-   * Client area height in pixels.
+   * Height of the whole window in physical pixels, as captured.
    */
   height: number;
   /**
@@ -717,7 +717,7 @@ export interface WindowInfo {
    */
   title: string;
   /**
-   * Client area width in pixels.
+   * Width of the whole window in physical pixels, as captured (the frame without its shadow).
    */
   width: number;
 }

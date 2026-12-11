@@ -253,6 +253,82 @@ describe('source commands', () => {
       ).toEqual(['src-new', 'src-old']);
     });
 
+    const chromeWindow = {
+      id: 'window:chrome.exe:Chrome_WidgetWin_1:0x10',
+      name: 'Docs',
+      width: 1280,
+      height: 720,
+      target: 'window' as const,
+      windowTitle: 'Docs',
+    };
+
+    it('picks a window for an empty source with its title', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['src-new']);
+      const result = assignScreenDisplay(session, sceneId, 'layer-1', chromeWindow, ctx);
+      expect(result.ok).toBe(true);
+      expect(result.ok && result.value.project!.sources[0]).toMatchObject({
+        id: 'src-new',
+        displayId: chromeWindow.id,
+        settings: { captureTarget: 'window', windowTitle: 'Docs' },
+      });
+    });
+
+    it('turns a display source into a window and back', () => {
+      const { session, ctx, sceneId } = screenLayer({ displayId: 'display-a', width: 1920, height: 1080 });
+      const toWindow = assignScreenDisplay(session, sceneId, 'layer-1', chromeWindow, ctx);
+      expect(toWindow.ok).toBe(true);
+      if (!toWindow.ok) {
+        return;
+      }
+      expect(toWindow.value.project!.sources[0]).toMatchObject({
+        id: 'src-old',
+        displayId: chromeWindow.id,
+        name: 'Docs',
+        settings: { captureTarget: 'window', windowTitle: 'Docs' },
+      });
+      const back = assignScreenDisplay(toWindow.value, sceneId, 'layer-1', choice, ctx);
+      const source = back.ok ? back.value.project!.sources[0] : undefined;
+      expect(source?.type === 'screen' && source.settings).toEqual({ captureTarget: 'display' });
+    });
+
+    it('updates the id and title when an ambiguous window is picked again', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['src-new']);
+      const first = assignScreenDisplay(session, sceneId, 'layer-1', chromeWindow, ctx);
+      if (!first.ok) {
+        throw new Error('fixture');
+      }
+      const again = assignScreenDisplay(
+        first.value,
+        sceneId,
+        'layer-1',
+        { ...chromeWindow, id: 'window:chrome.exe:Chrome_WidgetWin_1:0x99', name: 'Mail', windowTitle: 'Mail' },
+        ctx,
+      );
+      expect(again.ok && again.value.project!.sources).toEqual([
+        expect.objectContaining({
+          id: 'src-new',
+          displayId: 'window:chrome.exe:Chrome_WidgetWin_1:0x99',
+          settings: { captureTarget: 'window', windowTitle: 'Mail' },
+        }),
+      ]);
+    });
+
+    it('refuses a window that is not a Bridge window id and cuts a long title', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['src-new']);
+      expect(assignScreenDisplay(session, sceneId, 'layer-1', { ...chromeWindow, id: 'display-a' }, ctx).ok).toBe(
+        false,
+      );
+      const long = assignScreenDisplay(
+        session,
+        sceneId,
+        'layer-1',
+        { ...chromeWindow, windowTitle: 'x'.repeat(600) },
+        ctx,
+      );
+      const source = long.ok ? long.value.project!.sources[0] : undefined;
+      expect(source?.type === 'screen' && source.settings?.windowTitle).toHaveLength(512);
+    });
+
     it('refuses an empty display, a bad size, an empty name and a layer that is not a screen', () => {
       const { session, ctx, sceneId } = screenLayer({}, ['src-text', 'layer-text']);
       expect(assignScreenDisplay(session, sceneId, 'layer-1', { ...choice, id: '' }, ctx).ok).toBe(false);
