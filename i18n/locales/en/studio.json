@@ -737,10 +737,20 @@
       "resize": "Resize properties",
       "screen": {
         "choose": "Choose screen",
+        "chooseWindow": "Choose window",
         "displayMissing": "Display {name} is not connected",
         "displayMissingShort": "Display not connected",
+        "loadingWindows": "Loading windows…",
         "noBridgeDisplays": "Bridge lists no displays",
-        "notLoaded": "The source could not be loaded. Choose the screen again."
+        "noBridgeWindows": "Bridge lists no windows",
+        "notLoaded": "The source could not be loaded. Choose the screen again.",
+        "targetDisplay": "Display",
+        "targetWindow": "Window",
+        "windowAmbiguous": "Several windows match {name}. Choose the window again.",
+        "windowAmbiguousShort": "Choose the window again",
+        "windowMissing": "Window {name} is closed",
+        "windowMissingShort": "Window closed",
+        "windowSize": "{app} · {width}×{height}"
       },
       "sections": {
         "appearance": "Appearance",

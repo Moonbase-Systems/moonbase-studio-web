@@ -2,6 +2,7 @@ import type { InjectionKey, Ref } from 'vue';
 
 import { bridgePreviewCaptionKey } from '../application/bridge-preview-retry';
 import { bridgeScreenPick } from '../application/bridge-source-preview';
+import { windowSourceProblem } from '../application/bridge-window';
 import { cameraIssueKey, cameraSourceIssue } from '../application/camera-source-status';
 import { peekCameraPreviewStream } from '../components/properties-inspector/camera-preview-stream';
 import { peekScreenPreviewStream } from '../components/properties-inspector/screen-preview-stream';
@@ -228,7 +229,16 @@ export function provideStudioCompositionEngine(audio?: {
     },
     resolveScreenStream: (sourceId) => peekScreenPreviewStream(sourceId) ?? null,
     resolveSourceFeed: (sourceId) => peekBridgePreview(sourceId),
-    bridgePreviewCaption: (_sourceId, status) => t(bridgePreviewCaptionKey(status)),
+    bridgePreviewCaption: (sourceId, status) => {
+      // A window Bridge cannot find says why instead of "waiting".
+      const source = store.project?.sources.find((item) => item.id === sourceId);
+      const problem = source?.type === 'screen' ? windowSourceProblem(source, bridge.sourceErrors) : null;
+      if (problem && source) {
+        const key = problem === 'ambiguous' ? 'windowAmbiguous' : 'windowMissing';
+        return t(`studio.properties.screen.${key}`, { name: source.name });
+      }
+      return t(bridgePreviewCaptionKey(status));
+    },
     resolveCameraStream: (sourceId) => peekCameraPreviewStream(sourceId) ?? null,
     cameraIssue: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);

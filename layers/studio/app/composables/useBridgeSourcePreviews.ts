@@ -50,6 +50,7 @@ export function useBridgeSourcePreviews(options: { keepAlive: () => boolean }): 
     preview: bridge.canPreviewSources,
     kinds: [
       ...(bridge.canCaptureScreens ? (['screen'] as const) : []),
+      ...(bridge.canCaptureWindows ? (['window'] as const) : []),
       ...(bridge.canCaptureCameras ? (['camera'] as const) : []),
     ],
   });

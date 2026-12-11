@@ -2,6 +2,13 @@
 import { cn } from '~/utils/index';
 
 import { type BridgeDisplayChoice, bridgeDisplays, bridgeScreenPick } from '../../../application/bridge-source-preview';
+import {
+  type BridgeWindowChoice,
+  bridgeWindows,
+  isCurrentWindow,
+  windowChoiceName,
+  windowSourceProblem,
+} from '../../../application/bridge-window';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { captureFrameRateOf } from '../../../models/capture-rate.domain';
 import type { SceneId } from '../../../models/ids.domain';
@@ -52,6 +59,38 @@ const screenSources = computed(() => store.project?.sources.filter((source) => s
 const fromBridge = computed(() => bridge.isSessionUsable && bridge.canCaptureScreens);
 const bridgeChoices = computed<BridgeDisplayChoice[]>(() => (fromBridge.value ? bridgeDisplays(bridge.devices) : []));
 
+/** Bridge also captures single windows: the panel offers "Display / Window". */
+const canPickWindows = computed(() => fromBridge.value && bridge.canCaptureWindows);
+const mode = ref<'display' | 'window'>(linkedScreen.value?.settings?.captureTarget === 'window' ? 'window' : 'display');
+const showsWindows = computed(() => canPickWindows.value && mode.value === 'window');
+const windowChoices = computed<BridgeWindowChoice[]>(() => (showsWindows.value ? bridgeWindows(bridge.windows) : []));
+/** A `windows.list` is on its way. The previous list stays visible meanwhile. */
+const loadingWindows = ref(false);
+const windowProblem = computed(() => windowSourceProblem(linkedScreen.value, bridge.sourceErrors));
+
+watch(
+  () => bridge.windows,
+  () => {
+    loadingWindows.value = false;
+  },
+);
+
+/** Asks Bridge for its windows now: the list changes all the time, so it is never cached for long. */
+async function refreshWindows() {
+  loadingWindows.value = true;
+  const sent = await bridge.requestWindows();
+  if (!sent.ok) {
+    loadingWindows.value = false;
+  }
+}
+
+function setMode(next: 'display' | 'window') {
+  mode.value = next;
+  if (next === 'window') {
+    void refreshWindows();
+  }
+}
+
 const captureLive = computed(() => {
   void screenStreamRevision.value;
   const sourceId = linkedScreen.value?.id;
@@ -62,6 +101,12 @@ const sourceLabel = computed(() => {
   const source = linkedScreen.value;
   if (fromBridge.value) {
     const pick = bridgeScreenPick(source, bridge.devices);
+    if (pick === 'window' && source) {
+      if (windowProblem.value === 'ambiguous') {
+        return t('studio.properties.screen.windowAmbiguousShort');
+      }
+      return windowProblem.value === 'lost' ? t('studio.properties.screen.windowMissingShort') : source.name;
+    }
     if (pick === 'listed' && source) {
       return source.name;
     }
@@ -100,8 +145,21 @@ function placePanel() {
 function togglePanel() {
   if (!open.value) {
     placePanel();
+    if (showsWindows.value) {
+      void refreshWindows();
+    }
   }
   open.value = !open.value;
+}
+
+/** Opens the picker on the window list, for a window Bridge could not find without guessing. */
+function repickWindow() {
+  mode.value = 'window';
+  if (!open.value) {
+    togglePanel();
+  } else {
+    void refreshWindows();
+  }
 }
 
 function setShowCursor(value: boolean) {
@@ -167,6 +225,20 @@ function pickBridgeDisplay(display: BridgeDisplayChoice) {
     id: display.id,
     name: display.name,
     ...(width && height ? { width, height } : {}),
+  });
+}
+
+function pickBridgeWindow(choice: BridgeWindowChoice) {
+  open.value = false;
+  const frame = store.project ? outputFrame(store.project) : null;
+  const width = choice.width || frame?.width;
+  const height = choice.height || frame?.height;
+  store.assignScreenDisplay(props.sceneId, props.element.id, {
+    id: choice.id,
+    name: windowChoiceName(choice),
+    ...(width && height ? { width, height } : {}),
+    target: 'window',
+    windowTitle: choice.title,
   });
 }
 
@@ -283,6 +355,22 @@ async function pickDisplay() {
           </div>
         </div>
 
+        <div
+          v-if="fromBridge && windowProblem === 'ambiguous'"
+          class="gap-x-sm flex items-center"
+        >
+          <p :class="cn(textControlClass, 'text-on-surface-dim')">
+            {{ t('studio.properties.screen.windowAmbiguous', { name: linkedScreen?.name ?? '' }) }}
+          </p>
+          <button
+            type="button"
+            :class="cn(inspectorMenuItemClass(), 'w-auto shrink-0')"
+            @click="repickWindow"
+          >
+            {{ t('studio.properties.screen.chooseWindow') }}
+          </button>
+        </div>
+
         <BaseToggleDot
           :model-value="element.settings.showCursor"
           label-typography="inspector"
@@ -303,7 +391,71 @@ async function pickDisplay() {
             :class="cn(inspectorMenuPanelClass, 'overflow-y-auto')"
             :style="panelStyle"
           >
-            <template v-if="fromBridge">
+            <div
+              v-if="canPickWindows"
+              class="gap-x-xxx-sm mb-xxx-sm flex"
+              role="group"
+            >
+              <button
+                v-for="target in ['display', 'window'] as const"
+                :key="target"
+                type="button"
+                :aria-pressed="mode === target"
+                :class="
+                  cn(
+                    inspectorMenuItemClass(),
+                    'flex-1 justify-center',
+                    mode === target && 'bg-accent text-on-accent hover:bg-accent-dim',
+                  )
+                "
+                @click="setMode(target)"
+              >
+                {{
+                  target === 'display'
+                    ? t('studio.properties.screen.targetDisplay')
+                    : t('studio.properties.screen.targetWindow')
+                }}
+              </button>
+            </div>
+            <template v-if="showsWindows">
+              <p
+                v-if="loadingWindows"
+                :class="cn(textControlClass, 'px-xxx-sm text-on-surface-dim')"
+              >
+                {{ t('studio.properties.screen.loadingWindows') }}
+              </p>
+              <p
+                v-else-if="windowChoices.length === 0"
+                :class="cn(textControlClass, 'px-xxx-sm text-on-surface-dim')"
+              >
+                {{ t('studio.properties.screen.noBridgeWindows') }}
+              </p>
+              <button
+                v-for="choice in windowChoices"
+                :key="choice.id"
+                type="button"
+                :class="
+                  cn(
+                    inspectorMenuItemClass(),
+                    'py-tiny h-auto flex-col items-start',
+                    isCurrentWindow(choice, linkedScreen) && 'bg-accent text-on-accent hover:bg-accent-dim',
+                  )
+                "
+                @click="pickBridgeWindow(choice)"
+              >
+                <span class="w-full truncate">{{ windowChoiceName(choice) }}</span>
+                <span class="w-full truncate opacity-70">
+                  {{
+                    t('studio.properties.screen.windowSize', {
+                      app: choice.app,
+                      width: choice.width,
+                      height: choice.height,
+                    })
+                  }}
+                </span>
+              </button>
+            </template>
+            <template v-else-if="fromBridge">
               <p
                 v-if="bridgeChoices.length === 0"
                 :class="cn(textControlClass, 'px-xxx-sm text-on-surface-dim')"

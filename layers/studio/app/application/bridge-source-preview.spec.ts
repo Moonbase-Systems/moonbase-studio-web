@@ -64,6 +64,19 @@ describe('bridge source preview', () => {
     expect(bridgePreviewKey(screen({ displayId: 'a' }), devices, { preview: true, kinds: [] })).toBeNull();
   });
 
+  it('keys a window by its own id, only when Bridge captures windows', () => {
+    const windowId = 'window:chrome.exe:Chrome_WidgetWin_1:0x10';
+    const windows: BridgePreviewSupport = { preview: true, kinds: ['screen', 'window'] };
+    const picked = screen({ displayId: windowId, settings: { captureTarget: 'window', windowTitle: 'Docs' } });
+    // Windows are not in the device list: Bridge finds the window itself.
+    expect(bridgePreviewKey(picked, [], windows)).toBe(windowId);
+    expect(bridgePreviewKey(picked, [], screens)).toBeNull();
+    expect(
+      bridgePreviewKey(screen({ displayId: 'display-1', settings: { captureTarget: 'window' } }), [], windows),
+    ).toBeNull();
+    expect(bridgePreviewKey(screen({ settings: { captureTarget: 'window' } }), [], windows)).toBeNull();
+  });
+
   it('keys a camera only when Bridge captures cameras and lists the device', () => {
     const devices = [display('a', 'Main'), camera];
     expect(bridgePreviewKey(webcam('cam'), devices, screens)).toBeNull();
@@ -80,5 +93,8 @@ describe('bridge source preview', () => {
     expect(bridgeScreenPick(screen(), devices)).toBe('unset');
     expect(bridgeScreenPick(screen({ displayId: 'a' }), devices)).toBe('listed');
     expect(bridgeScreenPick(screen({ displayId: 'b' }), devices)).toBe('missing');
+    expect(
+      bridgeScreenPick(screen({ displayId: 'window:a.exe:C:0x1', settings: { captureTarget: 'window' } }), devices),
+    ).toBe('window');
   });
 });
