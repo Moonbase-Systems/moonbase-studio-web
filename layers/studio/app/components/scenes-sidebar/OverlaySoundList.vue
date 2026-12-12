@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
-import { useStudioAudioDevices } from '../../composables/useStudioAudioDevices';
+import { type MicrophoneChoice, useStudioAudioDevices } from '../../composables/useStudioAudioDevices';
 import { sha256Hex } from '../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../infrastructure/assets/asset-session';
-import type { AudioInputView } from '../../infrastructure/audio/audio-devices';
 import { shortDeviceName } from '../../infrastructure/audio/device-label';
 import { captureSystemAudio } from '../../infrastructure/audio/raw-capture';
 import type { AssetId, ChannelId, SourceId } from '../../models/ids.domain';
@@ -49,7 +48,7 @@ function soundNameFrom(raw: string) {
   return (base || raw || t('studio.audio.overlay.sounds')).slice(0, 64);
 }
 
-function deviceLabel(device: AudioInputView) {
+function deviceLabel(device: MicrophoneChoice) {
   return device.named ? device.label : t('studio.audio.unnamedDevice');
 }
 
@@ -167,7 +166,7 @@ function publishSource(sourceId: SourceId, name: string) {
   }
 }
 
-async function addMicrophone(device: AudioInputView) {
+async function addMicrophone(device: MicrophoneChoice) {
   const project = store.project;
   if (!project) {
     return;
@@ -187,7 +186,7 @@ async function addMicrophone(device: AudioInputView) {
   if (!source) {
     return;
   }
-  const active = devices.snapshot.inputs.some((item) => item.deviceId === device.deviceId && item.status === 'active');
+  const active = devices.microphones.some((item) => item.deviceId === device.deviceId && item.status === 'active');
   if (!active) {
     try {
       await devices.startMicrophone(source.id, device.deviceId);
@@ -315,19 +314,27 @@ function removeGlobalChannel(channelId: ChannelId) {
             {{ t('studio.properties.labels.microphones') }}
           </p>
           <p
-            v-if="devices.snapshot.inputs.length === 0"
+            v-if="devices.microphones.length === 0"
             class="text-body-sm text-on-surface-dim px-xxx-sm font-sans"
           >
             {{ t('studio.audio.noInputs') }}
           </p>
           <button
-            v-for="device in devices.snapshot.inputs"
+            v-for="device in devices.microphones"
             :key="device.deviceId"
             type="button"
             :class="cn(inspectorMenuItemClass(false), 'w-full min-w-0')"
             @click="addMicrophone(device)"
           >
-            <span class="min-w-0 flex-1 truncate text-left">{{ deviceLabel(device) }}</span>
+            <span class="min-w-0 flex-1 truncate text-left">
+              {{ deviceLabel(device) }}
+              <span
+                v-if="device.isDefault"
+                class="text-on-surface-dim"
+              >
+                · {{ t('studio.options.bridge.isDefault') }}
+              </span>
+            </span>
           </button>
         </div>
         <div

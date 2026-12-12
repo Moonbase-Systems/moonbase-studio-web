@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { audioSourceIssue } from '../../../application/audio-device-match';
+import { audioMatchIssues } from '../../../composables/useAudioDeviceMatching';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
-import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
-import type { AudioInputView } from '../../../infrastructure/audio/audio-devices';
+import { type MicrophoneChoice, useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
 import { captureSystemAudio } from '../../../infrastructure/audio/raw-capture';
 import type { ChannelId, SceneId } from '../../../models/ids.domain';
 import type { AudioVisualElement } from '../../../models/scene-elements';
 import type { AudioSource } from '../../../models/source.domain';
+import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
 import {
   inspectorChevronClass,
@@ -28,6 +30,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const store = useStudioSessionStore();
 const devices = useStudioAudioDevices();
+const bridge = useBridgeConnectionStore();
 const { applyUpdate } = useElementInspectorUpdate();
 
 const channel = computed(() => store.project?.audioMixer.channels.find((item) => item.id === props.channelId));
@@ -59,6 +62,29 @@ const statusKey = {
 
 const hasDisconnected = computed(() => devices.snapshot.inputs.some((device) => device.status === 'disconnected'));
 
+const issueKey = {
+  needsBridge: 'studio.audio.needsBridge',
+  missing: 'studio.audio.missingInBridge',
+  ambiguous: 'studio.audio.ambiguousInBridge',
+  bridgeOnly: 'studio.audio.bridgeOnly',
+} as const;
+
+const sourceNote = computed(() => {
+  for (const source of channelSources.value) {
+    const issue = audioSourceIssue({
+      source,
+      devices: bridge.devices,
+      bridgeListsInputs: devices.fromBridge,
+      matchIssue: audioMatchIssues.value.get(source.id),
+      bridgeOnly: devices.bridgeOnly.has(source.id),
+    });
+    if (issue) {
+      return t(issueKey[issue], { name: source.name });
+    }
+  }
+  return '';
+});
+
 const statusMessage = computed(() => {
   if (devices.snapshot.permission === 'denied') {
     return t('studio.audio.permissionDenied');
@@ -69,7 +95,7 @@ const statusMessage = computed(() => {
   if (devices.systemEnded) {
     return t('studio.audio.systemEnded');
   }
-  return '';
+  return sourceNote.value;
 });
 
 const systemNeedsCapture = computed(
@@ -106,8 +132,13 @@ async function togglePanel() {
   open.value = !open.value;
 }
 
-function deviceLabel(device: AudioInputView): string {
+function deviceLabel(device: MicrophoneChoice): string {
   return device.named ? device.label : t('studio.audio.unnamedDevice');
+}
+
+function menuLabel(device: MicrophoneChoice): string {
+  const suffix = device.isDefault ? ` · ${t('studio.options.bridge.isDefault')}` : '';
+  return `${deviceLabel(device)}${suffix} · ${t(statusKey[device.status])}`;
 }
 
 function ensureOnChannel(sourceId: string) {
@@ -138,7 +169,7 @@ async function attachSource(sourceId: string, deviceId: string) {
   if (deviceId === 'system') {
     return;
   }
-  const active = devices.snapshot.inputs.some((device) => device.deviceId === deviceId && device.status === 'active');
+  const active = devices.microphones.some((device) => device.deviceId === deviceId && device.status === 'active');
   if (!active) {
     try {
       await devices.startMicrophone(sourceId, deviceId);
@@ -148,7 +179,7 @@ async function attachSource(sourceId: string, deviceId: string) {
   }
 }
 
-async function pickDevice(device: AudioInputView) {
+async function pickDevice(device: MicrophoneChoice) {
   const project = store.project;
   if (!project) {
     return;
@@ -265,13 +296,13 @@ async function pickSystem() {
       @keydown.esc="open = false"
     >
       <p
-        v-if="devices.snapshot.labelsHidden"
+        v-if="devices.snapshot.labelsHidden && !devices.fromBridge"
         class="text-body-sm text-on-surface px-xxx-sm font-sans"
       >
         {{ t('studio.audio.namesHidden') }}
       </p>
       <p
-        v-if="devices.snapshot.inputs.length === 0"
+        v-if="devices.microphones.length === 0"
         class="text-body-sm text-on-surface-dim px-xxx-sm font-sans"
       >
         {{ t('studio.audio.noInputs') }}
@@ -280,13 +311,13 @@ async function pickSystem() {
         {{ t('studio.properties.labels.microphones') }}
       </p>
       <button
-        v-for="device in devices.snapshot.inputs"
+        v-for="device in devices.microphones"
         :key="device.deviceId"
         type="button"
         :class="cn(inspectorMenuItemClass(selectedDeviceIds.has(device.deviceId)), 'group overflow-hidden')"
         @click="pickDevice(device)"
       >
-        <InspectorMarqueeLabel :label="`${deviceLabel(device)} · ${t(statusKey[device.status])}`" />
+        <InspectorMarqueeLabel :label="menuLabel(device)" />
       </button>
       <button
         type="button"
