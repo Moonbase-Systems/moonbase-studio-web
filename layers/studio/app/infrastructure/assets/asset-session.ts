@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+
 import type { Asset } from '../../models/asset.domain';
 
 type HeldAsset = {
@@ -7,6 +9,13 @@ type HeldAsset = {
 };
 
 const held = new Map<string, HeldAsset>();
+
+/**
+ * Grows whenever the session gains, replaces or drops file bytes. The map above is not reactive,
+ * and a picker adds the asset to the document before it holds the file, so the canvas watches
+ * this to draw the element once its file is here.
+ */
+export const assetSessionRevision = ref(0);
 
 const objectUrl = (blob: Blob): string => {
   const factory = URL as { createObjectURL?: (value: Blob) => string };
@@ -34,6 +43,7 @@ export function holdAssetBlob(assetId: string, blob: Blob, mimeType?: string): s
     revokeUrl(previous.url);
   }
   held.set(assetId, { blob: file, url, mimeType: type });
+  assetSessionRevision.value += 1;
   return url;
 }
 
@@ -62,4 +72,5 @@ export function clearAssetSession(): void {
     revokeUrl(item.url);
   }
   held.clear();
+  assetSessionRevision.value += 1;
 }

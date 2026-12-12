@@ -17,6 +17,7 @@ import { cameraMatchIssues } from '../../composables/useCameraDeviceMatching';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
+import { assetSessionRevision } from '../../infrastructure/assets/asset-session';
 import { bridgePreviewRevision } from '../../infrastructure/bridge/bridge-preview-feed';
 import { channelAudibleInScene, normalizeLevelDb } from '../../models/audio.domain';
 import { outputFrame } from '../../models/output-profile.domain';
@@ -319,6 +320,8 @@ watch(
     isReady,
     screenStreamRevision,
     bridgePreviewRevision,
+    // A file picked for an animation, video or image arrives after the element is in the document.
+    assetSessionRevision,
     // A camera error, a lost camera or a failed name match changes the camera's caption.
     () => bridge.sourceErrors,
     () => bridge.devices,
