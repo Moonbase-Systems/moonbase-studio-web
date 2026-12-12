@@ -71,6 +71,7 @@ import {
   renameScene,
   renameSource,
   reorderAudioEffect,
+  replaceAudioDevices,
   replaceCameraDevices,
   resetAudioEffectCommand,
   restoreProject,
@@ -84,6 +85,7 @@ import {
   setBrowserPageAudio,
   setLayerLocked,
   setLayerVisibility,
+  setMonitorDevice,
   setSceneBackground,
   setSceneDefaultTransition,
   setSelectedLayers,
@@ -121,6 +123,7 @@ import type {
 import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from './commands/project-commands';
 import type {
   AnimationSourceChanges,
+  AudioDeviceReplacementChange,
   BrowserSourceChanges,
   CameraDeviceChoice,
   CameraDeviceReplacementChange,
@@ -395,6 +398,9 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     replaceCameraDevices: (replacements: readonly CameraDeviceReplacementChange[]) =>
       run((session, context) => replaceCameraDevices(session, replacements, context)),
 
+    replaceAudioDevices: (replacements: readonly AudioDeviceReplacementChange[]) =>
+      run((session, context) => replaceAudioDevices(session, replacements, context)),
+
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       run((session, context) => updateAnimationSource(session, sourceId, changes, context)),
 
@@ -417,6 +423,9 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) =>
       run((session, context) => updatePreviewFrameRate(session, frameRate, context)),
+
+    setMonitorDevice: (deviceId: string | null) =>
+      run((session, context) => setMonitorDevice(session, deviceId, context)),
     updateStreamOutput: (changes: StreamOutputChanges) =>
       run((session, context) => updateStreamOutput(session, changes, context)),
 

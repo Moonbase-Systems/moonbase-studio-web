@@ -20,6 +20,7 @@ import type {
 } from '../application/commands/project-commands';
 import type {
   AnimationSourceChanges,
+  AudioDeviceReplacementChange,
   BrowserSourceChanges,
   CameraDeviceChoice,
   CameraDeviceReplacementChange,
@@ -207,6 +208,8 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       service.assignCameraDevice(sceneId, elementId, choice),
     replaceCameraDevices: (replacements: readonly CameraDeviceReplacementChange[]) =>
       service.replaceCameraDevices(replacements),
+    replaceAudioDevices: (replacements: readonly AudioDeviceReplacementChange[]) =>
+      service.replaceAudioDevices(replacements),
 
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       service.updateAnimationSource(sourceId, changes),
@@ -218,6 +221,7 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     applyOutputPreset: (presetId: string) => service.applyOutputPreset(presetId),
     updateCaptureFrameRate: (frameRate: 15 | 30 | 60) => service.updateCaptureFrameRate(frameRate),
     updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) => service.updatePreviewFrameRate(frameRate),
+    setMonitorDevice: (deviceId: string | null) => service.setMonitorDevice(deviceId),
     updateStreamOutput: (changes: StreamOutputChanges) => service.updateStreamOutput(changes),
     addAsset: (draft: AssetDraft) => service.addAsset(draft),
     updateAsset: (assetId: AssetId, changes: AssetChanges) => service.updateAsset(assetId, changes),

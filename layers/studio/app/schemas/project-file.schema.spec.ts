@@ -260,4 +260,12 @@ describe('projectFileSchema', () => {
       expect(result.data.project.audioMixer.channels[0]?.global).toBe(false);
     }
   });
+
+  it('keeps the monitor output and accepts a document without it', () => {
+    const file = createValidProjectFile();
+    expect(projectFileSchema.safeParse(file).success).toBe(true);
+    file.project.settings.audio.monitorDeviceId = '{out}';
+    const result = projectFileSchema.safeParse(file);
+    expect(result.success && result.data.project.settings.audio.monitorDeviceId).toBe('{out}');
+  });
 });

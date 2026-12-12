@@ -507,6 +507,52 @@ export const replaceCameraDevices = (
   );
 };
 
+/** A microphone source pointed at another device id. The source keeps its name. */
+export type AudioDeviceReplacementChange = { sourceId: SourceId; deviceId: string };
+
+/** Swaps browser microphone ids for Bridge ones (D8) on several sources in one history step. */
+export const replaceAudioDevices = (
+  session: StudioSession,
+  replacements: readonly AudioDeviceReplacementChange[],
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  if (replacements.length === 0) {
+    return portErr({ kind: 'invalid-argument', message: 'No microphone to replace' });
+  }
+  for (const replacement of replacements) {
+    const source = session.project.sources.find((item) => item.id === replacement.sourceId);
+    if (!source) {
+      return portErr({ kind: 'source-not-found', sourceId: replacement.sourceId });
+    }
+    if (source.type !== 'audio') {
+      return portErr({ kind: 'invalid-argument', message: 'Source is not an audio source' });
+    }
+    if (!replacement.deviceId) {
+      return portErr({ kind: 'invalid-argument', message: 'Microphone id cannot be empty' });
+    }
+  }
+
+  return withClonedProject(
+    session,
+    (project) => {
+      for (const replacement of replacements) {
+        const target = project.sources.find((item) => item.id === replacement.sourceId);
+        if (target?.type === 'audio') {
+          target.deviceId = replacement.deviceId;
+        }
+      }
+    },
+    ctx,
+  );
+};
+
 export type BrowserSourceChanges = {
   url?: string;
   width?: number;

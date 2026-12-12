@@ -772,4 +772,35 @@ describe('source commands', () => {
     const alerts = cleared.value.project.sources.find((item) => item.id === firstId);
     expect(alerts?.type === 'browser' && alerts.audio).toBe(false);
   });
+
+  it('swaps microphone ids in one history step and keeps the names', () => {
+    let session: StudioSession = createEmptyStudioSession();
+    const service = createStudioService({
+      state: {
+        get: () => session,
+        set: (next) => {
+          session = next;
+        },
+      },
+      context: createTestContext(['p1', 's1', 'h1', 'src-mic', 'h2', 'src-text', 'h3', 'h4']),
+    });
+    service.initialize();
+    service.createProject({ name: 'Demo' });
+    expect(service.addSource({ type: 'audio', name: 'Yeti', deviceId: 'browser-1' }).ok).toBe(true);
+    expect(service.addSource({ type: 'text', name: 'T', content: '' }).ok).toBe(true);
+
+    const [micId, textId] = session.project!.sources.map((source) => source.id);
+
+    const before = session.project!.history.past.length;
+    expect(service.replaceAudioDevices([{ sourceId: micId!, deviceId: '{mic}' }]).ok).toBe(true);
+    expect(session.project!.history.past).toHaveLength(before + 1);
+    expect(session.project!.sources[0]).toMatchObject({ name: 'Yeti', deviceId: '{mic}' });
+    service.undo();
+    expect(session.project!.sources[0]).toMatchObject({ deviceId: 'browser-1' });
+
+    expect(service.replaceAudioDevices([]).ok).toBe(false);
+    expect(service.replaceAudioDevices([{ sourceId: 'nope', deviceId: '{mic}' }]).ok).toBe(false);
+    expect(service.replaceAudioDevices([{ sourceId: textId!, deviceId: '{mic}' }]).ok).toBe(false);
+    expect(service.replaceAudioDevices([{ sourceId: micId!, deviceId: '' }]).ok).toBe(false);
+  });
 });
