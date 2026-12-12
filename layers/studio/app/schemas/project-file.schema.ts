@@ -256,6 +256,7 @@ const projectSettingsSchema = z.object({
   audio: z.object({
     sampleRate: z.number().positive(),
     channels: z.number().int().positive(),
+    monitorDeviceId: z.string().max(512).optional(),
   }),
   output: z.object({
     profile: z.string().optional(),

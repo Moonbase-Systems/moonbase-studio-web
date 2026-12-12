@@ -3,6 +3,7 @@ import { computed, shallowRef } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { type BridgeAssetUploadState, createBridgeAssetUploadState } from '../application/bridge-asset-upload';
+import { bridgeAudioDevices } from '../application/bridge-audio';
 import {
   type BridgeConnectionState,
   createBridgeConnectionState,
@@ -79,6 +80,18 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canCaptureCameras = computed(
     () => connected.value?.hello.capabilities.features.includes('camera_capture') ?? false,
   );
+  /** Bridge's microphones while the session is usable, in Bridge's order. */
+  const bridgeAudioInputs = computed(() =>
+    isSessionUsable.value ? bridgeAudioDevices(devices.value, 'audio_input') : [],
+  );
+  /** Bridge's audio outputs while the session is usable, in Bridge's order. */
+  const bridgeAudioOutputs = computed(() =>
+    isSessionUsable.value ? bridgeAudioDevices(devices.value, 'audio_output') : [],
+  );
+  /** Microphones are picked from Bridge's list. A Bridge without an audio list leaves the browser's. */
+  const listsAudioInputs = computed(() => bridgeAudioInputs.value.length > 0);
+  /** The monitor output is picked from Bridge's list. */
+  const listsAudioOutputs = computed(() => bridgeAudioOutputs.value.length > 0);
   /** Bridge accepts asset files over HTTP (contract 1.4). */
   const canUploadAssets = computed(
     () => connected.value?.hello.capabilities.features.includes('asset_upload') ?? false,
@@ -154,6 +167,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canCaptureWindows,
     windows,
     canCaptureCameras,
+    bridgeAudioInputs,
+    bridgeAudioOutputs,
+    listsAudioInputs,
+    listsAudioOutputs,
     canUploadAssets,
     assetUpload,
     setAssetUpload,

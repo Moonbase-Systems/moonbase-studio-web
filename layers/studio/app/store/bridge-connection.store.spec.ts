@@ -103,4 +103,13 @@ describe('useBridgeConnectionStore', () => {
     expect(session.project).toBe(before);
     expect(session.isDirty).toBe(false);
   });
+
+  it('lists no audio devices until the session is usable', () => {
+    const store = useBridgeConnectionStore();
+    const { client, emit } = fakeClient();
+    store.connect(client);
+    emit({ status: 'offline', attempt: 1 });
+    expect(store.listsAudioInputs).toBe(false);
+    expect(store.bridgeAudioOutputs).toEqual([]);
+  });
 });

@@ -22,6 +22,8 @@ export type ProjectVideoSettings = {
 export type ProjectAudioSettings = {
   sampleRate: number;
   channels: number;
+  /** Bridge `audio_output` id for the monitor. Absent means the system output. */
+  monitorDeviceId?: string;
 };
 
 /** Where and how Bridge publishes the program (FR-02). Not the output frame. */

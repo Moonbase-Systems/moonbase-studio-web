@@ -331,3 +331,39 @@ export const updateStreamOutput = (
     ctx,
   );
 };
+
+/** Longest device id the document keeps. */
+const DEVICE_ID_MAX = 512;
+
+/**
+ * Sets the monitor output, a Bridge `audio_output` id. `null` (or an empty id) means the system
+ * output and removes the field.
+ */
+export const setMonitorDevice = (
+  session: StudioSession,
+  deviceId: string | null,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  const next = deviceId?.trim().slice(0, DEVICE_ID_MAX) || undefined;
+  if (session.project.settings.audio.monitorDeviceId === next) {
+    return portOk(session);
+  }
+  return withClonedProject(
+    session,
+    (project) => {
+      if (next) {
+        project.settings.audio.monitorDeviceId = next;
+      } else {
+        delete project.settings.audio.monitorDeviceId;
+      }
+    },
+    ctx,
+  );
+};
