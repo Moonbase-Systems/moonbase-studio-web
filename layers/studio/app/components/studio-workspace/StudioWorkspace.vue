@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAudioDeviceMatching } from '../../composables/useAudioDeviceMatching';
 import { useBridgeAssetUpload } from '../../composables/useBridgeAssetUpload';
 import { useBridgeConnection } from '../../composables/useBridgeConnection';
 import { useBridgeProjectSync } from '../../composables/useBridgeProjectSync';
@@ -8,6 +9,7 @@ import { useCameraPreview } from '../../composables/useCameraPreview';
 import { provideStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useHistoryShortcuts } from '../../composables/useHistoryShortcuts';
 import { useLayerStackShortcuts } from '../../composables/useLayerStackShortcuts';
+import { useMonitorOutput } from '../../composables/useMonitorOutput';
 import { provideStudioAudioDevices } from '../../composables/useStudioAudioDevices';
 import { provideStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { useStudioOverlayEventBridge } from '../../composables/useStudioOverlayEventBridge';
@@ -43,7 +45,9 @@ useCameraPreview(() => {
     void composition.render(scene);
   }
 });
-provideStudioAudioDevices(audioEngine);
+const audioDevices = provideStudioAudioDevices(audioEngine);
+useAudioDeviceMatching(audioDevices);
+useMonitorOutput(audioEngine, audioDevices);
 const studioReveal = useState(STUDIO_BOOT_REVEAL_KEY, () => false);
 
 const playback = provideStudioOverlayPlayback(audioEngine);

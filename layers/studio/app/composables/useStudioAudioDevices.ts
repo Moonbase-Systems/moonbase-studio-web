@@ -1,18 +1,35 @@
 import type { InjectionKey } from 'vue';
 import { inject, onMounted, onScopeDispose, provide, reactive, ref, watch } from 'vue';
 
+import { browserInputFor, isBridgeAudioId } from '../application/audio-device-match';
 import {
   type AudioDevicePort,
   AudioDeviceSession,
   type AudioDeviceSnapshot,
+  type AudioInputStatus,
 } from '../infrastructure/audio/audio-devices';
 import { disarmBrowserProcessing, rawTabAudioConstraints } from '../infrastructure/audio/raw-capture';
 import { microphoneSourcesToResume } from '../playback/microphone-resume';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import type { StudioAudioEngineHandle } from './useStudioAudioEngine';
 
+/** A microphone the pickers offer: Bridge's list when connected, the browser's otherwise. */
+export type MicrophoneChoice = {
+  deviceId: string;
+  label: string;
+  named: boolean;
+  status: AudioInputStatus;
+  isDefault: boolean;
+};
+
 export type StudioAudioDeviceHandle = {
   snapshot: AudioDeviceSnapshot;
+  /** The pickers list Bridge's microphones and save its endpoint ids. */
+  fromBridge: boolean;
+  microphones: MicrophoneChoice[];
+  /** Sources with a Bridge id the browser has no microphone for: no level until Bridge mixes (stage 9). */
+  bridgeOnly: ReadonlySet<string>;
   systemEnded: boolean;
   systemLive: boolean;
   browserTabLive: boolean;
@@ -67,6 +84,25 @@ export function provideStudioAudioDevices(engine: StudioAudioEngineHandle): Stud
   let systemStream: MediaStream | null = null;
   let resumeGeneration = 0;
   const store = useStudioSessionStore();
+  const bridge = useBridgeConnectionStore();
+  const bridgeOnly = reactive(new Set<string>());
+
+  const browserIdFor = (deviceId: string, fallbackName: string): string | null =>
+    browserInputFor({ deviceId, fallbackName, devices: bridge.devices, browserInputs: snapshot.inputs });
+
+  /**
+   * A Bridge id is opened as the browser microphone with the same name (the mirror until stage 9).
+   * Null when the browser has none.
+   */
+  const mirrorId = async (sourceId: string, deviceId: string): Promise<string | null> => {
+    const name = store.project?.sources.find((source) => source.id === sourceId)?.name ?? '';
+    let found = browserIdFor(deviceId, name);
+    if (!found && snapshot.labelsHidden) {
+      await session?.revealLabels();
+      found = browserIdFor(deviceId, name);
+    }
+    return found;
+  };
 
   const captureBrowserTab = async (): Promise<MediaStream | null> => {
     if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -117,16 +153,25 @@ export function provideStudioAudioDevices(engine: StudioAudioEngineHandle): Stud
     session = next;
     const stop = next.start();
     const unsubscribe = next.subscribe(apply);
-    const resumeMicrophones = async () => {
+    const resumeMicrophones = async (skipOwned = false) => {
       const token = ++resumeGeneration;
       const project = store.project;
       const projectId = project?.id;
       if (!project || !projectId) {
         return;
       }
+      try {
+        // Matching a Bridge id needs the browser's list first.
+        await next.refresh();
+      } catch {
+        // Without the list the saved browser ids still open.
+      }
       for (const item of microphoneSourcesToResume(project)) {
         if (token !== resumeGeneration || store.project?.id !== projectId) {
           return;
+        }
+        if (skipOwned && next.ownedSourceIds().includes(item.sourceId)) {
+          continue;
         }
         try {
           await handle.startMicrophone(item.sourceId, item.deviceId);
@@ -142,16 +187,49 @@ export function provideStudioAudioDevices(engine: StudioAudioEngineHandle): Stud
       },
       { immediate: true },
     );
+    // Bridge's list may arrive after the project: open the mirrors it now names.
+    const stopBridgeResume = watch(
+      () => bridge.bridgeAudioInputs.map((device) => device.id).join('|'),
+      () => {
+        void resumeMicrophones(true);
+      },
+    );
     onScopeDispose(() => {
       stop();
       unsubscribe();
       stopResume();
+      stopBridgeResume();
       session = null;
     });
   });
 
   const handle: StudioAudioDeviceHandle = reactive({
     snapshot,
+    bridgeOnly,
+    get fromBridge() {
+      return bridge.listsAudioInputs;
+    },
+    get microphones(): MicrophoneChoice[] {
+      if (!bridge.listsAudioInputs) {
+        return snapshot.inputs.map((device) => ({
+          deviceId: device.deviceId,
+          label: device.label,
+          named: device.named,
+          status: device.status,
+          isDefault: false,
+        }));
+      }
+      return bridge.bridgeAudioInputs.map((device) => {
+        const browserId = browserIdFor(device.id, device.name);
+        return {
+          deviceId: device.id,
+          label: device.name,
+          named: true,
+          status: snapshot.inputs.find((input) => input.deviceId === browserId)?.status ?? 'available',
+          isDefault: device.isDefault,
+        };
+      });
+    },
     get systemEnded() {
       return systemEnded.value;
     },
@@ -168,7 +246,21 @@ export function provideStudioAudioDevices(engine: StudioAudioEngineHandle): Stud
       if (!session) {
         return;
       }
-      const stream = await session.startMicrophone(sourceId, deviceId);
+      let target = deviceId;
+      if (isBridgeAudioId(deviceId)) {
+        const browserId = await mirrorId(sourceId, deviceId);
+        if (!browserId) {
+          bridgeOnly.add(sourceId);
+          session?.releaseSource(sourceId);
+          return;
+        }
+        target = browserId;
+      }
+      bridgeOnly.delete(sourceId);
+      if (!session) {
+        return;
+      }
+      const stream = await session.startMicrophone(sourceId, target);
       const tracks = stream.getAudioTracks();
       engine.armStream(sourceId, stream as MediaStream, () => {
         session?.releaseTracks(sourceId, tracks);
@@ -218,6 +310,9 @@ export function useStudioAudioDevices(): StudioAudioDeviceHandle {
   return (
     inject(StudioAudioDevicesKey, null) ?? {
       snapshot: reactive(emptySnapshot()),
+      fromBridge: false,
+      microphones: [],
+      bridgeOnly: new Set<string>(),
       systemEnded: false,
       systemLive: false,
       browserTabLive: false,

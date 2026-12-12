@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from 'reka-ui';
 
+import { bridgeAudioPick } from '../../application/bridge-audio';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
 import type { ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -115,10 +116,39 @@ const LIVE_RECORDING_FIELDS = new Set([
   'recordingBitrateKbps',
 ]);
 
+/** With Bridge's output list the monitor row is a live select instead of the placeholder. */
+function liveRow(section: SectionId, id: string): boolean {
+  if (section === 'recording') {
+    return LIVE_RECORDING_FIELDS.has(id);
+  }
+  return section === 'audio' && id === 'monitorDeviceId' && bridge.listsAudioOutputs;
+}
+
 function fieldRows(section: SectionId): OptionFieldSpec[] {
-  return OPTION_FIELD_CATALOG.filter(
-    (row) => row.section === section && !(section === 'recording' && LIVE_RECORDING_FIELDS.has(row.id)),
-  );
+  return OPTION_FIELD_CATALOG.filter((row) => row.section === section && !liveRow(section, row.id));
+}
+
+/** The select cannot hold an empty value, so "system output" has its own. */
+const SYSTEM_OUTPUT = 'system';
+
+const monitorDeviceId = computed(() => store.project?.settings.audio.monitorDeviceId ?? '');
+const monitorMissing = computed(
+  () => bridgeAudioPick(monitorDeviceId.value || undefined, bridge.devices, 'audio_output') === 'missing',
+);
+
+const monitorChoices = computed<StudioOptionSelectChoice[]>(() => [
+  { value: SYSTEM_OUTPUT, label: t('studio.options.values.systemOutput') },
+  ...bridge.bridgeAudioOutputs.map((device) => ({
+    value: device.id,
+    label: device.isDefault ? `${device.name} · ${t('studio.options.bridge.isDefault')}` : device.name,
+  })),
+  ...(monitorMissing.value
+    ? [{ value: monitorDeviceId.value, label: t('studio.options.audio.monitorMissingShort'), disabled: true }]
+    : []),
+]);
+
+function onMonitorChange(value: string) {
+  store.setMonitorDevice(value === SYSTEM_OUTPUT ? null : value);
 }
 
 function showsFieldGroup(section: SectionId, index: number): boolean {
@@ -558,6 +588,29 @@ function onAssetChange(assetId: string) {
                     :checked="row.checked"
                     :choices="fieldChoices(row)"
                   />
+                </template>
+                <template v-if="sectionId === 'audio' && bridge.listsAudioOutputs">
+                  <p :class="[optionGroupClass, 'mt-xx-lg']">{{ t('studio.options.groups.monitor') }}</p>
+                  <div :class="optionRowClass">
+                    <label
+                      :class="optionLabelClass"
+                      for="studio-options-monitor"
+                    >
+                      {{ t('studio.options.fields.monitorDeviceId') }}
+                    </label>
+                    <StudioOptionSelect
+                      id="studio-options-monitor"
+                      :model-value="monitorDeviceId || SYSTEM_OUTPUT"
+                      :choices="monitorChoices"
+                      :disabled="!store.project"
+                      @update:model-value="onMonitorChange"
+                    />
+                  </div>
+                  <p class="text-body-sm text-on-surface-dim max-w-[46rem] font-sans">
+                    {{
+                      monitorMissing ? t('studio.options.audio.monitorMissing') : t('studio.options.audio.monitorHint')
+                    }}
+                  </p>
                 </template>
                 <template v-if="sectionId === 'devices'">
                   <p :class="[optionGroupClass, 'mt-xx-lg']">{{ t('studio.options.bridge.devices') }}</p>

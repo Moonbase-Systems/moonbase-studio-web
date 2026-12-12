@@ -19,7 +19,9 @@
     },
     "audio": {
       "addEffect": "Dodaj efekt",
+      "ambiguousInBridge": "Bridge ma kilka mikrofonów o nazwie „{name}”. Wybierz jeden.",
       "applyPreset": "Zastosuj",
+      "bridgeOnly": "Ten mikrofon jest z listy Bridge. Przeglądarka nie ma mikrofonu o tej nazwie, więc Studio nie pokazuje poziomu.",
       "bypassed": "Omijany",
       "chainFailed": "Efekt się nie uruchomił. Reszta kanału zostaje podłączona.",
       "curveEq": "{frequency} Hz, {gain} dB",
@@ -41,9 +43,11 @@
       "master": "Master",
       "masterEffects": "Wyjście programu",
       "masterEffectsHint": "Efekty na sumie wszystkich kanałów, przed strumieniem programu.",
+      "missingInBridge": "Bridge nie widzi „{name}”. Wybierz mikrofon z listy.",
       "moveDown": "Niżej",
       "moveUp": "Wyżej",
       "namesHidden": "Nazwy mikrofonów są ukryte, dopóki nie zezwolisz na dostęp. To nie jest awaria urządzenia.",
+      "needsBridge": "Ten mikrofon wybrano z Bridge. Połącz Bridge, żeby go użyć.",
       "noInputs": "Nie widać jeszcze mikrofonów",
       "overlay": {
         "addSound": "Dodaj dźwięk",
@@ -275,6 +279,11 @@
         "ungroup": "Rozgrupuj",
         "visibility": "Pokaż lub ukryj"
       },
+      "audio": {
+        "monitorHint": "Dopóki Bridge nie miksuje dźwięku, odsłuch gra przeglądarka na wyjściu o tej samej nazwie.",
+        "monitorMissing": "Bridge nie widzi tego wyjścia. Odsłuch gra na wyjściu systemowym.",
+        "monitorMissingShort": "Brak wyjścia"
+      },
       "background": {
         "asset": "Obraz",
         "color": "Kolor",
@@ -428,7 +437,7 @@
         "target": "cel {fps}"
       },
       "rebuild": {
-        "audio": "Bitrate, kodek, częstotliwość, liczba kanałów, urządzenie odsłuchu i opóźnienie całego miksu nie zmieniają grafu podglądu. Skutek na strumieniu wymaga kodera.",
+        "audio": "Bitrate, kodek, częstotliwość, liczba kanałów i opóźnienie całego miksu nie zmieniają grafu podglądu. Skutek na strumieniu wymaga kodera.",
         "bridge": "Po Bridge",
         "connection": "Wznawianie połączenia, opóźnienie emisji i wybór interfejsu sieciowego należą do sesji RTMP.",
         "control": "Start, pauza, wznowienie i stop publikacji czekają na sesję. Przełączenie sceny w edytorze już działa.",

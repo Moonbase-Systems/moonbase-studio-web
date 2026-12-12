@@ -19,7 +19,9 @@
     },
     "audio": {
       "addEffect": "Add effect",
+      "ambiguousInBridge": "Bridge lists several microphones named “{name}”. Pick one.",
       "applyPreset": "Apply",
+      "bridgeOnly": "This microphone is from Bridge's list. The browser has no microphone with that name, so Studio shows no level.",
       "bypassed": "Bypassed",
       "chainFailed": "An effect did not start. The rest of the channel stays connected.",
       "curveEq": "{frequency} Hz, {gain} dB",
@@ -41,9 +43,11 @@
       "master": "Master",
       "masterEffects": "Program output",
       "masterEffectsHint": "Effects on the sum of every channel, before the program stream.",
+      "missingInBridge": "Bridge does not see “{name}”. Pick a microphone from the list.",
       "moveDown": "Move down",
       "moveUp": "Move up",
       "namesHidden": "Microphone names stay hidden until you allow access. This is not a device failure.",
+      "needsBridge": "This microphone was picked from Bridge. Connect Bridge to use it.",
       "noInputs": "No microphones yet",
       "overlay": {
         "addSound": "Add sound",
@@ -275,6 +279,11 @@
         "ungroup": "Ungroup",
         "visibility": "Show or hide"
       },
+      "audio": {
+        "monitorHint": "Until Bridge mixes the sound, the browser plays the monitor on the output with the same name.",
+        "monitorMissing": "Bridge does not see this output. The monitor plays on the system output.",
+        "monitorMissingShort": "Output not found"
+      },
       "background": {
         "asset": "Image",
         "color": "Color",
@@ -428,7 +437,7 @@
         "target": "target {fps}"
       },
       "rebuild": {
-        "audio": "Bitrate, codec, sample rate, channel count, monitor device and program delay do not change the preview graph. A stream effect needs an encoder.",
+        "audio": "Bitrate, codec, sample rate, channel count and program delay do not change the preview graph. A stream effect needs an encoder.",
         "bridge": "After Bridge",
         "connection": "Reconnect, stream delay and the network interface belong to the RTMP session.",
         "control": "Start, pause, resume and stop wait for a session. Switching the scene in the editor already works.",
