@@ -1916,7 +1916,13 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
             `file:${file.url}`,
             (video) => {
               video.loop = loop;
+              // A detached <video> loads only metadata by default, so `loadeddata` may never
+              // come and the frame waits on "loading". Load and play at once, as Studio and
+              // Bridge both play files from the start (muted, so autoplay is allowed).
+              video.preload = 'auto';
+              video.autoplay = true;
               video.src = file.url ?? '';
+              void video.play().catch(() => undefined);
             },
             `${element.type} unavailable`,
           ),
