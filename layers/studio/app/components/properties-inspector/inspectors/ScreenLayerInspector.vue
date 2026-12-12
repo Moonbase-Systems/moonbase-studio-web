@@ -126,7 +126,8 @@ function placePanel() {
     return;
   }
   const rect = trigger.getBoundingClientRect();
-  const width = 220;
+  // Windows have a title and an "app · size" line, so their list needs more room.
+  const width = canPickWindows.value ? 300 : 220;
   const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
   const spaceBelow = window.innerHeight - rect.bottom - 8;
   const spaceAbove = rect.top - 8;
@@ -436,15 +437,16 @@ async function pickDisplay() {
                 type="button"
                 :class="
                   cn(
-                    inspectorMenuItemClass(),
-                    'py-tiny h-auto flex-col items-start',
+                    inspectorControlTextClass,
+                    inspectorFocusRingClass,
+                    'px-xxx-sm py-tiny duration-short hover:bg-surface-container-high flex w-full shrink-0 flex-col items-start gap-y-[2px] text-left transition-colors',
                     isCurrentWindow(choice, linkedScreen) && 'bg-accent text-on-accent hover:bg-accent-dim',
                   )
                 "
                 @click="pickBridgeWindow(choice)"
               >
-                <span class="w-full truncate">{{ windowChoiceName(choice) }}</span>
-                <span class="w-full truncate opacity-70">
+                <span class="block w-full truncate leading-snug">{{ windowChoiceName(choice) }}</span>
+                <span class="block w-full truncate text-xs leading-snug opacity-70">
                   {{
                     t('studio.properties.screen.windowSize', {
                       app: choice.app,
