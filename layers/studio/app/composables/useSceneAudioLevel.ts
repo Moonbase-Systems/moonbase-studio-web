@@ -168,13 +168,14 @@ export function useSceneAudioLevel(scene: Ref<Scene | undefined>) {
       .join('|');
   });
 
-  watch(
-    signature,
-    () => {
-      void start();
-    },
-    { immediate: true },
-  );
+  watch(signature, () => {
+    void start();
+  });
+
+  // Not an immediate watch: that also runs during server rendering, where there is no audio and no animation frame.
+  onMounted(() => {
+    void start();
+  });
 
   onBeforeUnmount(() => {
     generation += 1;
