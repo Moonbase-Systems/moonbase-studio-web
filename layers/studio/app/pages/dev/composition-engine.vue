@@ -25,7 +25,7 @@ import type { CompositionEngineError } from '../../ports/composition-engine';
 import type { PortResult } from '../../ports/result';
 
 definePageMeta({
-  title: 'nav.app',
+  title: 'nav.studio',
 });
 
 /*

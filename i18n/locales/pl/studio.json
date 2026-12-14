@@ -19,7 +19,6 @@
     "boot": {
       "engine": "Uruchamianie podglądu",
       "failed": "Nie udało się uruchomić studia. Odśwież stronę, aby spróbować ponownie.",
-      "opening": "Otwieranie studia",
       "project": "Tworzenie projektu",
       "session": "Inicjalizacja sesji"
     },
@@ -56,7 +55,8 @@
       "saved": "Zapisano"
     },
     "exitConfirm": {
-      "message": "Czy na pewno chcesz przejść na stronę główną?",
+      "message": "Przejdziesz na stronę moonbasestudio.pl.",
+      "messageUnsaved": "Przejdziesz na stronę moonbasestudio.pl. Niezapisane zmiany w projekcie przepadną.",
       "no": "Nie",
       "title": "Wyjść ze studia?",
       "yes": "Tak"

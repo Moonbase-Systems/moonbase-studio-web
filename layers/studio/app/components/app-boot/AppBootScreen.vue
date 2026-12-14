@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import './boot-label-glass.css';
 
-import { STUDIO_ENTRY_COVER_KEY } from '~/constants/studio-entry-cover';
-
 import { type BootSwaySample, sampleBootSway } from '../../composables/boot-sway-motion';
 import { useBootCraftLight } from '../../composables/useBootCraftLight';
 import { useBootSway } from '../../composables/useBootSway';
@@ -12,9 +10,6 @@ import type { BootBeamSwayMotionState } from './boot-beam.types';
 import { bootBeamAnchorTopPercent } from './boot-craft-anchor';
 import { syncBootLabelLightFromStage } from './boot-label-light';
 import BootCraftRig from './BootCraftRig.vue';
-
-const studioEntryCover = useState(STUDIO_ENTRY_COVER_KEY, () => false);
-studioEntryCover.value = false;
 
 const prefersReducedMotion = usePreferredReducedMotion();
 const reduceMotion = computed(() => prefersReducedMotion.value === 'reduce');
