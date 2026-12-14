@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigger } from 'reka-ui';
 
+import { PUBLIC_SITE_URL } from '#layers/core/app/constants/public-site';
+
+import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
+const store = useStudioSessionStore();
 
 const open = ref(false);
 /** Bridge is not wired yet — keep transport actions disabled. */
@@ -21,8 +24,13 @@ const transportLabels = computed(() => ({
   record: t('studio.transport.record'),
 }));
 
-async function leaveToHome() {
-  await navigateTo(localePath('/'));
+/** The public site is another app: leaving drops the project held in memory. */
+const exitMessage = computed(() =>
+  store.isDirty ? t('studio.exitConfirm.messageUnsaved') : t('studio.exitConfirm.message'),
+);
+
+async function leaveToPublicSite() {
+  await navigateTo(PUBLIC_SITE_URL, { external: true });
 }
 </script>
 
@@ -40,14 +48,14 @@ async function leaveToHome() {
 
       <StudioDialog
         :title="t('studio.exitConfirm.title')"
-        :description="t('studio.exitConfirm.message')"
+        :description="exitMessage"
       >
         <template #actions>
           <AlertDialogAction as-child>
             <BaseTextButton
               :text="t('studio.exitConfirm.yes')"
               class="text-accent"
-              @click="leaveToHome"
+              @click="leaveToPublicSite"
             />
           </AlertDialogAction>
           <AlertDialogCancel as-child>

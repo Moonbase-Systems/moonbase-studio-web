@@ -3,7 +3,7 @@ import { SceneElementList } from '../../components/scene-element-list';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 
 definePageMeta({
-  title: 'nav.app',
+  title: 'nav.studio',
 });
 
 const { t } = useI18n();
@@ -27,7 +27,7 @@ onMounted(() => {
   <div class="bg-surface px-x-lg py-x-lg text-on-surface min-h-screen font-sans">
     <div class="gap-x-lg mx-auto flex max-w-[40rem] flex-col">
       <section class="gap-md flex flex-col">
-        <h2 class="text-body-md text-accent font-normal">{{ t('nav.app') }} — SceneView preview</h2>
+        <h2 class="text-body-md text-accent font-normal">{{ t('nav.studio') }} — SceneView preview</h2>
 
         <SceneElementList />
       </section>

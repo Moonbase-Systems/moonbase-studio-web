@@ -46,7 +46,10 @@ moonbase-studio-web/
 │   ├── constants/
 │   │   └── ssr-width.ts        # SSR width hint (1920px)
 │   ├── layouts/
-│   │   └── default.vue         # Wraps DefaultLayout
+│   │   ├── default.vue         # Wraps DefaultLayout (used by the dev pages)
+│   │   └── studio.vue          # Full-height shell of the editor
+│   ├── pages/
+│   │   └── index.vue           # Studio workspace; the old /app redirects here
 │   ├── utils/
 │   │   └── index.ts            # Re-exports cn() from core layer
 │   └── app.vue                 # Root component (provideSSRWidth)
@@ -76,7 +79,7 @@ moonbase-studio-web/
 │   └── core/                   # Application-level core layer
 │       ├── app/
 │       │   ├── composables/    # useApi.ts
-│       │   ├── constants/      # async-data-keys.ts, store-keys.ts
+│       │   ├── constants/      # async-data-keys.ts, public-site.ts, store-keys.ts
 │       │   ├── models/         # base-response.domain.ts
 │       │   ├── plugins/        # api.ts ($api plugin)
 │       │   └── utils/          # icons.ts (semantic icon mapping)

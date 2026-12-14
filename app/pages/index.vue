@@ -1,11 +1,10 @@
 <script setup lang="ts">
 definePageMeta({
-  title: 'nav.home',
+  layout: 'studio',
+  title: 'nav.studio',
 });
 </script>
 
 <template>
-  <div class="gap-lg py-xxx-lg flex flex-col items-center justify-center">
-    <h1 class="text-numeric-lg font-light">{{ $t('nav.home') }}</h1>
-  </div>
+  <StudioWorkspace />
 </template>
