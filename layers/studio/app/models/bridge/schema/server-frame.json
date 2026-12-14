@@ -28,6 +28,101 @@
       ],
       "type": "object"
     },
+    "AudioLevels": {
+      "description": "Body of `audio.levels`. Added in 1.6.",
+      "properties": {
+        "channels": {
+          "description": "Channels in mixer order.",
+          "items": {
+            "$ref": "#/$defs/ChannelLevel"
+          },
+          "type": "array"
+        },
+        "master": {
+          "$ref": "#/$defs/LevelReading",
+          "description": "The program after the master chain."
+        },
+        "overlay": {
+          "$ref": "#/$defs/LevelReading",
+          "description": "The overlay bus."
+        },
+        "reductions": {
+          "description": "Compressor reductions.",
+          "items": {
+            "$ref": "#/$defs/EffectReduction"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "channels",
+        "master",
+        "overlay",
+        "reductions"
+      ],
+      "type": "object"
+    },
+    "AudioSourceStats": {
+      "description": "One audio source in [`AudioStats`]. Added in 1.6.",
+      "properties": {
+        "bufferMs": {
+          "description": "Samples buffered for the source, in milliseconds.",
+          "format": "double",
+          "type": "number"
+        },
+        "driftPpm": {
+          "description": "Clock drift of the device against `MediaClock`, in parts per million.",
+          "format": "double",
+          "type": "number"
+        },
+        "sourceId": {
+          "$ref": "#/$defs/SourceId",
+          "description": "Source the numbers are about."
+        }
+      },
+      "required": [
+        "sourceId",
+        "driftPpm",
+        "bufferMs"
+      ],
+      "type": "object"
+    },
+    "AudioStats": {
+      "description": "Program mix in `runtime.stats`. Added in 1.6.",
+      "properties": {
+        "droppedMs": {
+          "description": "Samples dropped because the mix ran ahead, since `stream.start`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "filledMs": {
+          "description": "Silence the writer filled because the mix was late, since `stream.start`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "programDelayMs": {
+          "description": "Delay of the program mix behind real time.",
+          "format": "double",
+          "type": "number"
+        },
+        "sources": {
+          "description": "Audio sources the mixer reads.",
+          "items": {
+            "$ref": "#/$defs/AudioSourceStats"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "filledMs",
+        "droppedMs",
+        "programDelayMs",
+        "sources"
+      ],
+      "type": "object"
+    },
     "BridgeHello": {
       "description": "First frame Bridge sends after the socket opens. It has no request id.",
       "properties": {
@@ -126,6 +221,31 @@
           "type": "string"
         }
       ]
+    },
+    "ChannelLevel": {
+      "description": "One channel in `audio.levels`. Added in 1.6.",
+      "properties": {
+        "channelId": {
+          "description": "Mixer channel the reading is about.",
+          "type": "string"
+        },
+        "peakDb": {
+          "description": "Highest absolute sample since the previous `audio.levels`, in dB.",
+          "format": "double",
+          "type": "number"
+        },
+        "rmsDb": {
+          "description": "RMS of the last 2048 samples, in dB.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "channelId",
+        "peakDb",
+        "rmsDb"
+      ],
+      "type": "object"
     },
     "Device": {
       "description": "One device in a `devices.changed` event.",
@@ -238,6 +358,25 @@
       },
       "required": [
         "devices"
+      ],
+      "type": "object"
+    },
+    "EffectReduction": {
+      "description": "Gain reduction of one compressor, in dB (≤ 0, as `DynamicsCompressorNode.reduction`). Added in 1.6.",
+      "properties": {
+        "db": {
+          "description": "Reduction in dB.",
+          "format": "double",
+          "type": "number"
+        },
+        "effectId": {
+          "description": "Effect the reduction belongs to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effectId",
+        "db"
       ],
       "type": "object"
     },
@@ -356,6 +495,51 @@
       "required": [
         "code",
         "message"
+      ],
+      "type": "object"
+    },
+    "LevelReading": {
+      "description": "One meter reading in dB, floored at −60. Added in 1.6.",
+      "properties": {
+        "peakDb": {
+          "description": "Highest absolute sample since the previous `audio.levels`, in dB.",
+          "format": "double",
+          "type": "number"
+        },
+        "rmsDb": {
+          "description": "RMS of the last 2048 samples, in dB.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "peakDb",
+        "rmsDb"
+      ],
+      "type": "object"
+    },
+    "OverlayVoiceEnded": {
+      "description": "Body of `overlay.voice.ended`. Added in 1.6.",
+      "properties": {
+        "code": {
+          "description": "For `failed`: a `source_error_code` value (`asset_missing`, `decode_failed`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instanceId": {
+          "description": "Voice that ended.",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/VoiceEndReason",
+          "description": "Why it ended."
+        }
+      },
+      "required": [
+        "instanceId",
+        "reason"
       ],
       "type": "object"
     },
@@ -586,6 +770,18 @@
         "at": {
           "description": "RFC 3339 time of the sample.",
           "type": "string"
+        },
+        "audio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AudioStats"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Program mix. `null` while Bridge does not mix. Added in 1.6."
         },
         "bitrateKbps": {
           "description": "Video bitrate in kilobits per second. `null` when FFmpeg did not report it.",
@@ -946,6 +1142,26 @@
       ],
       "type": "object"
     },
+    "VoiceEndReason": {
+      "description": "Why an overlay voice ended. Added in 1.6.",
+      "oneOf": [
+        {
+          "const": "ended",
+          "description": "The end of the sound was reached.",
+          "type": "string"
+        },
+        {
+          "const": "stopped",
+          "description": "`overlay.voice.stop`, a second start with the same id, or the document unloaded.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The voice could not play. `code` says why.",
+          "type": "string"
+        }
+      ]
+    },
     "WindowInfo": {
       "description": "One window in a `windows.listed` event. Added in 1.5.",
       "properties": {
@@ -1000,9 +1216,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.5",
+  "$id": "bridge-contract://server-frame/1.6",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.5.",
+  "description": "Frames Bridge sends to Studio. Contract 1.6.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -1179,6 +1395,40 @@
         },
         "type": {
           "const": "windows.listed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Meters of the program mix, up to 15 per second, lossy, not in the snapshot. Added in 1.6.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/AudioLevels"
+        },
+        "type": {
+          "const": "audio.levels",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "An overlay voice stopped playing. Added in 1.6.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceEnded"
+        },
+        "type": {
+          "const": "overlay.voice.ended",
           "type": "string"
         }
       },

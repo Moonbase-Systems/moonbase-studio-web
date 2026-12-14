@@ -1,0 +1,14 @@
+{
+  "type": "overlay.voice.start",
+  "id": "c-20",
+  "payload": {
+    "instanceId": "voice-1",
+    "assetId": "asset-sting",
+    "volumeDb": -6.0,
+    "muted": false,
+    "loop": true,
+    "playbackRate": 1.25,
+    "startTimeSec": 0.5,
+    "endTimeSec": 2.5
+  }
+}

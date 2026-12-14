@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BRIDGE_CONTRACT, type ClientFrame, type HealthResponse, type ServerFrame } from './contract.generated';
 import {
   ack,
+  audioLevels,
   bridgeHello,
   devicesChanged,
   devicesList,
@@ -10,6 +11,10 @@ import {
   errorRevisionConflict,
   health,
   hello,
+  overlayVoiceEnded,
+  overlayVoiceGain,
+  overlayVoiceStart,
+  overlayVoiceStop,
   programSetScene,
   projectUpdate,
   rtmpState,
@@ -36,6 +41,9 @@ describe('bridge contract examples', () => {
       streamPause satisfies ClientFrame,
       streamResume satisfies ClientFrame,
       devicesList satisfies ClientFrame,
+      overlayVoiceStart satisfies ClientFrame,
+      overlayVoiceStop satisfies ClientFrame,
+      overlayVoiceGain satisfies ClientFrame,
     ];
     const events = [
       ack satisfies ServerFrame,
@@ -48,6 +56,8 @@ describe('bridge contract examples', () => {
       runtimeStats satisfies ServerFrame,
       sourceError satisfies ServerFrame,
       sourceRecovered satisfies ServerFrame,
+      audioLevels satisfies ServerFrame,
+      overlayVoiceEnded satisfies ServerFrame,
     ];
 
     expect(commands.map((frame) => frame.type)).toEqual([
@@ -60,6 +70,9 @@ describe('bridge contract examples', () => {
       'stream.pause',
       'stream.resume',
       'devices.list',
+      'overlay.voice.start',
+      'overlay.voice.stop',
+      'overlay.voice.gain',
     ]);
     expect(events.map((frame) => frame.type)).toEqual([
       'ack',
@@ -72,6 +85,8 @@ describe('bridge contract examples', () => {
       'runtime.stats',
       'source.error',
       'source.recovered',
+      'audio.levels',
+      'overlay.voice.ended',
     ]);
     expect(health satisfies HealthResponse).toMatchObject({
       contract: BRIDGE_CONTRACT,

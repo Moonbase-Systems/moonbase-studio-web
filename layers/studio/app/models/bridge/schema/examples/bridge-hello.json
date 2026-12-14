@@ -1,7 +1,7 @@
 {
   "type": "bridge.hello",
   "payload": {
-    "contract": { "major": 1, "minor": 5 },
+    "contract": { "major": 1, "minor": 6 },
     "bridgeVersion": "0.1.0",
     "os": "windows",
     "arch": "x86_64",
@@ -17,7 +17,11 @@
         "screen_capture",
         "window_capture",
         "camera_capture",
-        "source_preview"
+        "source_preview",
+        "audio_mix",
+        "audio_monitor",
+        "system_audio",
+        "overlay_sounds"
       ],
       "projectFormatVersions": [4],
       "renderer": {

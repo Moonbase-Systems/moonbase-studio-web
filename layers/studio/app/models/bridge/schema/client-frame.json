@@ -81,6 +81,97 @@
       "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
       "type": "object"
     },
+    "OverlayVoiceGain": {
+      "description": "Body of `overlay.voice.gain`. Added in 1.6.",
+      "properties": {
+        "instanceId": {
+          "description": "Voice to change.",
+          "type": "string"
+        },
+        "muted": {
+          "description": "Silences the voice without stopping it.",
+          "type": "boolean"
+        },
+        "volumeDb": {
+          "description": "Gain in dB, −24…12.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "instanceId",
+        "volumeDb",
+        "muted"
+      ],
+      "type": "object"
+    },
+    "OverlayVoiceStart": {
+      "description": "Body of `overlay.voice.start`. Added in 1.6.",
+      "properties": {
+        "assetId": {
+          "description": "Asset id from the loaded document (an audio asset with `sha256`).",
+          "type": "string"
+        },
+        "endTimeSec": {
+          "description": "Where in the file the voice ends, in seconds. Absent plays to the end of the file.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "instanceId": {
+          "description": "Studio's id for this voice, unique while it plays.",
+          "type": "string"
+        },
+        "loop": {
+          "description": "Play again from `startTimeSec` when the end is reached.",
+          "type": "boolean"
+        },
+        "muted": {
+          "description": "Silences the voice without stopping it.",
+          "type": "boolean"
+        },
+        "playbackRate": {
+          "description": "Playback speed, 0.25…4.",
+          "format": "double",
+          "type": "number"
+        },
+        "startTimeSec": {
+          "description": "Where in the file the voice starts, in seconds.",
+          "format": "double",
+          "type": "number"
+        },
+        "volumeDb": {
+          "description": "Gain in dB, −24…12.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "instanceId",
+        "assetId",
+        "volumeDb",
+        "muted",
+        "loop",
+        "playbackRate",
+        "startTimeSec"
+      ],
+      "type": "object"
+    },
+    "OverlayVoiceStop": {
+      "description": "Body of `overlay.voice.stop`. Added in 1.6.",
+      "properties": {
+        "instanceId": {
+          "description": "Voice to stop.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instanceId"
+      ],
+      "type": "object"
+    },
     "ProgramSetScene": {
       "description": "Body of `program.setScene`.",
       "properties": {
@@ -179,9 +270,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.5",
+  "$id": "bridge-contract://client-frame/1.6",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.5.",
+  "description": "Commands Studio sends to Bridge. Contract 1.6.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -383,6 +474,69 @@
         },
         "type": {
           "const": "windows.list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Play an overlay sound on the overlay bus. Added in 1.6.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceStart"
+        },
+        "type": {
+          "const": "overlay.voice.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Stop an overlay voice. Added in 1.6.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceStop"
+        },
+        "type": {
+          "const": "overlay.voice.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Change the gain of an overlay voice. Added in 1.6.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceGain"
+        },
+        "type": {
+          "const": "overlay.voice.gain",
           "type": "string"
         }
       },

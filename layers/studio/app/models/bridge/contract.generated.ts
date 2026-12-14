@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 5 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 6 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.5.
+ * Commands Studio sends to Bridge. Contract 1.6.
  */
 export type ClientFrame =
   | {
@@ -58,6 +58,21 @@ export type ClientFrame =
       id: RequestId;
       payload: Empty;
       type: "windows.list";
+    }
+  | {
+      id: RequestId;
+      payload: OverlayVoiceStart;
+      type: "overlay.voice.start";
+    }
+  | {
+      id: RequestId;
+      payload: OverlayVoiceStop;
+      type: "overlay.voice.stop";
+    }
+  | {
+      id: RequestId;
+      payload: OverlayVoiceGain;
+      type: "overlay.voice.gain";
     };
 
 /**
@@ -179,7 +194,73 @@ export interface DevicesList {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.5.
+ * Body of `overlay.voice.start`. Added in 1.6.
+ */
+export interface OverlayVoiceStart {
+  /**
+   * Asset id from the loaded document (an audio asset with `sha256`).
+   */
+  assetId: string;
+  /**
+   * Where in the file the voice ends, in seconds. Absent plays to the end of the file.
+   */
+  endTimeSec?: number | null;
+  /**
+   * Studio's id for this voice, unique while it plays.
+   */
+  instanceId: string;
+  /**
+   * Play again from `startTimeSec` when the end is reached.
+   */
+  loop: boolean;
+  /**
+   * Silences the voice without stopping it.
+   */
+  muted: boolean;
+  /**
+   * Playback speed, 0.25…4.
+   */
+  playbackRate: number;
+  /**
+   * Where in the file the voice starts, in seconds.
+   */
+  startTimeSec: number;
+  /**
+   * Gain in dB, −24…12.
+   */
+  volumeDb: number;
+}
+
+/**
+ * Body of `overlay.voice.stop`. Added in 1.6.
+ */
+export interface OverlayVoiceStop {
+  /**
+   * Voice to stop.
+   */
+  instanceId: string;
+}
+
+/**
+ * Body of `overlay.voice.gain`. Added in 1.6.
+ */
+export interface OverlayVoiceGain {
+  /**
+   * Voice to change.
+   */
+  instanceId: string;
+  /**
+   * Silences the voice without stopping it.
+   */
+  muted: boolean;
+  /**
+   * Gain in dB, −24…12.
+   */
+  volumeDb: number;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.6.
  */
 export type ServerFrame =
   | {
@@ -223,6 +304,14 @@ export type ServerFrame =
   | {
       payload: WindowsListed;
       type: "windows.listed";
+    }
+  | {
+      payload: AudioLevels;
+      type: "audio.levels";
+    }
+  | {
+      payload: OverlayVoiceEnded;
+      type: "overlay.voice.ended";
     };
 
 /**
@@ -266,14 +355,19 @@ export type RtmpState = "idle" | "connecting" | "live" | "paused" | "error";
 export type DeviceId = string;
 
 /**
+ * Source id from the project document.
+ */
+export type SourceId = string;
+
+/**
  * How frames of a live source reach the renderer. Added in 1.5.
  */
 export type CapturePath = "gpu" | "cpu";
 
 /**
- * Source id from the project document.
+ * Why an overlay voice ended. Added in 1.6.
  */
-export type SourceId = string;
+export type VoiceEndReason = "ended" | "stopped" | "failed";
 
 /**
  * Body of an `error` frame.
@@ -521,6 +615,10 @@ export interface RuntimeStats {
    */
   at: string;
   /**
+   * Program mix. `null` while Bridge does not mix. Added in 1.6.
+   */
+  audio?: AudioStats | null;
+  /**
    * Video bitrate in kilobits per second. `null` when FFmpeg did not report it.
    */
   bitrateKbps: number | null;
@@ -566,6 +664,43 @@ export interface RuntimeStats {
    * FFmpeg `speed`. `null` when it was not reported.
    */
   speed: number | null;
+}
+
+/**
+ * Program mix in `runtime.stats`. Added in 1.6.
+ */
+export interface AudioStats {
+  /**
+   * Samples dropped because the mix ran ahead, since `stream.start`.
+   */
+  droppedMs: number;
+  /**
+   * Silence the writer filled because the mix was late, since `stream.start`.
+   */
+  filledMs: number;
+  /**
+   * Delay of the program mix behind real time.
+   */
+  programDelayMs: number;
+  /**
+   * Audio sources the mixer reads.
+   */
+  sources: AudioSourceStats[];
+}
+
+/**
+ * One audio source in [`AudioStats`]. Added in 1.6.
+ */
+export interface AudioSourceStats {
+  /**
+   * Samples buffered for the source, in milliseconds.
+   */
+  bufferMs: number;
+  /**
+   * Clock drift of the device against `MediaClock`, in parts per million.
+   */
+  driftPpm: number;
+  sourceId: SourceId;
 }
 
 /**
@@ -723,7 +858,84 @@ export interface WindowInfo {
 }
 
 /**
- * Body of GET /health. Contract 1.5.
+ * Body of `audio.levels`. Added in 1.6.
+ */
+export interface AudioLevels {
+  /**
+   * Channels in mixer order.
+   */
+  channels: ChannelLevel[];
+  master: LevelReading;
+  overlay: LevelReading;
+  /**
+   * Compressor reductions.
+   */
+  reductions: EffectReduction[];
+}
+
+/**
+ * One channel in `audio.levels`. Added in 1.6.
+ */
+export interface ChannelLevel {
+  /**
+   * Mixer channel the reading is about.
+   */
+  channelId: string;
+  /**
+   * Highest absolute sample since the previous `audio.levels`, in dB.
+   */
+  peakDb: number;
+  /**
+   * RMS of the last 2048 samples, in dB.
+   */
+  rmsDb: number;
+}
+
+/**
+ * One meter reading in dB, floored at −60. Added in 1.6.
+ */
+export interface LevelReading {
+  /**
+   * Highest absolute sample since the previous `audio.levels`, in dB.
+   */
+  peakDb: number;
+  /**
+   * RMS of the last 2048 samples, in dB.
+   */
+  rmsDb: number;
+}
+
+/**
+ * Gain reduction of one compressor, in dB (≤ 0, as `DynamicsCompressorNode.reduction`). Added in 1.6.
+ */
+export interface EffectReduction {
+  /**
+   * Reduction in dB.
+   */
+  db: number;
+  /**
+   * Effect the reduction belongs to.
+   */
+  effectId: string;
+}
+
+/**
+ * Body of `overlay.voice.ended`. Added in 1.6.
+ */
+export interface OverlayVoiceEnded {
+  /**
+   * For `failed`: a `source_error_code` value (`asset_missing`, `decode_failed`).
+   */
+  code?: string | null;
+  /**
+   * Voice that ended.
+   */
+  instanceId: string;
+  reason: VoiceEndReason;
+}
+
+/**
+ * Body of GET /health. Contract 1.6.
  */
 export interface HealthResponse {
   /**
@@ -742,7 +954,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.5.
+ * Body of POST /assets/missing, request and response. Contract 1.6.
  */
 export interface AssetList {
   /**
