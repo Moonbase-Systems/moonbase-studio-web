@@ -12,7 +12,17 @@ import { addAudioEffect } from '../application/commands/audio-effect-commands';
 import { createGroupFromElements } from '../application/commands/group-commands';
 import { addLayer, type LayerUpdateChanges, updateLayer } from '../application/commands/layer-commands';
 import { updateAudioMaster } from '../application/commands/mixer-commands';
-import { type StreamOutputChanges, updateStreamOutput } from '../application/commands/project-commands';
+import {
+  addOverlaySound,
+  type OverlayBusChanges,
+  type OverlaySoundDraft,
+  updateOverlayBus,
+} from '../application/commands/overlay-sound-commands';
+import {
+  setMonitorDevice,
+  type StreamOutputChanges,
+  updateStreamOutput,
+} from '../application/commands/project-commands';
 import { createScene, setSceneBackground, setSceneDefaultTransition } from '../application/commands/scene-commands';
 import { createProject, initializeSession } from '../application/commands/session-commands';
 import { addSource, type SourceDefinition } from '../application/commands/source-commands';
@@ -144,6 +154,18 @@ class Builder {
 
   master(volume: number, muted: boolean): void {
     this.session = must(updateAudioMaster(this.session, { volume, muted }, this.ctx), 'updateAudioMaster');
+  }
+
+  overlaySound(draft: OverlaySoundDraft): void {
+    this.session = must(addOverlaySound(this.session, draft, this.ctx), `addOverlaySound ${draft.name}`);
+  }
+
+  overlayBus(changes: OverlayBusChanges): void {
+    this.session = must(updateOverlayBus(this.session, changes, this.ctx), 'updateOverlayBus');
+  }
+
+  monitorDevice(deviceId: string | null): void {
+    this.session = must(setMonitorDevice(this.session, deviceId, this.ctx), 'setMonitorDevice');
   }
 
   id(): string {
@@ -346,6 +368,25 @@ const audioMixer = (): ProjectFile => {
   b.master(0.8, false);
   const guest = b.current.audioMixer.channels[1]!;
   Object.assign(guest, { faderDb: -6, pan: -0.5, muted: true, trimDb: 3, syncOffsetMs: 40 });
+  // Added last so the ids above do not shift.
+  const sting = b.asset({
+    name: 'sting.mp3',
+    type: 'audio',
+    location: { kind: 'storageKey', key: 'assets/sting.mp3' },
+    availability: 'available',
+    metadata: { mimeType: 'audio/mpeg', durationMs: 2500, byteSize: 40960, sha256: fixtureDigest('sting.mp3') },
+  });
+  b.overlaySound({
+    name: 'Sting',
+    assetId: sting,
+    volumeDb: -6,
+    loop: true,
+    startTimeSec: 0.5,
+    endTimeSec: 2,
+    playbackRate: 1.25,
+  });
+  b.overlayBus({ faderDb: -3, solo: true, monitoring: 'monitor-and-output' });
+  b.monitorDevice('speakers-1');
   return b.file();
 };
 
