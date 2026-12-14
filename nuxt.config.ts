@@ -106,8 +106,12 @@ export default defineNuxtConfig({
   security: {
     enabled: !IS_DEV,
     headers: {
+      // By default nuxt-security turns these off for our own pages too. Studio records sound and captures the screen.
       permissionsPolicy: {
+        camera: ['self'],
+        'display-capture': ['self'],
         fullscreen: ['self'],
+        microphone: ['self'],
       },
     },
   },
