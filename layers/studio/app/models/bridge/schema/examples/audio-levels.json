@@ -1,0 +1,12 @@
+{
+  "type": "audio.levels",
+  "payload": {
+    "channels": [
+      { "channelId": "ch-host", "peakDb": -6.5, "rmsDb": -18.2 },
+      { "channelId": "ch-guest", "peakDb": -60.0, "rmsDb": -60.0 }
+    ],
+    "master": { "peakDb": -4.0, "rmsDb": -16.8 },
+    "overlay": { "peakDb": -60.0, "rmsDb": -60.0 },
+    "reductions": [{ "effectId": "fx-comp", "db": -3.5 }]
+  }
+}

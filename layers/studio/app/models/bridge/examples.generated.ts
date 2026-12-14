@@ -17,12 +17,44 @@ export const assetList = {
   ]
 } as const satisfies AssetList;
 
+export const audioLevels = {
+  "type": "audio.levels",
+  "payload": {
+    "channels": [
+      {
+        "channelId": "ch-host",
+        "peakDb": -6.5,
+        "rmsDb": -18.2
+      },
+      {
+        "channelId": "ch-guest",
+        "peakDb": -60,
+        "rmsDb": -60
+      }
+    ],
+    "master": {
+      "peakDb": -4,
+      "rmsDb": -16.8
+    },
+    "overlay": {
+      "peakDb": -60,
+      "rmsDb": -60
+    },
+    "reductions": [
+      {
+        "effectId": "fx-comp",
+        "db": -3.5
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const bridgeHello = {
   "type": "bridge.hello",
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 5
+      "minor": 6
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
@@ -47,7 +79,11 @@ export const bridgeHello = {
         "screen_capture",
         "window_capture",
         "camera_capture",
-        "source_preview"
+        "source_preview",
+        "audio_mix",
+        "audio_monitor",
+        "system_audio",
+        "overlay_sounds"
       ],
       "projectFormatVersions": [
         4
@@ -183,7 +219,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 5
+    "minor": 6
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -196,12 +232,54 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 5
+      "minor": 6
     },
     "client": {
       "name": "studio",
       "version": "0.1.0"
     }
+  }
+} as const satisfies ClientFrame;
+
+export const overlayVoiceEnded = {
+  "type": "overlay.voice.ended",
+  "payload": {
+    "instanceId": "voice-1",
+    "reason": "failed",
+    "code": "asset_missing"
+  }
+} as const satisfies ServerFrame;
+
+export const overlayVoiceGain = {
+  "type": "overlay.voice.gain",
+  "id": "c-22",
+  "payload": {
+    "instanceId": "voice-1",
+    "volumeDb": -12,
+    "muted": false
+  }
+} as const satisfies ClientFrame;
+
+export const overlayVoiceStart = {
+  "type": "overlay.voice.start",
+  "id": "c-20",
+  "payload": {
+    "instanceId": "voice-1",
+    "assetId": "asset-sting",
+    "volumeDb": -6,
+    "muted": false,
+    "loop": true,
+    "playbackRate": 1.25,
+    "startTimeSec": 0.5,
+    "endTimeSec": 2.5
+  }
+} as const satisfies ClientFrame;
+
+export const overlayVoiceStop = {
+  "type": "overlay.voice.stop",
+  "id": "c-21",
+  "payload": {
+    "instanceId": "voice-1"
   }
 } as const satisfies ClientFrame;
 
@@ -254,6 +332,57 @@ export const rtmpState = {
   }
 } as const satisfies ServerFrame;
 
+export const runtimeStatsAudio = {
+  "type": "runtime.stats",
+  "payload": {
+    "at": "2026-12-09T18:00:00Z",
+    "fps": 30,
+    "bitrateKbps": 6012.5,
+    "speed": 1,
+    "droppedFrames": 0,
+    "cpuPercent": 9.5,
+    "memoryBytes": 520000000,
+    "renderFps": 30,
+    "renderLateFrames": 0,
+    "encoderSkippedFrames": 0,
+    "sources": [
+      {
+        "sourceId": "src-screen",
+        "path": "gpu",
+        "fps": 59.94,
+        "ageMs": 4.2
+      },
+      {
+        "sourceId": "src-camera",
+        "path": "cpu",
+        "reason": "device_memory",
+        "fps": 30,
+        "ageMs": 21.5
+      },
+      {
+        "sourceId": "src-window",
+        "path": "cpu",
+        "reason": "other_adapter",
+        "fps": null,
+        "ageMs": null
+      }
+    ],
+    "previews": null,
+    "audio": {
+      "filledMs": 0,
+      "droppedMs": 0,
+      "programDelayMs": 46.7,
+      "sources": [
+        {
+          "sourceId": "src-mic",
+          "driftPpm": 87.5,
+          "bufferMs": 30.2
+        }
+      ]
+    }
+  }
+} as const satisfies ServerFrame;
+
 export const runtimeStatsRender = {
   "type": "runtime.stats",
   "payload": {
@@ -268,7 +397,8 @@ export const runtimeStatsRender = {
     "renderLateFrames": 2,
     "encoderSkippedFrames": 0,
     "sources": [],
-    "previews": null
+    "previews": null,
+    "audio": null
   }
 } as const satisfies ServerFrame;
 
@@ -320,7 +450,8 @@ export const runtimeStatsSources = {
       "readbackMs": null,
       "skippedReadbacks": 0,
       "previewHeight": null
-    }
+    },
+    "audio": null
   }
 } as const satisfies ServerFrame;
 
@@ -338,7 +469,8 @@ export const runtimeStats = {
     "renderLateFrames": null,
     "encoderSkippedFrames": null,
     "sources": [],
-    "previews": null
+    "previews": null,
+    "audio": null
   }
 } as const satisfies ServerFrame;
 

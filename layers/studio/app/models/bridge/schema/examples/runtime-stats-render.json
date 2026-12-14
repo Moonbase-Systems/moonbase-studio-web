@@ -12,6 +12,7 @@
     "renderLateFrames": 2,
     "encoderSkippedFrames": 0,
     "sources": [],
-    "previews": null
+    "previews": null,
+    "audio": null
   }
 }
