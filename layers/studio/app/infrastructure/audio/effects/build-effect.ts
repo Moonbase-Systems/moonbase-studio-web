@@ -129,6 +129,8 @@ const buildLimiter = async (
   input.connect(delay);
   delay.connect(vca);
   input.connect(detector);
+  // The detector output is summed with the intrinsic value, so zero it to make the applied gain exactly the detector's.
+  vca.gain.value = 0;
   detector.connect(vca.gain);
   const latency = { ms: effect.parameters.lookaheadMs };
   return {
