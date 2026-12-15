@@ -34,10 +34,8 @@ describe('build effect', () => {
 
   it('zeroes the limiter vca gain so the detector output sets the gain', async () => {
     const detector = { ...createNode(), parameters: new Map() };
-    vi.stubGlobal(
-      'AudioWorkletNode',
-      vi.fn(() => detector),
-    );
+    const workletNode = vi.fn(() => detector);
+    vi.stubGlobal('AudioWorkletNode', workletNode);
     const { context, gains } = createContext();
 
     const built = await buildEffect(context, createAudioEffect({ id: 'limiter', type: 'limiter' }));
@@ -46,5 +44,16 @@ describe('build effect', () => {
     expect(built.output).toBe(vca);
     expect(vca?.gain.value).toBe(0);
     expect(detector.connect).toHaveBeenCalledWith(vca?.gain);
+  });
+
+  it('gives the limiter detector one output channel so a stereo input keeps its gain', async () => {
+    const detector = { ...createNode(), parameters: new Map() };
+    const workletNode = vi.fn(() => detector);
+    vi.stubGlobal('AudioWorkletNode', workletNode);
+    const { context } = createContext();
+
+    await buildEffect(context, createAudioEffect({ id: 'limiter', type: 'limiter' }));
+
+    expect(workletNode).toHaveBeenCalledWith(context, 'moonbase-limiter-gain', { outputChannelCount: [1] });
   });
 });
