@@ -218,8 +218,9 @@ async function addSystemAudio() {
     return;
   }
   // Bridge captures system audio itself: no browser capture and no permission dialog.
-  const stream = systemFromBridge.value ? null : await captureSystemAudio();
-  if (!systemFromBridge.value && !stream) {
+  const fromBridge = systemFromBridge.value;
+  const stream = fromBridge ? null : await captureSystemAudio();
+  if (!fromBridge && !stream) {
     return;
   }
   const name = t('studio.audio.overlay.systemAudio');
