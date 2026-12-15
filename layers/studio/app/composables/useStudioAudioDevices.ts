@@ -2,6 +2,7 @@ import type { InjectionKey } from 'vue';
 import { inject, onMounted, onScopeDispose, provide, reactive, ref, watch } from 'vue';
 
 import { browserInputFor, isBridgeAudioId } from '../application/audio-device-match';
+import { bridgeMicrophoneStatus } from '../application/bridge-audio-source';
 import {
   type AudioDevicePort,
   AudioDeviceSession,
@@ -19,7 +20,13 @@ export type MicrophoneChoice = {
   deviceId: string;
   label: string;
   named: boolean;
+  /**
+   * What the picker says. While Bridge mixes it is Bridge's: a microphone a channel uses is
+   * `active` until Bridge reports an error. Use `capturing` to know whether the browser holds it.
+   */
   status: AudioInputStatus;
+  /** The browser has this microphone open. Never set by Bridge's readings. */
+  capturing: boolean;
   isDefault: boolean;
 };
 
@@ -216,16 +223,27 @@ export function provideStudioAudioDevices(engine: StudioAudioEngineHandle): Stud
           label: device.label,
           named: device.named,
           status: device.status,
+          capturing: device.status === 'active',
           isDefault: false,
         }));
       }
       return bridge.bridgeAudioInputs.map((device) => {
         const browserId = browserIdFor(device.id, device.name);
+        const browserStatus = snapshot.inputs.find((input) => input.deviceId === browserId)?.status ?? 'available';
         return {
           deviceId: device.id,
           label: device.name,
           named: true,
-          status: snapshot.inputs.find((input) => input.deviceId === browserId)?.status ?? 'available',
+          status:
+            engine.levels.origin === 'bridge'
+              ? bridgeMicrophoneStatus({
+                  deviceId: device.id,
+                  sources: store.project?.sources ?? [],
+                  channels: store.project?.audioMixer.channels ?? [],
+                  errors: bridge.sourceErrors,
+                })
+              : browserStatus,
+          capturing: browserStatus === 'active',
           isDefault: device.isDefault,
         };
       });

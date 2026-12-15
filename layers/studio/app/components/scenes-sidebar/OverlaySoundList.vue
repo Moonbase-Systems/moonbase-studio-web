@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { type MicrophoneChoice, useStudioAudioDevices } from '../../composables/useStudioAudioDevices';
+import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { sha256Hex } from '../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../infrastructure/assets/asset-session';
 import { shortDeviceName } from '../../infrastructure/audio/device-label';
@@ -19,6 +20,7 @@ import SceneListRow from '../scene-element-list/SceneListRow.vue';
 
 const store = useStudioSessionStore();
 const devices = useStudioAudioDevices();
+const audioEngine = useStudioAudioEngine();
 const { t } = useI18n();
 
 const adding = ref(false);
@@ -30,7 +32,9 @@ const globalChannels = computed(() => store.project?.audioMixer.channels.filter(
 const audioAssets = computed(() => store.project?.assets.filter((asset) => asset.type === 'audio') ?? []);
 const statusMessage = computed(() => {
   if (devices.snapshot.permission === 'denied') {
-    return t('studio.audio.permissionDenied');
+    return t(
+      audioEngine.levels.origin === 'bridge' ? 'studio.audio.bridge.browserDenied' : 'studio.audio.permissionDenied',
+    );
   }
   if (devices.systemEnded) {
     return t('studio.audio.systemEnded');
@@ -186,7 +190,7 @@ async function addMicrophone(device: MicrophoneChoice) {
   if (!source) {
     return;
   }
-  const active = devices.microphones.some((item) => item.deviceId === device.deviceId && item.status === 'active');
+  const active = devices.microphones.some((item) => item.deviceId === device.deviceId && item.capturing);
   if (!active) {
     try {
       await devices.startMicrophone(source.id, device.deviceId);
