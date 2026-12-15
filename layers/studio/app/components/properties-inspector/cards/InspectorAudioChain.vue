@@ -58,6 +58,7 @@ import {
   inspectorRowClass,
   inspectorToggleClass,
 } from '../inspector-control-classes';
+import CompressorReduction from './CompressorReduction.vue';
 
 const props = defineProps<{
   location: AudioEffectLocation;
@@ -316,14 +317,6 @@ function curveSummary(effect: AudioEffect): string {
   }
   return '';
 }
-
-function reductionText(effectId: string): string {
-  const value = audioEngine.levels.reductions[effectId];
-  if (value === undefined || !Number.isFinite(value)) {
-    return t('studio.audio.reductionUnknown');
-  }
-  return t('studio.audio.reductionValue', { db: value.toFixed(1) });
-}
 </script>
 
 <template>
@@ -489,13 +482,10 @@ function reductionText(effectId: string): string {
         />
       </svg>
 
-      <p
+      <CompressorReduction
         v-if="effect.type === 'compressor'"
-        class="text-body-sm text-on-surface font-sans"
-      >
-        {{ t('studio.audio.reduction') }}
-        <span>{{ reductionText(effect.id) }}</span>
-      </p>
+        :effect-id="effect.id"
+      />
       <p
         v-if="effect.type === 'limiter'"
         class="text-body-sm text-on-surface font-sans"

@@ -1,4 +1,6 @@
-import { LEVEL_FLOOR_DB } from '../models/audio.domain';
+import { type AudioChannel, channelAudibleInScene, LEVEL_FLOOR_DB } from '../models/audio.domain';
+import type { AudioLevels as BridgeAudioLevels } from '../models/bridge/contract.generated';
+import type { Project } from '../models/project.domain';
 
 export type AudioLevelReading = {
   rmsDb: number;
@@ -59,4 +61,151 @@ export const stepMeter = (previous: MeterState | undefined, reading: AudioLevelR
   const peakDb = reading.peakDb >= before.peakDb || holdExpired ? reading.peakDb : before.peakDb;
   const peakAt = reading.peakDb >= before.peakDb ? now : before.peakAt;
   return { rmsDb, peakDb, peakAt, at: now };
+};
+
+/** What Bridge's `audio.levels` became: a smoothed meter per channel, the master and the overlay. */
+export type BridgeMeters = {
+  channels: Record<string, MeterState>;
+  master: MeterState;
+  overlay: MeterState;
+  reductions: Record<string, number>;
+  stale: boolean;
+};
+
+const resting = (at: number): MeterState => ({ rmsDb: LEVEL_FLOOR_DB, peakDb: LEVEL_FLOOR_DB, peakAt: 0, at });
+
+const readingOf = ({ rmsDb, peakDb }: AudioLevelReading): AudioLevelReading => ({ rmsDb, peakDb });
+
+/** Everything at the floor. `stale` says Bridge mixes but has sent nothing for a while. */
+export const restingBridgeMeters = (now: number, stale = false): BridgeMeters => ({
+  channels: {},
+  master: resting(now),
+  overlay: resting(now),
+  reductions: {},
+  stale,
+});
+
+/**
+ * Moves the meters towards one `audio.levels`. A channel the event does not list is dropped, and
+ * a new one starts at the floor as of the last step.
+ */
+export const stepBridgeMeters = (previous: BridgeMeters, event: BridgeAudioLevels, now: number): BridgeMeters => {
+  const channels: Record<string, MeterState> = {};
+  for (const level of event.channels) {
+    channels[level.channelId] = stepMeter(
+      previous.channels[level.channelId] ?? resting(previous.master.at),
+      level,
+      now,
+    );
+  }
+  return {
+    channels,
+    master: stepMeter(previous.master, event.master, now),
+    overlay: stepMeter(previous.overlay, event.overlay, now),
+    reductions: Object.fromEntries(event.reductions.map((reduction) => [reduction.effectId, reduction.db])),
+    stale: false,
+  };
+};
+
+/**
+ * What the meters show. Without Bridge's readings it is what the browser measured. With them,
+ * channels and master are Bridge's, because that is what goes on air. The overlay bus stays the
+ * browser's until Bridge plays overlay sounds, with the reductions of its compressors. The chain
+ * error is always the browser's, because the browser still monitors and records.
+ */
+export const routeMeters = (input: {
+  browser: AudioLevels;
+  bridge: BridgeMeters | null;
+  overlayFromBridge: boolean;
+  overlayEffectIds: readonly string[];
+}): AudioLevels => {
+  const { browser, bridge, overlayFromBridge, overlayEffectIds } = input;
+  if (!bridge) {
+    return browser;
+  }
+  const reductions = { ...bridge.reductions };
+  if (!overlayFromBridge) {
+    for (const effectId of overlayEffectIds) {
+      const value = browser.reductions[effectId];
+      if (value !== undefined) {
+        reductions[effectId] = value;
+      }
+    }
+  }
+  return {
+    channels: Object.fromEntries(Object.entries(bridge.channels).map(([id, meter]) => [id, readingOf(meter)])),
+    master: readingOf(bridge.master),
+    overlay: overlayFromBridge ? readingOf(bridge.overlay) : browser.overlay,
+    reductions,
+    chainError: browser.chainError,
+    origin: 'bridge',
+    stale: bridge.stale,
+  };
+};
+
+const sameReading = (a: AudioLevelReading, b: AudioLevelReading): boolean =>
+  a.rmsDb === b.rmsDb && a.peakDb === b.peakDb;
+
+const assignReading = (target: AudioLevelReading, next: AudioLevelReading): void => {
+  if (target.rmsDb !== next.rmsDb) {
+    target.rmsDb = next.rmsDb;
+  }
+  if (target.peakDb !== next.peakDb) {
+    target.peakDb = next.peakDb;
+  }
+};
+
+/**
+ * Writes `next` into `target` and touches only what changed, so a reading that equals the last
+ * one wakes nobody. A reading is changed in place, which keeps its object.
+ */
+export const assignLevels = (target: AudioLevels, next: AudioLevels): void => {
+  for (const id of Object.keys(target.channels)) {
+    if (!(id in next.channels)) {
+      Reflect.deleteProperty(target.channels, id);
+    }
+  }
+  for (const [id, reading] of Object.entries(next.channels)) {
+    const current = target.channels[id];
+    if (current) {
+      if (!sameReading(current, reading)) {
+        assignReading(current, reading);
+      }
+    } else {
+      target.channels[id] = { ...reading };
+    }
+  }
+  assignReading(target.master, next.master);
+  assignReading(target.overlay, next.overlay);
+  for (const id of Object.keys(target.reductions)) {
+    if (!(id in next.reductions)) {
+      Reflect.deleteProperty(target.reductions, id);
+    }
+  }
+  for (const [id, value] of Object.entries(next.reductions)) {
+    if (target.reductions[id] !== value) {
+      target.reductions[id] = value;
+    }
+  }
+  if (target.chainError !== next.chainError) {
+    target.chainError = next.chainError;
+  }
+  if (target.origin !== next.origin) {
+    target.origin = next.origin;
+  }
+  if (target.stale !== next.stale) {
+    target.stale = next.stale;
+  }
+};
+
+/** The channels the mixer row shows for a scene: global ones, and those with a visible audio layer. */
+export const audibleChannels = (project: Project, sceneId: string | null): AudioChannel[] => {
+  const scene = sceneId === null ? undefined : project.scenes.find((item) => item.id === sceneId);
+  const enabled = new Set<string>();
+  for (const element of scene?.elements ?? []) {
+    if (element.type === 'audioVisual' && element.visibility) {
+      enabled.add(element.channelId);
+    }
+  }
+  return project.audioMixer.channels.filter((channel) => channelAudibleInScene(channel, enabled));
 };

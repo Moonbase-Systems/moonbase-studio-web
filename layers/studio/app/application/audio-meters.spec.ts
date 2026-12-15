@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { type MeterState, stepMeter } from './audio-meters';
+import type { AudioLevels as BridgeAudioLevels } from '../models/bridge/contract.generated';
+import type { Project } from '../models/project.domain';
+import {
+  assignLevels,
+  audibleChannels,
+  type AudioLevels,
+  emptyAudioLevels,
+  type MeterState,
+  restingBridgeMeters,
+  routeMeters,
+  stepBridgeMeters,
+  stepMeter,
+} from './audio-meters';
 
 const FRAME = 1000 / 60;
 const reading = (rmsDb: number, peakDb = rmsDb) => ({ rmsDb, peakDb });
@@ -48,5 +60,135 @@ describe('stepMeter', () => {
   it('snaps to the reading when closer than 0.05 dB', () => {
     const start: MeterState = { rmsDb: -59.97, peakDb: -60, peakAt: 0, at: 0 };
     expect(stepMeter(start, reading(-60), FRAME).rmsDb).toBe(-60);
+  });
+});
+
+const event = (partial: Partial<BridgeAudioLevels> = {}): BridgeAudioLevels => ({
+  channels: [{ channelId: 'host', rmsDb: -20, peakDb: -10 }],
+  master: { rmsDb: -20, peakDb: -10 },
+  overlay: { rmsDb: -60, peakDb: -60 },
+  reductions: [{ effectId: 'comp', db: -4 }],
+  ...partial,
+});
+
+describe('stepBridgeMeters', () => {
+  it('moves from rest with the weight of 66.667 ms', () => {
+    const next = stepBridgeMeters(restingBridgeMeters(1000), event(), 1000 + 200 / 3);
+    expect(next.channels.host?.rmsDb).toBeCloseTo(-20.6, 2);
+    expect(next.master.rmsDb).toBeCloseTo(-20.6, 2);
+    expect(next.reductions).toEqual({ comp: -4 });
+    expect(next.stale).toBe(false);
+  });
+
+  it('drops a channel the event no longer lists', () => {
+    const first = stepBridgeMeters(restingBridgeMeters(0), event(), 66);
+    const second = stepBridgeMeters(first, event({ channels: [] }), 133);
+    expect(Object.keys(second.channels)).toEqual([]);
+  });
+
+  it('rests at the floor with no channels and no reductions when stale', () => {
+    const stale = restingBridgeMeters(5000, true);
+    expect(stale.stale).toBe(true);
+    expect(stale.master.rmsDb).toBe(-60);
+    expect(stale.channels).toEqual({});
+    expect(stale.reductions).toEqual({});
+  });
+});
+
+describe('routeMeters', () => {
+  const browser: AudioLevels = {
+    ...emptyAudioLevels(),
+    channels: { host: { rmsDb: -30, peakDb: -30 } },
+    master: { rmsDb: -31, peakDb: -31 },
+    overlay: { rmsDb: -12, peakDb: -6 },
+    reductions: { comp: -9, overlayComp: -7 },
+    chainError: 'broken',
+  };
+  const bridge = stepBridgeMeters(restingBridgeMeters(0), event(), 200 / 3);
+
+  it('is the browser without Bridge readings', () => {
+    expect(routeMeters({ browser, bridge: null, overlayFromBridge: false, overlayEffectIds: [] })).toBe(browser);
+  });
+
+  it('takes channels, master and reductions from Bridge and the overlay from the browser without overlay_sounds', () => {
+    const routed = routeMeters({ browser, bridge, overlayFromBridge: false, overlayEffectIds: ['overlayComp'] });
+    expect(routed.origin).toBe('bridge');
+    expect(routed.channels.host?.rmsDb).toBeCloseTo(-20.6, 2);
+    expect(routed.master.rmsDb).toBeCloseTo(-20.6, 2);
+    expect(routed.overlay).toEqual({ rmsDb: -12, peakDb: -6 });
+    expect(routed.reductions).toEqual({ comp: -4, overlayComp: -7 });
+    expect(routed.chainError).toBe('broken');
+  });
+
+  it('takes the overlay and its reductions from Bridge with overlay_sounds', () => {
+    const routed = routeMeters({ browser, bridge, overlayFromBridge: true, overlayEffectIds: ['overlayComp'] });
+    expect(routed.overlay.rmsDb).toBe(bridge.overlay.rmsDb);
+    expect(routed.reductions).toEqual({ comp: -4 });
+  });
+
+  it('carries the stale flag', () => {
+    const routed = routeMeters({
+      browser,
+      bridge: restingBridgeMeters(0, true),
+      overlayFromBridge: false,
+      overlayEffectIds: [],
+    });
+    expect(routed.stale).toBe(true);
+    expect(routed.channels).toEqual({});
+  });
+});
+
+describe('assignLevels', () => {
+  it('keeps the objects of readings that did not change', () => {
+    const target = emptyAudioLevels();
+    const next: AudioLevels = {
+      ...emptyAudioLevels(),
+      channels: { host: { rmsDb: -20, peakDb: -10 } },
+      origin: 'bridge',
+    };
+    assignLevels(target, next);
+    const host = target.channels.host;
+    const master = target.master;
+    assignLevels(target, { ...next, channels: { host: { rmsDb: -20, peakDb: -10 } }, master: { ...next.master } });
+    expect(target.channels.host).toBe(host);
+    expect(target.master).toBe(master);
+    assignLevels(target, { ...next, channels: { host: { rmsDb: -18, peakDb: -10 } } });
+    expect(target.channels.host).toBe(host);
+    expect(host).toEqual({ rmsDb: -18, peakDb: -10 });
+    assignLevels(target, { ...next, channels: {} });
+    expect(target.channels).toEqual({});
+    expect(target.origin).toBe('bridge');
+  });
+});
+
+describe('audibleChannels', () => {
+  const project = {
+    scenes: [
+      {
+        id: 'scene',
+        elements: [
+          { type: 'audioVisual', channelId: 'visible', visibility: true },
+          { type: 'audioVisual', channelId: 'hidden', visibility: false },
+          { type: 'image', visibility: true },
+        ],
+      },
+    ],
+    audioMixer: {
+      channels: [
+        { id: 'everywhere', global: true },
+        { id: 'visible', global: false },
+        { id: 'hidden', global: false },
+        { id: 'elsewhere', global: false },
+      ],
+    },
+  } as unknown as Project;
+
+  it('lists global channels and those with a visible audio layer', () => {
+    expect(audibleChannels(project, 'scene').map((channel) => channel.id)).toEqual(['everywhere', 'visible']);
+  });
+
+  it('lists only global channels for a scene the document does not have', () => {
+    expect(audibleChannels(project, 'other').map((channel) => channel.id)).toEqual(['everywhere']);
+    expect(audibleChannels(project, null).map((channel) => channel.id)).toEqual(['everywhere']);
   });
 });
