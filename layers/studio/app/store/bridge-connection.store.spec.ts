@@ -2,12 +2,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BridgeConnectionState } from '../application/bridge-connection';
-import type { AudioLevels } from '../models/bridge/contract.generated';
+import type { AudioLevels, OverlayVoiceEnded } from '../models/bridge/contract.generated';
 import {
   audioLevels,
   bridgeHello,
   devicesChanged,
   monitorState,
+  overlayVoiceEnded,
   rtmpState,
   sessionState,
 } from '../models/bridge/examples.generated';
@@ -20,6 +21,7 @@ const fakeClient = () => {
   let state: BridgeConnectionState = { status: 'stopped' };
   const listeners = new Set<(next: BridgeConnectionState) => void>();
   const levelListeners = new Set<(levels: AudioLevels) => void>();
+  const endedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
   const client: BridgeClient = {
     start: vi.fn(() => emit({ status: 'offline', attempt: 0 })),
     stop: vi.fn(() => emit({ status: 'stopped' })),
@@ -31,6 +33,10 @@ const fakeClient = () => {
     subscribeAudioLevels: (listener) => {
       levelListeners.add(listener);
       return () => levelListeners.delete(listener);
+    },
+    subscribeVoiceEnded: (listener) => {
+      endedListeners.add(listener);
+      return () => endedListeners.delete(listener);
     },
     send: vi.fn(() => Promise.resolve(portOk(undefined))),
   };
@@ -45,7 +51,12 @@ const fakeClient = () => {
       listener(value);
     }
   };
-  return { client, emit, listeners, levelListeners, levels };
+  const voiceEnded = (value: OverlayVoiceEnded) => {
+    for (const listener of endedListeners) {
+      listener(value);
+    }
+  };
+  return { client, emit, listeners, levelListeners, levels, endedListeners, voiceEnded };
 };
 
 describe('useBridgeConnectionStore', () => {
@@ -217,6 +228,27 @@ describe('useBridgeConnectionStore', () => {
 
       stop();
       second.levels(audioLevels.payload);
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps a voice-ended listener across reconnects until it unsubscribes', () => {
+      const store = useBridgeConnectionStore();
+      const listener = vi.fn();
+      const stop = store.onVoiceEnded(listener);
+      const first = fakeClient();
+      store.connect(first.client);
+      first.voiceEnded(overlayVoiceEnded.payload);
+      expect(listener).toHaveBeenCalledWith(overlayVoiceEnded.payload);
+
+      store.disconnect();
+      expect(first.endedListeners.size).toBe(0);
+      const second = fakeClient();
+      store.connect(second.client);
+      second.voiceEnded(overlayVoiceEnded.payload);
+      expect(listener).toHaveBeenCalledTimes(2);
+
+      stop();
+      second.voiceEnded(overlayVoiceEnded.payload);
       expect(listener).toHaveBeenCalledTimes(2);
     });
   });

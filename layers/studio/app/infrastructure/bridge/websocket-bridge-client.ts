@@ -10,6 +10,7 @@ import {
   BRIDGE_CONTRACT,
   type ClientFrame,
   type ErrorPayload,
+  type OverlayVoiceEnded,
 } from '../../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError } from '../../ports/bridge-client';
 import { portErr, portOk, type PortResult } from '../../ports/result';
@@ -79,6 +80,7 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
   let state: BridgeConnectionState = createBridgeConnectionState();
   const listeners = new Set<(next: BridgeConnectionState) => void>();
   const levelListeners = new Set<(levels: AudioLevels) => void>();
+  const voiceEndedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
   const pending = new Map<string, Pending>();
   let socket: BridgeSocket | null = null;
   let probeTimer: unknown = null;
@@ -218,6 +220,15 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       }
       return;
     }
+    if (frame.type === 'overlay.voice.ended') {
+      // An event for the overlay port, not a state: it must not wake the subscribers of the state.
+      if (state.status === 'connected') {
+        for (const listener of voiceEndedListeners) {
+          listener(frame.payload);
+        }
+      }
+      return;
+    }
     dispatch({ kind: 'frame', frame });
   };
 
@@ -317,6 +328,12 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       levelListeners.add(listener);
       return () => {
         levelListeners.delete(listener);
+      };
+    },
+    subscribeVoiceEnded(listener) {
+      voiceEndedListeners.add(listener);
+      return () => {
+        voiceEndedListeners.delete(listener);
       };
     },
     async send(type, payload): Promise<PortResult<void, BridgeCommandError>> {

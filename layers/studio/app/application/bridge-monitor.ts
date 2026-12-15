@@ -1,12 +1,16 @@
+import type { Asset } from '../models/asset.domain';
 import { type AudioSource, BROWSER_TAB_AUDIO_DEVICE_ID, type Source } from '../models/source.domain';
+import { bridgeCanPlayAsset } from './bridge-asset-upload';
 import type { BridgeConnectionState } from './bridge-connection';
 
 /**
  * Who plays the headphone monitor: this tab or Bridge (contract 1.7, `audio_monitor`).
  *
  * Bridge mixes microphones and, with `system_audio`, system sound itself, so the browser must not
- * play them again. Files, tab audio and (until `overlay_sounds`) overlay sounds exist only in the
- * browser and stay there. Session state, never written to the document.
+ * play them again. With `overlay_sounds` it also plays overlay sounds and the audio files of file
+ * sources it has (a local asset with a digest). Tab audio, files that exist only as a URL, and
+ * everything Bridge does not play yet stay in the browser. Session state, never written to the
+ * document.
  */
 export type MonitorSplit = {
   player: 'bridge' | 'browser';
@@ -78,12 +82,23 @@ export const nextMonitorSplit = (input: {
 };
 
 /** Bridge, not the browser, monitors this source while `split` says Bridge plays. */
-export const sourceMonitorsOnBridge = (source: Source, split: MonitorSplit): boolean => {
+export const sourceMonitorsOnBridge = (
+  source: Source,
+  split: MonitorSplit,
+  assets: readonly Pick<Asset, 'id' | 'location' | 'metadata'>[] = [],
+): boolean => {
   if (split.player !== 'bridge' || source.type !== 'audio') {
     return false;
   }
   const audio: AudioSource = source;
-  if (audio.assetId || !audio.deviceId || audio.deviceId === BROWSER_TAB_AUDIO_DEVICE_ID) {
+  if (audio.assetId) {
+    // Bridge plays files with `overlay_sounds`, and only the ones it can take from Studio. Its
+    // `deviceId` wins over `assetId`, so a source with both is not a file there: it stays as it was.
+    return (
+      !audio.deviceId && split.overlaySounds && bridgeCanPlayAsset(assets.find((asset) => asset.id === audio.assetId))
+    );
+  }
+  if (!audio.deviceId || audio.deviceId === BROWSER_TAB_AUDIO_DEVICE_ID) {
     return false;
   }
   return audio.deviceId === BRIDGE_SYSTEM_DEVICE_ID ? split.systemAudio : true;
@@ -98,9 +113,10 @@ export const channelMonitorsInBrowser = (
   sourceIds: readonly string[],
   sources: readonly Source[],
   split: MonitorSplit,
+  assets: readonly Pick<Asset, 'id' | 'location' | 'metadata'>[] = [],
 ): boolean => {
   if (split.player !== 'bridge') {
     return true;
   }
-  return !sources.some((source) => sourceIds.includes(source.id) && sourceMonitorsOnBridge(source, split));
+  return !sources.some((source) => sourceIds.includes(source.id) && sourceMonitorsOnBridge(source, split, assets));
 };

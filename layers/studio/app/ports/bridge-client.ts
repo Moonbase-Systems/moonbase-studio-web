@@ -1,5 +1,5 @@
 import type { BridgeConnectionState } from '../application/bridge-connection';
-import type { AudioLevels, ClientFrame, ErrorCode } from '../models/bridge/contract.generated';
+import type { AudioLevels, ClientFrame, ErrorCode, OverlayVoiceEnded } from '../models/bridge/contract.generated';
 import type { PortResult } from './result';
 
 /** Commands Studio may send after the handshake. `hello` belongs to the client itself. */
@@ -33,6 +33,11 @@ export type BridgeClient = {
    * state change wakes every Bridge computed in the workspace. Delivered only while connected.
    */
   subscribeAudioLevels(listener: (levels: AudioLevels) => void): () => void;
+  /**
+   * `overlay.voice.ended`, when Bridge's overlay voice stops. Like the levels it bypasses the
+   * connection state and is delivered only while connected.
+   */
+  subscribeVoiceEnded(listener: (ended: OverlayVoiceEnded) => void): () => void;
   /** Resolves on `ack`. The effect of the command arrives later as an event. */
   send<T extends BridgeCommandType>(
     type: T,

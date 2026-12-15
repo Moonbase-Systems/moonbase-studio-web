@@ -73,7 +73,7 @@ const snapshotFromStore = (
       solo: channel.solo,
       monitoring: channel.monitoring,
       enabledInScene: channelAudibleInScene(channel, enabled),
-      monitorInBrowser: channelMonitorsInBrowser(channel.sourceIds, project.sources, split),
+      monitorInBrowser: channelMonitorsInBrowser(channel.sourceIds, project.sources, split, project.assets),
       effects: channel.effects,
     })),
     overlay: {

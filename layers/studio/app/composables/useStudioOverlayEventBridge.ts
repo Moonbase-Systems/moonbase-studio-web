@@ -123,10 +123,10 @@ export function useStudioOverlayEventBridge(engine: StudioAudioEngineHandle, pla
     port = getOverlayEventPort();
     stopPort = port.subscribe((message) => {
       if (message.kind === 'alert') {
-        dispatchOverlayCue(cueForAlert(message.alert, store.activeSceneId));
+        dispatchOverlayCue(cueForAlert(message.alert, playback.sceneId()));
         const sound = message.alert.sound;
         if (sound) {
-          void playback.playUrl(sound.url, sound.volumeDb, store.activeSceneId);
+          void playback.playUrl(sound.url, sound.volumeDb, playback.sceneId());
         }
         return;
       }

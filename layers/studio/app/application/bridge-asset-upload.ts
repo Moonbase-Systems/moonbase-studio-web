@@ -1,3 +1,4 @@
+import type { Asset } from '../models/asset.domain';
 import type { SourceError } from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
 
@@ -26,6 +27,15 @@ export const createBridgeAssetUploadState = (): BridgeAssetUploadState => ({ act
 
 const DIGEST = /^[0-9a-f]{64}$/;
 
+/**
+ * Bridge can play this asset: a local file with a SHA-256 digest, which Studio offers and Bridge
+ * stores under that name. A `remoteUrl` asset, or a file without a digest, stays in the browser.
+ */
+export const bridgeCanPlayAsset = (asset: Pick<Asset, 'location' | 'metadata'> | undefined): boolean => {
+  const sha256 = asset?.metadata?.sha256;
+  return asset?.location.kind === 'storageKey' && typeof sha256 === 'string' && DIGEST.test(sha256);
+};
+
 /** Local assets with a digest, one entry per digest, in document order. */
 export const offeredAssets = (project: Project | null): OfferedAsset[] => {
   if (!project) {
@@ -35,7 +45,7 @@ export const offeredAssets = (project: Project | null): OfferedAsset[] => {
   const offered: OfferedAsset[] = [];
   for (const asset of project.assets) {
     const sha256 = asset.metadata?.sha256;
-    if (asset.location.kind !== 'storageKey' || !sha256 || !DIGEST.test(sha256) || seen.has(sha256)) {
+    if (!sha256 || !bridgeCanPlayAsset(asset) || seen.has(sha256)) {
       continue;
     }
     seen.add(sha256);

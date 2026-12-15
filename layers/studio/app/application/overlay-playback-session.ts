@@ -24,6 +24,8 @@ export type OverlayPlayOutcome = 'started' | 'queued' | 'ignored' | OverlayPlayb
 
 export type OverlayInstanceStart = {
   instanceId: string;
+  /** The asset of the sound, or `null` for a file that exists only as an https URL (an alert). */
+  assetId: string | null;
   buffer: unknown;
   volumeDb: number;
   muted: boolean;
@@ -34,7 +36,8 @@ export type OverlayInstanceStart = {
 };
 
 export type OverlayAudioPort = {
-  loadBuffer: (cacheKey: string, url: string) => Promise<unknown>;
+  /** `assetId` is `null` for an https URL that is no asset of the document. */
+  loadBuffer: (cacheKey: string, url: string, assetId: string | null) => Promise<unknown>;
   start: (request: OverlayInstanceStart) => void;
   stop: (instanceId: string) => void;
   setGain: (instanceId: string, volumeDb: number, muted: boolean) => void;
@@ -231,7 +234,7 @@ export class OverlayPlaybackController {
     }
     let buffer: unknown;
     try {
-      buffer = await this.deps.port.loadBuffer(trimmed, trimmed);
+      buffer = await this.deps.port.loadBuffer(trimmed, trimmed, null);
     } catch {
       this.deps.onError?.('decode-failed');
       return 'decode-failed';
@@ -243,6 +246,7 @@ export class OverlayPlaybackController {
     const gain = Math.min(OVERLAY_VOLUME_DB_MAX, Math.max(OVERLAY_VOLUME_DB_MIN, volumeDb));
     this.deps.port.start({
       instanceId,
+      assetId: null,
       buffer,
       volumeDb: Number.isFinite(gain) ? gain : 0,
       muted: false,
@@ -264,7 +268,7 @@ export class OverlayPlaybackController {
     }
     let buffer: unknown;
     try {
-      buffer = await this.deps.port.loadBuffer(located.cacheKey, located.url);
+      buffer = await this.deps.port.loadBuffer(located.cacheKey, located.url, sound.assetId);
     } catch {
       this.deps.onError?.('decode-failed');
       return 'decode-failed';
@@ -275,6 +279,7 @@ export class OverlayPlaybackController {
     const instanceId = this.deps.createId();
     this.deps.port.start({
       instanceId,
+      assetId: sound.assetId,
       buffer,
       volumeDb: sound.volumeDb,
       muted: sound.muted,

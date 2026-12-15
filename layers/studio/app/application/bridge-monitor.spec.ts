@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Asset } from '../models/asset.domain';
 import { bridgeHello, health, sessionState } from '../models/bridge/examples.generated';
 import { type AudioSource, BROWSER_TAB_AUDIO_DEVICE_ID, type Source } from '../models/source.domain';
 import type { BridgeConnectionState } from './bridge-connection';
@@ -154,6 +155,23 @@ const audio = (id: string, fields: Partial<AudioSource> = {}): AudioSource => ({
   ...fields,
 });
 
+const asset = (id: string, location: Asset['location'], sha256?: string): Asset => ({
+  id,
+  name: id,
+  type: 'audio',
+  location,
+  availability: 'available',
+  ...(sha256 === undefined ? {} : { metadata: { sha256 } }),
+});
+
+const DIGEST = 'a'.repeat(64);
+const assets: Asset[] = [
+  asset('local', { kind: 'storageKey', key: 'local/1' }, DIGEST),
+  asset('no-digest', { kind: 'storageKey', key: 'local/2' }),
+  asset('bad-digest', { kind: 'storageKey', key: 'local/3' }, 'XYZ'),
+  asset('remote', { kind: 'remoteUrl', url: 'https://example.com/a.mp3' }, DIGEST),
+];
+
 describe('sourceMonitorsOnBridge', () => {
   const split: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false };
 
@@ -164,6 +182,29 @@ describe('sourceMonitorsOnBridge', () => {
     expect(sourceMonitorsOnBridge(audio('file', { assetId: 'asset-1', deviceId: 'mic-1' }), split)).toBe(false);
     expect(sourceMonitorsOnBridge(audio('none'), split)).toBe(false);
     expect(sourceMonitorsOnBridge(audio('tab', { deviceId: BROWSER_TAB_AUDIO_DEVICE_ID }), split)).toBe(false);
+  });
+
+  it('takes a file Bridge can play once it plays overlay sounds', () => {
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    const file = audio('file', { assetId: 'local' });
+    expect(sourceMonitorsOnBridge(file, withSounds, assets)).toBe(true);
+    expect(sourceMonitorsOnBridge(file, split, assets)).toBe(false);
+    expect(sourceMonitorsOnBridge(file, browserPlays, assets)).toBe(false);
+    expect(sourceMonitorsOnBridge(file, withSounds)).toBe(false);
+  });
+
+  it('keeps a file without a digest, a remote file and an unknown asset in the browser', () => {
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    for (const assetId of ['no-digest', 'remote', 'bad-digest', 'unknown']) {
+      expect(sourceMonitorsOnBridge(audio('file', { assetId }), withSounds, assets), assetId).toBe(false);
+    }
+  });
+
+  it('does not take a source with a device and a file, because Bridge plays the device', () => {
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    expect(sourceMonitorsOnBridge(audio('both', { assetId: 'local', deviceId: 'mic-1' }), withSounds, assets)).toBe(
+      false,
+    );
   });
 
   it('leaves everything to the browser while it plays', () => {
@@ -197,6 +238,14 @@ describe('channelMonitorsInBrowser', () => {
 
   it('moves a microphone channel to Bridge', () => {
     expect(channelMonitorsInBrowser(['mic'], sources, split)).toBe(false);
+  });
+
+  it('moves a channel with a file Bridge can play to Bridge once it plays overlay sounds', () => {
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    const fileSources: Source[] = [audio('file', { assetId: 'local' }), audio('remote', { assetId: 'remote' })];
+    expect(channelMonitorsInBrowser(['file'], fileSources, withSounds, assets)).toBe(false);
+    expect(channelMonitorsInBrowser(['remote'], fileSources, withSounds, assets)).toBe(true);
+    expect(channelMonitorsInBrowser(['file'], fileSources, split, assets)).toBe(true);
   });
 
   it('keeps file and tab channels in the browser', () => {

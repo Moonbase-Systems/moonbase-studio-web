@@ -9,7 +9,7 @@ import {
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
-import type { AudioLevels } from '../models/bridge/contract.generated';
+import type { AudioLevels, OverlayVoiceEnded } from '../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
 
@@ -26,6 +26,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   let unsubscribeLevels: (() => void) | null = null;
   /** Listeners of `audio.levels`. They stay when the client changes. */
   const levelListeners = new Set<(levels: AudioLevels) => void>();
+  let unsubscribeVoiceEnded: (() => void) | null = null;
+  /** Listeners of `overlay.voice.ended`. They stay when the client changes. */
+  const voiceEndedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
 
   const status = computed(() => state.value.status);
   const isOnline = computed(() => state.value.status === 'connected');
@@ -156,7 +159,20 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
         listener(levels);
       }
     });
+    unsubscribeVoiceEnded = next.subscribeVoiceEnded((ended) => {
+      for (const listener of voiceEndedListeners) {
+        listener(ended);
+      }
+    });
     next.start();
+  }
+
+  /** Calls `listener` for every `overlay.voice.ended`, across reconnects. Returns the way to stop. */
+  function onVoiceEnded(listener: (ended: OverlayVoiceEnded) => void): () => void {
+    voiceEndedListeners.add(listener);
+    return () => {
+      voiceEndedListeners.delete(listener);
+    };
   }
 
   /** Calls `listener` for every `audio.levels`, across reconnects. Returns the way to stop. */
@@ -189,6 +205,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     unsubscribe = null;
     unsubscribeLevels?.();
     unsubscribeLevels = null;
+    unsubscribeVoiceEnded?.();
+    unsubscribeVoiceEnded = null;
     client = null;
     state.value = createBridgeConnectionState();
   }
@@ -226,6 +244,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     monitor,
     loadedProjectId,
     onAudioLevels,
+    onVoiceEnded,
     assetUpload,
     setAssetUpload,
     connect,

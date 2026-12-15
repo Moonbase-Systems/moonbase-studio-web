@@ -46,6 +46,33 @@ describe('OverlayPlaybackController', () => {
     expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
   });
 
+  it('tells the port which asset a voice plays, and none for an alert file', async () => {
+    const loads: (string | null)[] = [];
+    const starts: (string | null)[] = [];
+    let id = 0;
+    const controller = new OverlayPlaybackController({
+      port: {
+        loadBuffer: async (_key, _url, assetId) => {
+          loads.push(assetId);
+          return {};
+        },
+        start: (request) => {
+          starts.push(request.assetId);
+        },
+        stop: vi.fn(),
+        setGain: vi.fn(),
+        retain: vi.fn(),
+      },
+      now: () => 0,
+      createId: () => `voice-${++id}`,
+      resolve: () => ({ cacheKey: 'asset-1:key', url: 'blob:sting' }),
+    });
+    await controller.play(sound, 'scene-a', 16);
+    await controller.playUrl('https://example.com/a.mp3', 0, 'scene-a', 16);
+    expect(loads).toEqual(['asset-1', null]);
+    expect(starts).toEqual(['asset-1', null]);
+  });
+
   it('starts the queued call when the playing voice is stopped', async () => {
     const started: string[] = [];
     let id = 0;
