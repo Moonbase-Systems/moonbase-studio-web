@@ -1,11 +1,10 @@
 import type { InjectionKey } from 'vue';
 import { inject, onMounted, onScopeDispose, provide, reactive, watch } from 'vue';
 
+import { type AudioLevels, emptyAudioLevels } from '../application/audio-meters';
 import {
   AudioEngine,
   type AudioGraphSnapshot,
-  type AudioLevels,
-  emptyAudioLevels,
   type MonitorSinkResult,
   type OverlayInstanceStart,
 } from '../infrastructure/audio/audio-engine';
