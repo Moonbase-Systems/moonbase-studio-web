@@ -8,16 +8,30 @@ export type BridgeAudioIssue =
   | 'busy'
   | 'denied'
   | 'system'
+  | 'systemFailed'
   | 'tab'
   | 'unsupported'
   | 'fileMissing'
   | 'fileBroken'
   | 'failed';
 
+const KNOWN_CODES = new Set([
+  'device_lost',
+  'device_busy',
+  'permission_denied',
+  'asset_missing',
+  'decode_failed',
+  'unsupported',
+]);
+
 /** The note for Bridge's open error of an audio source, or null without one. */
 export const bridgeAudioIssue = (source: AudioSource, error: SourceError | undefined): BridgeAudioIssue | null => {
   if (!error) {
     return null;
+  }
+  // A system source has no device to unplug: when Bridge cannot capture it, the whole channel is silent.
+  if (source.deviceId === 'system' && (error.code === 'device_lost' || !KNOWN_CODES.has(error.code))) {
+    return 'systemFailed';
   }
   switch (error.code) {
     case 'device_lost':

@@ -4,6 +4,7 @@ import { cn } from '~/utils/index';
 import { audioSourceIssue, isBridgeAudioId } from '../../../application/audio-device-match';
 import { bridgeAudioIssue } from '../../../application/bridge-audio-source';
 import { audioMatchIssues } from '../../../composables/useAudioDeviceMatching';
+import { useBridgeSystemAudio } from '../../../composables/useBridgeSystemAudio';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { type MicrophoneChoice, useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
 import { useStudioAudioEngine } from '../../../composables/useStudioAudioEngine';
@@ -34,6 +35,7 @@ const store = useStudioSessionStore();
 const devices = useStudioAudioDevices();
 const audioEngine = useStudioAudioEngine();
 const bridge = useBridgeConnectionStore();
+const systemFromBridge = useBridgeSystemAudio();
 const { applyUpdate } = useElementInspectorUpdate();
 
 const channel = computed(() => store.project?.audioMixer.channels.find((item) => item.id === props.channelId));
@@ -121,6 +123,13 @@ const bridgeSourceNote = computed(() => {
   return '';
 });
 
+/** Says who captures the system audio of this channel, when it has one. */
+const systemNote = computed(() =>
+  systemFromBridge.value && channelSources.value.some((source) => source.deviceId === 'system')
+    ? t('studio.audio.bridge.systemFromBridge')
+    : '',
+);
+
 const statusMessage = computed(() => {
   if (bridgeMixes.value) {
     if (bridgeSourceNote.value) {
@@ -130,6 +139,9 @@ const statusMessage = computed(() => {
       return t(
         monitoredByBridge.value ? 'studio.audio.bridge.browserDeniedMonitored' : 'studio.audio.bridge.browserDenied',
       );
+    }
+    if (systemFromBridge.value) {
+      return sourceNote.value || systemNote.value;
     }
     if (devices.systemEnded) {
       return t('studio.audio.systemEnded');
@@ -142,6 +154,9 @@ const statusMessage = computed(() => {
   if (hasDisconnected.value) {
     return t('studio.audio.disconnectedKept');
   }
+  if (systemFromBridge.value) {
+    return sourceNote.value || systemNote.value;
+  }
   if (devices.systemEnded) {
     return t('studio.audio.systemEnded');
   }
@@ -150,7 +165,10 @@ const statusMessage = computed(() => {
 
 const systemNeedsCapture = computed(
   () =>
-    channelSources.value.some((source) => source.deviceId === 'system') && !devices.systemLive && !devices.systemEnded,
+    channelSources.value.some((source) => source.deviceId === 'system') &&
+    !systemFromBridge.value &&
+    !devices.systemLive &&
+    !devices.systemEnded,
 );
 
 function placePanel() {
@@ -260,16 +278,25 @@ async function pickDevice(device: MicrophoneChoice) {
 }
 
 async function pickSystem() {
-  const stream = await captureSystemAudio();
-  if (!stream) {
+  // Bridge captures system audio itself: no browser capture and no permission dialog.
+  const fromBridge = systemFromBridge.value;
+  const stream = fromBridge ? null : await captureSystemAudio();
+  if (!fromBridge && !stream) {
     return;
   }
+  const stop = () => {
+    for (const track of stream?.getTracks() ?? []) {
+      track.stop();
+    }
+  };
   const project = store.project;
   const existing = project?.sources.find(
     (source): source is AudioSource => source.type === 'audio' && source.deviceId === 'system',
   );
   if (existing) {
-    devices.armSystemStream(existing.id, stream);
+    if (stream) {
+      devices.armSystemStream(existing.id, stream);
+    }
     ensureOnChannel(existing.id);
     open.value = false;
     return;
@@ -280,21 +307,19 @@ async function pickSystem() {
     deviceId: 'system',
   });
   if (!added.ok) {
-    for (const track of stream.getTracks()) {
-      track.stop();
-    }
+    stop();
     return;
   }
   const created = store.project?.sources.find(
     (source): source is AudioSource => source.type === 'audio' && source.deviceId === 'system',
   );
   if (!created) {
-    for (const track of stream.getTracks()) {
-      track.stop();
-    }
+    stop();
     return;
   }
-  devices.armSystemStream(created.id, stream);
+  if (stream) {
+    devices.armSystemStream(created.id, stream);
+  }
   ensureOnChannel(created.id);
   open.value = false;
 }

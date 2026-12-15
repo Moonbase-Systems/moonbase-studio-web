@@ -37,6 +37,8 @@
         "noReadings": "Bridge nie przysyła poziomów dźwięku.",
         "overlayBrowserOnly": "Dźwięki nakładek grają tylko w tej przeglądarce. Bridge nie wysyła ich jeszcze na program.",
         "system": "Bridge nie wysyła jeszcze dźwięku systemu na program. „{name}” słychać tylko w tej przeglądarce.",
+        "systemFailed": "Bridge nie może nagrać dźwięku systemu. Kanał milczy na programie.",
+        "systemFromBridge": "Dźwięk systemu nagrywa Bridge. Nie ma go w nagraniu lokalnym.",
         "tab": "Bridge nie wysyła dźwięku karty na program. „{name}” słychać tylko w tej przeglądarce.",
         "unsupported": "Bridge nie odtwarza jeszcze „{name}” na programie."
       },

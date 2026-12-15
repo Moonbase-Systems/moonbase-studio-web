@@ -24,6 +24,15 @@ describe('bridgeAudioIssue', () => {
     expect(bridgeAudioIssue(source('mic-1'), error('unsupported'))).toBe('unsupported');
   });
 
+  it('says a system source Bridge cannot capture is a failure of the whole channel', () => {
+    const system = source('system');
+    expect(bridgeAudioIssue(system, error('device_lost'))).toBe('systemFailed');
+    expect(bridgeAudioIssue(system, error('something_new'))).toBe('systemFailed');
+    expect(bridgeAudioIssue(system, error('unsupported'))).toBe('system');
+    expect(bridgeAudioIssue(system, error('device_busy'))).toBe('busy');
+    expect(bridgeAudioIssue(source('mic-1'), error('device_lost'))).toBe('lost');
+  });
+
   it('calls a code it does not know a failure, and no error nothing', () => {
     expect(bridgeAudioIssue(source('mic-1'), error('something_new'))).toBe('failed');
     expect(bridgeAudioIssue(source('mic-1'), undefined)).toBeNull();

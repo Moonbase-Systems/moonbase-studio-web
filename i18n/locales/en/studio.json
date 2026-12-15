@@ -37,6 +37,8 @@
         "noReadings": "Bridge is not sending audio levels.",
         "overlayBrowserOnly": "Overlay sounds play only in this browser. Bridge does not send them to Program yet.",
         "system": "Bridge does not send system audio to Program yet. “{name}” plays only in this browser.",
+        "systemFailed": "Bridge cannot capture system audio. The channel is silent on Program.",
+        "systemFromBridge": "Bridge captures system audio. It is not in local recordings.",
         "tab": "Bridge does not send tab audio to Program. “{name}” plays only in this browser.",
         "unsupported": "Bridge does not play “{name}” on Program yet."
       },

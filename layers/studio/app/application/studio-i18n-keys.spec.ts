@@ -28,6 +28,8 @@ describe('studio texts', () => {
         'audio.bridge.monitorEcho',
         'audio.bridge.browserDeniedMonitored',
         'audio.bridge.mirrorMissingMonitored',
+        'audio.bridge.systemFailed',
+        'audio.bridge.systemFromBridge',
       ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.${key}`);
       }

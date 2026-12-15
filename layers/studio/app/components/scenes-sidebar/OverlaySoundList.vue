@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { useBridgeSystemAudio } from '../../composables/useBridgeSystemAudio';
 import { type MicrophoneChoice, useStudioAudioDevices } from '../../composables/useStudioAudioDevices';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { sha256Hex } from '../../infrastructure/assets/asset-digest';
@@ -21,6 +22,7 @@ import SceneListRow from '../scene-element-list/SceneListRow.vue';
 const store = useStudioSessionStore();
 const devices = useStudioAudioDevices();
 const audioEngine = useStudioAudioEngine();
+const systemFromBridge = useBridgeSystemAudio();
 const { t } = useI18n();
 
 const adding = ref(false);
@@ -41,6 +43,11 @@ const statusMessage = computed(() => {
         : 'studio.audio.bridge.browserDenied',
     );
   }
+  if (systemFromBridge.value) {
+    return store.project?.sources.some((item) => item.type === 'audio' && item.deviceId === 'system')
+      ? t('studio.audio.bridge.systemFromBridge')
+      : '';
+  }
   if (devices.systemEnded) {
     return t('studio.audio.systemEnded');
   }
@@ -49,7 +56,7 @@ const statusMessage = computed(() => {
 
 const systemNeedsCapture = computed(() => {
   const source = store.project?.sources.find((item) => item.type === 'audio' && item.deviceId === 'system');
-  return Boolean(source) && !devices.systemLive && !devices.systemEnded;
+  return Boolean(source) && !systemFromBridge.value && !devices.systemLive && !devices.systemEnded;
 });
 
 function soundNameFrom(raw: string) {
@@ -210,8 +217,9 @@ async function addSystemAudio() {
   if (!store.project) {
     return;
   }
-  const stream = await captureSystemAudio();
-  if (!stream) {
+  // Bridge captures system audio itself: no browser capture and no permission dialog.
+  const stream = systemFromBridge.value ? null : await captureSystemAudio();
+  if (!systemFromBridge.value && !stream) {
     return;
   }
   const name = t('studio.audio.overlay.systemAudio');
@@ -219,7 +227,7 @@ async function addSystemAudio() {
   if (!source) {
     const added = store.addSource({ type: 'audio', name, deviceId: 'system' });
     if (!added.ok) {
-      for (const track of stream.getTracks()) {
+      for (const track of stream?.getTracks() ?? []) {
         track.stop();
       }
       return;
@@ -229,7 +237,9 @@ async function addSystemAudio() {
   if (!source) {
     return;
   }
-  devices.armSystemStream(source.id, stream);
+  if (stream) {
+    devices.armSystemStream(source.id, stream);
+  }
   publishSource(source.id, name);
 }
 
