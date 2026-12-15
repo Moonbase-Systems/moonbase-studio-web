@@ -16,18 +16,16 @@ import { noteEditorCanvasShown } from '../../composables/useBridgeSourcePreviews
 import { cameraMatchIssues } from '../../composables/useCameraDeviceMatching';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
-import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { assetSessionRevision } from '../../infrastructure/assets/asset-session';
 import { bridgePreviewRevision } from '../../infrastructure/bridge/bridge-preview-feed';
-import { channelAudibleInScene, normalizeLevelDb } from '../../models/audio.domain';
 import { outputFrame } from '../../models/output-profile.domain';
 import { sourcePreviewFrameRate } from '../../models/project-frame-rates';
-import type { AudioVisualElement } from '../../models/scene-elements/audio-element.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { ProgramTally } from '../program-tally';
 import { screenStreamRevision } from '../properties-inspector/screen-preview-stream';
 import MonitorInsetControls from './MonitorInsetControls.vue';
+import PreviewMixerMeters from './PreviewMixerMeters.vue';
 import PreviewSignalField from './PreviewSignalField.vue';
 import ProgramMonitor from './ProgramMonitor.vue';
 import SceneBrowserFrames from './SceneBrowserFrames.vue';
@@ -37,7 +35,6 @@ const store = useStudioSessionStore();
 const { t } = useI18n();
 const compositionEngine = useStudioCompositionEngine();
 const clocks = useFrameClocks();
-const audioEngine = useStudioAudioEngine();
 const { host, isReady, lastError } = compositionEngine;
 
 const activeScene = computed(() => store.activeScene ?? undefined);
@@ -267,52 +264,6 @@ const clockLabel = computed(() => {
 const showPlaceholder = computed(() => !isReady.value || !store.activeScene);
 const renderFailed = computed(() => lastError.value?.kind === 'render-failed');
 
-const audioChannels = computed(() => {
-  const scene = activeScene.value;
-  const project = store.project;
-  if (!scene || !project) {
-    return [];
-  }
-  const enabled = new Set(
-    scene.elements
-      .filter((element): element is AudioVisualElement => element.type === 'audioVisual' && element.visibility)
-      .map((element) => element.channelId),
-  );
-  return project.audioMixer.channels
-    .filter((channel) => channelAudibleInScene(channel, enabled))
-    .map((channel) => {
-      const reading = audioEngine.levels.channels[channel.id];
-      const db = reading?.rmsDb ?? -60;
-      return {
-        id: channel.id,
-        label: channel.name,
-        value: normalizeLevelDb(db),
-        peak: normalizeLevelDb(reading?.peakDb ?? -60),
-        readout: String(Math.round(db)),
-      };
-    });
-});
-
-const masterMeter = computed(() => {
-  const reading = audioEngine.levels.master;
-  const db = reading?.rmsDb ?? -60;
-  return {
-    value: normalizeLevelDb(db),
-    peak: normalizeLevelDb(reading?.peakDb ?? -60),
-    readout: String(Math.round(db)),
-  };
-});
-
-const overlayMeter = computed(() => {
-  const reading = audioEngine.levels.overlay;
-  const db = reading?.rmsDb ?? -60;
-  return {
-    value: normalizeLevelDb(db),
-    peak: normalizeLevelDb(reading?.peakDb ?? -60),
-    readout: String(Math.round(db)),
-  };
-});
-
 watch(
   [
     () => store.activeScene,
@@ -485,33 +436,7 @@ onBeforeUnmount(() => {
     </div>
 
     <section class="border-line gap-xxxx-lg pt-md flex shrink-0 flex-wrap items-end border-t">
-      <div class="gap-x-sm flex min-w-0 flex-col">
-        <span class="text-label text-on-surface-dim font-mono uppercase">
-          {{ t('studio.preview.mixer') }}
-        </span>
-        <div class="gap-md flex items-end">
-          <BaseLevelMeter
-            v-for="channel in audioChannels"
-            :key="channel.id"
-            :value="channel.value"
-            :peak="channel.peak"
-            :label="channel.label"
-            :readout="channel.readout"
-          />
-          <BaseLevelMeter
-            :value="overlayMeter.value"
-            :peak="overlayMeter.peak"
-            :label="t('studio.audio.overlay.title')"
-            :readout="overlayMeter.readout"
-          />
-          <BaseLevelMeter
-            :value="masterMeter.value"
-            :peak="masterMeter.peak"
-            :label="t('studio.preview.master')"
-            :readout="masterMeter.readout"
-          />
-        </div>
-      </div>
+      <PreviewMixerMeters />
 
       <div class="gap-x-sm ml-auto flex flex-wrap">
         <BaseMetric

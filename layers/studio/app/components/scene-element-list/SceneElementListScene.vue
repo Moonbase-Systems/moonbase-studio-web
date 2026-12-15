@@ -2,7 +2,6 @@
 import { buildSceneListRootsForDisplay, groupMemberIdsForDisplay } from '../../application/scene-list-tree';
 import { useSceneElementActions } from '../../composables/useSceneElementActions';
 import { type SceneDropTarget, useSceneListInteraction } from '../../composables/useSceneListInteraction';
-import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import type { ElementId, GroupId } from '../../models/ids.domain';
 import type { Scene } from '../../models/scene.domain';
 import type { SceneElementType } from '../../models/scene-element.domain';
@@ -45,13 +44,9 @@ const openGroups = reactive<Record<string, boolean>>({});
 const listRef = ref<HTMLElement | null>(null);
 
 const sceneState = computed(() => store.project?.scenes.find((item) => item.id === props.scene.id));
-const audioEngine = useStudioAudioEngine();
 
-function audioLevel(element: { id: string; type: string; channelId?: string }) {
-  if (element.type !== 'audioVisual' || !element.channelId) {
-    return undefined;
-  }
-  return audioEngine.levels.channels[element.channelId]?.rmsDb ?? -60;
+function levelChannelId(element: { id: string; type: string; channelId?: string }) {
+  return element.type === 'audioVisual' && element.channelId ? element.channelId : undefined;
 }
 
 const interaction = useSceneListInteraction(props.scene.id, () => sceneState.value);
@@ -225,7 +220,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
               :tree-depth="1"
               :label="root.element.name"
               :icon-kind="root.element.type"
-              :level-db="audioLevel(root.element)"
+              :level-channel-id="levelChannelId(root.element)"
               :selected="interaction.isElementSelected(root.element.id)"
               :visible="root.element.visibility"
               :locked="root.element.locked"
@@ -311,7 +306,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
                   :tree-depth="2"
                   :label="elementById(elementId)!.name"
                   :icon-kind="elementById(elementId)!.type"
-                  :level-db="audioLevel(elementById(elementId)!)"
+                  :level-channel-id="levelChannelId(elementById(elementId)!)"
                   :selected="interaction.isElementSelected(elementId)"
                   :visible="elementById(elementId)!.visibility"
                   :locked="elementById(elementId)!.locked"

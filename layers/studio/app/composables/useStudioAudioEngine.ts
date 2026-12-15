@@ -1,7 +1,16 @@
 import type { InjectionKey } from 'vue';
-import { inject, onMounted, onScopeDispose, provide, reactive, watch } from 'vue';
+import { computed, inject, onMounted, onScopeDispose, provide, reactive, watch } from 'vue';
 
-import { type AudioLevels, emptyAudioLevels } from '../application/audio-meters';
+import {
+  assignLevels,
+  type AudioLevels,
+  type BridgeMeters,
+  emptyAudioLevels,
+  LEVELS_STALE_MS,
+  restingBridgeMeters,
+  routeMeters,
+  stepBridgeMeters,
+} from '../application/audio-meters';
 import {
   AudioEngine,
   type AudioGraphSnapshot,
@@ -10,6 +19,7 @@ import {
 } from '../infrastructure/audio/audio-engine';
 import { type AudioEffect, channelAudibleInScene } from '../models/audio.domain';
 import { createDefaultOverlayBus } from '../models/overlay-sound.domain';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
 export type StudioAudioEngineHandle = {
@@ -72,11 +82,77 @@ const snapshotFromStore = (
 
 export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   const store = useStudioSessionStore();
+  const bridge = useBridgeConnectionStore();
   const levels = reactive<AudioLevels>(emptyAudioLevels());
+  /** What the browser graph measures. It keeps measuring: it still monitors and records. */
+  let browser = emptyAudioLevels();
+  /** What Bridge measures, while Bridge mixes the program of this document. */
+  let meters: BridgeMeters | null = null;
+  let staleTimer: ReturnType<typeof setTimeout> | null = null;
   const armedIds = new Set<string>();
   let engine: AudioEngine | null = null;
   let stopWatch: (() => void) | null = null;
   let endedListener: ((instanceId: string) => void) | null = null;
+
+  /** Bridge mixes the program, and has the project of this tab (it may be on air with another's). */
+  const fromBridge = computed(
+    () => bridge.mixesAudio && bridge.loadedProjectId !== null && bridge.loadedProjectId === store.project?.id,
+  );
+
+  const show = () => {
+    assignLevels(
+      levels,
+      routeMeters({
+        browser,
+        bridge: meters,
+        overlayFromBridge: bridge.playsOverlaySounds,
+        overlayEffectIds: store.project?.audioMixer.overlay.effects.map((effect) => effect.id) ?? [],
+      }),
+    );
+  };
+
+  const clearStaleTimer = () => {
+    if (staleTimer !== null) {
+      clearTimeout(staleTimer);
+      staleTimer = null;
+    }
+  };
+
+  /** No reading for `LEVELS_STALE_MS`: the meters fall to the floor and say so. */
+  const armStaleTimer = () => {
+    clearStaleTimer();
+    staleTimer = setTimeout(() => {
+      staleTimer = null;
+      meters = restingBridgeMeters(performance.now(), true);
+      show();
+    }, LEVELS_STALE_MS);
+  };
+
+  const stopLevels = bridge.onAudioLevels((event) => {
+    if (!fromBridge.value) {
+      return;
+    }
+    const now = performance.now();
+    meters = stepBridgeMeters(meters ?? restingBridgeMeters(now), event, now);
+    armStaleTimer();
+    show();
+  });
+
+  const stopFromBridgeWatch = watch(
+    fromBridge,
+    (active) => {
+      if (active) {
+        meters = restingBridgeMeters(performance.now());
+        armStaleTimer();
+      } else {
+        clearStaleTimer();
+        meters = null;
+      }
+      show();
+    },
+    { immediate: true },
+  );
+  const stopOverlayWatch = watch(() => bridge.playsOverlaySounds, show);
 
   const handle: StudioAudioEngineHandle = {
     levels,
@@ -118,15 +194,8 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
     engine = next;
     next.setOverlayEndedListener(endedListener);
     next.setLevelListener((reading) => {
-      levels.master = reading.master;
-      levels.overlay = reading.overlay;
-      levels.reductions = reading.reductions;
-      levels.chainError = reading.chainError;
-      const nextChannels: AudioLevels['channels'] = {};
-      for (const [key, value] of Object.entries(reading.channels)) {
-        nextChannels[key] = value;
-      }
-      levels.channels = nextChannels;
+      browser = reading;
+      show();
     });
 
     stopWatch = watch(
@@ -173,6 +242,10 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   });
 
   onScopeDispose(() => {
+    stopLevels();
+    stopFromBridgeWatch();
+    stopOverlayWatch();
+    clearStaleTimer();
     stopWatch?.();
     engine?.dispose();
     engine = null;
