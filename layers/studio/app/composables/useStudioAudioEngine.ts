@@ -1,5 +1,5 @@
-import type { InjectionKey } from 'vue';
-import { computed, inject, onMounted, onScopeDispose, provide, reactive, watch } from 'vue';
+import type { InjectionKey, Ref } from 'vue';
+import { computed, inject, onMounted, onScopeDispose, provide, reactive, shallowRef, watch } from 'vue';
 
 import {
   assignLevels,
@@ -11,6 +11,7 @@ import {
   routeMeters,
   stepBridgeMeters,
 } from '../application/audio-meters';
+import { channelMonitorsInBrowser, initialMonitorSplit, type MonitorSplit } from '../application/bridge-monitor';
 import {
   AudioEngine,
   type AudioGraphSnapshot,
@@ -21,9 +22,12 @@ import { type AudioEffect, channelAudibleInScene } from '../models/audio.domain'
 import { createDefaultOverlayBus } from '../models/overlay-sound.domain';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
+import { useBridgeMonitor } from './useBridgeMonitor';
 
 export type StudioAudioEngineHandle = {
   levels: AudioLevels;
+  /** Who plays the headphone monitor, and what Bridge takes over from the browser. */
+  monitorSplit: Readonly<Ref<MonitorSplit>>;
   armStream: (sourceId: string, stream: MediaStream, release?: () => void) => void;
   armFile: (sourceId: string, url: string) => Promise<void>;
   hasArmed: (sourceId: string) => boolean;
@@ -44,6 +48,7 @@ const StudioAudioEngineKey: InjectionKey<StudioAudioEngineHandle> = Symbol('stud
 const snapshotFromStore = (
   project: NonNullable<ReturnType<typeof useStudioSessionStore>['project']>,
   activeSceneId: string | null,
+  split: MonitorSplit,
 ): AudioGraphSnapshot => {
   const scene = project.scenes.find((item) => item.id === activeSceneId);
   const enabled = new Set<string>();
@@ -68,6 +73,7 @@ const snapshotFromStore = (
       solo: channel.solo,
       monitoring: channel.monitoring,
       enabledInScene: channelAudibleInScene(channel, enabled),
+      monitorInBrowser: channelMonitorsInBrowser(channel.sourceIds, project.sources, split),
       effects: channel.effects,
     })),
     overlay: {
@@ -75,6 +81,7 @@ const snapshotFromStore = (
       muted: project.audioMixer.overlay.muted,
       solo: project.audioMixer.overlay.solo,
       monitoring: project.audioMixer.overlay.monitoring,
+      monitorInBrowser: !(split.player === 'bridge' && split.overlaySounds),
       effects: project.audioMixer.overlay.effects,
     },
   };
@@ -84,6 +91,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   const store = useStudioSessionStore();
   const bridge = useBridgeConnectionStore();
   const levels = reactive<AudioLevels>(emptyAudioLevels());
+  const split = useBridgeMonitor(() => store.project?.id ?? null);
   /** What the browser graph measures. It keeps measuring: it still monitors and records. */
   let browser = emptyAudioLevels();
   /** What Bridge measures, while Bridge mixes the program of this document. */
@@ -156,6 +164,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
 
   const handle: StudioAudioEngineHandle = {
     levels,
+    monitorSplit: split,
     armStream: (sourceId, stream, release) => {
       engine?.armStream(sourceId, stream, release);
       armedIds.add(sourceId);
@@ -205,7 +214,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
           return null;
         }
         return {
-          snapshot: snapshotFromStore(project, store.activeSceneId),
+          snapshot: snapshotFromStore(project, store.activeSceneId, split.value),
           sourceIds: project.sources.filter((source) => source.type === 'audio').map((source) => source.id),
         };
       },
@@ -223,6 +232,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
               muted: true,
               solo: idle.solo,
               monitoring: idle.monitoring,
+              monitorInBrowser: true,
               effects: [],
             },
           });
@@ -260,6 +270,7 @@ export function useStudioAudioEngine(): StudioAudioEngineHandle {
   return (
     inject(StudioAudioEngineKey, null) ?? {
       levels: reactive(emptyAudioLevels()),
+      monitorSplit: shallowRef(initialMonitorSplit),
       armStream: () => undefined,
       armFile: async () => undefined,
       hasArmed: () => false,

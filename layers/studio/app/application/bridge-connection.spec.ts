@@ -5,6 +5,7 @@ import {
   bridgeHello,
   devicesChanged,
   health,
+  monitorState,
   rtmpState,
   sessionState,
   sourceError,
@@ -90,6 +91,7 @@ describe('bridge connection', () => {
       devices: [],
       stats: [],
       sourceErrors: {},
+      monitor: null,
       windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
@@ -120,6 +122,7 @@ describe('bridge connection', () => {
       devices: devicesChanged.payload.devices,
       stats: [],
       sourceErrors: {},
+      monitor: null,
       windows: null,
     });
   });
@@ -241,7 +244,29 @@ describe('runtime stats', () => {
     devices: [],
     stats: [],
     sourceErrors: {},
+    monitor: null,
     windows: null,
+  });
+
+  it('stores monitor.state and clears it with a new handshake', () => {
+    const state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: monitorState }).state;
+    expect(state.status === 'connected' && state.monitor).toEqual(monitorState.payload);
+
+    const again = run(
+      [
+        { kind: 'socket_closed', code: 1006 },
+        { kind: 'probe_ok', health },
+        { kind: 'frame', frame: bridgeHello },
+        { kind: 'hello_acked' },
+      ],
+      state,
+    ).state;
+    expect(again.status === 'connected' && again.monitor).toBeNull();
+  });
+
+  it('ignores monitor.state before the handshake is done', () => {
+    const before: BridgeConnectionState = { status: 'handshaking', hello: bridgeHello.payload };
+    expect(reduceBridgeConnection(before, { kind: 'frame', frame: monitorState }).state).toBe(before);
   });
 
   it('keeps the last minute of samples', () => {
@@ -277,6 +302,7 @@ describe('source errors', () => {
     devices: [],
     stats: [],
     sourceErrors: {},
+    monitor: null,
     windows: null,
   });
 

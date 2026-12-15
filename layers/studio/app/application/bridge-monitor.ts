@@ -1,0 +1,106 @@
+import { type AudioSource, BROWSER_TAB_AUDIO_DEVICE_ID, type Source } from '../models/source.domain';
+import type { BridgeConnectionState } from './bridge-connection';
+
+/**
+ * Who plays the headphone monitor: this tab or Bridge (contract 1.7, `audio_monitor`).
+ *
+ * Bridge mixes microphones and, with `system_audio`, system sound itself, so the browser must not
+ * play them again. Files, tab audio and (until `overlay_sounds`) overlay sounds exist only in the
+ * browser and stay there. Session state, never written to the document.
+ */
+export type MonitorSplit = {
+  player: 'bridge' | 'browser';
+  /** Bridge captures system audio, so the browser leaves it out of the monitor. */
+  systemAudio: boolean;
+  /** Bridge plays overlay sounds, so the browser leaves them out of the monitor. */
+  overlaySounds: boolean;
+};
+
+/**
+ * Bridge closes its monitor after this long without a Studio. Studio gives up on Bridge after the
+ * same time, so neither side plays over the other for long.
+ */
+export const MONITOR_HOLD_MS = 10_000;
+
+export const initialMonitorSplit: MonitorSplit = { player: 'browser', systemAudio: false, overlaySounds: false };
+
+const BRIDGE_SYSTEM_DEVICE_ID = 'system';
+
+/**
+ * The player after the connection went `from` to `to`, for the project `projectId` of this tab.
+ *
+ * - Not `connected` keeps the player through the short gaps a restart makes: a closed socket, a
+ *   handshake, a first probe. A failed probe, an incompatible Bridge or `stopped` gives it to the
+ *   browser. The page's first state (`offline`, attempt 0) is Bridge's: it is silent for the
+ *   moment the first probe takes.
+ * - `connected` is Bridge's only with `audio_monitor` and the project of this tab. Without a
+ *   session yet it keeps the player.
+ * - The flags follow Bridge's features while `connected` and stay as they were while it is down.
+ */
+export const nextMonitorSplit = (input: {
+  previous: MonitorSplit;
+  from: BridgeConnectionState;
+  to: BridgeConnectionState;
+  projectId: string | null;
+}): MonitorSplit => {
+  const { previous, from, to, projectId } = input;
+  switch (to.status) {
+    case 'stopped':
+    case 'incompatible':
+      return { ...previous, player: 'browser' };
+    case 'offline': {
+      if (from.status === 'stopped') {
+        return { ...previous, player: 'bridge' };
+      }
+      if (from.status === 'incompatible' || (from.status === 'offline' && to.attempt > from.attempt)) {
+        return { ...previous, player: 'browser' };
+      }
+      return previous;
+    }
+    case 'connecting':
+    case 'handshaking':
+      return previous;
+    case 'connected': {
+      const { features } = to.hello.capabilities;
+      const flags = {
+        systemAudio: features.includes('system_audio'),
+        overlaySounds: features.includes('overlay_sounds'),
+      };
+      if (!features.includes('audio_monitor')) {
+        return { ...flags, player: 'browser' };
+      }
+      if (to.session === null) {
+        return { ...previous, ...flags };
+      }
+      return { ...flags, player: projectId !== null && to.session.projectId === projectId ? 'bridge' : 'browser' };
+    }
+  }
+};
+
+/** Bridge, not the browser, monitors this source while `split` says Bridge plays. */
+export const sourceMonitorsOnBridge = (source: Source, split: MonitorSplit): boolean => {
+  if (split.player !== 'bridge' || source.type !== 'audio') {
+    return false;
+  }
+  const audio: AudioSource = source;
+  if (audio.assetId || !audio.deviceId || audio.deviceId === BROWSER_TAB_AUDIO_DEVICE_ID) {
+    return false;
+  }
+  return audio.deviceId === BRIDGE_SYSTEM_DEVICE_ID ? split.systemAudio : true;
+};
+
+/**
+ * The browser keeps the channel in its monitor unless Bridge monitors one of its sources. A
+ * channel that mixes both kinds goes to Bridge only: the file or tab part is then missing in the
+ * headphones, which beats hearing the microphone twice.
+ */
+export const channelMonitorsInBrowser = (
+  sourceIds: readonly string[],
+  sources: readonly Source[],
+  split: MonitorSplit,
+): boolean => {
+  if (split.player !== 'bridge') {
+    return true;
+  }
+  return !sources.some((source) => sourceIds.includes(source.id) && sourceMonitorsOnBridge(source, split));
+};

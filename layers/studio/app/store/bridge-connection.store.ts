@@ -114,6 +114,14 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const playsOverlaySounds = computed(
     () => connected.value?.hello.capabilities.features.includes('overlay_sounds') ?? false,
   );
+  /** Bridge plays the headphone monitor itself (`audio_monitor`, contract 1.7). */
+  const playsMonitor = computed(() => connected.value?.hello.capabilities.features.includes('audio_monitor') ?? false);
+  /** Bridge captures system audio itself (`system_audio`). */
+  const playsSystemAudio = computed(
+    () => connected.value?.hello.capabilities.features.includes('system_audio') ?? false,
+  );
+  /** Last `monitor.state` Bridge sent, `null` before the first. */
+  const monitor = computed(() => connected.value?.monitor ?? null);
   /** The project Bridge has loaded, which may be another tab's. */
   const loadedProjectId = computed(() => connected.value?.session?.projectId ?? null);
   /** Bridge accepts asset files over HTTP (contract 1.4). */
@@ -213,6 +221,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canUploadAssets,
     mixesAudio,
     playsOverlaySounds,
+    playsMonitor,
+    playsSystemAudio,
+    monitor,
     loadedProjectId,
     onAudioLevels,
     assetUpload,

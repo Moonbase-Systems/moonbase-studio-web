@@ -74,6 +74,8 @@ const issueKey = {
 
 /** Bridge measures what goes on air, so the notes say what Bridge cannot do, not what the browser cannot. */
 const bridgeMixes = computed(() => audioEngine.levels.origin === 'bridge');
+/** Bridge also plays the monitor, so only local recordings miss what the browser cannot open. */
+const monitoredByBridge = computed(() => audioEngine.monitorSplit.value.player === 'bridge');
 
 const sourceNote = computed(() => {
   for (const source of channelSources.value) {
@@ -85,7 +87,9 @@ const sourceNote = computed(() => {
       bridgeOnly: devices.bridgeOnly.has(source.id),
     });
     if (issue === 'bridgeOnly' && bridgeMixes.value) {
-      return t('studio.audio.bridge.mirrorMissing');
+      return t(
+        monitoredByBridge.value ? 'studio.audio.bridge.mirrorMissingMonitored' : 'studio.audio.bridge.mirrorMissing',
+      );
     }
     if (issue) {
       return t(issueKey[issue], { name: source.name });
@@ -123,7 +127,9 @@ const statusMessage = computed(() => {
       return bridgeSourceNote.value;
     }
     if (devices.snapshot.permission === 'denied') {
-      return t('studio.audio.bridge.browserDenied');
+      return t(
+        monitoredByBridge.value ? 'studio.audio.bridge.browserDeniedMonitored' : 'studio.audio.bridge.browserDenied',
+      );
     }
     if (devices.systemEnded) {
       return t('studio.audio.systemEnded');

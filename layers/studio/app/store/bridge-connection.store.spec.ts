@@ -3,7 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BridgeConnectionState } from '../application/bridge-connection';
 import type { AudioLevels } from '../models/bridge/contract.generated';
-import { audioLevels, bridgeHello, devicesChanged, rtmpState, sessionState } from '../models/bridge/examples.generated';
+import {
+  audioLevels,
+  bridgeHello,
+  devicesChanged,
+  monitorState,
+  rtmpState,
+  sessionState,
+} from '../models/bridge/examples.generated';
 import type { BridgeClient } from '../ports/bridge-client';
 import { portOk } from '../ports/result';
 import { useBridgeConnectionStore } from './bridge-connection.store';
@@ -64,6 +71,7 @@ describe('useBridgeConnectionStore', () => {
       devices: devicesChanged.payload.devices,
       stats: [],
       sourceErrors: {},
+      monitor: null,
       windows: null,
     });
     expect(store.isOnline).toBe(true);
@@ -136,6 +144,7 @@ describe('useBridgeConnectionStore', () => {
       devices: [],
       stats: [],
       sourceErrors: {},
+      monitor: null,
       windows: null,
     });
 
@@ -168,6 +177,26 @@ describe('useBridgeConnectionStore', () => {
       expect(store.playsOverlaySounds).toBe(true);
       emit({ status: 'offline', attempt: 1 });
       expect(store.loadedProjectId).toBeNull();
+    });
+
+    it('reports the monitor, system audio and the last monitor.state', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(connectedWith(['audio_mix'], 'ready'));
+      expect(store.playsMonitor).toBe(false);
+      expect(store.playsSystemAudio).toBe(false);
+      expect(store.monitor).toBeNull();
+      emit({
+        ...connectedWith(['audio_mix', 'audio_monitor', 'system_audio'], 'ready'),
+        monitor: monitorState.payload,
+      });
+      expect(store.playsMonitor).toBe(true);
+      expect(store.playsSystemAudio).toBe(true);
+      expect(store.monitor?.state).toBe('failed');
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.playsMonitor).toBe(false);
+      expect(store.monitor).toBeNull();
     });
 
     it('keeps a levels listener across reconnects until it unsubscribes', () => {

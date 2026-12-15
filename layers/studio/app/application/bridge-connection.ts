@@ -2,6 +2,7 @@ import type {
   BridgeHello,
   Device,
   HealthResponse,
+  MonitorStatePayload,
   RtmpStatePayload,
   RuntimeStats,
   ServerFrame,
@@ -38,6 +39,8 @@ export type BridgeConnectionState =
       sourceErrors: Record<string, SourceError>;
       /** Last `windows.listed` answer, `null` until Studio asks (`windows.list`). */
       windows: WindowInfo[] | null;
+      /** Last `monitor.state`, `null` until Bridge sent one. A new handshake clears it. */
+      monitor: MonitorStatePayload | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -148,6 +151,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, stats: [...state.stats, frame.payload].slice(-RUNTIME_STATS_KEPT) });
     case 'rtmp.state':
       return stay({ ...state, rtmp: frame.payload });
+    case 'monitor.state':
+      return stay({ ...state, monitor: frame.payload });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     case 'windows.listed':
@@ -221,6 +226,7 @@ export const reduceBridgeConnection = (
         stats: [],
         sourceErrors: {},
         windows: null,
+        monitor: null,
       });
 
     case 'hello_rejected': {

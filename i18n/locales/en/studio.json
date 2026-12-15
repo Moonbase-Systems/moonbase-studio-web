@@ -23,6 +23,7 @@
       "applyPreset": "Apply",
       "bridge": {
         "browserDenied": "The browser has no microphone permission. Program plays from Bridge, but the microphone is missing from your headphones and local recordings.",
+        "browserDeniedMonitored": "The browser has no microphone permission. Program and the monitor play from Bridge, but the microphone is missing from local recordings.",
         "busy": "Another program uses “{name}” exclusively. The channel is silent on Program.",
         "denied": "Windows does not let Bridge use “{name}”. Allow desktop apps in the microphone privacy settings.",
         "failed": "Bridge cannot use “{name}”. The channel is silent on Program.",
@@ -30,6 +31,9 @@
         "fileMissing": "Bridge does not have the file for “{name}”. The channel is silent on Program.",
         "lost": "The microphone “{name}” is disconnected. The channel is silent on Program until it returns.",
         "mirrorMissing": "The browser has no microphone with this name. Program plays from Bridge, but it is missing from your headphones and local recordings.",
+        "mirrorMissingMonitored": "The browser has no microphone with this name. Program and the monitor play from Bridge, but it is missing from local recordings.",
+        "monitorEcho": "Bridge captures system audio from the same output as the monitor, so monitored sound returns to Program. Choose another output for the monitor.",
+        "monitorFailed": "Bridge cannot play the monitor on the chosen output. Program is not affected.",
         "noReadings": "Bridge is not sending audio levels.",
         "overlayBrowserOnly": "Overlay sounds play only in this browser. Bridge does not send them to Program yet.",
         "system": "Bridge does not send system audio to Program yet. “{name}” plays only in this browser.",
@@ -295,8 +299,10 @@
         "visibility": "Show or hide"
       },
       "audio": {
+        "monitorFromBridge": "Bridge plays the monitor on this output. Audio files, tab audio and overlay sounds still play from the browser.",
         "monitorHint": "For now the browser plays the monitor, on the output with the same name.",
         "monitorMissing": "Bridge does not see this output. The monitor plays on the system output.",
+        "monitorMissingBridge": "Bridge does not see this output. The monitor is silent until it returns.",
         "monitorMissingShort": "Output not found"
       },
       "background": {

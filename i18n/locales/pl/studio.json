@@ -23,6 +23,7 @@
       "applyPreset": "Zastosuj",
       "bridge": {
         "browserDenied": "Przeglądarka nie ma zgody na mikrofon. Program gra z Bridge, ale nie usłyszysz mikrofonu w słuchawkach ani w nagraniu lokalnym.",
+        "browserDeniedMonitored": "Przeglądarka nie ma zgody na mikrofon. Program i odsłuch grają z Bridge, ale nie usłyszysz mikrofonu w nagraniu lokalnym.",
         "busy": "Mikrofonu „{name}” używa na wyłączność inny program. Kanał milczy na programie.",
         "denied": "Windows nie pozwala Bridge używać mikrofonu „{name}”. Włącz dostęp dla aplikacji klasycznych w ustawieniach prywatności.",
         "failed": "Bridge nie może użyć „{name}”. Kanał milczy na programie.",
@@ -30,6 +31,9 @@
         "fileMissing": "Bridge nie ma pliku dla „{name}”. Kanał milczy na programie.",
         "lost": "Mikrofon „{name}” jest odłączony. Kanał milczy na programie, dopóki mikrofon nie wróci.",
         "mirrorMissing": "Przeglądarka nie ma mikrofonu o tej nazwie. Program gra z Bridge, ale nie usłyszysz go w słuchawkach ani w nagraniu lokalnym.",
+        "mirrorMissingMonitored": "Przeglądarka nie ma mikrofonu o tej nazwie. Program i odsłuch grają z Bridge, ale nie usłyszysz go w nagraniu lokalnym.",
+        "monitorEcho": "Bridge nagrywa dźwięk systemu z tego samego wyjścia, na którym gra odsłuch, więc odsłuch wraca na program. Wybierz inne wyjście odsłuchu.",
+        "monitorFailed": "Bridge nie może odtworzyć odsłuchu na wybranym wyjściu. Program gra dalej.",
         "noReadings": "Bridge nie przysyła poziomów dźwięku.",
         "overlayBrowserOnly": "Dźwięki nakładek grają tylko w tej przeglądarce. Bridge nie wysyła ich jeszcze na program.",
         "system": "Bridge nie wysyła jeszcze dźwięku systemu na program. „{name}” słychać tylko w tej przeglądarce.",
@@ -295,8 +299,10 @@
         "visibility": "Pokaż lub ukryj"
       },
       "audio": {
+        "monitorFromBridge": "Odsłuch gra Bridge na tym wyjściu. Pliki audio, dźwięk karty i dźwięki nakładek gra nadal przeglądarka.",
         "monitorHint": "Odsłuch gra na razie przeglądarka, na wyjściu o tej samej nazwie.",
         "monitorMissing": "Bridge nie widzi tego wyjścia. Odsłuch gra na wyjściu systemowym.",
+        "monitorMissingBridge": "Bridge nie widzi tego wyjścia. Odsłuch milczy, dopóki wyjście nie wróci.",
         "monitorMissingShort": "Brak wyjścia"
       },
       "background": {

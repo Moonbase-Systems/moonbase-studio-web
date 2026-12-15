@@ -22,6 +22,9 @@ import { attachOverlayVoice, type OverlayVoiceGain, type OverlayVoiceSource, ram
 
 export type { MonitorSinkResult } from './monitor-sink';
 
+/** The send to the headphones: the route wants it and the browser is the one playing it. */
+export const monitorGain = (routed: boolean, inBrowser: boolean): number => (routed && inBrowser ? 1 : 0);
+
 export type AudioGraphChannel = {
   id: string;
   sourceIds: string[];
@@ -32,6 +35,8 @@ export type AudioGraphChannel = {
   solo: boolean;
   monitoring: AudioMonitoringMode;
   enabledInScene: boolean;
+  /** False while Bridge plays this channel's monitor: the browser keeps measuring and recording it. */
+  monitorInBrowser: boolean;
   effects: AudioEffect[];
 };
 
@@ -43,6 +48,8 @@ export type AudioGraphSnapshot = {
     muted: boolean;
     solo: boolean;
     monitoring: AudioMonitoringMode;
+    /** False while Bridge plays the overlay sounds' monitor. */
+    monitorInBrowser: boolean;
     effects: AudioEffect[];
   };
 };
@@ -331,7 +338,7 @@ export class AudioEngine {
         anySoloInScene,
       });
       strip.programSend.gain.value = route.program ? 1 : 0;
-      strip.monitorSend.gain.value = route.monitor ? 1 : 0;
+      strip.monitorSend.gain.value = monitorGain(route.monitor, channel.monitorInBrowser);
       tasks.push(strip.insert.sync(channel.effects));
     }
 
@@ -353,7 +360,7 @@ export class AudioEngine {
         anyChannelSolo: anySoloInScene,
       });
       this.overlayProgram.gain.value = overlayRoute.program ? 1 : 0;
-      this.overlayMonitor.gain.value = overlayRoute.monitor ? 1 : 0;
+      this.overlayMonitor.gain.value = monitorGain(overlayRoute.monitor, snapshot.overlay.monitorInBrowser);
       tasks.push(this.overlayInsert.sync(snapshot.overlay.effects));
     }
 

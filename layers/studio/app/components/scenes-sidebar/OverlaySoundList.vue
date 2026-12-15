@@ -32,8 +32,13 @@ const globalChannels = computed(() => store.project?.audioMixer.channels.filter(
 const audioAssets = computed(() => store.project?.assets.filter((asset) => asset.type === 'audio') ?? []);
 const statusMessage = computed(() => {
   if (devices.snapshot.permission === 'denied') {
+    if (audioEngine.levels.origin !== 'bridge') {
+      return t('studio.audio.permissionDenied');
+    }
     return t(
-      audioEngine.levels.origin === 'bridge' ? 'studio.audio.bridge.browserDenied' : 'studio.audio.permissionDenied',
+      audioEngine.monitorSplit.value.player === 'bridge'
+        ? 'studio.audio.bridge.browserDeniedMonitored'
+        : 'studio.audio.bridge.browserDenied',
     );
   }
   if (devices.systemEnded) {

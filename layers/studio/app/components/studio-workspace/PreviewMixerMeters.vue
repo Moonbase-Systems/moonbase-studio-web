@@ -75,6 +75,9 @@ const note = computed(() => {
       }
     }
   }
+  if (audioEngine.monitorSplit.value.player === 'bridge' && bridge.monitor?.state === 'failed') {
+    return t('studio.audio.bridge.monitorFailed');
+  }
   if ((project?.audioMixer.overlay.sounds.length ?? 0) > 0 && !bridge.playsOverlaySounds) {
     return t('studio.audio.bridge.overlayBrowserOnly');
   }

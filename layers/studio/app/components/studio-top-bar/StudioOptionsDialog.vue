@@ -10,6 +10,7 @@ import {
 } from 'reka-ui';
 
 import { bridgeAudioPick } from '../../application/bridge-audio';
+import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
 import type { ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -29,6 +30,7 @@ const open = defineModel<boolean>({ required: true });
 const { t } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
+const audioEngine = useStudioAudioEngine();
 
 const SECTIONS = [
   'transmission',
@@ -135,6 +137,21 @@ const monitorDeviceId = computed(() => store.project?.settings.audio.monitorDevi
 const monitorMissing = computed(
   () => bridgeAudioPick(monitorDeviceId.value || undefined, bridge.devices, 'audio_output') === 'missing',
 );
+
+/** What the line under the monitor output says, first match: a failure, an echo, a gone output, who plays. */
+const monitorNote = computed(() => {
+  const bridgePlays = audioEngine.monitorSplit.value.player === 'bridge';
+  if (bridgePlays && bridge.monitor?.state === 'failed') {
+    return t('studio.audio.bridge.monitorFailed');
+  }
+  if (bridgePlays && bridge.monitor?.echoRisk) {
+    return t('studio.audio.bridge.monitorEcho');
+  }
+  if (monitorMissing.value) {
+    return t(bridgePlays ? 'studio.options.audio.monitorMissingBridge' : 'studio.options.audio.monitorMissing');
+  }
+  return t(bridgePlays ? 'studio.options.audio.monitorFromBridge' : 'studio.options.audio.monitorHint');
+});
 
 const monitorChoices = computed<StudioOptionSelectChoice[]>(() => [
   { value: SYSTEM_OUTPUT, label: t('studio.options.values.systemOutput') },
@@ -607,9 +624,7 @@ function onAssetChange(assetId: string) {
                     />
                   </div>
                   <p class="text-body-sm text-on-surface-dim max-w-[46rem] font-sans">
-                    {{
-                      monitorMissing ? t('studio.options.audio.monitorMissing') : t('studio.options.audio.monitorHint')
-                    }}
+                    {{ monitorNote }}
                   </p>
                 </template>
                 <template v-if="sectionId === 'devices'">

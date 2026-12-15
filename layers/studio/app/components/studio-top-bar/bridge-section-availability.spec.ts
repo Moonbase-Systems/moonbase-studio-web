@@ -12,6 +12,7 @@ const connected: BridgeConnectionState = {
   devices: [],
   stats: [],
   sourceErrors: {},
+  monitor: null,
   windows: null,
 };
 

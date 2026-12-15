@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+const root = resolve(__dirname, '../../../../i18n/locales');
+
+const keysOf = (language: string): string[] => {
+  const walk = (value: unknown, prefix: string): string[] =>
+    value !== null && typeof value === 'object'
+      ? Object.entries(value).flatMap(([key, child]) => walk(child, prefix ? `${prefix}.${key}` : key))
+      : [prefix];
+  return walk(JSON.parse(readFileSync(resolve(root, language, 'studio.json'), 'utf8')), '').sort();
+};
+
+describe('studio texts', () => {
+  it('has the same keys in English and Polish', () => {
+    expect(keysOf('pl')).toEqual(keysOf('en'));
+  });
+
+  it('has the monitor texts of Bridge in both', () => {
+    for (const language of ['en', 'pl']) {
+      const keys = keysOf(language);
+      for (const key of [
+        'options.audio.monitorFromBridge',
+        'options.audio.monitorMissingBridge',
+        'audio.bridge.monitorFailed',
+        'audio.bridge.monitorEcho',
+        'audio.bridge.browserDeniedMonitored',
+        'audio.bridge.mirrorMissingMonitored',
+      ]) {
+        expect(keys, `${language} ${key}`).toContain(`studio.${key}`);
+      }
+    }
+  });
+});

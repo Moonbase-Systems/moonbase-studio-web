@@ -20,6 +20,7 @@ const connected = (
   devices: [],
   stats: [],
   sourceErrors: {},
+  monitor: null,
   windows: null,
 });
 
