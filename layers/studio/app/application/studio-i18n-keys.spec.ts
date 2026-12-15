@@ -30,6 +30,10 @@ describe('studio texts', () => {
         'audio.bridge.mirrorMissingMonitored',
         'audio.bridge.systemFailed',
         'audio.bridge.systemFromBridge',
+        'audio.bridge.overlayBroken',
+        'audio.bridge.overlayMissing',
+        'audio.bridge.overlayRecordingMissing',
+        'audio.bridge.overlayUrlOnly',
       ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.${key}`);
       }

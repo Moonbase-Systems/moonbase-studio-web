@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { useStudioAudioEngine } from '../../../composables/useStudioAudioEngine';
+import { peekOverlayAssetUrl } from '../../../infrastructure/audio/overlay-asset-url';
 import {
   FADER_DB_MAX,
   FADER_DB_MIN,
@@ -111,10 +112,15 @@ async function startFile() {
     return;
   }
   const asset = store.project?.assets.find((item) => item.id === source.assetId);
-  if (asset?.location.kind !== 'remoteUrl') {
+  if (!asset) {
     return;
   }
-  await audioEngine.armFile(source.id, asset.location.url);
+  // A local file plays from its session URL, which exists for every asset whose bytes are held.
+  const url = asset.location.kind === 'remoteUrl' ? asset.location.url : peekOverlayAssetUrl(asset.id);
+  if (!url) {
+    return;
+  }
+  await audioEngine.armFile(source.id, url);
 }
 
 function removeGroupedSource(sourceId: string) {

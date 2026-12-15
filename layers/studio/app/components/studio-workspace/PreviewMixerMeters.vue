@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { audibleChannels } from '../../application/audio-meters';
 import { bridgeAudioIssue } from '../../application/bridge-audio-source';
+import { BRIDGE_OVERLAY_ISSUE_NOTES } from '../../application/bridge-overlay-port';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
+import { useStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
 import { normalizeLevelDb } from '../../models/audio.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -9,6 +11,7 @@ import { useStudioSessionStore } from '../../store/studio-session.store';
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const audioEngine = useStudioAudioEngine();
+const overlayPlayback = useStudioOverlayPlayback();
 const { t } = useI18n();
 
 /** Bridge's meters show what is on Program, so the row follows the Program scene, not the editor's. */
@@ -80,6 +83,10 @@ const note = computed(() => {
   }
   if ((project?.audioMixer.overlay.sounds.length ?? 0) > 0 && !bridge.playsOverlaySounds) {
     return t('studio.audio.bridge.overlayBrowserOnly');
+  }
+  const overlayIssue = overlayPlayback.bridgeIssue.value;
+  if (overlayIssue && bridge.playsOverlaySounds) {
+    return t(`studio.audio.bridge.${BRIDGE_OVERLAY_ISSUE_NOTES[overlayIssue]}`);
   }
   return '';
 });
