@@ -2,7 +2,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BridgeConnectionState } from '../application/bridge-connection';
-import { bridgeHello, devicesChanged, rtmpState, sessionState } from '../models/bridge/examples.generated';
+import type { AudioLevels } from '../models/bridge/contract.generated';
+import { audioLevels, bridgeHello, devicesChanged, rtmpState, sessionState } from '../models/bridge/examples.generated';
 import type { BridgeClient } from '../ports/bridge-client';
 import { portOk } from '../ports/result';
 import { useBridgeConnectionStore } from './bridge-connection.store';
@@ -11,6 +12,7 @@ import { useStudioSessionStore } from './studio-session.store';
 const fakeClient = () => {
   let state: BridgeConnectionState = { status: 'stopped' };
   const listeners = new Set<(next: BridgeConnectionState) => void>();
+  const levelListeners = new Set<(levels: AudioLevels) => void>();
   const client: BridgeClient = {
     start: vi.fn(() => emit({ status: 'offline', attempt: 0 })),
     stop: vi.fn(() => emit({ status: 'stopped' })),
@@ -18,6 +20,10 @@ const fakeClient = () => {
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    subscribeAudioLevels: (listener) => {
+      levelListeners.add(listener);
+      return () => levelListeners.delete(listener);
     },
     send: vi.fn(() => Promise.resolve(portOk(undefined))),
   };
@@ -27,7 +33,12 @@ const fakeClient = () => {
       listener(next);
     }
   }
-  return { client, emit, listeners };
+  const levels = (value: AudioLevels) => {
+    for (const listener of levelListeners) {
+      listener(value);
+    }
+  };
+  return { client, emit, listeners, levelListeners, levels };
 };
 
 describe('useBridgeConnectionStore', () => {
@@ -111,5 +122,73 @@ describe('useBridgeConnectionStore', () => {
     emit({ status: 'offline', attempt: 1 });
     expect(store.listsAudioInputs).toBe(false);
     expect(store.bridgeAudioOutputs).toEqual([]);
+  });
+
+  describe('audio from Bridge', () => {
+    const connectedWith = (features: string[], state: 'connected' | 'ready' | 'running' | 'stopping' | 'error') => ({
+      status: 'connected' as const,
+      hello: {
+        ...bridgeHello.payload,
+        capabilities: { ...bridgeHello.payload.capabilities, features },
+      },
+      session: { ...sessionState.payload, state },
+      rtmp: rtmpState.payload,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      windows: null,
+    });
+
+    it('mixes audio while the session is ready, running or stopping and Bridge says audio_mix', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      for (const state of ['ready', 'running', 'stopping'] as const) {
+        emit(connectedWith(['audio_mix'], state));
+        expect(store.mixesAudio, state).toBe(true);
+      }
+      emit(connectedWith(['audio_mix'], 'connected'));
+      expect(store.mixesAudio).toBe(false);
+      emit(connectedWith(['audio_mix'], 'error'));
+      expect(store.mixesAudio).toBe(false);
+      emit(connectedWith([], 'ready'));
+      expect(store.mixesAudio).toBe(false);
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.mixesAudio).toBe(false);
+    });
+
+    it('reports overlay sounds and the loaded project', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(connectedWith(['audio_mix'], 'ready'));
+      expect(store.playsOverlaySounds).toBe(false);
+      expect(store.loadedProjectId).toBe('project-1');
+      emit(connectedWith(['audio_mix', 'overlay_sounds'], 'ready'));
+      expect(store.playsOverlaySounds).toBe(true);
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.loadedProjectId).toBeNull();
+    });
+
+    it('keeps a levels listener across reconnects until it unsubscribes', () => {
+      const store = useBridgeConnectionStore();
+      const listener = vi.fn();
+      const stop = store.onAudioLevels(listener);
+      const first = fakeClient();
+      store.connect(first.client);
+      first.levels(audioLevels.payload);
+      expect(listener).toHaveBeenCalledTimes(1);
+
+      store.disconnect();
+      expect(first.levelListeners.size).toBe(0);
+      const second = fakeClient();
+      store.connect(second.client);
+      second.levels(audioLevels.payload);
+      expect(listener).toHaveBeenCalledTimes(2);
+
+      stop();
+      second.levels(audioLevels.payload);
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
   });
 });

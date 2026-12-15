@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BRIDGE_CONTRACT, type ServerFrame } from '../../models/bridge/contract.generated';
-import { bridgeHello, devicesChanged, health, rtmpState, sessionState } from '../../models/bridge/examples.generated';
+import {
+  audioLevels,
+  bridgeHello,
+  devicesChanged,
+  health,
+  rtmpState,
+  sessionState,
+} from '../../models/bridge/examples.generated';
 import type { BridgeClient } from '../../ports/bridge-client';
 import { type BridgeSocket, createWebSocketBridgeClient, healthUrl, socketUrl } from './websocket-bridge-client';
 
@@ -236,6 +243,43 @@ describe('WebSocket Bridge client', () => {
     expect(harness.sockets).toHaveLength(2);
     await completeHandshake(harness);
     expect(harness.client.getState().status).toBe('connected');
+  });
+
+  it('hands audio levels to their own listeners after the handshake, not to the state', async () => {
+    const harness = createHarness();
+    const states = vi.fn();
+    const levels = vi.fn();
+    harness.client.subscribe(states);
+    harness.client.subscribeAudioLevels(levels);
+    harness.bridgeUp();
+    harness.client.start();
+    await flush();
+    const socket = harness.socket();
+    socket.push(bridgeHello);
+    socket.push(audioLevels);
+    expect(levels).not.toHaveBeenCalled();
+    socket.push({ type: 'ack', id: socket.last().id, payload: {} });
+    await flush();
+    const calls = states.mock.calls.length;
+    socket.push(audioLevels);
+    socket.push(audioLevels);
+    expect(levels).toHaveBeenCalledTimes(2);
+    expect(levels).toHaveBeenCalledWith(audioLevels.payload);
+    expect(states).toHaveBeenCalledTimes(calls);
+  });
+
+  it('stops delivering audio levels to a listener that unsubscribed', async () => {
+    const harness = createHarness();
+    const levels = vi.fn();
+    const stop = harness.client.subscribeAudioLevels(levels);
+    harness.bridgeUp();
+    harness.client.start();
+    await flush();
+    await completeHandshake(harness);
+    harness.socket().push(audioLevels);
+    stop();
+    harness.socket().push(audioLevels);
+    expect(levels).toHaveBeenCalledTimes(1);
   });
 
   it('gives up a handshake that does not finish', async () => {

@@ -5,7 +5,12 @@ import {
   createBridgeConnectionState,
   reduceBridgeConnection,
 } from '../../application/bridge-connection';
-import { BRIDGE_CONTRACT, type ClientFrame, type ErrorPayload } from '../../models/bridge/contract.generated';
+import {
+  type AudioLevels,
+  BRIDGE_CONTRACT,
+  type ClientFrame,
+  type ErrorPayload,
+} from '../../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError } from '../../ports/bridge-client';
 import { portErr, portOk, type PortResult } from '../../ports/result';
 import { parseHealthResponse, parseServerFrame } from './server-frame';
@@ -73,6 +78,7 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
 
   let state: BridgeConnectionState = createBridgeConnectionState();
   const listeners = new Set<(next: BridgeConnectionState) => void>();
+  const levelListeners = new Set<(levels: AudioLevels) => void>();
   const pending = new Map<string, Pending>();
   let socket: BridgeSocket | null = null;
   let probeTimer: unknown = null;
@@ -203,6 +209,15 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       entry.resolve(frame.type === 'ack' ? { kind: 'ack' } : { kind: 'error', payload: frame.payload });
       return;
     }
+    if (frame.type === 'audio.levels') {
+      // Not a state change: nothing is dispatched, so the 15 Hz stream wakes no subscriber of the state.
+      if (state.status === 'connected') {
+        for (const listener of levelListeners) {
+          listener(frame.payload);
+        }
+      }
+      return;
+    }
     dispatch({ kind: 'frame', frame });
   };
 
@@ -296,6 +311,12 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    subscribeAudioLevels(listener) {
+      levelListeners.add(listener);
+      return () => {
+        levelListeners.delete(listener);
       };
     },
     async send(type, payload): Promise<PortResult<void, BridgeCommandError>> {

@@ -9,6 +9,7 @@ import {
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
+import type { AudioLevels } from '../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
 
@@ -22,6 +23,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const state = shallowRef<BridgeConnectionState>(createBridgeConnectionState());
   let client: BridgeClient | null = null;
   let unsubscribe: (() => void) | null = null;
+  let unsubscribeLevels: (() => void) | null = null;
+  /** Listeners of `audio.levels`. They stay when the client changes. */
+  const levelListeners = new Set<(levels: AudioLevels) => void>();
 
   const status = computed(() => state.value.status);
   const isOnline = computed(() => state.value.status === 'connected');
@@ -92,6 +96,26 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const listsAudioInputs = computed(() => bridgeAudioInputs.value.length > 0);
   /** The monitor output is picked from Bridge's list. */
   const listsAudioOutputs = computed(() => bridgeAudioOutputs.value.length > 0);
+  /**
+   * Bridge mixes the program and has a project: the session is ready, running or stopping, and
+   * Bridge advertises `audio_mix`. Stopping counts, so the meters do not jump to the browser and
+   * back while a stream ends.
+   */
+  const mixesAudio = computed(() => {
+    const current = connected.value;
+    const session = current?.session?.state;
+    return Boolean(
+      current &&
+      current.hello.capabilities.features.includes('audio_mix') &&
+      (session === 'ready' || session === 'running' || session === 'stopping'),
+    );
+  });
+  /** Bridge plays overlay sounds itself (`overlay_sounds`). */
+  const playsOverlaySounds = computed(
+    () => connected.value?.hello.capabilities.features.includes('overlay_sounds') ?? false,
+  );
+  /** The project Bridge has loaded, which may be another tab's. */
+  const loadedProjectId = computed(() => connected.value?.session?.projectId ?? null);
   /** Bridge accepts asset files over HTTP (contract 1.4). */
   const canUploadAssets = computed(
     () => connected.value?.hello.capabilities.features.includes('asset_upload') ?? false,
@@ -119,7 +143,20 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     unsubscribe = next.subscribe((value) => {
       state.value = value;
     });
+    unsubscribeLevels = next.subscribeAudioLevels((levels) => {
+      for (const listener of levelListeners) {
+        listener(levels);
+      }
+    });
     next.start();
+  }
+
+  /** Calls `listener` for every `audio.levels`, across reconnects. Returns the way to stop. */
+  function onAudioLevels(listener: (levels: AudioLevels) => void): () => void {
+    levelListeners.add(listener);
+    return () => {
+      levelListeners.delete(listener);
+    };
   }
 
   /** Sends a command through the connected client. Without one the answer is `not-connected`. */
@@ -142,6 +179,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     client.stop();
     unsubscribe?.();
     unsubscribe = null;
+    unsubscribeLevels?.();
+    unsubscribeLevels = null;
     client = null;
     state.value = createBridgeConnectionState();
   }
@@ -172,6 +211,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     listsAudioInputs,
     listsAudioOutputs,
     canUploadAssets,
+    mixesAudio,
+    playsOverlaySounds,
+    loadedProjectId,
+    onAudioLevels,
     assetUpload,
     setAssetUpload,
     connect,
