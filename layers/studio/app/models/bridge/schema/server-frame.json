@@ -518,6 +518,70 @@
       ],
       "type": "object"
     },
+    "MonitorState": {
+      "description": "What the headphone monitor Bridge plays is doing.",
+      "oneOf": [
+        {
+          "const": "idle",
+          "description": "Nothing plays: no document is loaded or no Studio is connected.",
+          "type": "string"
+        },
+        {
+          "const": "starting",
+          "description": "The output is opening.",
+          "type": "string"
+        },
+        {
+          "const": "playing",
+          "description": "The output plays.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The chosen output could not be opened or stopped playing. Program is not affected.",
+          "type": "string"
+        }
+      ]
+    },
+    "MonitorStatePayload": {
+      "description": "Body of a `monitor.state` event. Added in 1.7.",
+      "properties": {
+        "code": {
+          "description": "A `source.error` code. Present when `state` is `failed`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deviceId": {
+          "description": "Endpoint that plays, or the one that failed. Absent when the default output is not known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "echoRisk": {
+          "description": "System audio is captured from the output the monitor plays on, so monitored sound returns to Program.",
+          "type": "boolean"
+        },
+        "message": {
+          "description": "Explanation for the operator. Present when `state` is `failed`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/MonitorState",
+          "description": "What the monitor is doing now."
+        }
+      },
+      "required": [
+        "state",
+        "echoRisk"
+      ],
+      "type": "object"
+    },
     "OverlayVoiceEnded": {
       "description": "Body of `overlay.voice.ended`. Added in 1.6.",
       "properties": {
@@ -1216,9 +1280,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.6",
+  "$id": "bridge-contract://server-frame/1.7",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.6.",
+  "description": "Frames Bridge sends to Studio. Contract 1.7.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -1429,6 +1493,23 @@
         },
         "type": {
           "const": "overlay.voice.ended",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "What the headphone monitor is doing. Sent with `audio_monitor` only. Added in 1.7.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/MonitorStatePayload"
+        },
+        "type": {
+          "const": "monitor.state",
           "type": "string"
         }
       },

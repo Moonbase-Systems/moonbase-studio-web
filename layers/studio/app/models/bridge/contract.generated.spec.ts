@@ -11,6 +11,7 @@ import {
   errorRevisionConflict,
   health,
   hello,
+  monitorState,
   overlayVoiceEnded,
   overlayVoiceGain,
   overlayVoiceStart,
@@ -57,6 +58,7 @@ describe('bridge contract examples', () => {
       sourceError satisfies ServerFrame,
       sourceRecovered satisfies ServerFrame,
       audioLevels satisfies ServerFrame,
+      monitorState satisfies ServerFrame,
       overlayVoiceEnded satisfies ServerFrame,
     ];
 
@@ -86,6 +88,7 @@ describe('bridge contract examples', () => {
       'source.error',
       'source.recovered',
       'audio.levels',
+      'monitor.state',
       'overlay.voice.ended',
     ]);
     expect(health satisfies HealthResponse).toMatchObject({

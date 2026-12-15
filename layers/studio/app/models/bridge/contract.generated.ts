@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 6 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 7 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.6.
+ * Commands Studio sends to Bridge. Contract 1.7.
  */
 export type ClientFrame =
   | {
@@ -260,7 +260,7 @@ export interface OverlayVoiceGain {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.6.
+ * Frames Bridge sends to Studio. Contract 1.7.
  */
 export type ServerFrame =
   | {
@@ -312,6 +312,10 @@ export type ServerFrame =
   | {
       payload: OverlayVoiceEnded;
       type: "overlay.voice.ended";
+    }
+  | {
+      payload: MonitorStatePayload;
+      type: "monitor.state";
     };
 
 /**
@@ -368,6 +372,11 @@ export type CapturePath = "gpu" | "cpu";
  * Why an overlay voice ended. Added in 1.6.
  */
 export type VoiceEndReason = "ended" | "stopped" | "failed";
+
+/**
+ * What the headphone monitor Bridge plays is doing.
+ */
+export type MonitorState = "idle" | "starting" | "playing" | "failed";
 
 /**
  * Body of an `error` frame.
@@ -935,7 +944,30 @@ export interface OverlayVoiceEnded {
 }
 
 /**
- * Body of GET /health. Contract 1.6.
+ * Body of a `monitor.state` event. Added in 1.7.
+ */
+export interface MonitorStatePayload {
+  /**
+   * A `source.error` code. Present when `state` is `failed`.
+   */
+  code?: string | null;
+  /**
+   * Endpoint that plays, or the one that failed. Absent when the default output is not known.
+   */
+  deviceId?: string | null;
+  /**
+   * System audio is captured from the output the monitor plays on, so monitored sound returns to Program.
+   */
+  echoRisk: boolean;
+  /**
+   * Explanation for the operator. Present when `state` is `failed`.
+   */
+  message?: string | null;
+  state: MonitorState;
+}
+
+/**
+ * Body of GET /health. Contract 1.7.
  */
 export interface HealthResponse {
   /**
@@ -954,7 +986,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.6.
+ * Body of POST /assets/missing, request and response. Contract 1.7.
  */
 export interface AssetList {
   /**

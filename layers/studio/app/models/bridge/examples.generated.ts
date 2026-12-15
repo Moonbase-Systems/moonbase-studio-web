@@ -54,7 +54,7 @@ export const bridgeHello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 6
+      "minor": 7
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
@@ -219,7 +219,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 6
+    "minor": 7
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -232,7 +232,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 6
+      "minor": 7
     },
     "client": {
       "name": "studio",
@@ -240,6 +240,17 @@ export const hello = {
     }
   }
 } as const satisfies ClientFrame;
+
+export const monitorState = {
+  "type": "monitor.state",
+  "payload": {
+    "state": "failed",
+    "deviceId": "speakers-1",
+    "code": "device_lost",
+    "message": "the monitor output is unplugged or disabled (state 8)",
+    "echoRisk": false
+  }
+} as const satisfies ServerFrame;
 
 export const overlayVoiceEnded = {
   "type": "overlay.voice.ended",
