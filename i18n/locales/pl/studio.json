@@ -21,6 +21,21 @@
       "addEffect": "Dodaj efekt",
       "ambiguousInBridge": "Bridge ma kilka mikrofonów o nazwie „{name}”. Wybierz jeden.",
       "applyPreset": "Zastosuj",
+      "bridge": {
+        "browserDenied": "Przeglądarka nie ma zgody na mikrofon. Program gra z Bridge, ale nie usłyszysz mikrofonu w słuchawkach ani w nagraniu lokalnym.",
+        "busy": "Mikrofonu „{name}” używa na wyłączność inny program. Kanał milczy na programie.",
+        "denied": "Windows nie pozwala Bridge używać mikrofonu „{name}”. Włącz dostęp dla aplikacji klasycznych w ustawieniach prywatności.",
+        "failed": "Bridge nie może użyć „{name}”. Kanał milczy na programie.",
+        "fileBroken": "Bridge nie potrafi odczytać pliku „{name}”.",
+        "fileMissing": "Bridge nie ma pliku dla „{name}”. Kanał milczy na programie.",
+        "lost": "Mikrofon „{name}” jest odłączony. Kanał milczy na programie, dopóki mikrofon nie wróci.",
+        "mirrorMissing": "Przeglądarka nie ma mikrofonu o tej nazwie. Program gra z Bridge, ale nie usłyszysz go w słuchawkach ani w nagraniu lokalnym.",
+        "noReadings": "Bridge nie przysyła poziomów dźwięku.",
+        "overlayBrowserOnly": "Dźwięki nakładek grają tylko w tej przeglądarce. Bridge nie wysyła ich jeszcze na program.",
+        "system": "Bridge nie wysyła jeszcze dźwięku systemu na program. „{name}” słychać tylko w tej przeglądarce.",
+        "tab": "Bridge nie wysyła dźwięku karty na program. „{name}” słychać tylko w tej przeglądarce.",
+        "unsupported": "Bridge nie odtwarza jeszcze „{name}” na programie."
+      },
       "bridgeOnly": "Ten mikrofon jest z listy Bridge. Przeglądarka nie ma mikrofonu o tej nazwie, więc Studio nie pokazuje poziomu.",
       "bypassed": "Omijany",
       "chainFailed": "Efekt się nie uruchomił. Reszta kanału zostaje podłączona.",
@@ -280,7 +295,7 @@
         "visibility": "Pokaż lub ukryj"
       },
       "audio": {
-        "monitorHint": "Dopóki Bridge nie miksuje dźwięku, odsłuch gra przeglądarka na wyjściu o tej samej nazwie.",
+        "monitorHint": "Odsłuch gra na razie przeglądarka, na wyjściu o tej samej nazwie.",
         "monitorMissing": "Bridge nie widzi tego wyjścia. Odsłuch gra na wyjściu systemowym.",
         "monitorMissingShort": "Brak wyjścia"
       },

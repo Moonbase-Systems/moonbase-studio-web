@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
-import { audioSourceIssue } from '../../../application/audio-device-match';
+import { audioSourceIssue, isBridgeAudioId } from '../../../application/audio-device-match';
+import { bridgeAudioIssue } from '../../../application/bridge-audio-source';
 import { audioMatchIssues } from '../../../composables/useAudioDeviceMatching';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { type MicrophoneChoice, useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
+import { useStudioAudioEngine } from '../../../composables/useStudioAudioEngine';
 import { captureSystemAudio } from '../../../infrastructure/audio/raw-capture';
 import type { ChannelId, SceneId } from '../../../models/ids.domain';
 import type { AudioVisualElement } from '../../../models/scene-elements';
@@ -30,6 +32,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const store = useStudioSessionStore();
 const devices = useStudioAudioDevices();
+const audioEngine = useStudioAudioEngine();
 const bridge = useBridgeConnectionStore();
 const { applyUpdate } = useElementInspectorUpdate();
 
@@ -69,6 +72,9 @@ const issueKey = {
   bridgeOnly: 'studio.audio.bridgeOnly',
 } as const;
 
+/** Bridge measures what goes on air, so the notes say what Bridge cannot do, not what the browser cannot. */
+const bridgeMixes = computed(() => audioEngine.levels.origin === 'bridge');
+
 const sourceNote = computed(() => {
   for (const source of channelSources.value) {
     const issue = audioSourceIssue({
@@ -78,6 +84,9 @@ const sourceNote = computed(() => {
       matchIssue: audioMatchIssues.value.get(source.id),
       bridgeOnly: devices.bridgeOnly.has(source.id),
     });
+    if (issue === 'bridgeOnly' && bridgeMixes.value) {
+      return t('studio.audio.bridge.mirrorMissing');
+    }
     if (issue) {
       return t(issueKey[issue], { name: source.name });
     }
@@ -85,7 +94,42 @@ const sourceNote = computed(() => {
   return '';
 });
 
+/** What Bridge says about a source of this channel, or a name match that failed. */
+const bridgeSourceNote = computed(() => {
+  for (const source of channelSources.value) {
+    if (source.deviceId && !isBridgeAudioId(source.deviceId)) {
+      const issue = audioSourceIssue({
+        source,
+        devices: bridge.devices,
+        bridgeListsInputs: devices.fromBridge,
+        matchIssue: audioMatchIssues.value.get(source.id),
+        bridgeOnly: false,
+      });
+      if (issue === 'ambiguous' || issue === 'missing') {
+        return t(issueKey[issue], { name: source.name });
+      }
+    }
+    const issue = bridgeAudioIssue(source, bridge.sourceErrors[source.id]);
+    if (issue) {
+      return t(`studio.audio.bridge.${issue}`, { name: source.name });
+    }
+  }
+  return '';
+});
+
 const statusMessage = computed(() => {
+  if (bridgeMixes.value) {
+    if (bridgeSourceNote.value) {
+      return bridgeSourceNote.value;
+    }
+    if (devices.snapshot.permission === 'denied') {
+      return t('studio.audio.bridge.browserDenied');
+    }
+    if (devices.systemEnded) {
+      return t('studio.audio.systemEnded');
+    }
+    return sourceNote.value;
+  }
   if (devices.snapshot.permission === 'denied') {
     return t('studio.audio.permissionDenied');
   }
@@ -169,7 +213,7 @@ async function attachSource(sourceId: string, deviceId: string) {
   if (deviceId === 'system') {
     return;
   }
-  const active = devices.microphones.some((device) => device.deviceId === deviceId && device.status === 'active');
+  const active = devices.microphones.some((device) => device.deviceId === deviceId && device.capturing);
   if (!active) {
     try {
       await devices.startMicrophone(sourceId, deviceId);

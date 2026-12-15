@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { audibleChannels } from '../../application/audio-meters';
+import { bridgeAudioIssue } from '../../application/bridge-audio-source';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { normalizeLevelDb } from '../../models/audio.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -11,13 +12,17 @@ const audioEngine = useStudioAudioEngine();
 const { t } = useI18n();
 
 /** Bridge's meters show what is on Program, so the row follows the Program scene, not the editor's. */
-const audioChannels = computed(() => {
+const shownChannels = computed(() => {
   const project = store.project;
   if (!project) {
     return [];
   }
   const sceneId = audioEngine.levels.origin === 'bridge' ? bridge.programSceneId : store.activeSceneId;
-  return audibleChannels(project, sceneId).map((channel) => {
+  return audibleChannels(project, sceneId);
+});
+
+const audioChannels = computed(() =>
+  shownChannels.value.map((channel) => {
     const reading = audioEngine.levels.channels[channel.id];
     const db = reading?.rmsDb ?? -60;
     return {
@@ -27,8 +32,8 @@ const audioChannels = computed(() => {
       peak: normalizeLevelDb(reading?.peakDb ?? -60),
       readout: String(Math.round(db)),
     };
-  });
-});
+  }),
+);
 
 const masterMeter = computed(() => {
   const reading = audioEngine.levels.master;
@@ -48,6 +53,32 @@ const overlayMeter = computed(() => {
     peak: normalizeLevelDb(reading.peakDb),
     readout: String(Math.round(db)),
   };
+});
+
+/** One line under the meters while Bridge measures: why a channel is silent, or what is missing. */
+const note = computed(() => {
+  if (audioEngine.levels.origin !== 'bridge') {
+    return '';
+  }
+  if (audioEngine.levels.stale) {
+    return t('studio.audio.bridge.noReadings');
+  }
+  const project = store.project;
+  for (const channel of shownChannels.value) {
+    for (const source of project?.sources ?? []) {
+      if (source.type !== 'audio' || !channel.sourceIds.includes(source.id)) {
+        continue;
+      }
+      const issue = bridgeAudioIssue(source, bridge.sourceErrors[source.id]);
+      if (issue) {
+        return t(`studio.audio.bridge.${issue}`, { name: source.name });
+      }
+    }
+  }
+  if ((project?.audioMixer.overlay.sounds.length ?? 0) > 0 && !bridge.playsOverlaySounds) {
+    return t('studio.audio.bridge.overlayBrowserOnly');
+  }
+  return '';
 });
 </script>
 
@@ -78,5 +109,13 @@ const overlayMeter = computed(() => {
         :readout="masterMeter.readout"
       />
     </div>
+    <p
+      v-if="note"
+      role="status"
+      aria-atomic="true"
+      class="text-body-sm text-on-surface-dim max-w-[32rem] font-sans"
+    >
+      {{ note }}
+    </p>
   </div>
 </template>
