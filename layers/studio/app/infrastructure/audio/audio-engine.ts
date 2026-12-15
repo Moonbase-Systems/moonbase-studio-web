@@ -1,3 +1,10 @@
+import {
+  type AudioLevelReading,
+  type AudioLevels,
+  emptyAudioLevels,
+  type MeterState,
+  stepMeter,
+} from '../../application/audio-meters';
 import { routeChannel, routeOverlayBus, sceneHasSolo } from '../../application/audio-routing';
 import {
   type AudioEffect,
@@ -14,19 +21,6 @@ import { OverlayBufferCache } from './overlay-buffer-cache';
 import { attachOverlayVoice, type OverlayVoiceGain, type OverlayVoiceSource, rampOverlayGain } from './overlay-voice';
 
 export type { MonitorSinkResult } from './monitor-sink';
-
-export type AudioLevelReading = {
-  rmsDb: number;
-  peakDb: number;
-};
-
-export type AudioLevels = {
-  channels: Record<string, AudioLevelReading>;
-  master: AudioLevelReading;
-  reductions: Record<string, number>;
-  chainError: string | null;
-  overlay: AudioLevelReading;
-};
 
 export type AudioGraphChannel = {
   id: string;
@@ -95,17 +89,6 @@ type ChannelStrip = {
   monitorSend: GainNode;
 };
 
-const FLOOR: AudioLevelReading = { rmsDb: LEVEL_FLOOR_DB, peakDb: LEVEL_FLOOR_DB };
-const PEAK_HOLD_MS = 800;
-
-const silent = (): AudioLevels => ({
-  channels: {},
-  master: { ...FLOOR },
-  overlay: { ...FLOOR },
-  reductions: {},
-  chainError: null,
-});
-
 /**
  * One browser audio graph for the studio session.
  * Registering a source in the project does not open a device. Capture is armed
@@ -132,7 +115,7 @@ export class AudioEngine {
   private overlayEnded: ((instanceId: string) => void) | null = null;
   private readonly overlayVoices = new Map<string, { stop: () => void; gain: GainNode }>();
   private readonly overlayCache = new OverlayBufferCache<AudioBuffer>((url) => this.decodeOverlayUrl(url));
-  private readonly ballistics = new Map<string, { rms: number; peak: number; peakAt: number }>();
+  private readonly ballistics = new Map<string, MeterState>();
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private samples: Float32Array<ArrayBuffer> | null = null;
   private frame = 0;
@@ -581,7 +564,7 @@ export class AudioEngine {
       channels[id] = this.applyBallistics(id, measureTimeDomain(this.samples));
       Object.assign(reductions, strip.insert.reductions());
     }
-    let master = { ...FLOOR };
+    let master: AudioLevelReading = { rmsDb: LEVEL_FLOOR_DB, peakDb: LEVEL_FLOOR_DB };
     if (this.masterAnalyser) {
       this.masterAnalyser.getFloatTimeDomainData(this.samples);
       master = this.applyBallistics('master', measureTimeDomain(this.samples));
@@ -589,7 +572,7 @@ export class AudioEngine {
     if (this.masterInsert) {
       Object.assign(reductions, this.masterInsert.reductions());
     }
-    let overlay = { ...FLOOR };
+    let overlay: AudioLevelReading = { rmsDb: LEVEL_FLOOR_DB, peakDb: LEVEL_FLOOR_DB };
     if (this.overlayAnalyser) {
       this.overlayAnalyser.getFloatTimeDomainData(this.samples);
       overlay = this.applyBallistics('overlay', measureTimeDomain(this.samples));
@@ -597,22 +580,19 @@ export class AudioEngine {
     if (this.overlayInsert) {
       Object.assign(reductions, this.overlayInsert.reductions());
     }
-    this.listener?.({ channels, master, overlay, reductions, chainError: this.chainError });
+    this.listener?.({
+      ...emptyAudioLevels(),
+      channels,
+      master,
+      overlay,
+      reductions,
+      chainError: this.chainError,
+    });
   }
 
   private applyBallistics(id: string, reading: AudioLevelReading): AudioLevelReading {
-    const now = performance.now();
-    const previous = this.ballistics.get(id) ?? { rms: LEVEL_FLOOR_DB, peak: LEVEL_FLOOR_DB, peakAt: 0 };
-    const rms =
-      reading.rmsDb > previous.rms
-        ? previous.rms * 0.35 + reading.rmsDb * 0.65
-        : previous.rms * 0.82 + reading.rmsDb * 0.18;
-    const holdExpired = now - previous.peakAt > PEAK_HOLD_MS;
-    const peak = reading.peakDb >= previous.peak || holdExpired ? reading.peakDb : previous.peak;
-    const peakAt = reading.peakDb >= previous.peak ? now : previous.peakAt;
-    this.ballistics.set(id, { rms, peak, peakAt });
-    return { rmsDb: rms, peakDb: peak };
+    const next = stepMeter(this.ballistics.get(id), reading, performance.now());
+    this.ballistics.set(id, next);
+    return { rmsDb: next.rmsDb, peakDb: next.peakDb };
   }
 }
-
-export const emptyAudioLevels = silent;
