@@ -119,7 +119,8 @@ const buildLimiter = async (
   const input = context.createGain();
   const delay = context.createDelay(0.05);
   const vca = context.createGain();
-  const detector = new AudioWorkletNode(context, LIMITER_PROCESSOR);
+  // One output channel: the detector writes only the first, and a stereo output would be mixed down to half the gain.
+  const detector = new AudioWorkletNode(context, LIMITER_PROCESSOR, { outputChannelCount: [1] });
   const apply = (parameters: typeof effect.parameters) => {
     delay.delayTime.setTargetAtTime(limiterDelaySeconds(parameters.lookaheadMs), context.currentTime, 0.015);
     setParam(detector, 'ceiling', parameters.ceilingDb, context.currentTime);
