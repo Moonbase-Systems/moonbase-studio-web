@@ -101,6 +101,74 @@ describe('overlay voice', () => {
   });
 });
 
+describe('overlay voice loop', () => {
+  const attach = (input: { loop: boolean; startTimeSec: number; endTimeSec?: number }) => {
+    const source = {
+      buffer: null as unknown,
+      loop: false,
+      loopStart: 0,
+      loopEnd: 0,
+      playbackRate: { value: 1 },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      onended: null as (() => void) | null,
+    };
+    const gain = {
+      gain: {
+        value: 1,
+        cancelScheduledValues: vi.fn(),
+        setValueAtTime: vi.fn(),
+        linearRampToValueAtTime: vi.fn(),
+      },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+    attachOverlayVoice({
+      source,
+      gain,
+      destination: {},
+      buffer: { duration: 4 },
+      volumeDb: 0,
+      muted: false,
+      playbackRate: 1,
+      now: 5,
+      onEnded: vi.fn(),
+      ...input,
+    });
+    return source;
+  };
+
+  it('loops between the start and the end without a duration', () => {
+    const source = attach({ loop: true, startTimeSec: 0.5, endTimeSec: 2 });
+    expect(source.loop).toBe(true);
+    expect(source.loopStart).toBe(0.5);
+    expect(source.loopEnd).toBe(2);
+    expect(source.start).toHaveBeenCalledWith(5, 0.5);
+  });
+
+  it('loops from the start to the end of the buffer when there is no end', () => {
+    const source = attach({ loop: true, startTimeSec: 1 });
+    expect(source.loopStart).toBe(1);
+    expect(source.loopEnd).toBe(4);
+    expect(source.start).toHaveBeenCalledWith(5, 1);
+  });
+
+  it('ignores an end that is not after the start, as Bridge does', () => {
+    const source = attach({ loop: true, startTimeSec: 2, endTimeSec: 1 });
+    expect(source.loopEnd).toBe(4);
+  });
+
+  it('plays a one-shot once, for the length between start and end', () => {
+    const source = attach({ loop: false, startTimeSec: 0.5, endTimeSec: 2 });
+    expect(source.loop).toBe(false);
+    expect(source.start).toHaveBeenCalledWith(5, 0.5, 1.5);
+    const open = attach({ loop: false, startTimeSec: 0.5 });
+    expect(open.start).toHaveBeenCalledWith(5, 0.5);
+  });
+});
+
 describe('connectOverlaySends', () => {
   it('feeds the master input and the monitor sum, not the program stream', () => {
     const programSend = { connect: vi.fn() };

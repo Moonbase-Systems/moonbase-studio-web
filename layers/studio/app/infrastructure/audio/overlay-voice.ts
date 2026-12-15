@@ -28,6 +28,11 @@ export type OverlayVoiceGain = {
   disconnect: () => void;
 };
 
+const bufferDuration = (buffer: unknown): number => {
+  const duration = (buffer as { duration?: unknown } | null)?.duration;
+  return typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? duration : 0;
+};
+
 export const rampOverlayGain = (param: OverlayGainParam, value: number, now: number): void => {
   param.cancelScheduledValues(now);
   param.setValueAtTime(param.value, now);
@@ -56,9 +61,12 @@ export const attachOverlayVoice = (input: {
   source.buffer = input.buffer;
   source.loop = input.loop;
   source.playbackRate.value = input.playbackRate;
-  if (input.loop && input.endTimeSec !== undefined) {
+  // An end at or before the start is ignored, as Bridge does: the sound plays to the end of the file.
+  const end = input.endTimeSec !== undefined && input.endTimeSec > input.startTimeSec ? input.endTimeSec : undefined;
+  if (input.loop) {
+    // The loop returns to `startTimeSec`. A `loopEnd` of 0 would mean the whole buffer from 0.
     source.loopStart = input.startTimeSec;
-    source.loopEnd = input.endTimeSec;
+    source.loopEnd = end ?? bufferDuration(input.buffer);
   }
   gain.gain.setValueAtTime(input.muted ? 0 : dbToGain(input.volumeDb), input.now);
   source.connect(gain);
@@ -76,9 +84,9 @@ export const attachOverlayVoice = (input: {
   };
   source.onended = finish;
 
-  const duration = input.endTimeSec !== undefined ? input.endTimeSec - input.startTimeSec : undefined;
-  if (duration !== undefined && duration > 0) {
-    source.start(input.now, input.startTimeSec, duration);
+  // A looping voice has no duration: it would stop the loop after one pass.
+  if (!input.loop && end !== undefined) {
+    source.start(input.now, input.startTimeSec, end - input.startTimeSec);
   } else {
     source.start(input.now, input.startTimeSec);
   }
