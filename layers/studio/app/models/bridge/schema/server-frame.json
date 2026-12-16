@@ -469,6 +469,11 @@
           "const": "output_failed",
           "description": "The output process could not start, connect, or keep publishing. Added in 1.2.\n\nArrives in `rtmp.state.error`. `details.reason` is a stable string, for example\n`connection_refused`.",
           "type": "string"
+        },
+        {
+          "const": "recording_failed",
+          "description": "A recording could not start, or ended with an error. Added in 1.9.\n\nArrives in `recording.state.error`, and as the answer to `recording.start` when the\nproject cannot be recorded. `details.reason` is a stable string, for example `disk_low`.",
+          "type": "string"
         }
       ]
     },
@@ -731,6 +736,84 @@
         "open",
         "encodeMs",
         "droppedFrames"
+      ],
+      "type": "object"
+    },
+    "RecordingState": {
+      "description": "What the recording to a file in Bridge's folder is doing.",
+      "oneOf": [
+        {
+          "const": "idle",
+          "description": "Nothing is recorded.",
+          "type": "string"
+        },
+        {
+          "const": "starting",
+          "description": "The file is opening, or a new one opens after a change of the output profile.",
+          "type": "string"
+        },
+        {
+          "const": "recording",
+          "description": "Data is going into the file.",
+          "type": "string"
+        },
+        {
+          "const": "stopping",
+          "description": "The file is being finished.",
+          "type": "string"
+        },
+        {
+          "const": "error",
+          "description": "The recording failed or could not start. The session and RTMP are not affected.",
+          "type": "string"
+        }
+      ]
+    },
+    "RecordingStatePayload": {
+      "description": "Body of a `recording.state` event. Added in 1.9.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present when `state` is `error`. Its `code` is `recording_failed`."
+        },
+        "file": {
+          "description": "Name of the file, without the folder. After `stopping` it still names the last file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "folder": {
+          "description": "Folder Bridge writes to. Absent until a recording has opened its file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lowDisk": {
+          "description": "The disk is running low. The recording goes on, and stops cleanly when it gets too low.",
+          "type": "boolean"
+        },
+        "since": {
+          "description": "RFC 3339 time of the transition into `state`.",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/RecordingState",
+          "description": "What the recording is doing now."
+        }
+      },
+      "required": [
+        "state",
+        "since",
+        "lowDisk"
       ],
       "type": "object"
     },
@@ -1280,9 +1363,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.8",
+  "$id": "bridge-contract://server-frame/1.9",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.8.",
+  "description": "Frames Bridge sends to Studio. Contract 1.9.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -1510,6 +1593,23 @@
         },
         "type": {
           "const": "monitor.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "What the recording is doing. Sent with `recording` only. Added in 1.9.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/RecordingStatePayload"
+        },
+        "type": {
+          "const": "recording.state",
           "type": "string"
         }
       },

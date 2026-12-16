@@ -195,6 +195,19 @@ export const errorInvalidProject = {
   }
 } as const satisfies ServerFrame;
 
+export const errorRecordingFailed = {
+  "type": "error",
+  "id": "c-8",
+  "payload": {
+    "code": "recording_failed",
+    "message": "recording.start: settings.outputProfile.width must be a positive number",
+    "details": {
+      "reason": "profile_invalid",
+      "field": "settings.outputProfile.width"
+    }
+  }
+} as const satisfies ServerFrame;
+
 export const errorRevisionConflict = {
   "type": "error",
   "id": "c-3",
@@ -219,7 +232,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 8
+    "minor": 9
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -232,7 +245,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 8
+      "minor": 9
     },
     "client": {
       "name": "studio",
@@ -312,6 +325,49 @@ export const projectUpdate = {
       "formatVersion": 4
     }
   }
+} as const satisfies ClientFrame;
+
+export const recordingStart = {
+  "type": "recording.start",
+  "id": "c-8",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const recordingStateError = {
+  "type": "recording.state",
+  "payload": {
+    "state": "error",
+    "since": "2026-12-16T14:40:00Z",
+    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "file": "Wywiad-20261216-143012.mkv",
+    "lowDisk": false,
+    "error": {
+      "code": "recording_failed",
+      "message": "the disk is nearly full; the recording was stopped and the file is complete",
+      "details": {
+        "reason": "disk_low",
+        "freeBytes": 805306368,
+        "encoder": "libx264"
+      }
+    }
+  }
+} as const satisfies ServerFrame;
+
+export const recordingState = {
+  "type": "recording.state",
+  "payload": {
+    "state": "recording",
+    "since": "2026-12-16T14:30:12Z",
+    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "file": "Wywiad-20261216-143012.mkv",
+    "lowDisk": false
+  }
+} as const satisfies ServerFrame;
+
+export const recordingStop = {
+  "type": "recording.stop",
+  "id": "c-9",
+  "payload": {}
 } as const satisfies ClientFrame;
 
 export const rtmpStateError = {

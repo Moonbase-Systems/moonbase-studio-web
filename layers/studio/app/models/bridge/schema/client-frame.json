@@ -270,9 +270,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.8",
+  "$id": "bridge-contract://client-frame/1.9",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.8.",
+  "description": "Commands Studio sends to Bridge. Contract 1.9.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -537,6 +537,48 @@
         },
         "type": {
           "const": "overlay.voice.gain",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Record Program and the mix to a file in Bridge's folder. Added in 1.9.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "recording.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Finish the recording. Added in 1.9.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "recording.stop",
           "type": "string"
         }
       },

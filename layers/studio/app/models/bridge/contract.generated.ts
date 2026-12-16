@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 8 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 9 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.8.
+ * Commands Studio sends to Bridge. Contract 1.9.
  */
 export type ClientFrame =
   | {
@@ -73,6 +73,16 @@ export type ClientFrame =
       id: RequestId;
       payload: OverlayVoiceGain;
       type: "overlay.voice.gain";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "recording.start";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "recording.stop";
     };
 
 /**
@@ -260,7 +270,7 @@ export interface OverlayVoiceGain {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.8.
+ * Frames Bridge sends to Studio. Contract 1.9.
  */
 export type ServerFrame =
   | {
@@ -316,6 +326,10 @@ export type ServerFrame =
   | {
       payload: MonitorStatePayload;
       type: "monitor.state";
+    }
+  | {
+      payload: RecordingStatePayload;
+      type: "recording.state";
     };
 
 /**
@@ -333,7 +347,8 @@ export type ErrorCode =
   | "not_supported"
   | "internal"
   | "stream_not_configured"
-  | "output_failed";
+  | "output_failed"
+  | "recording_failed";
 
 /**
  * Where device enumeration comes from on this Bridge.
@@ -377,6 +392,11 @@ export type VoiceEndReason = "ended" | "stopped" | "failed";
  * What the headphone monitor Bridge plays is doing.
  */
 export type MonitorState = "idle" | "starting" | "playing" | "failed";
+
+/**
+ * What the recording to a file in Bridge's folder is doing.
+ */
+export type RecordingState = "idle" | "starting" | "recording" | "stopping" | "error";
 
 /**
  * Body of an `error` frame.
@@ -967,7 +987,34 @@ export interface MonitorStatePayload {
 }
 
 /**
- * Body of GET /health. Contract 1.8.
+ * Body of a `recording.state` event. Added in 1.9.
+ */
+export interface RecordingStatePayload {
+  /**
+   * Present when `state` is `error`. Its `code` is `recording_failed`.
+   */
+  error?: ErrorPayload | null;
+  /**
+   * Name of the file, without the folder. After `stopping` it still names the last file.
+   */
+  file?: string | null;
+  /**
+   * Folder Bridge writes to. Absent until a recording has opened its file.
+   */
+  folder?: string | null;
+  /**
+   * The disk is running low. The recording goes on, and stops cleanly when it gets too low.
+   */
+  lowDisk: boolean;
+  /**
+   * RFC 3339 time of the transition into `state`.
+   */
+  since: string;
+  state: RecordingState;
+}
+
+/**
+ * Body of GET /health. Contract 1.9.
  */
 export interface HealthResponse {
   /**
@@ -986,7 +1033,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.8.
+ * Body of POST /assets/missing, request and response. Contract 1.9.
  */
 export interface AssetList {
   /**
