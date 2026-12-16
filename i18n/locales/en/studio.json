@@ -213,6 +213,62 @@
       "title": "Audio settings need review",
       "vote": "{place}: fader {fader} dB, monitoring {monitoring}"
     },
+    "autoSetup": {
+      "apply": "Apply",
+      "applyFailed": "The settings could not be applied. Nothing was changed.",
+      "back": "Back",
+      "close": "Close",
+      "columns": {
+        "current": "Now",
+        "proposed": "Proposed",
+        "setting": "Setting"
+      },
+      "description": "Matches frame size, frame rate, bitrate and encoder to this computer and connection.",
+      "detail": "Sharp detail (text, code)",
+      "estimate": "This is an estimate. Performance was not measured.",
+      "later": "Not now",
+      "live": "Stop the stream or recording to change settings.",
+      "motion": "Smooth motion (games)",
+      "next": "Next",
+      "noBridge": "Bridge is not connected. Start it to measure this computer, or continue with an estimate.",
+      "noProject": "Open a project to set up the stream.",
+      "offer": "We can match stream settings to this computer and connection.",
+      "open": "Set up",
+      "priority": "What matters more?",
+      "questionsHeading": "Three questions",
+      "reason": "The highest level that fits the selected service's limits and what this computer can do.",
+      "resultHeading": "Proposed settings",
+      "rows": {
+        "audio": "Audio bitrate",
+        "bitrate": "Video bitrate",
+        "capture": "Capture rate",
+        "encoder": "Encoder",
+        "frame": "Frame size",
+        "frameRate": "Program frame rate"
+      },
+      "scaleNote": "Elements in all scenes are scaled to the new size.",
+      "service": "Where do you stream?",
+      "serviceNote": "This only picks the limits. The stream address and key stay as they are.",
+      "stepLabel": "Step {current} of {total}",
+      "title": "Automatic setup",
+      "undoHint": "You can undo this in one step.",
+      "units": {
+        "fps": "{value} fps",
+        "kbps": "{value} kb/s"
+      },
+      "upload": "Upload speed (Mb/s)",
+      "uploadHint": "You can find it in your internet provider's panel. We keep a 30% reserve.",
+      "uploadInvalid": "Enter a number above zero, or tick \"I don't know\".",
+      "uploadUnit": "Mb/s",
+      "uploadUnknown": "I don't know",
+      "uploadWarning": "Your connection was not checked. If the stream stutters, lower the bitrate.",
+      "warnings": {
+        "computer_too_slow": "This computer cannot encode higher settings fast enough. We suggest the lowest: 720p at 30 fps.",
+        "link_too_slow": "Your connection is too slow for the recommended settings. We suggest the lowest: 720p at 30 fps.",
+        "software_encoder": "Software encoding uses the processor, which your game needs too.",
+        "software_renderer": "The picture is drawn in software, so the computer may not keep up with the frame rate."
+      }
+    },
     "boot": {
       "engine": "Starting preview",
       "error": "Error",

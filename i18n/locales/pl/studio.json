@@ -213,6 +213,62 @@
       "title": "Ustawienia audio wymagają sprawdzenia",
       "vote": "{place}: fader {fader} dB, monitoring {monitoring}"
     },
+    "autoSetup": {
+      "apply": "Zastosuj",
+      "applyFailed": "Nie udało się zastosować ustawień. Nic nie zostało zmienione.",
+      "back": "Wstecz",
+      "close": "Zamknij",
+      "columns": {
+        "current": "Teraz",
+        "proposed": "Propozycja",
+        "setting": "Ustawienie"
+      },
+      "description": "Dobiera rozmiar obrazu, klatki, bitrate i koder do tego komputera i łącza.",
+      "detail": "Ostre szczegóły (tekst, kod)",
+      "estimate": "To oszacowanie. Wydajność nie została zmierzona.",
+      "later": "Nie teraz",
+      "live": "Zakończ transmisję lub nagranie, żeby zmienić ustawienia.",
+      "motion": "Płynny ruch (gry)",
+      "next": "Dalej",
+      "noBridge": "Bridge nie jest połączony. Uruchom go, żeby zmierzyć ten komputer, albo kontynuuj z oszacowaniem.",
+      "noProject": "Otwórz projekt, żeby ustawić transmisję.",
+      "offer": "Dobierzemy ustawienia transmisji do tego komputera i łącza.",
+      "open": "Skonfiguruj",
+      "priority": "Co jest ważniejsze?",
+      "questionsHeading": "Trzy pytania",
+      "reason": "Najwyższy poziom, który mieści się w limitach wybranej usługi i w możliwościach tego komputera.",
+      "resultHeading": "Proponowane ustawienia",
+      "rows": {
+        "audio": "Bitrate dźwięku",
+        "bitrate": "Bitrate wideo",
+        "capture": "Przechwytywanie",
+        "encoder": "Koder",
+        "frame": "Rozmiar obrazu",
+        "frameRate": "Klatki programu"
+      },
+      "scaleNote": "Elementy we wszystkich scenach zostaną przeskalowane do nowego rozmiaru.",
+      "service": "Gdzie nadajesz?",
+      "serviceNote": "Wybór dotyczy tylko limitów. Adres i klucz transmisji zostają bez zmian.",
+      "stepLabel": "Krok {current} z {total}",
+      "title": "Automatyczna konfiguracja",
+      "undoHint": "Możesz to cofnąć jednym krokiem.",
+      "units": {
+        "fps": "{value} kl/s",
+        "kbps": "{value} kb/s"
+      },
+      "upload": "Prędkość wysyłania (Mb/s)",
+      "uploadHint": "Sprawdzisz ją w panelu dostawcy internetu. Zostawiamy 30% zapasu.",
+      "uploadInvalid": "Wpisz liczbę większą od zera albo zaznacz „Nie wiem”.",
+      "uploadUnit": "Mb/s",
+      "uploadUnknown": "Nie wiem",
+      "uploadWarning": "Nie sprawdziliśmy łącza. Jeśli obraz się zacina, zmniejsz bitrate.",
+      "warnings": {
+        "computer_too_slow": "Ten komputer nie nadąża z kodowaniem wyższych ustawień. Proponujemy najniższe: 720p, 30 kl/s.",
+        "link_too_slow": "Łącze jest za wolne na zalecane ustawienia. Proponujemy najniższe: 720p, 30 kl/s.",
+        "software_encoder": "Kodowanie programowe obciąża procesor, który jest potrzebny też grze.",
+        "software_renderer": "Obraz jest rysowany programowo, więc komputer może nie utrzymać klatek."
+      }
+    },
     "boot": {
       "engine": "Uruchamianie podglądu",
       "error": "Błąd",

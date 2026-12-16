@@ -67,6 +67,14 @@ Pola z [STU-8](https://linear.app/moonbase-systems/issue/STU-8/fr-02-ustawienia-
 
 `auto` bierze pierwszy koder sprzętowy, a w razie braku schodzi na x264. Lista koderów zależy od maszyny, na której stoi Bridge, dlatego wybór czeka na sesję.
 
+### Automatyczna konfiguracja
+
+Kreator w oknie Opcji, na górze zakładki Transmisja, widoczny także bez Bridge. Raz oferuje go karta w obszarze roboczym (znacznik `moonbase.studio.autoSetup` w `localStorage`, nie w projekcie). Zadaje trzy pytania: gdzie nadajesz, co jest ważniejsze (ruch albo szczegóły) i jaka jest prędkość wysyłania. Odpowiedź o usłudze dobiera tylko limity. Kreator nie zmienia adresu ani klucza.
+
+Reguły są w `application/stream-recommendation.ts`: limity bitrate usług, drabina rozmiarów i klatek, zapas 30% łącza oraz marginesy 1,5× dla kodera sprzętowego i 2× dla programowego. Bez pomiaru wynik jest oszacowaniem i tak jest opisany. Pomiar przez Bridge jeszcze nie istnieje.
+
+Zastosowanie to jedna komenda (`applyAutoSetup`) i jeden krok historii: profil wyjścia, tempo przechwytywania, wideo i dźwięk strumienia oraz przeskalowanie wszystkich scen. Jest wyłączone w czasie transmisji, zatrzymywania i lokalnego nagrywania.
+
 ## 2. Obraz
 
 ### Kanwa

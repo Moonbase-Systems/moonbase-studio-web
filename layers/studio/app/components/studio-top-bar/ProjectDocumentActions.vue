@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot } from 'reka-ui';
 
+import { useAutoSetup } from '../../composables/useAutoSetup';
 import { useDocumentShortcuts } from '../../composables/useDocumentShortcuts';
 import { useProjectDocument } from '../../composables/useProjectDocument';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import StudioAutoSetupDialog from '../studio-auto-setup/StudioAutoSetupDialog.vue';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import StudioOptionsDialog from './StudioOptionsDialog.vue';
 
@@ -23,6 +25,7 @@ const {
   importProjectFile,
 } = useProjectDocument();
 
+const autoSetup = useAutoSetup();
 const menuOpen = ref(false);
 const optionsOpen = ref(false);
 const renaming = ref(false);
@@ -157,6 +160,12 @@ async function onImportFile(event: Event) {
     return;
   }
   await importProjectFile(file);
+}
+
+/** The options dialog closes first, so two dialogs never fight over focus. */
+function onAutoSetup() {
+  optionsOpen.value = false;
+  void nextTick(() => autoSetup.open());
 }
 
 function onOptions() {
@@ -364,7 +373,11 @@ const menuItemClass =
       </StudioDialog>
     </AlertDialogRoot>
 
-    <StudioOptionsDialog v-model="optionsOpen" />
+    <StudioOptionsDialog
+      v-model="optionsOpen"
+      @auto-setup="onAutoSetup"
+    />
+    <StudioAutoSetupDialog />
     <input
       ref="importInputRef"
       type="file"

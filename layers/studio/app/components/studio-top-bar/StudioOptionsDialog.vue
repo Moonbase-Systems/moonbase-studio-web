@@ -17,7 +17,13 @@ import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { BRIDGE_SECTIONS, bridgeSectionAvailability } from './bridge-section-availability';
 import { OPTION_FIELD_CATALOG, type OptionFieldSpec, type StudioOptionSelectChoice } from './studio-option-catalog';
-import { optionGroupClass, optionLabelClass, optionReadoutRowClass, optionRowClass } from './studio-option-classes';
+import {
+  optionGroupClass,
+  optionLabelClass,
+  optionReadoutRowClass,
+  optionRowClass,
+  optionTextActionClass,
+} from './studio-option-classes';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
@@ -26,6 +32,8 @@ import StudioRecordingSection from './StudioRecordingSection.vue';
 import StudioTransmissionSection from './StudioTransmissionSection.vue';
 
 const open = defineModel<boolean>({ required: true });
+
+const emit = defineEmits<{ autoSetup: [] }>();
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
@@ -401,6 +409,21 @@ function onAssetChange(assetId: string) {
             role="tabpanel"
           >
             <div class="min-h-0 flex-1 overflow-y-auto">
+              <!-- Outside the Bridge gate: the wizard also works without Bridge, as an estimate. -->
+              <div
+                v-if="sectionId === 'transmission'"
+                class="gap-md mb-xx-lg flex flex-wrap items-baseline"
+              >
+                <button
+                  type="button"
+                  :class="[optionTextActionClass, 'disabled:text-on-surface-dim disabled:cursor-not-allowed']"
+                  :disabled="!store.project"
+                  @click="emit('autoSetup')"
+                >
+                  {{ t('studio.autoSetup.title') }}
+                </button>
+                <span class="text-body-x-sm text-on-surface-dim font-sans">{{ t('studio.autoSetup.offer') }}</span>
+              </div>
               <div
                 v-if="sectionId === 'picture'"
                 class="gap-xxx-sm flex flex-col"

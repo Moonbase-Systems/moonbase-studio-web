@@ -15,7 +15,9 @@ Wdrożone:
 - Graf rysuje shape, text, image, screen, camera, video, animation, overlay, słupki audio, cut i fade. Browser jest jawną planszą. Blur i prosta maska alfa są nakładane. Reszta efektów jest w inspektorze oznaczona jako nieaktywna.
 - Lokalny zapis opisuje [recording-engine.md](./recording-engine.md).
 
-Jeszcze nie: adaptacja scen (`preserve`, `scale-and-center`, `full-bleed`). Zmiana profilu nie przesuwa istniejących elementów. Slide, zoom i dissolve nie mają odtwarzacza. Strona browser nie jest czytana.
+Adaptacja scen przy ręcznej zmianie profilu: jeszcze nie (`preserve`, `scale-and-center`, `full-bleed`). Ręczna zmiana profilu nie przesuwa istniejących elementów. Skaluje je tylko `applyAutoSetup` (automatyczna konfiguracja): współczynnik to stosunek krótszych boków, elementy i grupy skalują się wokół kotwicy, członkowie grupy zostają, a promień blura rośnie razem z kadrem. Przycięcie, promień rogów i ustawienia tekstu zostają. Kod: `application/commands/scale-layout.ts`.
+
+Jeszcze nie: slide, zoom i dissolve nie mają odtwarzacza. Strona browser nie jest czytana.
 
 ## Pomiar RenderTexture
 

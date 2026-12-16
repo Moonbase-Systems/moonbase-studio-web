@@ -21,6 +21,7 @@ import { AppBootScreen } from '../app-boot';
 import { STUDIO_BOOT_REVEAL_KEY } from '../app-boot/studio-boot-chrome';
 import { PropertiesInspector } from '../properties-inspector';
 import { ScenesSidebar } from '../scenes-sidebar';
+import { AutoSetupOffer } from '../studio-auto-setup';
 import { StudioTopBar } from '../studio-top-bar';
 import AudioMigrationReport from './AudioMigrationReport.vue';
 import ScenePreviewFrame from './ScenePreviewFrame.vue';
@@ -147,6 +148,7 @@ function onResizePointerUp(event: PointerEvent) {
         data-editor-column
       >
         <AudioMigrationReport />
+        <AutoSetupOffer />
         <div class="min-h-0 flex-1">
           <ScenePreviewFrame />
         </div>

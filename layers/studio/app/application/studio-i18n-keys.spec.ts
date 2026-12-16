@@ -42,6 +42,37 @@ describe('studio texts', () => {
     }
   });
 
+  it('has the automatic setup texts in both', () => {
+    for (const language of ['en', 'pl']) {
+      const keys = keysOf(language);
+      for (const key of [
+        'title',
+        'offer',
+        'open',
+        'later',
+        'service',
+        'priority',
+        'motion',
+        'detail',
+        'upload',
+        'uploadUnknown',
+        'estimate',
+        'uploadWarning',
+        'noBridge',
+        'live',
+        'apply',
+        'undoHint',
+        'scaleNote',
+        'warnings.link_too_slow',
+        'warnings.computer_too_slow',
+        'warnings.software_encoder',
+        'warnings.software_renderer',
+      ]) {
+        expect(keys, `${language} ${key}`).toContain(`studio.autoSetup.${key}`);
+      }
+    }
+  });
+
   it('has the transition menu texts in both', () => {
     for (const language of ['en', 'pl']) {
       const keys = keysOf(language);
