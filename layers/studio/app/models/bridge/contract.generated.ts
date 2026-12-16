@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 11 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 12 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.11.
+ * Commands Studio sends to Bridge. Contract 1.12.
  */
 export type ClientFrame =
   | {
@@ -93,6 +93,11 @@ export type ClientFrame =
       id: RequestId;
       payload: Empty;
       type: "benchmark.cancel";
+    }
+  | {
+      id: RequestId;
+      payload: MediaControl;
+      type: "media.control";
     };
 
 /**
@@ -111,6 +116,16 @@ export type SceneId = string;
  * Kind of a capture or playback device.
  */
 export type DeviceKind = "camera" | "audio_input" | "audio_output" | "display";
+
+/**
+ * What `media.control` does to a film.
+ */
+export type MediaAction = "play" | "pause" | "stop" | "restart";
+
+/**
+ * Source id from the project document.
+ */
+export type SourceId = string;
 
 /**
  * Body of the `hello` command.
@@ -280,7 +295,18 @@ export interface OverlayVoiceGain {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.11.
+ * Body of `media.control`. Added in 1.12.
+ *
+ * Acts on an `animation` source whose `mediaKind` is `video` and that has a file digest. Any other
+ * source is `invalid_payload`. Play, pause and stop are idempotent. Each `restart` starts again.
+ */
+export interface MediaControl {
+  action: MediaAction;
+  sourceId: SourceId;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.12.
  */
 export type ServerFrame =
   | {
@@ -344,6 +370,10 @@ export type ServerFrame =
   | {
       payload: BenchmarkStatePayload;
       type: "benchmark.state";
+    }
+  | {
+      payload: MediaStatePayload;
+      type: "media.state";
     };
 
 /**
@@ -388,11 +418,6 @@ export type RtmpState = "idle" | "connecting" | "live" | "paused" | "error";
 export type DeviceId = string;
 
 /**
- * Source id from the project document.
- */
-export type SourceId = string;
-
-/**
  * How frames of a live source reach the renderer. Added in 1.5.
  */
 export type CapturePath = "gpu" | "cpu";
@@ -421,6 +446,11 @@ export type BenchmarkKind = "render" | "encode";
  * What the benchmark is doing.
  */
 export type BenchmarkState = "idle" | "running" | "completed" | "cancelled" | "failed";
+
+/**
+ * What a film is doing, when it does not simply play.
+ */
+export type MediaFilmState = "paused" | "stopped" | "ended";
 
 /**
  * Body of an `error` frame.
@@ -935,6 +965,14 @@ export interface ChannelLevel {
    */
   channelId: string;
   /**
+   * The input of the channel delivered real packets in the last 200 ms. Added in 1.12.
+   *
+   * A paused, stopped, ended, hidden, missing, or failed film is not live. A film that plays a
+   * quiet passage is live, and so is one whose file has a track with samples that are zero.
+   * Absent from a Bridge before 1.12, which reads as `false`.
+   */
+  live?: boolean;
+  /**
    * Highest absolute sample since the previous `audio.levels`, in dB.
    */
   peakDb: number;
@@ -1147,7 +1185,29 @@ export interface SpeedSample {
 }
 
 /**
- * Body of GET /health. Contract 1.11.
+ * Body of a `media.state` event. Added in 1.12.
+ *
+ * It lists every film that is paused, stopped, or ended, so Studio replaces what it knew. A
+ * source that is not listed plays. It carries no position. Sources that share one file share one
+ * film in Bridge, so they are listed together.
+ */
+export interface MediaStatePayload {
+  /**
+   * Films that do not play, in no particular order.
+   */
+  films: MediaFilm[];
+}
+
+/**
+ * One film that does not play.
+ */
+export interface MediaFilm {
+  sourceId: SourceId;
+  state: MediaFilmState;
+}
+
+/**
+ * Body of GET /health. Contract 1.12.
  */
 export interface HealthResponse {
   /**
@@ -1166,7 +1226,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.11.
+ * Body of POST /assets/missing, request and response. Contract 1.12.
  */
 export interface AssetList {
   /**

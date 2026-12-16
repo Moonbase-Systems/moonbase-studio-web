@@ -81,6 +81,49 @@
       "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
       "type": "object"
     },
+    "MediaAction": {
+      "description": "What `media.control` does to a film.",
+      "oneOf": [
+        {
+          "const": "play",
+          "description": "Let the film run. After a stop or a pause it goes on, and an ended film starts again.",
+          "type": "string"
+        },
+        {
+          "const": "pause",
+          "description": "Freeze the picture and the sound where they are.",
+          "type": "string"
+        },
+        {
+          "const": "stop",
+          "description": "Go back to the first frame and hold there.",
+          "type": "string"
+        },
+        {
+          "const": "restart",
+          "description": "Start from the beginning and play.",
+          "type": "string"
+        }
+      ]
+    },
+    "MediaControl": {
+      "description": "Body of `media.control`. Added in 1.12.\n\nActs on an `animation` source whose `mediaKind` is `video` and that has a file digest. Any other\nsource is `invalid_payload`. Play, pause and stop are idempotent. Each `restart` starts again.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/MediaAction",
+          "description": "What to do."
+        },
+        "sourceId": {
+          "$ref": "#/$defs/SourceId",
+          "description": "Source to act on. It need not be in Program: the hold is stored and applied when the film opens."
+        }
+      },
+      "required": [
+        "sourceId",
+        "action"
+      ],
+      "type": "object"
+    },
     "OverlayVoiceGain": {
       "description": "Body of `overlay.voice.gain`. Added in 1.6.",
       "properties": {
@@ -245,6 +288,10 @@
       ],
       "type": "object"
     },
+    "SourceId": {
+      "description": "Source id from the project document.",
+      "type": "string"
+    },
     "Version": {
       "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
       "properties": {
@@ -270,9 +317,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.11",
+  "$id": "bridge-contract://client-frame/1.12",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.11.",
+  "description": "Commands Studio sends to Bridge. Contract 1.12.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -621,6 +668,27 @@
         },
         "type": {
           "const": "benchmark.cancel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Play, pause, stop or restart the film of one `animation` source. Sent with `media_control`\nonly. Added in 1.12.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/MediaControl"
+        },
+        "type": {
+          "const": "media.control",
           "type": "string"
         }
       },

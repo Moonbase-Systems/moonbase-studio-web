@@ -24,12 +24,14 @@ export const audioLevels = {
       {
         "channelId": "ch-host",
         "peakDb": -6.5,
-        "rmsDb": -18.2
+        "rmsDb": -18.2,
+        "live": true
       },
       {
         "channelId": "ch-guest",
         "peakDb": -60,
-        "rmsDb": -60
+        "rmsDb": -60,
+        "live": false
       }
     ],
     "master": {
@@ -335,7 +337,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 11
+    "minor": 12
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -348,7 +350,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 11
+      "minor": 12
     },
     "client": {
       "name": "studio",
@@ -356,6 +358,35 @@ export const hello = {
     }
   }
 } as const satisfies ClientFrame;
+
+export const mediaControl = {
+  "type": "media.control",
+  "id": "c-31",
+  "payload": {
+    "sourceId": "src-intro",
+    "action": "restart"
+  }
+} as const satisfies ClientFrame;
+
+export const mediaState = {
+  "type": "media.state",
+  "payload": {
+    "films": [
+      {
+        "sourceId": "src-intro",
+        "state": "paused"
+      },
+      {
+        "sourceId": "src-outro",
+        "state": "stopped"
+      },
+      {
+        "sourceId": "src-clip",
+        "state": "ended"
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
 
 export const monitorState = {
   "type": "monitor.state",
