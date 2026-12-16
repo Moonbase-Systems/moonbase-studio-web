@@ -1,4 +1,4 @@
-import { COOKIE_MAX_AGE_DAYS, CORE_LAYER_PATH, getFilesForLocale, IS_DEV } from './config';
+import { BRIDGE_URL, COOKIE_MAX_AGE_DAYS, CORE_LAYER_PATH, getFilesForLocale, IS_DEV, securityHeaders } from './config';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -45,8 +45,8 @@ export default defineNuxtConfig({
     public: {
       siteBaseUrl: process.env.PUBLIC_SITE_BASE_URL,
       apiBaseUrl: process.env.PUBLIC_API_BASE_URL || '/api',
-      /** Local Bridge process. `127.0.0.1`, not `localhost`: Bridge listens on IPv4 loopback only. */
-      bridgeUrl: process.env.PUBLIC_BRIDGE_URL || 'http://127.0.0.1:9473',
+      /** Set PUBLIC_BRIDGE_URL at build time: the security headers below name it too. */
+      bridgeUrl: BRIDGE_URL,
       /** Sent to Bridge in `hello`. pnpm sets it from package.json. */
       studioVersion: process.env.npm_package_version || '0.0.0',
     },
@@ -112,11 +112,7 @@ export default defineNuxtConfig({
   },
   security: {
     enabled: !IS_DEV,
-    headers: {
-      permissionsPolicy: {
-        fullscreen: ['self'],
-      },
-    },
+    headers: securityHeaders(BRIDGE_URL),
   },
   i18n: {
     baseUrl: process.env.PUBLIC_SITE_BASE_URL,
