@@ -3,6 +3,7 @@ import { cn } from '~/utils/index';
 
 import { applyAnimationFile } from '../../../application/animation-file';
 import { bridgeLacksVisualAudio, soundRowState } from '../../../application/visual-sound';
+import { useFilmControl } from '../../../composables/useFilmControl';
 import { assetAudioTrack, rememberAssetAudioTrack } from '../../../infrastructure/assets/asset-audio-track';
 import { sha256Hex } from '../../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../../infrastructure/assets/asset-session';
@@ -249,9 +250,15 @@ function pickEnd(endBehavior: AnimationEndBehavior) {
 function control(action: FilmAction) {
   peekAnimationControls(props.element.id)?.[action]();
   if (source.value) {
-    filmTransport.control(source.value.id, action);
+    film.control(source.value.id, action);
   }
 }
+
+const film = useFilmControl();
+/** Pause and Stop are off while Bridge plays the film and cannot follow them. */
+const pauseStopOff = computed(() => (source.value ? film.pauseStopDisabled(source.value.id) : false));
+/** Why the stream does not follow the buttons, if it does not. */
+const streamNotice = computed(() => (source.value && isFilm.value ? film.notice(source.value.id) : null));
 
 /** The state of the canvas film, or null while no scene draws it. */
 const filmState = computed(() => (source.value ? (filmTransport.states[source.value.id] ?? null) : null));
@@ -531,8 +538,8 @@ function toggleClass(active: boolean, disabled = false) {
       </button>
       <button
         type="button"
-        :class="toggleClass(filmState === 'paused', !isFilm || filmState === 'ended')"
-        :disabled="!isFilm || filmState === 'ended'"
+        :class="toggleClass(filmState === 'paused', !isFilm || filmState === 'ended' || pauseStopOff)"
+        :disabled="!isFilm || filmState === 'ended' || pauseStopOff"
         :aria-pressed="filmState === 'paused'"
         @click="control('pause')"
       >
@@ -540,8 +547,8 @@ function toggleClass(active: boolean, disabled = false) {
       </button>
       <button
         type="button"
-        :class="toggleClass(filmState === 'stopped', !isFilm)"
-        :disabled="!isFilm"
+        :class="toggleClass(filmState === 'stopped', !isFilm || pauseStopOff)"
+        :disabled="!isFilm || pauseStopOff"
         :aria-pressed="filmState === 'stopped'"
         @click="control('stop')"
       >
@@ -556,6 +563,16 @@ function toggleClass(active: boolean, disabled = false) {
         {{ t('studio.properties.animation.restart') }}
       </button>
     </div>
+
+    <p
+      v-if="streamNotice"
+      role="status"
+      aria-atomic="true"
+      :class="cn(textControlClass, 'text-on-surface-dim')"
+      data-testid="animation-stream-notice"
+    >
+      {{ t(`studio.properties.animation.stream.${streamNotice}`) }}
+    </p>
 
     <Teleport to="body">
       <button

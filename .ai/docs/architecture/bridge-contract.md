@@ -89,6 +89,15 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - `result.render` and `result.encoders[].samples` are the `BenchmarkInput` of the recommendation without conversion (`benchmarkInputOf` drops the error text only).
 - `useAutoSetup` cancels a run only when this tab started it and has not seen it end, so closing the dialog never stops another tab's run.
 
+## Film control (contract 1.12)
+
+`media_control` in `capabilities.features` means Bridge can pause, stop and restart the films on Program. `media.control { sourceId, action }` (`play`, `pause`, `stop`, `restart`) answers `ack`. The state comes back as `media.state { films: [{ sourceId, state }] }` (`paused`, `stopped`, `ended`): the whole list each time, a film that is not listed plays, and sources that share one file are listed together. Bridge sends it on change, after `session.load` and after every handshake.
+
+- The connection state keeps the list (`media`, `null` until the first, cleared by a new handshake). `useFilmBridgeSync` applies it to the canvas films on arrival only, never on `ack`, and again when a film's element appears (after a reload the list comes before the picture). Bridge wins: after a reconnect the canvas follows the stream.
+- A click acts on the canvas film and the small preview first, then sends `media.control` when Bridge has `media_control` and the project of this tab (`film-control.ts`). Play after the film ended is sent as `restart`. Studio never resends after a reconnect. A refusal or a timeout is kept in `mediaRefusal` and shown as a line under the buttons.
+- Without the feature, with another project loaded, or with no Bridge, nothing is sent and the line says the stream does not follow. A film that Bridge delivers without `media_control` has Pause and Stop disabled.
+- `audio.levels` channels carry `live` (1.12): the input delivered packets in the last 200 ms. When it is present it decides who plays a film's sound (`film-sound-proof.ts`); without it the level does.
+
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.

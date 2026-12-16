@@ -30,6 +30,7 @@ const connected = (
   monitor: null,
   recording,
   benchmark: null,
+  media: null,
   windows: null,
 });
 

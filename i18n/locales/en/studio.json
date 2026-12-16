@@ -718,6 +718,12 @@
         "startHint": "Where video playback starts, in milliseconds. 0 is the beginning.",
         "static": "This file is not animated.",
         "stop": "Stop",
+        "stream": {
+          "noBridge": "Without Bridge these buttons work in Studio only.",
+          "otherProject": "Bridge has another project loaded, so the stream does not follow these buttons.",
+          "refused": "Bridge did not accept the command, so the stream does not follow these buttons.",
+          "unsupported": "This Bridge cannot pause a film, so the stream does not follow these buttons. Update Bridge."
+        },
         "thumbnailOnly": "Speed, position, repeats, trigger, delay, reset, pause on hide and ends other than Hold work only in the small preview for now.",
         "trigger": "Trigger",
         "triggers": {

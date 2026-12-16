@@ -9,7 +9,7 @@ import {
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
-import type { AudioLevels, OverlayVoiceEnded } from '../models/bridge/contract.generated';
+import type { AudioLevels, MediaAction, OverlayVoiceEnded } from '../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
 
@@ -146,6 +146,24 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const monitor = computed(() => connected.value?.monitor ?? null);
   /** The project Bridge has loaded, which may be another tab's. */
   const loadedProjectId = computed(() => connected.value?.session?.projectId ?? null);
+  /** Bridge pauses, stops and restarts films on Program (`media_control`, contract 1.12). */
+  const controlsMedia = computed(() => connected.value?.hello.capabilities.features.includes('media_control') ?? false);
+  /** The films Bridge holds (paused, stopped, ended), `null` before its first `media.state`. */
+  const mediaFilms = computed(() => connected.value?.media ?? null);
+  /** Why the last `media.control` did not take effect on Bridge. Session state, cleared by the next success. */
+  const mediaRefusal = shallowRef<'refused' | 'timeout' | null>(null);
+
+  /** Tells Bridge to play, pause, stop or restart a film. The state comes back as `media.state`. */
+  async function controlMedia(sourceId: string, action: MediaAction): Promise<boolean> {
+    const result = await send('media.control', { sourceId, action });
+    if (result.ok) {
+      mediaRefusal.value = null;
+      return true;
+    }
+    mediaRefusal.value = result.error.kind === 'rejected' ? 'refused' : 'timeout';
+    return false;
+  }
+
   /** Bridge accepts asset files over HTTP (contract 1.4). */
   const canUploadAssets = computed(
     () => connected.value?.hello.capabilities.features.includes('asset_upload') ?? false,
@@ -278,6 +296,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     benchmark,
     monitor,
     loadedProjectId,
+    controlsMedia,
+    mediaFilms,
+    mediaRefusal,
+    controlMedia,
     onAudioLevels,
     onVoiceEnded,
     assetUpload,

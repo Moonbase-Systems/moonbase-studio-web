@@ -50,6 +50,7 @@ const connected = (
   monitor: null,
   recording: options.recording ?? null,
   benchmark,
+  media: null,
   windows: null,
 });
 

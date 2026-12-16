@@ -7,6 +7,7 @@ import { useBridgeSourcePreviews } from '../../composables/useBridgeSourcePrevie
 import { useCameraDeviceMatching } from '../../composables/useCameraDeviceMatching';
 import { useCameraPreview } from '../../composables/useCameraPreview';
 import { provideStudioCompositionEngine } from '../../composables/useCompositionEngine';
+import { useFilmBridgeSync } from '../../composables/useFilmControl';
 import { useHistoryShortcuts } from '../../composables/useHistoryShortcuts';
 import { useLayerStackShortcuts } from '../../composables/useLayerStackShortcuts';
 import { useMonitorOutput } from '../../composables/useMonitorOutput';
@@ -30,6 +31,7 @@ useLayerStackShortcuts();
 useBridgeConnection();
 useBridgeProjectSync();
 useBridgeAssetUpload();
+useFilmBridgeSync();
 useWorkingCopyAutosave();
 const audioEngine = provideStudioAudioEngine();
 const composition = provideStudioCompositionEngine(audioEngine);

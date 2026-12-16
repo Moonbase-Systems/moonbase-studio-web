@@ -14,7 +14,7 @@ import {
   sessionState,
 } from '../models/bridge/examples.generated';
 import type { BridgeClient } from '../ports/bridge-client';
-import { portOk } from '../ports/result';
+import { portErr, portOk } from '../ports/result';
 import { useBridgeConnectionStore } from './bridge-connection.store';
 import { useStudioSessionStore } from './studio-session.store';
 
@@ -86,6 +86,7 @@ describe('useBridgeConnectionStore', () => {
       monitor: null,
       recording: null,
       benchmark: null,
+      media: null,
       windows: null,
     });
     expect(store.isOnline).toBe(true);
@@ -111,6 +112,7 @@ describe('useBridgeConnectionStore', () => {
       sourceErrors: {},
       monitor: null,
       benchmark: null,
+      media: null,
       windows: null,
     };
     emit({
@@ -194,6 +196,7 @@ describe('useBridgeConnectionStore', () => {
       monitor: null,
       recording: null,
       benchmark,
+      media: null,
       windows: null,
     });
 
@@ -225,6 +228,58 @@ describe('useBridgeConnectionStore', () => {
     });
   });
 
+  describe('media control', () => {
+    const withMedia = (
+      features: string[],
+      media: { sourceId: string; state: 'paused' }[] | null,
+    ): BridgeConnectionState => ({
+      status: 'connected',
+      hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features } },
+      session: sessionState.payload,
+      rtmp: null,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      monitor: null,
+      recording: null,
+      benchmark: null,
+      media,
+      windows: null,
+    });
+
+    it('offers film control only while Bridge advertises media_control, and shows its list', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(withMedia([], null));
+      expect(store.controlsMedia).toBe(false);
+      expect(store.mediaFilms).toBeNull();
+      emit(withMedia(['media_control'], [{ sourceId: 'film', state: 'paused' }]));
+      expect(store.controlsMedia).toBe(true);
+      expect(store.mediaFilms).toEqual([{ sourceId: 'film', state: 'paused' }]);
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.controlsMedia).toBe(false);
+      expect(store.mediaFilms).toBeNull();
+    });
+
+    it('sends media.control, and remembers a refusal until the next success', async () => {
+      const store = useBridgeConnectionStore();
+      const { client } = fakeClient();
+      const send = vi.mocked(client.send);
+      store.connect(client);
+      expect(await store.controlMedia('film', 'restart')).toBe(true);
+      expect(send).toHaveBeenLastCalledWith('media.control', { sourceId: 'film', action: 'restart' });
+      send.mockResolvedValueOnce(portErr({ kind: 'rejected', code: 'invalid_state', message: 'no project' }));
+      expect(await store.controlMedia('film', 'pause')).toBe(false);
+      expect(store.mediaRefusal).toBe('refused');
+      send.mockResolvedValueOnce(portErr({ kind: 'timeout' }));
+      expect(await store.controlMedia('film', 'pause')).toBe(false);
+      expect(store.mediaRefusal).toBe('timeout');
+      expect(await store.controlMedia('film', 'play')).toBe(true);
+      expect(store.mediaRefusal).toBeNull();
+    });
+  });
+
   describe('audio from Bridge', () => {
     const connectedWith = (features: string[], state: 'connected' | 'ready' | 'running' | 'stopping' | 'error') => ({
       status: 'connected' as const,
@@ -240,6 +295,7 @@ describe('useBridgeConnectionStore', () => {
       monitor: null,
       recording: null,
       benchmark: null,
+      media: null,
       windows: null,
     });
 

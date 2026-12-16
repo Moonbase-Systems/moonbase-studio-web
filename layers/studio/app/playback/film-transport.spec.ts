@@ -142,4 +142,37 @@ describe('film transport', () => {
     expect(transport.stateOf('film')).toBe('playing');
     expect(element.play).toHaveBeenCalledTimes(1);
   });
+
+  it('follows what Bridge holds for a film whose element appears after the list', () => {
+    const transport = createFilmTransport();
+    transport.followBridge((sourceId) => (sourceId === 'film' ? 'stopped' : undefined));
+    const film = fakeFilm();
+    transport.attach('film', film.element);
+    expect(transport.stateOf('film')).toBe('stopped');
+    expect(film.element.currentTime).toBe(0);
+    const other = fakeFilm();
+    transport.attach('other', other.element);
+    expect(transport.stateOf('other')).toBe('playing');
+  });
+
+  it('follows nothing when Bridge gives no list', () => {
+    const transport = createFilmTransport();
+    transport.followBridge(() => null);
+    const film = fakeFilm();
+    transport.attach('film', film.element);
+    expect(transport.stateOf('film')).toBe('playing');
+    expect(film.element.pause).not.toHaveBeenCalled();
+  });
+
+  it('shows the last frame of an ended film once its length is known', () => {
+    const transport = createFilmTransport();
+    transport.followBridge(() => 'ended');
+    const film = fakeFilm();
+    film.element.duration = Number.NaN;
+    transport.attach('film', film.element);
+    expect(film.element.currentTime).toBe(4);
+    film.element.duration = 8;
+    film.emit('loadedmetadata');
+    expect(film.element.currentTime).toBe(8);
+  });
 });

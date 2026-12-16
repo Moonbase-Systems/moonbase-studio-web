@@ -3,6 +3,7 @@ import type {
   BridgeHello,
   Device,
   HealthResponse,
+  MediaFilm,
   MonitorStatePayload,
   RecordingStatePayload,
   RtmpStatePayload,
@@ -55,6 +56,12 @@ export type BridgeConnectionState =
        * clears it.
        */
       benchmark: BenchmarkStatePayload | null;
+      /**
+       * The films Bridge holds, from the last `media.state` (contract 1.12): paused, stopped or
+       * ended. A film not listed plays. `null` until Bridge sent one (it repeats the newest after
+       * the snapshot, so a Bridge without `media_control` keeps `null`). A new handshake clears it.
+       */
+      media: MediaFilm[] | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -184,6 +191,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
     }
     case 'benchmark.state':
       return stay({ ...state, benchmark: frame.payload });
+    case 'media.state':
+      return stay({ ...state, media: frame.payload.films });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     case 'windows.listed':
@@ -260,6 +269,7 @@ export const reduceBridgeConnection = (
         monitor: null,
         recording: null,
         benchmark: null,
+        media: null,
       });
 
     case 'hello_rejected': {

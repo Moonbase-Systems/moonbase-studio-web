@@ -718,6 +718,12 @@
         "startHint": "Miejsce w pliku, od którego startuje wideo, w milisekundach. 0 to początek.",
         "static": "To nie jest animacja.",
         "stop": "Stop",
+        "stream": {
+          "noBridge": "Bez Bridge te przyciski działają tylko w Studio.",
+          "otherProject": "Bridge ma teraz inny projekt, więc transmisja nie podąża za tymi przyciskami.",
+          "refused": "Bridge nie przyjął polecenia, więc transmisja nie podąża za tymi przyciskami.",
+          "unsupported": "Ten Bridge nie umie wstrzymać filmu, więc transmisja nie podąża za tymi przyciskami. Zaktualizuj Bridge."
+        },
         "thumbnailOnly": "Prędkość, pozycja, powtórzenia, wyzwalacz, opóźnienie, reset, pauza po ukryciu i zakończenie inne niż „Zostaw klatkę” działają na razie tylko w małym podglądzie.",
         "trigger": "Wyzwalacz",
         "triggers": {

@@ -20,6 +20,7 @@ const connected = (): BridgeConnectionState => ({
   monitor: null,
   recording: null,
   benchmark: null,
+  media: null,
   windows: null,
 });
 

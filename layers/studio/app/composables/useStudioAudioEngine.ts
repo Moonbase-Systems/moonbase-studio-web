@@ -37,6 +37,8 @@ export type StudioAudioEngineHandle = {
   levels: AudioLevels;
   /** Who plays the headphone monitor, and what Bridge takes over from the browser. */
   monitorSplit: Readonly<Ref<MonitorSplit>>;
+  /** The film channels whose sound Bridge delivers now (`film-sound-proof.ts`). */
+  filmChannelsOnBridge: Readonly<Ref<ReadonlySet<string>>>;
   armStream: (sourceId: string, stream: MediaStream, release?: () => void) => void;
   armFile: (sourceId: string, url: string) => Promise<void>;
   /** The `<video>` drawing a layer's file, or null when no layer shows it any more. */
@@ -197,8 +199,8 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
     bridgeReadings = event.channels.map((level) => ({
       channelId: level.channelId,
       peakDb: level.peakDb,
-      // Contract 1.12 adds `live`. Until the generated types have it, read it where it is.
-      live: (level as { live?: boolean }).live,
+      // Absent from a Bridge before 1.12: the level decides then (`film-sound-proof.ts`).
+      live: level.live,
     }));
     armStaleTimer();
     show();
@@ -243,6 +245,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   const handle: StudioAudioEngineHandle = {
     levels,
     monitorSplit: split,
+    filmChannelsOnBridge: filmsOnBridge,
     armStream: (sourceId, stream, release) => {
       engine?.armStream(sourceId, stream, release);
       armedIds.add(sourceId);
@@ -358,6 +361,7 @@ export function useStudioAudioEngine(): StudioAudioEngineHandle {
     inject(StudioAudioEngineKey, null) ?? {
       levels: reactive(emptyAudioLevels()),
       monitorSplit: shallowRef(initialMonitorSplit),
+      filmChannelsOnBridge: shallowRef<ReadonlySet<string>>(new Set()),
       armStream: () => undefined,
       armFile: async () => undefined,
       setVideoElement: () => undefined,

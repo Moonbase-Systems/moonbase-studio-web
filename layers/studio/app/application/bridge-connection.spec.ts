@@ -7,6 +7,7 @@ import {
   bridgeHello,
   devicesChanged,
   health,
+  mediaState,
   monitorState,
   recordingState,
   recordingStateError,
@@ -98,6 +99,7 @@ describe('bridge connection', () => {
       monitor: null,
       recording: null,
       benchmark: null,
+      media: null,
       windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
@@ -131,6 +133,7 @@ describe('bridge connection', () => {
       monitor: null,
       recording: null,
       benchmark: null,
+      media: null,
       windows: null,
     });
   });
@@ -255,6 +258,7 @@ describe('runtime stats', () => {
     monitor: null,
     recording: null,
     benchmark: null,
+    media: null,
     windows: null,
   });
 
@@ -291,6 +295,33 @@ describe('runtime stats', () => {
       state,
     ).state;
     expect(again.status === 'connected' && again.recording).toBeNull();
+  });
+
+  it('stores media.state as the whole list and clears it with a new handshake', () => {
+    const state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: mediaState }).state;
+    expect(state.status === 'connected' && state.media).toEqual(mediaState.payload.films);
+
+    const later = reduceBridgeConnection(state, {
+      kind: 'frame',
+      frame: { type: 'media.state', payload: { films: [] } },
+    }).state;
+    expect(later.status === 'connected' && later.media).toEqual([]);
+
+    const again = run(
+      [
+        { kind: 'socket_closed', code: 1006 },
+        { kind: 'probe_ok', health },
+        { kind: 'frame', frame: bridgeHello },
+        { kind: 'hello_acked' },
+      ],
+      state,
+    ).state;
+    expect(again.status === 'connected' && again.media).toBeNull();
+  });
+
+  it('ignores media.state before the handshake is done', () => {
+    const state = reduceBridgeConnection({ status: 'offline', attempt: 0 }, { kind: 'frame', frame: mediaState }).state;
+    expect(state).toEqual({ status: 'offline', attempt: 0 });
   });
 
   it('stores benchmark.state, keeps the newest, and clears it with a new handshake', () => {
@@ -379,6 +410,7 @@ describe('runtime stats during a recording', () => {
     monitor: null,
     recording: null,
     benchmark: null,
+    media: null,
     windows: null,
   });
 
@@ -422,6 +454,7 @@ describe('source errors', () => {
     monitor: null,
     recording: null,
     benchmark: null,
+    media: null,
     windows: null,
   });
 

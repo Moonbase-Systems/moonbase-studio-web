@@ -46,6 +46,12 @@ const EVENTS = ['ended', 'play', 'playing', 'seeked', 'emptied'] as const;
  */
 export const createFilmTransport = () => {
   const entries = new Map<string, Entry>();
+  /**
+   * What Bridge holds for a source, asked when its element appears (after a reload the list comes
+   * before the picture). `null` while Bridge gives no list: nothing is followed then.
+   */
+  let held: ((sourceId: string) => HeldFilm['state'] | undefined | null) | null = null;
+
   /** Reactive, so a button reads its state without knowing the element. */
   const states = reactive<Record<string, FilmState>>({});
 
@@ -90,6 +96,10 @@ export const createFilmTransport = () => {
       },
     });
     refresh(sourceId);
+    const known = held?.(sourceId);
+    if (known !== null && held) {
+      followOne(sourceId, known);
+    }
   };
 
   const setHold = (sourceId: string, hold: Hold | null) => {
@@ -132,31 +142,51 @@ export const createFilmTransport = () => {
     }
   };
 
+  const holdEnded = (sourceId: string, entry: Entry) => {
+    setHold(sourceId, 'ended');
+    entry.element.pause();
+    const { element } = entry;
+    if (Number.isFinite(element.duration)) {
+      element.currentTime = element.duration;
+      return;
+    }
+    // A film just attached has no length yet: show its last frame once it has.
+    const onMetadata = () => {
+      element.removeEventListener('loadedmetadata', onMetadata);
+      if (entries.get(sourceId) === entry && entry.hold === 'ended' && Number.isFinite(element.duration)) {
+        element.currentTime = element.duration;
+      }
+    };
+    element.addEventListener('loadedmetadata', onMetadata);
+  };
+
+  /** One film follows Bridge: a state it holds, or `undefined` when it does not list the film. */
+  const followOne = (sourceId: string, state: HeldFilm['state'] | undefined) => {
+    const entry = entries.get(sourceId);
+    if (!entry) {
+      return;
+    }
+    if (state === undefined) {
+      if (entry.hold !== null) {
+        control(sourceId, 'play');
+      }
+    } else if (state === 'paused') {
+      control(sourceId, 'pause');
+    } else if (state === 'stopped') {
+      control(sourceId, 'stop');
+    } else if (entry.hold !== 'ended') {
+      holdEnded(sourceId, entry);
+    }
+  };
+
   /**
    * Follows what Bridge holds. Bridge wins: a film it lists is paused, stopped or at its end, and
    * a film it does not list plays, also one the operator paused while Bridge was away.
    */
   const applyHeld = (held: readonly HeldFilm[]) => {
     const byId = new Map(held.map((item) => [item.sourceId, item.state]));
-    for (const [sourceId, entry] of entries) {
-      const state = byId.get(sourceId);
-      if (state === undefined) {
-        if (entry.hold !== null) {
-          control(sourceId, 'play');
-        }
-        continue;
-      }
-      if (state === 'paused') {
-        control(sourceId, 'pause');
-      } else if (state === 'stopped') {
-        control(sourceId, 'stop');
-      } else if (entry.hold !== 'ended') {
-        setHold(sourceId, 'ended');
-        entry.element.pause();
-        if (Number.isFinite(entry.element.duration)) {
-          entry.element.currentTime = entry.element.duration;
-        }
-      }
+    for (const sourceId of [...entries.keys()]) {
+      followOne(sourceId, byId.get(sourceId));
     }
   };
 
@@ -165,6 +195,9 @@ export const createFilmTransport = () => {
     attach,
     control,
     applyHeld,
+    followBridge: (provider: typeof held) => {
+      held = provider;
+    },
     /** The canvas must not start this film by itself: it is held, or it ended as "Once". */
     isHeld: (sourceId: string): boolean => {
       const entry = entries.get(sourceId);
