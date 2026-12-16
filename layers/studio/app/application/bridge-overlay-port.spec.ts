@@ -63,7 +63,7 @@ const createHarness = (options: { active?: boolean; playable?: (assetId: string)
   });
   /** What the composable does with a loaded buffer: load, then start with the result. */
   const play = async (fields: Partial<OverlayInstanceStart> = {}) => {
-    const loaded = await port.loadBuffer('key', 'blob:x', fields.assetId === undefined ? 'asset-1' : fields.assetId);
+    const loaded = await port.loadBuffer('key', 'blob:x', fields.assetId ?? 'asset-1');
     port.start(request({ ...fields, buffer: loaded }));
     await flush();
   };
@@ -149,19 +149,14 @@ describe('createBridgeOverlayPort with Bridge', () => {
     expect(harness.sent[0]?.payload).not.toHaveProperty('endTimeSec');
   });
 
-  it('keeps a sound without an asset, or one Bridge cannot take, in the browser and says so', async () => {
+  it('keeps a sound Bridge cannot take (a remote web address) in the browser and says so', async () => {
     const harness = createHarness();
     harness.decode.resolve({ pcm: true });
-    await harness.play({ assetId: null });
+    await harness.play({ assetId: 'remote' });
     expect(harness.sent).toEqual([]);
     expect(harness.browser.start).toHaveBeenCalledTimes(1);
     expect(harness.issues).toEqual(['browser-only']);
     expect(harness.port.browserEnded('v1')).toBe(true);
-
-    await harness.play({ instanceId: 'v2', assetId: 'remote' });
-    expect(harness.sent).toEqual([]);
-    expect(harness.issues).toEqual(['browser-only', 'browser-only']);
-    expect(harness.port.browserEnded('v2')).toBe(true);
   });
 
   it('keeps a browser decode failure to an issue while Bridge plays', async () => {
@@ -258,7 +253,7 @@ describe('who ends an instance while Bridge plays', () => {
     const harness = createHarness();
     expect(harness.port.voiceEnded(harness.ended({ instanceId: 'nobody' }))).toBeNull();
     harness.decode.resolve({});
-    await harness.play({ assetId: null });
+    await harness.play({ assetId: 'remote' });
     expect(harness.port.voiceEnded(harness.ended())).toBeNull();
     expect(harness.port.browserEnded('v1')).toBe(true);
   });
@@ -420,7 +415,7 @@ describe('Bridge going away and coming back', () => {
     harness.decode.resolve({});
     await harness.play({ instanceId: 'loop', loop: true, volumeDb: -3 });
     await harness.play({ instanceId: 'shot', loop: false });
-    await harness.play({ instanceId: 'url', loop: true, assetId: null });
+    await harness.play({ instanceId: 'url', loop: true, assetId: 'remote' });
     harness.port.setGain('loop', -8, true);
 
     harness.state.active = true;

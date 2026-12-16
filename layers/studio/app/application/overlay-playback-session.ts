@@ -1,9 +1,4 @@
-import {
-  OVERLAY_VOLUME_DB_MAX,
-  OVERLAY_VOLUME_DB_MIN,
-  type OverlaySceneChangePolicy,
-  type OverlaySound,
-} from '../models/overlay-sound.domain';
+import type { OverlaySceneChangePolicy, OverlaySound } from '../models/overlay-sound.domain';
 import {
   acceptOverlayPlay,
   clearOverlayQueue,
@@ -24,8 +19,7 @@ export type OverlayPlayOutcome = 'started' | 'queued' | 'ignored' | OverlayPlayb
 
 export type OverlayInstanceStart = {
   instanceId: string;
-  /** The asset of the sound, or `null` for a file that exists only as an https URL (an alert). */
-  assetId: string | null;
+  assetId: string;
   buffer: unknown;
   volumeDb: number;
   muted: boolean;
@@ -36,8 +30,7 @@ export type OverlayInstanceStart = {
 };
 
 export type OverlayAudioPort = {
-  /** `assetId` is `null` for an https URL that is no asset of the document. */
-  loadBuffer: (cacheKey: string, url: string, assetId: string | null) => Promise<unknown>;
+  loadBuffer: (cacheKey: string, url: string, assetId: string) => Promise<unknown>;
   start: (request: OverlayInstanceStart) => void;
   stop: (instanceId: string) => void;
   setGain: (instanceId: string, volumeDb: number, muted: boolean) => void;
@@ -84,15 +77,6 @@ export class OverlayPlaybackController {
   play(sound: OverlaySound, sceneId: string | null, busMaxInstances: number): Promise<OverlayPlayOutcome> {
     const ticket = ++this.ticket;
     return this.run(() => this.playNow(sound, sceneId, busMaxInstances, ticket));
-  }
-
-  /**
-   * One alert file, once. No cooldown and no queue: the sender already decided it should play.
-   * A full bus ignores the call. The voice is marked so a library sync does not stop it.
-   */
-  playUrl(url: string, volumeDb: number, sceneId: string | null, busMaxInstances: number): Promise<OverlayPlayOutcome> {
-    const ticket = ++this.ticket;
-    return this.run(() => this.playUrlNow(url, volumeDb, sceneId, busMaxInstances, ticket));
   }
 
   onEnded(instanceId: string, sounds: readonly OverlaySound[], busMaxInstances: number): Promise<void> {
@@ -142,9 +126,6 @@ export class OverlayPlaybackController {
         }
       }
       for (const instance of [...this.book.instances]) {
-        if (instance.alert) {
-          continue;
-        }
         const sound = live.get(instance.soundId);
         if (!sound?.enabled) {
           this.releaseInstance(instance.id);
@@ -215,49 +196,6 @@ export class OverlayPlaybackController {
     }
     const outcome = await this.startSound(sound, sceneId, ticket);
     return outcome;
-  }
-
-  private async playUrlNow(
-    url: string,
-    volumeDb: number,
-    sceneId: string | null,
-    busMaxInstances: number,
-    ticket: number,
-  ): Promise<OverlayPlayOutcome> {
-    const trimmed = url.trim();
-    if (trimmed.length === 0 || trimmed.length > 500 || !/^https:\/\/\S+$/i.test(trimmed)) {
-      this.deps.onError?.('missing-bytes');
-      return 'missing-bytes';
-    }
-    if (this.book.instances.length >= busMaxInstances) {
-      return 'ignored';
-    }
-    let buffer: unknown;
-    try {
-      buffer = await this.deps.port.loadBuffer(trimmed, trimmed, null);
-    } catch {
-      this.deps.onError?.('decode-failed');
-      return 'decode-failed';
-    }
-    if (this.isBlocked(ticket, sceneId) || this.book.instances.length >= busMaxInstances) {
-      return 'ignored';
-    }
-    const instanceId = this.deps.createId();
-    const gain = Math.min(OVERLAY_VOLUME_DB_MAX, Math.max(OVERLAY_VOLUME_DB_MIN, volumeDb));
-    this.deps.port.start({
-      instanceId,
-      assetId: null,
-      buffer,
-      volumeDb: Number.isFinite(gain) ? gain : 0,
-      muted: false,
-      loop: false,
-      playbackRate: 1,
-      startTimeSec: 0,
-    });
-    this.cacheKeyByInstance.set(instanceId, trimmed);
-    this.book = noteOverlayInstance(this.book, { id: instanceId, soundId: 'alert', sceneId, alert: true });
-    this.deps.onChange?.();
-    return 'started';
   }
 
   private async startSound(sound: OverlaySound, sceneId: string | null, ticket: number): Promise<OverlayPlayOutcome> {

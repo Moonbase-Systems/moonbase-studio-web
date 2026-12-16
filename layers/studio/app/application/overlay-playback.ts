@@ -8,8 +8,6 @@ export type OverlayRuntimeInstance = {
   id: string;
   soundId: string;
   sceneId: string | null;
-  /** Started from an alert URL. A library sync must not stop it. */
-  alert?: boolean;
 };
 
 export type OverlayQueueEntry = {

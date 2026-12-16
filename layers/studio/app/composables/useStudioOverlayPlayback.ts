@@ -25,8 +25,6 @@ export type StudioOverlayPlayback = {
    */
   sceneId: () => string | null;
   play: (soundId: string) => Promise<void>;
-  /** Plays one https file from an alert on the overlay bus. A blank or unsafe URL does not start a voice. */
-  playUrl: (url: string, volumeDb: number, sceneId: string | null) => Promise<void>;
   stop: (instanceId: string) => Promise<void>;
   stopAll: () => Promise<void>;
 };
@@ -166,11 +164,6 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
       const outcome = await controller.play(sound, null, overlay.maxInstances);
       error.value = outcome === 'missing-bytes' || outcome === 'decode-failed' ? outcome : null;
     },
-    playUrl: async (url, volumeDb, sceneId) => {
-      const maxInstances = store.project?.audioMixer.overlay.maxInstances ?? 16;
-      const outcome = await controller.playUrl(url, volumeDb, sceneId, maxInstances);
-      error.value = outcome === 'missing-bytes' || outcome === 'decode-failed' ? outcome : null;
-    },
     stop: (instanceId) => {
       const overlay = store.project?.audioMixer.overlay;
       return controller.stop(instanceId, overlay?.sounds ?? [], overlay?.maxInstances ?? 16);
@@ -239,7 +232,6 @@ export function useStudioOverlayPlayback(): StudioOverlayPlayback {
       bridgeIssue: ref(null),
       sceneId: () => null,
       play: async () => undefined,
-      playUrl: async () => undefined,
       stop: async () => undefined,
       stopAll: async () => undefined,
     }

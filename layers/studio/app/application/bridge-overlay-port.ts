@@ -13,7 +13,7 @@ import type { OverlayAudioPort, OverlayInstanceStart } from './overlay-playback-
  *
  * - `bridge-missing`: Bridge does not have the file or the document yet. The browser plays it.
  * - `bridge-decode`: Bridge cannot read the file. The browser plays it.
- * - `browser-only`: Bridge cannot play this sound (an https file, an asset without a digest).
+ * - `browser-only`: Bridge cannot play this sound (a file that is only a web address, an asset without a digest).
  *   It reaches the local recording but not Program or the headphones.
  * - `browser-decode`: the browser cannot read the file, so the local recording lacks it.
  */
@@ -123,9 +123,6 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
 
   const sendStart = async (entry: Tracked): Promise<void> => {
     const { request } = entry;
-    if (request.assetId === null) {
-      return;
-    }
     entry.epoch += 1;
     const epoch = entry.epoch;
     const end = request.endTimeSec;
@@ -181,7 +178,7 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
     loadBuffer: (cacheKey, url, assetId) => {
       const active = deps.active();
       const decoded = deps.browser.loadBuffer(cacheKey, url, assetId);
-      if (!active || assetId === null || !deps.bridgeCanPlay(assetId)) {
+      if (!active || !deps.bridgeCanPlay(assetId)) {
         return decoded;
       }
       return Promise.resolve(new PendingBuffer(decoded));
@@ -189,7 +186,7 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
 
     start: (request) => {
       const active = deps.active();
-      const eligible = active && request.assetId !== null && deps.bridgeCanPlay(request.assetId);
+      const eligible = active && deps.bridgeCanPlay(request.assetId);
       const entry: Tracked = {
         request,
         volumeDb: request.volumeDb,
@@ -319,7 +316,6 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
           entry.request.loop &&
           !entry.bridgeFailed &&
           browserAlive(entry) &&
-          assetId !== null &&
           deps.bridgeCanPlay(assetId)
         ) {
           entry.route = 'bridge';
