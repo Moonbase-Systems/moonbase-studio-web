@@ -131,6 +131,13 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canRecord = computed(() => connected.value?.hello.capabilities.features.includes('recording') ?? false);
   /** Last `recording.state` Bridge sent, `null` before the first or without the feature. */
   const recording = computed(() => connected.value?.recording ?? null);
+  /** Bridge measures the renderer and the encoders for the setup wizard (`benchmark`, contract 1.10). */
+  const canBenchmark = computed(() => connected.value?.hello.capabilities.features.includes('benchmark') ?? false);
+  /**
+   * Last `benchmark.state` Bridge sent, `null` before the first or without the feature. Bridge
+   * repeats the newest one to every new socket, so a result from an earlier run can come first.
+   */
+  const benchmark = computed(() => connected.value?.benchmark ?? null);
   /** Last `monitor.state` Bridge sent, `null` before the first. */
   const monitor = computed(() => connected.value?.monitor ?? null);
   /** The project Bridge has loaded, which may be another tab's. */
@@ -204,6 +211,16 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('windows.list', {});
   }
 
+  /** Starts a measurement. `ack` means accepted: progress and the result arrive as `benchmark.state`. */
+  function startBenchmark(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('benchmark.start', {});
+  }
+
+  /** Stops a measurement. Resolves once the encoder process is gone, in either order with the event. */
+  function cancelBenchmark(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('benchmark.cancel', {});
+  }
+
   function disconnect() {
     if (!client) {
       return;
@@ -252,6 +269,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     playsSystemAudio,
     canRecord,
     recording,
+    canBenchmark,
+    benchmark,
     monitor,
     loadedProjectId,
     onAudioLevels,
@@ -262,5 +281,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     disconnect,
     send,
     requestWindows,
+    startBenchmark,
+    cancelBenchmark,
   };
 });

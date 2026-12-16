@@ -123,6 +123,175 @@
       ],
       "type": "object"
     },
+    "BenchmarkKind": {
+      "description": "What one step of the benchmark measures.",
+      "oneOf": [
+        {
+          "const": "render",
+          "description": "How fast the renderer draws a frame and reads it back.",
+          "type": "string"
+        },
+        {
+          "const": "encode",
+          "description": "How fast one encoder takes frames.",
+          "type": "string"
+        }
+      ]
+    },
+    "BenchmarkProgress": {
+      "description": "Where a running benchmark is.",
+      "properties": {
+        "encoder": {
+          "description": "The encoder, for an `encode` step.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "description": "Frame height of the step.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "index": {
+          "description": "The step being measured, counted from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/BenchmarkKind",
+          "description": "What the step measures."
+        },
+        "total": {
+          "description": "Steps in the whole run. Known when the run starts: 2 for the renderer and 2 for each\nencoder.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "description": "Frame width of the step.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "total",
+        "kind",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "BenchmarkResult": {
+      "description": "The numbers of a finished benchmark. `render` and `encoders` are the shape Studio's\nrecommendation reads.",
+      "properties": {
+        "adapter": {
+          "description": "The GPU adapter the renderer was measured on, as `capabilities.renderer.adapter`.",
+          "type": "string"
+        },
+        "encoders": {
+          "description": "Every working encoder, in Bridge's order. At least one has a sample.",
+          "items": {
+            "$ref": "#/$defs/EncoderSpeed"
+          },
+          "type": "array"
+        },
+        "measuredAt": {
+          "description": "RFC 3339 time the run finished.",
+          "type": "string"
+        },
+        "render": {
+          "description": "The renderer at each size that worked. Never empty in a `completed` result.",
+          "items": {
+            "$ref": "#/$defs/SpeedSample"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "measuredAt",
+        "adapter",
+        "render",
+        "encoders"
+      ],
+      "type": "object"
+    },
+    "BenchmarkState": {
+      "description": "What the benchmark is doing.",
+      "oneOf": [
+        {
+          "const": "idle",
+          "description": "No benchmark ran since Bridge started, or none is wanted.",
+          "type": "string"
+        },
+        {
+          "const": "running",
+          "description": "Measuring. `progress` says what is being measured.",
+          "type": "string"
+        },
+        {
+          "const": "completed",
+          "description": "Finished. `result` holds the numbers.",
+          "type": "string"
+        },
+        {
+          "const": "cancelled",
+          "description": "Ended before it finished, and `reason` says why. There is no `result`.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "Could not give a result, and `reason` says why. There is no `result`.",
+          "type": "string"
+        }
+      ]
+    },
+    "BenchmarkStatePayload": {
+      "description": "Body of a `benchmark.state` event. Added in 1.10.",
+      "properties": {
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BenchmarkProgress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the run is. Present while `state` is `running`."
+        },
+        "reason": {
+          "description": "Why the run ended, when `state` is `cancelled` or `failed`. A stable string: `user`,\n`stream_started`, `recording_started`, `no_clients`, `timed_out`, `render_failed`,\n`encoders_failed`. A newer Bridge may add more.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BenchmarkResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The numbers. Present when `state` is `completed`, and only then."
+        },
+        "state": {
+          "$ref": "#/$defs/BenchmarkState",
+          "description": "What the benchmark is doing now."
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
     "BridgeHello": {
       "description": "First frame Bridge sends after the socket opens. It has no request id.",
       "properties": {
@@ -404,6 +573,34 @@
         "id",
         "name",
         "hardware"
+      ],
+      "type": "object"
+    },
+    "EncoderSpeed": {
+      "description": "What one encoder reached.",
+      "properties": {
+        "error": {
+          "description": "Present when a run of this encoder failed or ran out of time. A text for logs, not for the\noperator. `samples` still holds the runs that worked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Encoder id, as in `capabilities.encoders`.",
+          "type": "string"
+        },
+        "samples": {
+          "description": "The sizes that gave a number. Empty when the encoder failed at once.",
+          "items": {
+            "$ref": "#/$defs/SpeedSample"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "samples"
       ],
       "type": "object"
     },
@@ -1235,6 +1432,34 @@
       ],
       "type": "object"
     },
+    "SpeedSample": {
+      "description": "Frames per second one stage reached at one frame size.",
+      "properties": {
+        "fps": {
+          "description": "The speed. Always finite and above 0: a run that gave no number is not a sample.",
+          "format": "double",
+          "type": "number"
+        },
+        "height": {
+          "description": "Frame height in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "description": "Frame width in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps"
+      ],
+      "type": "object"
+    },
     "Version": {
       "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
       "properties": {
@@ -1363,9 +1588,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.9",
+  "$id": "bridge-contract://server-frame/1.10",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.9.",
+  "description": "Frames Bridge sends to Studio. Contract 1.10.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -1610,6 +1835,23 @@
         },
         "type": {
           "const": "recording.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "What the benchmark is doing. Sent with `benchmark` only. Added in 1.10.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/BenchmarkStatePayload"
+        },
+        "type": {
+          "const": "benchmark.state",
           "type": "string"
         }
       },

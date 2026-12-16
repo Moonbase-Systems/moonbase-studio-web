@@ -1,0 +1,5 @@
+{
+  "type": "benchmark.cancel",
+  "id": "c-10",
+  "payload": {}
+}

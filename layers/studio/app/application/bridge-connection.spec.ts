@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { BridgeHello, HealthResponse } from '../models/bridge/contract.generated';
 import {
+  benchmarkStateCompleted,
+  benchmarkStateRunning,
   bridgeHello,
   devicesChanged,
   health,
@@ -95,6 +97,7 @@ describe('bridge connection', () => {
       sourceErrors: {},
       monitor: null,
       recording: null,
+      benchmark: null,
       windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
@@ -127,6 +130,7 @@ describe('bridge connection', () => {
       sourceErrors: {},
       monitor: null,
       recording: null,
+      benchmark: null,
       windows: null,
     });
   });
@@ -250,6 +254,7 @@ describe('runtime stats', () => {
     sourceErrors: {},
     monitor: null,
     recording: null,
+    benchmark: null,
     windows: null,
   });
 
@@ -286,6 +291,30 @@ describe('runtime stats', () => {
       state,
     ).state;
     expect(again.status === 'connected' && again.recording).toBeNull();
+  });
+
+  it('stores benchmark.state, keeps the newest, and clears it with a new handshake', () => {
+    const running = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: benchmarkStateRunning }).state;
+    expect(running.status === 'connected' && running.benchmark?.state).toBe('running');
+
+    const done = reduceBridgeConnection(running, { kind: 'frame', frame: benchmarkStateCompleted }).state;
+    expect(done.status === 'connected' && done.benchmark?.result?.adapter).toBe('AMD Radeon RX 9070 XT');
+
+    const again = run(
+      [
+        { kind: 'socket_closed', code: 1006 },
+        { kind: 'probe_ok', health },
+        { kind: 'frame', frame: bridgeHello },
+        { kind: 'hello_acked' },
+      ],
+      done,
+    ).state;
+    expect(again.status === 'connected' && again.benchmark).toBeNull();
+  });
+
+  it('ignores benchmark.state before the handshake is done', () => {
+    const before: BridgeConnectionState = { status: 'handshaking', hello: bridgeHello.payload };
+    expect(reduceBridgeConnection(before, { kind: 'frame', frame: benchmarkStateRunning }).state).toBe(before);
   });
 
   it('ignores recording.state before the handshake is done', () => {
@@ -349,6 +378,7 @@ describe('runtime stats during a recording', () => {
     sourceErrors: {},
     monitor: null,
     recording: null,
+    benchmark: null,
     windows: null,
   });
 
@@ -391,6 +421,7 @@ describe('source errors', () => {
     sourceErrors: {},
     monitor: null,
     recording: null,
+    benchmark: null,
     windows: null,
   });
 

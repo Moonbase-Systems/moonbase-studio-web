@@ -49,6 +49,109 @@ export const audioLevels = {
   }
 } as const satisfies ServerFrame;
 
+export const benchmarkCancel = {
+  "type": "benchmark.cancel",
+  "id": "c-10",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const benchmarkStart = {
+  "type": "benchmark.start",
+  "id": "c-9",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const benchmarkStateCancelled = {
+  "type": "benchmark.state",
+  "payload": {
+    "state": "cancelled",
+    "reason": "stream_started"
+  }
+} as const satisfies ServerFrame;
+
+export const benchmarkStateCompleted = {
+  "type": "benchmark.state",
+  "payload": {
+    "state": "completed",
+    "result": {
+      "measuredAt": "2026-12-16T15:20:41Z",
+      "adapter": "AMD Radeon RX 9070 XT",
+      "render": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "fps": 412.5
+        },
+        {
+          "width": 2560,
+          "height": 1440,
+          "fps": 251.3
+        }
+      ],
+      "encoders": [
+        {
+          "id": "h264_amf",
+          "samples": [
+            {
+              "width": 1920,
+              "height": 1080,
+              "fps": 188.2
+            },
+            {
+              "width": 2560,
+              "height": 1440,
+              "fps": 96.4
+            }
+          ]
+        },
+        {
+          "id": "libx264",
+          "samples": [
+            {
+              "width": 1920,
+              "height": 1080,
+              "fps": 71.6
+            },
+            {
+              "width": 1280,
+              "height": 720,
+              "fps": 160.9
+            }
+          ]
+        },
+        {
+          "id": "h264_nvenc",
+          "samples": [],
+          "error": "[h264_nvenc @ 0x1] Cannot load nvcuda.dll"
+        }
+      ]
+    }
+  }
+} as const satisfies ServerFrame;
+
+export const benchmarkStateFailed = {
+  "type": "benchmark.state",
+  "payload": {
+    "state": "failed",
+    "reason": "timed_out"
+  }
+} as const satisfies ServerFrame;
+
+export const benchmarkStateRunning = {
+  "type": "benchmark.state",
+  "payload": {
+    "state": "running",
+    "progress": {
+      "index": 3,
+      "total": 6,
+      "kind": "encode",
+      "encoder": "h264_amf",
+      "width": 1920,
+      "height": 1080
+    }
+  }
+} as const satisfies ServerFrame;
+
 export const bridgeHello = {
   "type": "bridge.hello",
   "payload": {
@@ -232,7 +335,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 9
+    "minor": 10
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -245,7 +348,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 9
+      "minor": 10
     },
     "client": {
       "name": "studio",

@@ -1,4 +1,5 @@
 import type {
+  BenchmarkStatePayload,
   BridgeHello,
   Device,
   HealthResponse,
@@ -48,6 +49,12 @@ export type BridgeConnectionState =
        * clears it.
        */
       recording: RecordingStatePayload | null;
+      /**
+       * Last `benchmark.state`, `null` until Bridge sent one (it repeats the newest after the
+       * snapshot, so a finished result from an earlier run can arrive first). A new handshake
+       * clears it.
+       */
+      benchmark: BenchmarkStatePayload | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -175,6 +182,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       const over = !runsGraph(state.session?.state, frame.payload);
       return stay({ ...state, recording: frame.payload, stats: over ? [] : state.stats });
     }
+    case 'benchmark.state':
+      return stay({ ...state, benchmark: frame.payload });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     case 'windows.listed':
@@ -250,6 +259,7 @@ export const reduceBridgeConnection = (
         windows: null,
         monitor: null,
         recording: null,
+        benchmark: null,
       });
 
     case 'hello_rejected': {

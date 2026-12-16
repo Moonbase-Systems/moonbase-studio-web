@@ -29,6 +29,7 @@ const connected = (
   sourceErrors: {},
   monitor: null,
   recording,
+  benchmark: null,
   windows: null,
 });
 

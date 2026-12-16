@@ -270,9 +270,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.9",
+  "$id": "bridge-contract://client-frame/1.10",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.9.",
+  "description": "Commands Studio sends to Bridge. Contract 1.10.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -579,6 +579,48 @@
         },
         "type": {
           "const": "recording.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Measure the renderer and each encoder. Carries no numbers: Bridge decides what to measure.\nAdded in 1.10.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "benchmark.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "End a running benchmark. `ack` when none runs. Added in 1.10.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "benchmark.cancel",
           "type": "string"
         }
       },

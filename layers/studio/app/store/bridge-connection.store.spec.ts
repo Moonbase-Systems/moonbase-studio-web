@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BridgeConnectionState } from '../application/bridge-connection';
-import type { AudioLevels, OverlayVoiceEnded } from '../models/bridge/contract.generated';
+import type { AudioLevels, BenchmarkStatePayload, OverlayVoiceEnded } from '../models/bridge/contract.generated';
 import {
   audioLevels,
   bridgeHello,
@@ -85,6 +85,7 @@ describe('useBridgeConnectionStore', () => {
       sourceErrors: {},
       monitor: null,
       recording: null,
+      benchmark: null,
       windows: null,
     });
     expect(store.isOnline).toBe(true);
@@ -109,6 +110,7 @@ describe('useBridgeConnectionStore', () => {
       stats: [],
       sourceErrors: {},
       monitor: null,
+      benchmark: null,
       windows: null,
     };
     emit({
@@ -180,6 +182,49 @@ describe('useBridgeConnectionStore', () => {
     expect(store.bridgeAudioOutputs).toEqual([]);
   });
 
+  describe('benchmark', () => {
+    const withFeatures = (features: string[], benchmark: BenchmarkStatePayload | null): BridgeConnectionState => ({
+      status: 'connected',
+      hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features } },
+      session: sessionState.payload,
+      rtmp: null,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      monitor: null,
+      recording: null,
+      benchmark,
+      windows: null,
+    });
+
+    it('offers the measurement only while Bridge advertises the feature', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(withFeatures([], null));
+      expect(store.canBenchmark).toBe(false);
+      emit(withFeatures(['benchmark'], { state: 'idle' }));
+      expect(store.canBenchmark).toBe(true);
+      expect(store.benchmark).toEqual({ state: 'idle' });
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.canBenchmark).toBe(false);
+      expect(store.benchmark).toBeNull();
+    });
+
+    it('sends empty start and cancel commands', async () => {
+      const store = useBridgeConnectionStore();
+      const { client } = fakeClient();
+      const send = vi.mocked(client.send);
+      store.connect(client);
+      await store.startBenchmark();
+      await store.cancelBenchmark();
+      expect(send.mock.calls).toEqual([
+        ['benchmark.start', {}],
+        ['benchmark.cancel', {}],
+      ]);
+    });
+  });
+
   describe('audio from Bridge', () => {
     const connectedWith = (features: string[], state: 'connected' | 'ready' | 'running' | 'stopping' | 'error') => ({
       status: 'connected' as const,
@@ -194,6 +239,7 @@ describe('useBridgeConnectionStore', () => {
       sourceErrors: {},
       monitor: null,
       recording: null,
+      benchmark: null,
       windows: null,
     });
 

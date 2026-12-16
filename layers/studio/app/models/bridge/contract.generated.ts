@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 9 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 10 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.9.
+ * Commands Studio sends to Bridge. Contract 1.10.
  */
 export type ClientFrame =
   | {
@@ -83,6 +83,16 @@ export type ClientFrame =
       id: RequestId;
       payload: Empty;
       type: "recording.stop";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "benchmark.start";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "benchmark.cancel";
     };
 
 /**
@@ -270,7 +280,7 @@ export interface OverlayVoiceGain {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.9.
+ * Frames Bridge sends to Studio. Contract 1.10.
  */
 export type ServerFrame =
   | {
@@ -330,6 +340,10 @@ export type ServerFrame =
   | {
       payload: RecordingStatePayload;
       type: "recording.state";
+    }
+  | {
+      payload: BenchmarkStatePayload;
+      type: "benchmark.state";
     };
 
 /**
@@ -397,6 +411,16 @@ export type MonitorState = "idle" | "starting" | "playing" | "failed";
  * What the recording to a file in Bridge's folder is doing.
  */
 export type RecordingState = "idle" | "starting" | "recording" | "stopping" | "error";
+
+/**
+ * What one step of the benchmark measures.
+ */
+export type BenchmarkKind = "render" | "encode";
+
+/**
+ * What the benchmark is doing.
+ */
+export type BenchmarkState = "idle" | "running" | "completed" | "cancelled" | "failed";
 
 /**
  * Body of an `error` frame.
@@ -1014,7 +1038,116 @@ export interface RecordingStatePayload {
 }
 
 /**
- * Body of GET /health. Contract 1.9.
+ * Body of a `benchmark.state` event. Added in 1.10.
+ */
+export interface BenchmarkStatePayload {
+  /**
+   * Where the run is. Present while `state` is `running`.
+   */
+  progress?: BenchmarkProgress | null;
+  /**
+   * Why the run ended, when `state` is `cancelled` or `failed`. A stable string: `user`,
+   * `stream_started`, `recording_started`, `no_clients`, `timed_out`, `render_failed`,
+   * `encoders_failed`. A newer Bridge may add more.
+   */
+  reason?: string | null;
+  /**
+   * The numbers. Present when `state` is `completed`, and only then.
+   */
+  result?: BenchmarkResult | null;
+  state: BenchmarkState;
+}
+
+/**
+ * Where a running benchmark is.
+ */
+export interface BenchmarkProgress {
+  /**
+   * The encoder, for an `encode` step.
+   */
+  encoder?: string | null;
+  /**
+   * Frame height of the step.
+   */
+  height: number;
+  /**
+   * The step being measured, counted from 1.
+   */
+  index: number;
+  kind: BenchmarkKind;
+  /**
+   * Steps in the whole run. Known when the run starts: 2 for the renderer and 2 for each
+   * encoder.
+   */
+  total: number;
+  /**
+   * Frame width of the step.
+   */
+  width: number;
+}
+
+/**
+ * The numbers of a finished benchmark. `render` and `encoders` are the shape Studio's
+ * recommendation reads.
+ */
+export interface BenchmarkResult {
+  /**
+   * The GPU adapter the renderer was measured on, as `capabilities.renderer.adapter`.
+   */
+  adapter: string;
+  /**
+   * Every working encoder, in Bridge's order. At least one has a sample.
+   */
+  encoders: EncoderSpeed[];
+  /**
+   * RFC 3339 time the run finished.
+   */
+  measuredAt: string;
+  /**
+   * The renderer at each size that worked. Never empty in a `completed` result.
+   */
+  render: SpeedSample[];
+}
+
+/**
+ * What one encoder reached.
+ */
+export interface EncoderSpeed {
+  /**
+   * Present when a run of this encoder failed or ran out of time. A text for logs, not for the
+   * operator. `samples` still holds the runs that worked.
+   */
+  error?: string | null;
+  /**
+   * Encoder id, as in `capabilities.encoders`.
+   */
+  id: string;
+  /**
+   * The sizes that gave a number. Empty when the encoder failed at once.
+   */
+  samples: SpeedSample[];
+}
+
+/**
+ * Frames per second one stage reached at one frame size.
+ */
+export interface SpeedSample {
+  /**
+   * The speed. Always finite and above 0: a run that gave no number is not a sample.
+   */
+  fps: number;
+  /**
+   * Frame height in pixels.
+   */
+  height: number;
+  /**
+   * Frame width in pixels.
+   */
+  width: number;
+}
+
+/**
+ * Body of GET /health. Contract 1.10.
  */
 export interface HealthResponse {
   /**
@@ -1033,7 +1166,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.9.
+ * Body of POST /assets/missing, request and response. Contract 1.10.
  */
 export interface AssetList {
   /**

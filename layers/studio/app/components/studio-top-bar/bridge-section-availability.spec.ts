@@ -14,6 +14,7 @@ const connected: BridgeConnectionState = {
   sourceErrors: {},
   monitor: null,
   recording: null,
+  benchmark: null,
   windows: null,
 };
 
