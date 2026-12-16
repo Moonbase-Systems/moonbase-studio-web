@@ -138,8 +138,8 @@ const run = (setup: {
   for (let t = 0; t <= setup.seconds * 1000; t += 5) {
     now = t;
     film.advance(t);
-    while (cursor < events.length && events[cursor].arrival <= t) {
-      transport.steer('film', sound(events[cursor].sentAt), t);
+    for (let event = events[cursor]; event && event.arrival <= t; event = events[cursor]) {
+      transport.steer('film', sound(event.sentAt), t);
       cursor += 1;
     }
     if (film.element.playbackRate !== lastRate) {
