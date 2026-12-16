@@ -6,7 +6,10 @@ import {
   autoSetupAvailability,
   autoSetupChanges,
   autoSetupRecordingActive,
+  autoSetupStepCount,
+  autoSetupStepNumber,
   defaultAnswers,
+  measureBlockedBy,
   parseUploadMbps,
   proposalRows,
   recommendationInput,
@@ -224,5 +227,28 @@ describe('showsFitReason', () => {
     expect(recommend('0.5').warnings).toContain('link_too_slow');
     expect(showsFitReason(recommend('0.5'))).toBe(false);
     expect(showsFitReason({ warnings: ['computer_too_slow'] })).toBe(false);
+  });
+});
+
+describe('step counter', () => {
+  it('counts three steps with the measurement and two without, and ends on the result', () => {
+    expect([1, 2, 3].map((n) => n === autoSetupStepCount(true))).toEqual([false, false, true]);
+    expect(autoSetupStepCount(false)).toBe(2);
+    expect(['questions', 'measure', 'result'].map((step) => autoSetupStepNumber(step as 'questions', true))).toEqual([
+      1, 2, 3,
+    ]);
+    expect(['questions', 'result'].map((step) => autoSetupStepNumber(step as 'questions', false))).toEqual([1, 2]);
+  });
+});
+
+describe('measureBlockedBy', () => {
+  it('is blocked by a stream or a Bridge recording, not by a browser recording or an idle session', () => {
+    expect(measureBlockedBy('running', null)).toBe('stream');
+    expect(measureBlockedBy('stopping', null)).toBe('stream');
+    expect(measureBlockedBy('ready', { state: 'recording' })).toBe('recording');
+    expect(measureBlockedBy('ready', { state: 'stopping' })).toBe('recording');
+    expect(measureBlockedBy('ready', { state: 'error' })).toBeNull();
+    expect(measureBlockedBy('ready', { state: 'idle' })).toBeNull();
+    expect(measureBlockedBy(null, null)).toBeNull();
   });
 });

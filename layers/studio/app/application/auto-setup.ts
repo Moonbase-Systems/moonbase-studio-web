@@ -10,6 +10,22 @@ import { resolveStreamSettings } from './stream-settings';
 /** Steps of the dialog. `measure` is for the slice that lets Bridge measure this computer. */
 export type AutoSetupStep = 'questions' | 'measure' | 'result';
 
+/**
+ * The steps the dialog goes through. `measure` is part of the flow while Bridge can measure, and
+ * stays part of it for as long as the dialog shows it, so the counter does not change under it.
+ */
+export const autoSetupStepCount = (withMeasure: boolean): number => (withMeasure ? 3 : 2);
+
+export const autoSetupStepNumber = (step: AutoSetupStep, withMeasure: boolean): number =>
+  step === 'questions' ? 1 : step === 'measure' ? 2 : autoSetupStepCount(withMeasure);
+
+/** A measurement needs Bridge's encoder and the card free: a stream or a recording is in the way. */
+export const measureBlockedBy = (
+  session: SessionState | null,
+  recording: Pick<RecordingStatePayload, 'state'> | null,
+): 'stream' | 'recording' | null =>
+  session === 'running' || session === 'stopping' ? 'stream' : isRecordingBusy(recording) ? 'recording' : null;
+
 /** What the operator answered. The service is prefilled from the document and never written back. */
 export type AutoSetupAnswers = {
   service: StreamService;
