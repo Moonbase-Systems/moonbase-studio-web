@@ -49,6 +49,18 @@ The channel meter and both sends read `PostStrip`, so mute silences the meter, t
 
 The master meter reads the same node that feeds the single `MediaStreamAudioDestinationNode`. That stream is not played through the speakers.
 
+## The sound of a video layer
+
+An MP4 or WebM layer (`animation` source with `mediaKind: 'video'`, or a `video` source) with a sound track gets an ordinary channel whose `sourceIds` is that one source (`isVisualSoundSource`). No new document field: no channel means no sound. A GIF, WebP or APNG never has one. A channel holds either one visual source or audio sources, never both.
+
+- **Audible.** `enabledChannelIdsInScene` is the one rule: `global`, a visible `audioVisual` of the channel, or a visible layer whose `sourceId` is in the channel and is visual. Bridge uses the same rule on Program. Two layers of one source are one channel and one sound.
+- **Created.** Picking a first file with a sound track creates the channel in the same undo step as the file (`applyAnimationFile`), at 0 dB with `monitor-and-output`. A saved project opens with no channel, so it stays silent until "Turn on sound" on the layer. `detectAudioTrack` reads the MP4 boxes or WebM tracks and says `yes`, `no` or `unknown`; `unknown` counts as having sound. The answer is cached by asset id and never stored.
+- **Replaced file.** Sound to sound keeps the channel and its settings. A file without sound removes the channel. A file with sound over one that had sound but no channel stays off (`decideSoundAfterFile`).
+- **Removed.** Deleting the last layer of the source, deleting a scene or removing the source removes the channel with its settings. Undo brings both back. Renaming the layer renames the channel.
+- **Old fields.** `video.settings.volume` / `muted` and `AnimationSource.volume` are not read by Bridge or by Studio.
+- **Browser.** The `<video>` that draws the layer (one per source: key `file:${sourceId}:${url}`) goes through `createMediaElementSource` once, under the source id (`AudioEngine.armVideo`). It starts muted and is unmuted only when the context runs and the page has had a click or key. Without a channel it is muted again and the node is kept. The inspector preview stays muted. Studio keeps all scenes, so a hidden scene's video goes on playing silently; pausing it is not done yet.
+- **Monitor.** With `visual_audio` (contract 1.11) and a file Bridge has, Bridge monitors the source and the browser's strip does not (`MonitorSplit.visualAudio`, `sourceMonitorsOnBridge`). Otherwise the browser keeps it. A connected Bridge without the feature gets a note on the layer and under the meters: the stream will not have this sound.
+
 ## Monitor and solo
 
 Program send, for a channel enabled in the active scene:
