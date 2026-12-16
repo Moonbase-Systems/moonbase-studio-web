@@ -73,7 +73,7 @@ Kreator w oknie Opcji, na górze zakładki Transmisja, widoczny także bez Bridg
 
 Reguły są w `application/stream-recommendation.ts`: limity bitrate usług, drabina rozmiarów i klatek, zapas 30% łącza oraz marginesy 1,5× dla kodera sprzętowego i 2× dla programowego. Bez pomiaru wynik jest oszacowaniem i tak jest opisany. Pomiar przez Bridge jeszcze nie istnieje.
 
-Zastosowanie to jedna komenda (`applyAutoSetup`) i jeden krok historii: profil wyjścia, tempo przechwytywania, wideo i dźwięk strumienia oraz przeskalowanie wszystkich scen. Jest wyłączone w czasie transmisji, zatrzymywania i lokalnego nagrywania.
+Zastosowanie to jedna komenda (`applyAutoSetup`) i jeden krok historii: profil wyjścia, tempo przechwytywania, wideo i dźwięk strumienia oraz przeskalowanie wszystkich scen. Jest wyłączone w czasie transmisji, zatrzymywania i nagrywania, lokalnego albo Bridge.
 
 ## 2. Obraz
 
@@ -200,7 +200,7 @@ Akcje, nie pola dokumentu. [STU-19](https://linear.app/moonbase-systems/issue/ST
 
 ## 7. Nagranie
 
-Lokalne nagranie idzie przez `MediaRecorder` w tej przeglądarce, bez Bridge. Kategoria Plik w zakładce Nagranie ustawia jakość, kontener i nazwę. Katalog, `mkv`, `mov`, nadpisywanie i koder sprzętowy zostają przy Bridge.
+Lokalne nagranie idzie przez `MediaRecorder` w tej przeglądarce, bez Bridge. Z Bridge, który ma flagę `recording` (kontrakt 1.9), przycisk Record nagrywa Program do pliku MKV w folderze Bridge: folder wybiera Bridge (`--recording-dir`), żadna komenda nie niesie ścieżki, a poniższe ustawienia Pliku dotyczą tylko nagrania lokalnego. Kategoria Plik w zakładce Nagranie ustawia jakość, kontener i nazwę. Katalog, `mkv`, `mov`, nadpisywanie i koder sprzętowy zostają przy Bridge.
 
 | Właściwość             | Typ          | Zakres                                   | Domyślnie                | Dostęp    | Wdrożenie                                                                       |
 | ---------------------- | ------------ | ---------------------------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------- |

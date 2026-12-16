@@ -70,6 +70,16 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - `application/program-view.ts` names the Program scene from `session.state.programSceneId` and this tab's document. Two places show it: the preview header (whether the edited scene is on Program, and which one is otherwise), and the scene list (a red tally: a bar on the row and a PGM tag, filled and pulsing while on air). The preview frame takes red corners while the edited scene is on Program.
 - The scene list marks the scene Bridge reports in `session.state.programSceneId`. The scene menu has "Send to Program" (`program.setScene`). The mark moves when Bridge reports it, not on the click.
 
+## Recording (contract 1.9)
+
+`recording` in `capabilities.features` means Bridge writes Program and its mix to a file in its own folder. `recording.start {}` and `recording.stop {}` answer `ack` when accepted. Problems arrive as `recording.state` with `error` (`recording_failed`, `details.reason`), so Studio reads the state, not the ack. The connection state keeps the last `recording.state` (`null` before the first, cleared by a new handshake). Bridge repeats the newest one after the snapshot.
+
+- A recording does not change `session.state`. `streamControls` stays about the stream.
+- While a file is open (`starting`, `recording`, `stopping`) Bridge refuses another `project.id`. `foreignProgram` treats it like a running program, and the tab waits. Bridge sends `session.state` again when the recording ends, which wakes the sync.
+- Runtime samples are not dropped while only a recording runs.
+- `application/recording-errors.ts` maps each `details.reason` to a text that says what to do. An unknown reason gets a general text. `profile_invalid` can also be the answer to `recording.start`.
+- Not in the contract yet: `recording.openFolder` and `runtime.stats.recording`.
+
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.
