@@ -4,7 +4,6 @@ import type {
   EffectId,
   ElementId,
   OverlaySoundId,
-  OverlayTriggerId,
   SceneId,
   SourceId,
   TransitionId,
@@ -30,7 +29,6 @@ export type StudioError =
   | { kind: 'channel-not-found'; channelId: ChannelId }
   | { kind: 'effect-not-found'; effectId: EffectId }
   | { kind: 'overlay-sound-not-found'; soundId: OverlaySoundId }
-  | { kind: 'overlay-trigger-not-found'; triggerId: OverlayTriggerId }
   | { kind: 'preset-not-found'; presetId: string }
   | { kind: 'transition-not-found'; transitionId: TransitionId }
   | { kind: 'invalid-argument'; message: string; issues?: StudioValidationIssue[] }

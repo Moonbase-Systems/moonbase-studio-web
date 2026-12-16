@@ -1,5 +1,5 @@
 import type { AudioEffect } from './audio-effect.domain';
-import type { AssetId, ElementId, OverlaySoundId, OverlayTriggerId, SceneId } from './ids.domain';
+import type { AssetId, OverlaySoundId } from './ids.domain';
 
 /** Same three positions as a channel strip. The bus does not grow extra send flags. */
 export type OverlayMonitoringMode = 'off' | 'monitor' | 'monitor-and-output';
@@ -7,23 +7,6 @@ export type OverlayMonitoringMode = 'off' | 'monitor' | 'monitor-and-output';
 export type OverlayRestartPolicy = 'allow' | 'restart' | 'ignore' | 'queue';
 
 export type OverlaySceneChangePolicy = 'continue' | 'stop-scene-sounds' | 'stop-all-overlay-sounds';
-
-export const OVERLAY_CUE_EVENTS = [
-  'shown',
-  'hidden',
-  'animation-start',
-  'animation-complete',
-  'interaction',
-  'custom',
-  'follow',
-  'subscription',
-  'donation',
-  'raid',
-  'cheer',
-  'chat',
-] as const;
-
-export type OverlayCueEvent = (typeof OVERLAY_CUE_EVENTS)[number];
 
 export const OVERLAY_FADER_DB_MIN = -60;
 export const OVERLAY_FADER_DB_MAX = 12;
@@ -56,15 +39,6 @@ export type OverlaySound = {
   restartPolicy: OverlayRestartPolicy;
 };
 
-export type OverlayTrigger = {
-  id: OverlayTriggerId;
-  soundId: OverlaySoundId;
-  event: OverlayCueEvent;
-  enabled: boolean;
-  sceneId?: SceneId;
-  elementId?: ElementId;
-};
-
 /**
  * Project-level overlay bus. Instances, buffers, and queues stay in the session.
  * The fader is in dB, unity at 0, like a channel fader.
@@ -78,7 +52,6 @@ export type OverlayBus = {
   maxInstances: number;
   sceneChangePolicy: OverlaySceneChangePolicy;
   sounds: OverlaySound[];
-  triggers: OverlayTrigger[];
 };
 
 export const createDefaultOverlayBus = (): OverlayBus => ({
@@ -90,7 +63,6 @@ export const createDefaultOverlayBus = (): OverlayBus => ({
   maxInstances: OVERLAY_BUS_INSTANCES_DEFAULT,
   sceneChangePolicy: 'continue',
   sounds: [],
-  triggers: [],
 });
 
 export const createOverlaySound = (

@@ -291,7 +291,7 @@ export const migrateProjectFileV2ToV3 = (raw: unknown): { file: unknown; conflic
     presets: Array.isArray(mixer.presets) ? mixer.presets : [],
     channels: [...channelBySource.values(), ...keptEmpty],
     overlay:
-      isRecord(mixer.overlay) && Array.isArray(mixer.overlay.sounds) && Array.isArray(mixer.overlay.triggers)
+      isRecord(mixer.overlay) && Array.isArray(mixer.overlay.sounds)
         ? mixer.overlay
         : {
             faderDb: 0,
@@ -302,7 +302,6 @@ export const migrateProjectFileV2ToV3 = (raw: unknown): { file: unknown; conflic
             maxInstances: 16,
             sceneChangePolicy: 'continue',
             sounds: [],
-            triggers: [],
           },
   };
 

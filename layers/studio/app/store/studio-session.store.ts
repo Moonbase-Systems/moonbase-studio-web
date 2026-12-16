@@ -10,8 +10,6 @@ import type {
   OverlayBusChanges,
   OverlaySoundChanges,
   OverlaySoundDraft,
-  OverlayTriggerChanges,
-  OverlayTriggerDraft,
 } from '../application/commands/overlay-sound-commands';
 import type {
   AutoSetupChanges,
@@ -48,7 +46,6 @@ import type {
   ElementId,
   GroupId,
   OverlaySoundId,
-  OverlayTriggerId,
   SceneId,
   SourceId,
   TransitionId,
@@ -237,10 +234,6 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     updateOverlaySound: (soundId: OverlaySoundId, changes: OverlaySoundChanges) =>
       service.updateOverlaySound(soundId, changes),
     removeOverlaySound: (soundId: OverlaySoundId) => service.removeOverlaySound(soundId),
-    addOverlayTrigger: (draft: OverlayTriggerDraft) => service.addOverlayTrigger(draft),
-    updateOverlayTrigger: (triggerId: OverlayTriggerId, changes: OverlayTriggerChanges) =>
-      service.updateOverlayTrigger(triggerId, changes),
-    removeOverlayTrigger: (triggerId: OverlayTriggerId) => service.removeOverlayTrigger(triggerId),
     addAudioChannel: (draft: AudioChannelDraft) => service.addAudioChannel(draft),
     updateAudioChannel: (channelId: ChannelId, changes: AudioChannelChanges) =>
       service.updateAudioChannel(channelId, changes),

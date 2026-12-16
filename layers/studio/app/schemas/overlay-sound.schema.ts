@@ -5,7 +5,6 @@ import {
   OVERLAY_BUS_INSTANCES_MAX,
   OVERLAY_BUS_INSTANCES_MIN,
   OVERLAY_COOLDOWN_MS_MAX,
-  OVERLAY_CUE_EVENTS,
   OVERLAY_FADER_DB_MAX,
   OVERLAY_FADER_DB_MIN,
   OVERLAY_PLAYBACK_RATE_MAX,
@@ -50,15 +49,6 @@ const overlaySoundObject = z.object({
 
 export const overlaySoundSchema = overlaySoundObject.superRefine(endAfterStart);
 
-const overlayTriggerSchema = z.object({
-  id: idSchema,
-  soundId: idSchema,
-  event: z.enum(OVERLAY_CUE_EVENTS),
-  enabled: z.boolean().default(true),
-  sceneId: idSchema.optional(),
-  elementId: idSchema.optional(),
-});
-
 export const overlayBusSchema = z.object({
   faderDb: z.number().min(OVERLAY_FADER_DB_MIN).max(OVERLAY_FADER_DB_MAX).default(0),
   muted: z.boolean().default(false),
@@ -68,7 +58,6 @@ export const overlayBusSchema = z.object({
   maxInstances: z.number().int().min(OVERLAY_BUS_INSTANCES_MIN).max(OVERLAY_BUS_INSTANCES_MAX).default(16),
   sceneChangePolicy: z.enum(['continue', 'stop-scene-sounds', 'stop-all-overlay-sounds']).default('continue'),
   sounds: z.array(overlaySoundSchema).default([]),
-  triggers: z.array(overlayTriggerSchema).default([]),
 });
 
 /**
