@@ -104,6 +104,8 @@ export type PixiCompositionEngineOptions = {
    * routes its sound through the mixer: the element starts muted and the audio engine unmutes it.
    */
   onVideoSound?: (sourceId: SourceId, element: HTMLVideoElement | null) => void;
+  /** The film must not start by itself: the operator paused or stopped it, or it ended as "Once". */
+  isFilmHeld?: (sourceId: SourceId) => boolean;
   resolveVideoFile?: (sourceId: SourceId) => { url: string | null; mediaKind: 'image' | 'video'; loop: boolean } | null;
   /** Program-mix spectrum from the existing AudioContext. Missing data leaves the bars at rest. */
   readProgramSpectrum?: (bins: Uint8Array) => boolean;
@@ -1791,8 +1793,21 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           binding.fit?.(binding.width, binding.height);
           drawClipShape(mask, next, fit.cornerRadius);
         };
-        void video.play().catch(() => fail());
+        // A second layer of a held film must not restart it.
+        if (soundSourceId === undefined || !options.isFilmHeld?.(soundSourceId)) {
+          void video.play().catch(() => fail());
+        }
         watchCaptureFrames(rt, binding);
+        // A seek while paused (Stop, Restart) shows a new frame but may not wake the frame callback:
+        // upload it, or the canvas keeps the old picture.
+        const onSeeked = () => {
+          if (runtime === rt && node.capture === binding && presentCaptureFrame(binding, performance.now())) {
+            rt.creatorPending = true;
+            askCreatorPaint(rt);
+          }
+        };
+        video.addEventListener('seeked', onSeeked);
+        binding.stopWatching = () => video.removeEventListener('seeked', onSeeked);
         askCreatorPaint(rt);
         resolve();
       };
@@ -1819,8 +1834,10 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     if (!video || !file || file.mediaKind !== 'video' || video.loop === file.loop) {
       return;
     }
+    // Read before the change: a looping element is never `ended`.
+    const wasEnded = video.ended;
     video.loop = file.loop;
-    if (file.loop && video.ended) {
+    if (file.loop && wasEnded) {
       void video.play().catch(() => undefined);
     }
   };

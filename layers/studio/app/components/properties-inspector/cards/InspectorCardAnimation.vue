@@ -14,6 +14,7 @@ import { capabilitiesForMediaKind } from '../../../playback/animation-player';
 import { peekAnimationControls } from '../../../playback/animation-player-registry';
 import { detectAnimationFile } from '../../../playback/detect-animation-file';
 import { detectAudioTrack } from '../../../playback/detect-audio-track';
+import { type FilmAction, filmTransport } from '../../../playback/film-transport';
 import { readMediaPixelSize } from '../../../playback/read-media-pixel-size';
 import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
@@ -241,9 +242,19 @@ function pickEnd(endBehavior: AnimationEndBehavior) {
   menu.value = null;
 }
 
-function control(action: 'play' | 'pause' | 'stop' | 'restart') {
+/**
+ * One click acts on the film in the canvas (picture and the browser's sound) and on the small
+ * preview together. Nothing is written to the document.
+ */
+function control(action: FilmAction) {
   peekAnimationControls(props.element.id)?.[action]();
+  if (source.value) {
+    filmTransport.control(source.value.id, action);
+  }
 }
+
+/** The state of the canvas film, or null while no scene draws it. */
+const filmState = computed(() => (source.value ? (filmTransport.states[source.value.id] ?? null) : null));
 
 /** Only an MP4 or WebM is a film. A GIF, WebP or APNG shows its first frame in the scene and on Program. */
 const isFilm = computed(() => source.value?.mediaKind === 'video');
@@ -511,24 +522,27 @@ function toggleClass(active: boolean, disabled = false) {
     <div :class="rowClass">
       <button
         type="button"
-        :class="toggleClass(false, !isFilm)"
+        :class="toggleClass(filmState === 'playing', !isFilm)"
         :disabled="!isFilm"
+        :aria-pressed="filmState === 'playing'"
         @click="control('play')"
       >
         {{ t('studio.properties.animation.play') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false, !isFilm)"
-        :disabled="!isFilm"
+        :class="toggleClass(filmState === 'paused', !isFilm || filmState === 'ended')"
+        :disabled="!isFilm || filmState === 'ended'"
+        :aria-pressed="filmState === 'paused'"
         @click="control('pause')"
       >
         {{ t('studio.properties.animation.pause') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false, !isFilm)"
+        :class="toggleClass(filmState === 'stopped', !isFilm)"
         :disabled="!isFilm"
+        :aria-pressed="filmState === 'stopped'"
         @click="control('stop')"
       >
         {{ t('studio.properties.animation.stop') }}

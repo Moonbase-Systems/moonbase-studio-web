@@ -13,6 +13,7 @@ import type { ElementId } from '../models/ids.domain';
 import { outputFrame } from '../models/output-profile.domain';
 import { sourceCaptureFrameRate } from '../models/project-frame-rates';
 import type { Scene } from '../models/scene.domain';
+import { filmTransport } from '../playback/film-transport';
 import type {
   CompositionEngine,
   CompositionEngineError,
@@ -256,7 +257,11 @@ export function provideStudioCompositionEngine(audio?: {
       }
       return { token: issue, caption: t(cameraIssueKey(issue), { name: camera?.name ?? '' }) };
     },
-    onVideoSound: (sourceId, element) => audio?.setVideoElement?.(sourceId, element),
+    onVideoSound: (sourceId, element) => {
+      filmTransport.attach(sourceId, element);
+      audio?.setVideoElement?.(sourceId, element);
+    },
+    isFilmHeld: (sourceId) => filmTransport.isHeld(sourceId),
     resolveVideoFile: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
       if (!source) {
