@@ -288,8 +288,11 @@ export const reduceBridgeProjectSync = (
         action: NONE,
       };
     case 'project_opened': {
-      const local =
-        event.revision !== undefined && event.revision !== null ? event.revision : nextRevision(state, event.now);
+      const restored = event.revision ?? null;
+      // A reload right after an edit restores a copy older than the one Bridge runs. Bridge takes
+      // only a higher revision, so move past it, as `bridge_ready` does when Bridge comes second.
+      const behind = restored !== null && state.bridge !== null && restored < state.bridge;
+      const local = restored === null || behind ? nextRevision(state, event.now) : restored;
       return sync({ ...state, local, localProjectId: event.projectId, refused: null });
     }
     case 'project_closed':

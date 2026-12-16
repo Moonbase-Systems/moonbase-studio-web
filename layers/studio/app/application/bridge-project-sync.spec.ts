@@ -251,6 +251,16 @@ describe('reload during a stream', () => {
     expect(last).toMatchObject({ kind: 'send_update', baseRevision: 42 });
   });
 
+  it('a copy restored after the handshake moves past the newer revision Bridge runs', () => {
+    // A reload right after an edit: Bridge had the edit, the saved copy did not.
+    const { state, last } = run([
+      live(T * 1000 + 5, { id: 'p1', name: 'Show' }),
+      { kind: 'project_opened', now: T, projectId: 'p1', revision: 40 },
+    ]);
+    expect(last).toEqual({ kind: 'send_update', baseRevision: T * 1000 + 5, revision: T * 1000 + 6 });
+    expect(isProjectInSync(reduceBridgeProjectSync(state, ack).state)).toBe(true);
+  });
+
   it('never replaces a running program of another project', () => {
     const { state, last } = run([
       { kind: 'project_opened', now: T, projectId: 'p2' },
