@@ -23,6 +23,8 @@ export type PickedAnimationFile = {
   byteSize: number;
   width: number | undefined;
   height: number | undefined;
+  /** Bridge knows the file by it. Without one the layer and its sound stay in the browser. */
+  sha256: string | undefined;
   mediaKind: AnimationMediaKind;
   format: AnimationFormat;
   /** The track of the file that was there. `unknown` when its bytes are not at hand. */
@@ -56,6 +58,7 @@ export const applyAnimationFile = (
         byteSize: file.byteSize,
         width: file.width,
         height: file.height,
+        sha256: file.sha256,
       },
     });
     if (!added.ok) {

@@ -4,6 +4,7 @@ import { cn } from '~/utils/index';
 import { applyAnimationFile } from '../../../application/animation-file';
 import { bridgeLacksVisualAudio, soundRowState } from '../../../application/visual-sound';
 import { assetAudioTrack, rememberAssetAudioTrack } from '../../../infrastructure/assets/asset-audio-track';
+import { sha256Hex } from '../../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../../infrastructure/assets/asset-session';
 import { type AudioTrackPresence, FADER_DB_MAX, FADER_DB_MIN } from '../../../models/audio.domain';
 import type { SceneId } from '../../../models/ids.domain';
@@ -173,6 +174,8 @@ async function onFile(event: Event) {
   URL.revokeObjectURL(preview);
   const oldTrack = current.assetId ? await assetAudioTrack(current.assetId) : 'unknown';
   const newTrack = await detectAudioTrack(file);
+  // A file too large to read at once has no digest: it plays in the browser only.
+  const sha256 = await sha256Hex(file).catch(() => undefined);
   const createdAssetId = applyAnimationFile(
     {
       runTransaction: store.runTransaction,
@@ -191,6 +194,7 @@ async function onFile(event: Event) {
       byteSize: file.size,
       width: size.width,
       height: size.height,
+      sha256,
       mediaKind: detected.mediaKind,
       format: detected.format,
       oldTrack,

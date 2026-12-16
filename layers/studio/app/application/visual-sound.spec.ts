@@ -7,6 +7,7 @@ import { parseProjectFile } from '../serialization/project-file';
 import { createTestContext } from '../test-utils/studio-session-fixtures';
 import { applyAnimationFile, type PickedAnimationFile } from './animation-file';
 import { audibleChannels } from './audio-meters';
+import { offeredAssets } from './bridge-asset-upload';
 import { createEmptyStudioSession } from './session';
 import { createStudioService } from './studio.service';
 import { bridgeLacksVisualAudio, decideSoundAfterFile, soundRowState } from './visual-sound';
@@ -63,6 +64,7 @@ const setup = () => {
         byteSize: 1000,
         width: 640,
         height: 360,
+        sha256: 'a'.repeat(64),
         mediaKind: 'video',
         format: 'mp4',
         oldTrack: 'unknown',
@@ -74,6 +76,13 @@ const setup = () => {
 };
 
 describe('the sound of a video layer', () => {
+  it('offers a picked file to Bridge at once, without a reload of the project', () => {
+    const { project, one, addEmptyAnimation, pick } = setup();
+    const target = addEmptyAnimation(one);
+    pick(one, target);
+    expect(offeredAssets(project())).toEqual([{ sha256: 'a'.repeat(64), assetId: project().assets.at(-1)?.id }]);
+  });
+
   it('turns on at 0 dB, in the headphones, when a file with sound is first picked', () => {
     const { project, one, addEmptyAnimation, pick } = setup();
     const target = addEmptyAnimation(one);
