@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 
+import { isRecordingBusy } from '../application/bridge-connection';
 import type { BridgeProjectRef } from '../application/bridge-project-sync';
 import { createBridgeProjectSyncDriver } from '../infrastructure/bridge/bridge-project-sync-driver';
 import type { SessionStatePayload } from '../models/bridge/contract.generated';
@@ -65,10 +66,16 @@ export function useBridgeProjectSync() {
               formatVersion: CURRENT_PROJECT_FILE_FORMAT_VERSION,
               now: Date.now(),
               project: projectRef(state.session),
+              recording: isRecordingBusy(state.recording),
             });
             return;
           }
-          driver.dispatch({ kind: 'bridge_session', session: state.session.state, project: projectRef(state.session) });
+          driver.dispatch({
+            kind: 'bridge_session',
+            session: state.session.state,
+            project: projectRef(state.session),
+            recording: isRecordingBusy(state.recording),
+          });
         },
         { immediate: true },
       ),

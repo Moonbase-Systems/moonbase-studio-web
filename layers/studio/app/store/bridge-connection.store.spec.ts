@@ -9,6 +9,7 @@ import {
   devicesChanged,
   monitorState,
   overlayVoiceEnded,
+  recordingState,
   rtmpState,
   sessionState,
 } from '../models/bridge/examples.generated';
@@ -83,6 +84,7 @@ describe('useBridgeConnectionStore', () => {
       stats: [],
       sourceErrors: {},
       monitor: null,
+      recording: null,
       windows: null,
     });
     expect(store.isOnline).toBe(true);
@@ -92,6 +94,41 @@ describe('useBridgeConnectionStore', () => {
     expect(store.canPreviewProgram).toBe(true);
     expect(store.rtmpState).toBe(rtmpState.payload.state);
     expect(store.devices).toEqual(devicesChanged.payload.devices);
+  });
+
+  it('knows whether Bridge records and what the recording does', () => {
+    const store = useBridgeConnectionStore();
+    const { client, emit } = fakeClient();
+    store.connect(client);
+    const base = {
+      status: 'connected' as const,
+      hello: bridgeHello.payload,
+      session: sessionState.payload,
+      rtmp: null,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      monitor: null,
+      windows: null,
+    };
+    emit({
+      ...base,
+      hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features: [] } },
+      recording: null,
+    });
+    expect(store.canRecord).toBe(false);
+    expect(store.recording).toBeNull();
+
+    emit({
+      ...base,
+      hello: {
+        ...bridgeHello.payload,
+        capabilities: { ...bridgeHello.payload.capabilities, features: ['recording'] },
+      },
+      recording: recordingState.payload,
+    });
+    expect(store.canRecord).toBe(true);
+    expect(store.recording?.file).toBe('Wywiad-20261216-143012.mkv');
   });
 
   it('reports an incompatible Bridge with its version', () => {
@@ -156,6 +193,7 @@ describe('useBridgeConnectionStore', () => {
       stats: [],
       sourceErrors: {},
       monitor: null,
+      recording: null,
       windows: null,
     });
 

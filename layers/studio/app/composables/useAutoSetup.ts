@@ -6,6 +6,7 @@ import {
   type AutoSetupAnswers,
   autoSetupAvailability,
   autoSetupChanges,
+  autoSetupRecordingActive,
   type AutoSetupStep,
   defaultAnswers,
   proposalRows,
@@ -16,9 +17,6 @@ import { recommendStream } from '../application/stream-recommendation';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useStudioRecording } from './useStudioRecording';
-
-/** Recording states that already use the frame. */
-const RECORDING_BUSY = ['preparing', 'recording', 'paused', 'finalizing'];
 
 const dialogOpen = ref(false);
 const step = ref<AutoSetupStep>('questions');
@@ -63,7 +61,7 @@ export function useAutoSetup() {
     autoSetupAvailability({
       hasProject: store.project !== null,
       session: bridge.sessionState,
-      recordingActive: RECORDING_BUSY.includes(recording.state.value),
+      recordingActive: autoSetupRecordingActive(recording.state.value, bridge.recording),
     }),
   );
 

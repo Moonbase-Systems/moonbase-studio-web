@@ -1,7 +1,8 @@
-import type { BridgeHello, Device, SessionState } from '../models/bridge/contract.generated';
+import type { BridgeHello, Device, RecordingStatePayload, SessionState } from '../models/bridge/contract.generated';
 import { captureFrameRateOf } from '../models/capture-rate.domain';
 import type { Project } from '../models/project.domain';
 import type { StreamService } from '../models/stream-output.domain';
+import { isRecordingBusy } from './bridge-connection';
 import type { AutoSetupChanges } from './commands/project-commands';
 import type { BenchmarkInput, Recommendation, RecommendationInput, StreamPriority } from './stream-recommendation';
 import { resolveStreamSettings } from './stream-settings';
@@ -26,6 +27,16 @@ export const AUTO_SETUP_MARKER_SEEN = 'seen';
 export const UPLOAD_MBPS_MAX = 100_000;
 
 export type AutoSetupBlock = 'no_project' | 'live' | 'recording';
+
+/** Local recorder states that already use the frame. */
+const LOCAL_RECORDING_BUSY: readonly string[] = ['preparing', 'recording', 'paused', 'finalizing'];
+
+/**
+ * A recording is using the frame: the browser's, or Bridge's file. A change of the output size
+ * or rate would close the Bridge file and open another.
+ */
+export const autoSetupRecordingActive = (local: string, bridge: Pick<RecordingStatePayload, 'state'> | null): boolean =>
+  LOCAL_RECORDING_BUSY.includes(local) || isRecordingBusy(bridge);
 
 /** The setup changes the frame, so it waits while anything is being sent or recorded. */
 export const autoSetupAvailability = (input: {

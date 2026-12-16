@@ -6,6 +6,8 @@ import {
   devicesChanged,
   health,
   monitorState,
+  recordingState,
+  recordingStateError,
   rtmpState,
   sessionState,
   sourceError,
@@ -92,6 +94,7 @@ describe('bridge connection', () => {
       stats: [],
       sourceErrors: {},
       monitor: null,
+      recording: null,
       windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
@@ -123,6 +126,7 @@ describe('bridge connection', () => {
       stats: [],
       sourceErrors: {},
       monitor: null,
+      recording: null,
       windows: null,
     });
   });
@@ -245,6 +249,7 @@ describe('runtime stats', () => {
     stats: [],
     sourceErrors: {},
     monitor: null,
+    recording: null,
     windows: null,
   });
 
@@ -262,6 +267,30 @@ describe('runtime stats', () => {
       state,
     ).state;
     expect(again.status === 'connected' && again.monitor).toBeNull();
+  });
+
+  it('stores recording.state and clears it with a new handshake', () => {
+    const state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: recordingState }).state;
+    expect(state.status === 'connected' && state.recording).toEqual(recordingState.payload);
+
+    const later = reduceBridgeConnection(state, { kind: 'frame', frame: recordingStateError }).state;
+    expect(later.status === 'connected' && later.recording?.state).toBe('error');
+
+    const again = run(
+      [
+        { kind: 'socket_closed', code: 1006 },
+        { kind: 'probe_ok', health },
+        { kind: 'frame', frame: bridgeHello },
+        { kind: 'hello_acked' },
+      ],
+      state,
+    ).state;
+    expect(again.status === 'connected' && again.recording).toBeNull();
+  });
+
+  it('ignores recording.state before the handshake is done', () => {
+    const before: BridgeConnectionState = { status: 'handshaking', hello: bridgeHello.payload };
+    expect(reduceBridgeConnection(before, { kind: 'frame', frame: recordingState }).state).toBe(before);
   });
 
   it('ignores monitor.state before the handshake is done', () => {
@@ -293,6 +322,64 @@ describe('runtime stats', () => {
   });
 });
 
+describe('runtime stats during a recording', () => {
+  const sample = {
+    type: 'runtime.stats' as const,
+    payload: {
+      at: '1',
+      fps: 30,
+      bitrateKbps: 4500,
+      speed: 1,
+      droppedFrames: 0,
+      cpuPercent: 12,
+      memoryBytes: 1_000_000,
+    },
+  };
+  const idle = {
+    type: 'recording.state' as const,
+    payload: { state: 'idle' as const, since: '2026-12-16T14:31:00Z', lowDisk: false },
+  };
+  const ready = (): BridgeConnectionState => ({
+    status: 'connected',
+    hello: bridgeHello.payload,
+    session: { state: 'ready', revision: 1 },
+    rtmp: null,
+    devices: [],
+    stats: [],
+    sourceErrors: {},
+    monitor: null,
+    recording: null,
+    windows: null,
+  });
+
+  it('keeps the samples while only a recording runs, and drops them when it ends', () => {
+    let state = reduceBridgeConnection(ready(), {
+      kind: 'frame',
+      frame: recordingState,
+    }).state;
+    state = reduceBridgeConnection(state, { kind: 'frame', frame: sample }).state;
+    // The session reports again (Bridge does so while a recording ends and on every change).
+    state = reduceBridgeConnection(state, {
+      kind: 'frame',
+      frame: { type: 'session.state', payload: { state: 'ready', revision: 1 } },
+    }).state;
+    expect(state.status === 'connected' && state.stats.length).toBe(1);
+
+    state = reduceBridgeConnection(state, { kind: 'frame', frame: idle }).state;
+    expect(state.status === 'connected' && state.stats).toEqual([]);
+  });
+
+  it('keeps the samples of a stream when the recording ends', () => {
+    const running: BridgeConnectionState = {
+      ...(ready() as Extract<BridgeConnectionState, { status: 'connected' }>),
+      session: { state: 'running', revision: 1 },
+    };
+    let state = reduceBridgeConnection(running, { kind: 'frame', frame: sample }).state;
+    state = reduceBridgeConnection(state, { kind: 'frame', frame: idle }).state;
+    expect(state.status === 'connected' && state.stats.length).toBe(1);
+  });
+});
+
 describe('source errors', () => {
   const connectedState = (): BridgeConnectionState => ({
     status: 'connected',
@@ -303,6 +390,7 @@ describe('source errors', () => {
     stats: [],
     sourceErrors: {},
     monitor: null,
+    recording: null,
     windows: null,
   });
 

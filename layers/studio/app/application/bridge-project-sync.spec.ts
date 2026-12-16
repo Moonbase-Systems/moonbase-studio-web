@@ -276,3 +276,52 @@ describe('reload during a stream', () => {
     expect(last).toMatchObject({ kind: 'send_update' });
   });
 });
+
+describe('while Bridge records', () => {
+  const recording = (id: string, name: string): BridgeProjectSyncEvent => ({
+    kind: 'bridge_ready',
+    session: 'ready',
+    revision: 42,
+    formats: [4],
+    formatVersion: 4,
+    now: T,
+    project: { id, name },
+    recording: true,
+  });
+
+  it('does not send another project and says whose recording it is', () => {
+    const { state, last } = run([{ kind: 'project_opened', now: T, projectId: 'p2' }, recording('p1', 'Show')]);
+    expect(last).toEqual({ kind: 'none' });
+    expect(foreignProgram(state)).toEqual({ id: 'p1', name: 'Show' });
+    expect(state.waitingForBridge).toBe(true);
+  });
+
+  it('sends its document once the recording ends, without a session event of its own', () => {
+    const { state } = run([{ kind: 'project_opened', now: T, projectId: 'p2' }, recording('p1', 'Show')]);
+    const step = reduceBridgeProjectSync(state, { kind: 'bridge_session', session: 'ready', recording: false });
+    expect(step.action).toMatchObject({ kind: 'send_update', baseRevision: 42 });
+    expect(foreignProgram(step.state)).toBeNull();
+  });
+
+  it('keeps waiting while the recording goes on and the stream stops', () => {
+    const { state } = run([{ kind: 'project_opened', now: T, projectId: 'p2' }, recording('p1', 'Show')]);
+    const step = reduceBridgeProjectSync(state, { kind: 'bridge_session', session: 'ready' });
+    expect(step.action).toEqual({ kind: 'none' });
+    expect(foreignProgram(step.state)).not.toBeNull();
+  });
+
+  it('keeps updating its own project', () => {
+    const { last } = run([
+      { kind: 'project_opened', now: T, projectId: 'p1' },
+      recording('p1', 'Show'),
+      { kind: 'answer', result: { kind: 'ack' } },
+      { kind: 'document_changed', now: T + 1 },
+    ]);
+    expect(last).toMatchObject({ kind: 'send_update' });
+  });
+
+  it('forgets the recording when Bridge is lost', () => {
+    const { state } = run([recording('p1', 'Show'), { kind: 'bridge_lost' }]);
+    expect(state.bridgeRecording).toBe(false);
+  });
+});

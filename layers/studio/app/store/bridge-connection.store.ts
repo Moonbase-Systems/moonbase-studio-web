@@ -127,6 +127,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const playsTransitions = computed(
     () => connected.value?.hello.capabilities.features.includes('scene_transitions') ?? false,
   );
+  /** Bridge records Program to a file in its own folder (`recording`, contract 1.9). */
+  const canRecord = computed(() => connected.value?.hello.capabilities.features.includes('recording') ?? false);
+  /** Last `recording.state` Bridge sent, `null` before the first or without the feature. */
+  const recording = computed(() => connected.value?.recording ?? null);
   /** Last `monitor.state` Bridge sent, `null` before the first. */
   const monitor = computed(() => connected.value?.monitor ?? null);
   /** The project Bridge has loaded, which may be another tab's. */
@@ -246,6 +250,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     playsTransitions,
     playsMonitor,
     playsSystemAudio,
+    canRecord,
+    recording,
     monitor,
     loadedProjectId,
     onAudioLevels,

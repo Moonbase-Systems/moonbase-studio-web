@@ -5,6 +5,7 @@ import { createValidProject } from '../test-utils/project-fixtures';
 import {
   autoSetupAvailability,
   autoSetupChanges,
+  autoSetupRecordingActive,
   defaultAnswers,
   parseUploadMbps,
   proposalRows,
@@ -56,6 +57,24 @@ describe('autoSetupAvailability', () => {
     expect(autoSetupAvailability({ ...ok, session: 'running' })).toEqual({ canApply: false, reason: 'live' });
     expect(autoSetupAvailability({ ...ok, session: 'stopping' })).toEqual({ canApply: false, reason: 'live' });
     expect(autoSetupAvailability({ ...ok, recordingActive: true })).toEqual({ canApply: false, reason: 'recording' });
+  });
+});
+
+describe('recording counts for the setup', () => {
+  it('counts the browser recorder while it holds the frame', () => {
+    for (const state of ['preparing', 'recording', 'paused', 'finalizing']) {
+      expect(autoSetupRecordingActive(state, null), state).toBe(true);
+    }
+    expect(autoSetupRecordingActive('idle', null)).toBe(false);
+    expect(autoSetupRecordingActive('error', null)).toBe(false);
+  });
+
+  it('counts a Bridge recording while its file is open, also when the stream is off', () => {
+    for (const state of ['starting', 'recording', 'stopping'] as const) {
+      expect(autoSetupRecordingActive('idle', { state }), state).toBe(true);
+    }
+    expect(autoSetupRecordingActive('idle', { state: 'idle' })).toBe(false);
+    expect(autoSetupRecordingActive('idle', { state: 'error' })).toBe(false);
   });
 });
 

@@ -166,6 +166,7 @@ describe('WebSocket Bridge client', () => {
       stats: [],
       sourceErrors: {},
       monitor: null,
+      recording: null,
       windows: null,
     });
     expect(seen).toEqual(['offline', 'connecting', 'handshaking', 'connected', 'connected', 'connected', 'connected']);

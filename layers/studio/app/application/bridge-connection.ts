@@ -3,6 +3,7 @@ import type {
   Device,
   HealthResponse,
   MonitorStatePayload,
+  RecordingStatePayload,
   RtmpStatePayload,
   RuntimeStats,
   ServerFrame,
@@ -41,6 +42,12 @@ export type BridgeConnectionState =
       windows: WindowInfo[] | null;
       /** Last `monitor.state`, `null` until Bridge sent one. A new handshake clears it. */
       monitor: MonitorStatePayload | null;
+      /**
+       * Last `recording.state`, `null` until Bridge sent one (it repeats the newest after the
+       * snapshot, so a Bridge without the `recording` feature keeps `null`). A new handshake
+       * clears it.
+       */
+      recording: RecordingStatePayload | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -125,6 +132,16 @@ const knownBridge = (state: BridgeConnectionState): { bridgeVersion: string; con
   }
 };
 
+/** The recording holds the file open: Bridge refuses another project and the frame is in use. */
+export const isRecordingBusy = (recording: Pick<RecordingStatePayload, 'state'> | null | undefined): boolean =>
+  recording?.state === 'starting' || recording?.state === 'recording' || recording?.state === 'stopping';
+
+/** Something on Bridge still produces runtime samples: a stream, or a recording. */
+const runsGraph = (
+  session: SessionStatePayload['state'] | undefined,
+  recording: RecordingStatePayload | null,
+): boolean => session === 'running' || session === 'stopping' || isRecordingBusy(recording);
+
 const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnectionStep => {
   if (frame.type === 'bridge.hello') {
     if (state.status !== 'connecting') {
@@ -143,8 +160,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
 
   switch (frame.type) {
     case 'session.state': {
-      // A new stream starts a new graph. Samples from the last one end when it is over.
-      const over = frame.payload.state !== 'running' && frame.payload.state !== 'stopping';
+      // A new stream starts a new graph. Samples from the last one end when nothing runs.
+      const over = !runsGraph(frame.payload.state, state.recording);
       return stay({ ...state, session: frame.payload, stats: over ? [] : state.stats });
     }
     case 'runtime.stats':
@@ -153,6 +170,11 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, rtmp: frame.payload });
     case 'monitor.state':
       return stay({ ...state, monitor: frame.payload });
+    case 'recording.state': {
+      // The samples stay while a recording runs, even with no stream (the session stays `ready`).
+      const over = !runsGraph(state.session?.state, frame.payload);
+      return stay({ ...state, recording: frame.payload, stats: over ? [] : state.stats });
+    }
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     case 'windows.listed':
@@ -227,6 +249,7 @@ export const reduceBridgeConnection = (
         sourceErrors: {},
         windows: null,
         monitor: null,
+        recording: null,
       });
 
     case 'hello_rejected': {

@@ -27,6 +27,11 @@ export type BridgeProjectSyncState = {
   bridge: number | null;
   /** Bridge session state from the snapshot and later events. */
   bridgeSession: SessionState | null;
+  /**
+   * Bridge holds a recording file open (`recording.state` is `starting`, `recording` or `stopping`).
+   * It refuses another project then, as it does while on air.
+   */
+  bridgeRecording: boolean;
   /** Command waiting for its answer. */
   inFlight: { kind: 'load' | 'update'; revision: number } | null;
   /** Bridge refused the document. Nothing is retried until the next change. */
@@ -53,9 +58,13 @@ export type BridgeProjectSyncEvent =
       formatVersion: number;
       now: number;
       project?: BridgeProjectRef | null;
+      recording?: boolean;
     }
-  /** A later `session.state` event. Its revision is not compared, so another tab does not cause a reload. */
-  | { kind: 'bridge_session'; session: SessionState; project?: BridgeProjectRef | null }
+  /**
+   * A later `session.state` event, or a change of the recording. Its revision is not compared, so
+   * another tab does not cause a reload. `recording` left out keeps what the reducer knows.
+   */
+  | { kind: 'bridge_session'; session: SessionState; project?: BridgeProjectRef | null; recording?: boolean }
   | { kind: 'bridge_lost' }
   /**
    * A project was opened or created in this tab. `revision` is set when the tab restored its
@@ -91,6 +100,7 @@ export const createBridgeProjectSyncState = (): BridgeProjectSyncState => ({
   bridgeProject: null,
   bridge: null,
   bridgeSession: null,
+  bridgeRecording: false,
   inFlight: null,
   refused: null,
   waitingForBridge: false,
@@ -112,13 +122,14 @@ const canUpdate = (session: SessionState | null): boolean =>
   session === 'ready' || session === 'running' || session === 'stopping';
 
 /**
- * Bridge is on air with a project other than the one open in this tab.
+ * Bridge is on air, or records, with a project other than the one open in this tab.
  *
- * The tab must not replace a running program with its own document. It waits until the stream
- * stops, then loads its document as usual.
+ * The tab must not replace a running program with its own document, and Bridge would refuse it
+ * while a file is open (`invalid_state`). It waits until the stream stops and the recording ends,
+ * then loads its document as usual.
  */
 export const foreignProgram = (state: BridgeProjectSyncState): BridgeProjectRef | null => {
-  const onAir = state.bridgeSession === 'running' || state.bridgeSession === 'stopping';
+  const onAir = state.bridgeSession === 'running' || state.bridgeSession === 'stopping' || state.bridgeRecording;
   const other = state.bridgeProject;
   if (!onAir || !other || state.localProjectId === null || other.id === state.localProjectId) {
     return null;
@@ -241,6 +252,7 @@ export const reduceBridgeProjectSync = (
         bridge: event.revision,
         bridgeSession: event.session,
         bridgeProject: event.project ?? null,
+        bridgeRecording: event.recording ?? false,
         inFlight: null,
         waitingForBridge: false,
         // A new connection may be a newer Bridge: a refusal from the old one is not kept. Only the
@@ -258,6 +270,7 @@ export const reduceBridgeProjectSync = (
         ...state,
         bridgeSession: event.session,
         bridgeProject: event.project === undefined ? state.bridgeProject : event.project,
+        bridgeRecording: event.recording ?? state.bridgeRecording,
       };
       return state.waitingForBridge ? sync(next) : { state: next, action: NONE };
     }
@@ -269,6 +282,7 @@ export const reduceBridgeProjectSync = (
           bridge: null,
           bridgeSession: null,
           bridgeProject: null,
+          bridgeRecording: false,
           inFlight: null,
         },
         action: NONE,
