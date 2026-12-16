@@ -2,11 +2,13 @@
 import { audibleChannels } from '../../application/audio-meters';
 import { bridgeAudioIssue } from '../../application/bridge-audio-source';
 import { BRIDGE_OVERLAY_ISSUE_NOTES } from '../../application/bridge-overlay-port';
+import { filmPlaysOnlyInBrowser } from '../../application/film-control';
 import { bridgeLacksVisualAudio } from '../../application/visual-sound';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { useStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
 import { FADER_DB_MAX, FADER_DB_MIN, normalizeLevelDb } from '../../models/audio.domain';
 import { isVisualSoundSource } from '../../models/source.domain';
+import { filmTransport } from '../../playback/film-transport';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { inspectorToggleClass } from '../properties-inspector/inspector-control-classes';
@@ -101,7 +103,7 @@ const note = computed(() => {
       }
     }
   }
-  if (shownChannels.value.some((channel) => audioEngine.levels.preview.includes(channel.id))) {
+  if (filmPlaysOnlyInBrowser(shownChannels.value, audioEngine.levels.preview, filmTransport.states)) {
     return t('studio.audio.bridge.filmPreview');
   }
   if (audioEngine.monitorSplit.value.player === 'bridge' && bridge.monitor?.state === 'failed') {

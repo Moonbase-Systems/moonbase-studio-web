@@ -4,6 +4,7 @@ import {
   canSendFilmControl,
   type FilmControlFacts,
   filmPauseStopDisabled,
+  filmPlaysOnlyInBrowser,
   filmStreamNotice,
   mediaActionFor,
 } from './film-control';
@@ -55,5 +56,18 @@ describe('mediaActionFor', () => {
     expect(mediaActionFor('pause', 'ended')).toBe('pause');
     expect(mediaActionFor('stop', 'playing')).toBe('stop');
     expect(mediaActionFor('restart', 'ended')).toBe('restart');
+  });
+});
+
+describe('the note that a film plays only in the browser', () => {
+  const channels = [{ id: 'film-channel', sourceIds: ['film'] }];
+
+  it('shows while the film plays and Bridge does not deliver it', () => {
+    expect(filmPlaysOnlyInBrowser(channels, ['film-channel'], { film: 'playing' })).toBe(true);
+    expect(filmPlaysOnlyInBrowser(channels, [], { film: 'playing' })).toBe(false);
+  });
+
+  it.each(['paused', 'stopped', 'ended', undefined] as const)('says nothing about a film that is %s', (state) => {
+    expect(filmPlaysOnlyInBrowser(channels, ['film-channel'], { film: state })).toBe(false);
   });
 });

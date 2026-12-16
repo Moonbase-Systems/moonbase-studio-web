@@ -52,3 +52,17 @@ export const filmPauseStopDisabled = (facts: FilmControlFacts): boolean =>
  */
 export const mediaActionFor = (action: FilmAction, stateBefore: FilmState | null): MediaAction =>
   action === 'play' && stateBefore === 'ended' ? 'restart' : action;
+
+/**
+ * A film sounds in the headphones but not on Program: Bridge does not deliver it, and it plays in
+ * the browser. A film that is paused, stopped or ended sounds nowhere, so there is nothing to say.
+ */
+export const filmPlaysOnlyInBrowser = (
+  channels: readonly { id: string; sourceIds: readonly string[] }[],
+  previewChannelIds: readonly string[],
+  states: Readonly<Record<string, FilmState | undefined>>,
+): boolean =>
+  channels.some(
+    (channel) =>
+      previewChannelIds.includes(channel.id) && channel.sourceIds.some((sourceId) => states[sourceId] === 'playing'),
+  );
