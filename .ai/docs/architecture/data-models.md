@@ -301,7 +301,7 @@ The browser graph that reads this model is [audio-engine.md](./audio-engine.md).
 | `muted`        | `boolean`                                    | yes      |                                                       |
 | `solo`         | `boolean`                                    | yes      | AFL on the monitor bus only                           |
 | `monitoring`   | `'off' \| 'monitor' \| 'monitor-and-output'` | yes      |                                                       |
-| `syncOffsetMs` | `number`                                     | yes      | −1000…1000 ms, stored, not applied yet                |
+| `syncOffsetMs` | `number`                                     | yes      | −1000…1000 ms; only Bridge plays it, 0…1000           |
 | `global`       | `boolean`                                    | yes      | heard on every scene; a scene layer reuses this strip |
 | `filters`      | `AudioFilter[]`                              | yes      | kept for older files; the engine does not read them   |
 | `effects`      | `AudioEffect[]`                              | yes      | after trim, before the fader; disabled effects bypass |

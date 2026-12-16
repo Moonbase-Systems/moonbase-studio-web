@@ -186,9 +186,9 @@ Akcje, nie pola dokumentu. [STU-19](https://linear.app/moonbase-systems/issue/ST
 
 **Propozycja** z vMix (External Output → Audio Delay). Przesunięcie kanału jest już w inspektorze. To pole przesuwa cały miks względem obrazu programu. Dodatnia wartość opóźnia dźwięk, gdy głos wyprzedza usta.
 
-| Właściwość            | Typ        | Zakres     | Domyślnie | Dostęp  | Wdrożenie                                                                                                                             |
-| --------------------- | ---------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `programAudioDelayMs` | liczba, ms | −1000…1000 | 0         | Od razu | Przebudowa grafu. `syncOffsetMs` kanału jest zapisany, a silnik go pomija. Opóźnienie całego miksu to osobny stopień, którego nie ma. |
+| Właściwość            | Typ        | Zakres     | Domyślnie | Dostęp  | Wdrożenie                                                                                                                                                                 |
+| --------------------- | ---------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `programAudioDelayMs` | liczba, ms | −1000…1000 | 0         | Od razu | Przebudowa grafu. `syncOffsetMs` kanału silnik przeglądarki pomija, a Bridge stosuje na programie (0…1000 ms). Opóźnienie całego miksu to osobny stopień, którego nie ma. |
 
 ## 7. Nagranie
 
