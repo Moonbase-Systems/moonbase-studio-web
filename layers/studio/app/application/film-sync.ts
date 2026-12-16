@@ -83,17 +83,31 @@ export const SYNC_MAX_RATE_DELTA = 0.1;
 export const SYNC_SEEK_MS = 200;
 export const SYNC_SEEK_READINGS = 2;
 /**
- * The same limit for a film that has just started (Play, Restart, a new file), until it was once in
- * step: a jump is not noticed there, and the rate alone would need seconds.
+ * A film that has just started (Play, Restart, a reload, a new file) is not in step yet. Until it
+ * is within `SYNC_SETTLED_MS` it catches up fast: the gentle rate would need seconds, and a speed
+ * that is off for a moment at the start is not noticed. The rate is also exact, while a seek lands
+ * up to hundreds of milliseconds off, so a seek is only for what the fast rate cannot do in a second.
  */
-export const SYNC_SEEK_AT_START_MS = 80;
+export const SYNC_SETTLED_MS = 40;
+/** In step means this many readings in a row: one good reading may be a film that stands still. */
+export const SYNC_SETTLED_READINGS = 5;
+export const SYNC_START_SEEK_MS = 500;
+export const SYNC_START_RATE_DELTA = 0.5;
+export const SYNC_START_GAIN = 3;
 export const SYNC_COOLDOWN_MS = 1500;
 export const SYNC_USELESS_COOLDOWN_MS = 10_000;
 export const SYNC_USELESS_LIMIT = 3;
 export const SYNC_LEAD_START_MS = 120;
 export const SYNC_LEAD_MAX_MS = 600;
+/** The first seek into a new file takes far longer than the next ones: one seek teaches this much. */
+export const SYNC_LEAD_STEP_MS = 100;
 /** A once film is not sought this close to its end. */
 export const SYNC_END_GUARD_MS = 300;
+/**
+ * A browser reports `seeked` before the film moves again (half a second was measured). Only after
+ * this long does the place of the film say anything about the seek.
+ */
+export const SYNC_AFTER_SEEK_MS = 400;
 /** A seek that did not report `seeked` by now is forgotten. */
 export const SYNC_SEEK_TIMEOUT_MS = 3000;
 
@@ -102,8 +116,10 @@ export type FilmSyncState = {
   readonly lead: number;
   /** Inside the dead band the rate stays 1; this is the hysteresis. */
   readonly correcting: boolean;
-  /** The film was in step, or was sought, since it started: from now on a jump is a last resort. */
+  /** The film was in step since it started: from now on corrections are gentle. */
   readonly settled: boolean;
+  /** Readings in a row within `SYNC_SETTLED_MS`, until it is settled. */
+  readonly calmReadings: number;
   /** Readings in a row above the seek limit. */
   readonly bigReadings: number;
   readonly cooldownUntil: number;
@@ -117,6 +133,7 @@ export const idleFilmSync = (lead: number = SYNC_LEAD_START_MS): FilmSyncState =
   lead,
   correcting: false,
   settled: false,
+  calmReadings: 0,
   bigReadings: 0,
   cooldownUntil: 0,
   seekAskedAt: null,
@@ -168,11 +185,14 @@ export const stepFilmSync = (state: FilmSyncState, input: FilmSyncInput): FilmSy
 
   if (next.seekAskedAt !== null) {
     if (seekedAt !== null && seekedAt >= next.seekAskedAt) {
+      if (now - seekedAt < SYNC_AFTER_SEEK_MS) {
+        return { state: next, rate: 1, seekToMs: null };
+      }
       const useless = Math.abs(error) > SYNC_SEEK_MS ? next.useless + 1 : 0;
       const tired = useless >= SYNC_USELESS_LIMIT;
       next = {
         ...next,
-        lead: clamp(next.lead + error / 2, 0, SYNC_LEAD_MAX_MS),
+        lead: clamp(next.lead + clamp(error / 2, -SYNC_LEAD_STEP_MS, SYNC_LEAD_STEP_MS), 0, SYNC_LEAD_MAX_MS),
         seekAskedAt: null,
         bigReadings: 0,
         correcting: false,
@@ -187,23 +207,24 @@ export const stepFilmSync = (state: FilmSyncState, input: FilmSyncInput): FilmSy
   }
 
   const size = Math.abs(error);
-  const limit = next.settled ? SYNC_SEEK_MS : SYNC_SEEK_AT_START_MS;
-  const settled = next.settled || size <= SYNC_SEEK_AT_START_MS;
+  const calmReadings = size <= SYNC_SETTLED_MS ? next.calmReadings + 1 : 0;
+  const settled = next.settled || calmReadings >= SYNC_SETTLED_READINGS;
+  const limit = settled ? SYNC_SEEK_MS : SYNC_START_SEEK_MS;
   const bigReadings = size > limit ? next.bigReadings + 1 : 0;
   const mayEnd = loop || (targetMs < durationMs - SYNC_END_GUARD_MS && currentMs < durationMs - SYNC_END_GUARD_MS);
   if (bigReadings >= SYNC_SEEK_READINGS && now >= next.cooldownUntil && mayEnd) {
     const aimed = targetMs + next.lead;
     const seekToMs = loop ? ((aimed % durationMs) + durationMs) % durationMs : Math.min(aimed, durationMs);
     return {
-      state: { ...next, settled: true, bigReadings: 0, correcting: false, seekAskedAt: now },
+      state: { ...next, settled: false, calmReadings: 0, bigReadings: 0, correcting: false, seekAskedAt: now },
       rate: 1,
       seekToMs,
     };
   }
 
   const correcting = next.correcting ? size >= SYNC_STOP_MS : size > SYNC_START_MS;
-  const rate = correcting
-    ? Math.round((1 + clamp(error / 1000, -SYNC_MAX_RATE_DELTA, SYNC_MAX_RATE_DELTA)) * 100) / 100
-    : 1;
-  return { state: { ...next, settled, bigReadings, correcting }, rate, seekToMs: null };
+  const most = settled ? SYNC_MAX_RATE_DELTA : SYNC_START_RATE_DELTA;
+  const gain = settled ? 1 : SYNC_START_GAIN;
+  const rate = correcting ? Math.round((1 + clamp((gain * error) / 1000, -most, most)) * 100) / 100 : 1;
+  return { state: { ...next, settled, calmReadings, bigReadings, correcting }, rate, seekToMs: null };
 };

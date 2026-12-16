@@ -237,7 +237,7 @@ describe('film transport steering', () => {
     expect(film.seeks).toBe(1);
   });
 
-  it('catches up with one seek right after a Restart, and by rate alone once it was in step', () => {
+  it('catches up fast right after a Restart, and gently once it was in step', () => {
     const { film, transport, at } = setup();
     at(1000);
     transport.control('film', 'restart');
@@ -250,12 +250,13 @@ describe('film transport steering', () => {
     };
     // Bridge's sound starts 160 ms after the picture.
     follow(1077, 2500, (t) => t - 1170);
-    expect(film.seeks).toBe(2); // the restart, and one to catch up
-    expect(Math.abs(film.positionMs - (2500 - 1170))).toBeLessThan(80);
-    // The same distance later on is not worth a jump.
-    follow(2567, 4000, (t) => t - 1170 + 160);
-    expect(film.seeks).toBe(2);
+    expect(film.seeks).toBe(1); // only the restart itself
+    expect(Math.abs(film.positionMs - (2500 - 1170))).toBeLessThan(30);
+    // The same distance later on is taken back without a speed that shows.
+    follow(2567, 2900, (t) => t - 1170 + 160);
+    expect(film.seeks).toBe(1);
     expect(film.element.playbackRate).toBeGreaterThan(1);
+    expect(film.element.playbackRate).toBeLessThanOrEqual(1.1);
   });
 
   it('gives the rate back at once when Bridge sends no position', () => {
