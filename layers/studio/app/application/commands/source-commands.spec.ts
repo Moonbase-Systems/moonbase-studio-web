@@ -97,13 +97,6 @@ describe('source commands', () => {
       expect(source?.type === 'browser' && source.url).toBe('https://streamlabs.com/alert-box/v3/demo');
     }
 
-    const scaled = updateBrowserSource(updated.ok ? updated.value : added.value, sourceId, { zoom: 2 }, ctx);
-    expect(scaled.ok).toBe(true);
-    if (scaled.ok) {
-      const source = scaled.value.project?.sources[0];
-      expect(source?.type === 'browser' && source.zoom).toBe(2);
-    }
-
     const rejected = updateBrowserSource(added.value, sourceId, { url: 'alert-box' }, ctx);
     expect(rejected.ok).toBe(false);
     const unchanged = added.value.project?.sources[0];
@@ -598,13 +591,9 @@ describe('source commands', () => {
     expect(source?.type === 'browser' && source.height).toBe(1080);
     expect(updated.value.project?.scenes[0]?.elements[0]?.transform).toMatchObject({ width: 1920, height: 1080 });
 
-    const sameOrigin = updateBrowserSource(added.value, sourceId, { url: '/overlay/lab' }, ctx);
-    expect(sameOrigin.ok).toBe(true);
-    if (sameOrigin.ok) {
-      const lab = sameOrigin.value.project?.sources[0];
-      expect(lab?.type === 'browser' && lab.width).toBe(500);
-      expect(lab?.type === 'browser' && lab.height).toBe(500);
-    }
+    expect(updateBrowserSource(added.value, sourceId, { url: '/overlay/lab' }, ctx).ok).toBe(false);
+    expect(updateBrowserSource(added.value, sourceId, { url: '//evil.example' }, ctx).ok).toBe(false);
+    expect(updateBrowserSource(added.value, sourceId, { url: 'http://example.com/a' }, ctx).ok).toBe(true);
   });
 
   it('fills playback defaults for an older animation source', () => {

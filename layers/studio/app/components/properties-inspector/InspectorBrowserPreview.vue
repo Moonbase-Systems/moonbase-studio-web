@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { outputFrame } from '../../models/output-profile.domain';
 import type { BrowserElement } from '../../models/scene-elements';
-import {
-  browserCropPlacement,
-  browserLayoutSize,
-  browserLayoutZoom,
-  browserPageViewport,
-  resolveBrowserPageUrl,
-} from '../../schemas/browser-source.schema';
+import { browserCropPlacement, browserPageViewport, resolveBrowserPageUrl } from '../../schemas/browser-source.schema';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 
 const props = defineProps<{
@@ -39,11 +33,10 @@ const pageStyle = computed(() => {
   const linked = source.value;
   const video = store.project ? outputFrame(store.project) : { width: box.width, height: box.height };
   const viewport = linked ? browserPageViewport(linked, video) : { width: box.width, height: box.height };
-  const layout = browserLayoutSize(viewport.width, viewport.height, linked ? browserLayoutZoom(linked) : undefined);
-  const placement = browserCropPlacement(box, layout, props.element.crop);
+  const placement = browserCropPlacement(box, viewport, props.element.crop);
   return {
-    width: `${layout.width}px`,
-    height: `${layout.height}px`,
+    width: `${viewport.width}px`,
+    height: `${viewport.height}px`,
     transform: `matrix(${placement.a}, 0, 0, ${placement.d}, ${placement.tx}, ${placement.ty})`,
   };
 });

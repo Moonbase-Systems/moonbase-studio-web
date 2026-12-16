@@ -2,28 +2,35 @@ import { describe, expect, it } from 'vitest';
 
 import {
   browserCropPlacement,
-  browserLayoutSize,
-  browserLayoutZoom,
   browserPageUrlSchema,
   browserPageViewport,
-  browserZoomSchema,
   resolveBrowserPageUrl,
+  storedBrowserPageUrlSchema,
 } from './browser-source.schema';
 
 describe('browser page url', () => {
-  it('accepts the overlay page and absolute http addresses', () => {
-    expect(browserPageUrlSchema.safeParse('/overlay/lab').success).toBe(true);
+  it('accepts an empty address and http and https addresses', () => {
     expect(browserPageUrlSchema.safeParse('https://example.com/page').success).toBe(true);
+    expect(browserPageUrlSchema.safeParse('http://example.com/page').success).toBe(true);
     expect(browserPageUrlSchema.safeParse('').success).toBe(true);
-    expect(resolveBrowserPageUrl('/overlay/lab')).toBe('/overlay/lab');
     expect(resolveBrowserPageUrl('https://example.com/page')).toBe('https://example.com/page');
+    expect(resolveBrowserPageUrl('http://example.com/page')).toBe('http://example.com/page');
+    expect(resolveBrowserPageUrl('')).toBeNull();
   });
 
-  it('zooms the page by laying it out smaller inside the same frame', () => {
-    expect(browserZoomSchema.parse(undefined)).toBe(1);
-    expect(browserLayoutSize(1920, 1080, undefined)).toEqual({ width: 1920, height: 1080, zoom: 1 });
-    expect(browserLayoutSize(1920, 1080, 2)).toEqual({ width: 960, height: 540, zoom: 2 });
-    expect(browserLayoutSize(1920, 1080, 9).zoom).toBe(4);
+  it('refuses a path on this Studio origin', () => {
+    expect(browserPageUrlSchema.safeParse('/overlay/lab').success).toBe(false);
+    expect(browserPageUrlSchema.safeParse('/').success).toBe(false);
+    expect(resolveBrowserPageUrl('/overlay/lab')).toBeNull();
+  });
+
+  it('reads a stored path as no address and keeps the other stored values', () => {
+    expect(storedBrowserPageUrlSchema.parse('/overlay/lab')).toBe('');
+    expect(storedBrowserPageUrlSchema.parse('  /overlay/lab?x=1')).toBe('');
+    expect(storedBrowserPageUrlSchema.parse('https://example.com/page')).toBe('https://example.com/page');
+    expect(storedBrowserPageUrlSchema.parse('')).toBe('');
+    expect(storedBrowserPageUrlSchema.safeParse('//evil.example').success).toBe(false);
+    expect(storedBrowserPageUrlSchema.safeParse('not-a-url').success).toBe(false);
   });
 
   it('shifts a cropped page so the visible part fills the layer', () => {
@@ -73,7 +80,7 @@ describe('browser page url', () => {
       width: 1920,
       height: 1080,
     });
-    expect(browserPageViewport({ url: '/overlay/lab', width: 500, height: 500 }, video)).toEqual({
+    expect(browserPageViewport({ url: '', width: 500, height: 500 }, video)).toEqual({
       width: 500,
       height: 500,
     });
@@ -83,8 +90,6 @@ describe('browser page url', () => {
       width: 800,
       height: 600,
     });
-    expect(browserLayoutZoom({ url: 'https://streamelements.com/overlay/a/b', zoom: 2 })).toBe(1);
-    expect(browserLayoutZoom({ url: '/overlay/lab', zoom: 2 })).toBe(2);
   });
 
   it('rejects addresses that are not a page', () => {

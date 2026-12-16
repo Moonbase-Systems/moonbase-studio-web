@@ -159,8 +159,8 @@ The browser voice keeps playing for the local recording. Stop and Stop all end t
 
 ```mermaid
 flowchart TD
-  source[BrowserSource url width height zoom audio]
-  source --> external{External http or https still 500 by 500?}
+  source[BrowserSource url width height audio]
+  source --> external{Address set and still 500 by 500?}
   external -->|yes| frame[Project video size]
   external -->|no| stored[Stored width and height]
   frame --> iframe[Iframe clipped to the layer]

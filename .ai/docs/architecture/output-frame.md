@@ -86,5 +86,4 @@ Dźwięk nagrania to istniejące `getProgramStream()`, bez drugiego `AudioContex
 
 1. Adaptacja scen: `preserve`, `scale-and-center`, osobny świadomy `full-bleed`.
 2. Odtwarzacz slide i zoom, bez dodawania GSAP, jeśli ma zostać w produkcie.
-3. Lokalne strony browser same-origin. Cross-origin zostaje planszą.
-4. RTMP i streaming, poza tym dokumentem.
+3. RTMP i streaming, poza tym dokumentem.

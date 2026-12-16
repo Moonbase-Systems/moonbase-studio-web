@@ -189,10 +189,9 @@ Discriminated union on `type`. Shared:
 
 | Field             | Type                     | Required | Notes                                                                                                                                                             |
 | ----------------- | ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`             | `string`                 | yes      | empty, an http(s) address, or a same-origin path. A new layer starts empty.                                                                                       |
+| `url`             | `string`                 | yes      | empty or an http(s) address. An older own-origin path loads as empty. A new layer starts empty.                                                                   |
 | `width`           | `number`                 | yes      | page viewport width. A new layer uses 500. An external http(s) page still at that default is shown at the project frame, so overlay widgets keep their positions. |
 | `height`          | `number`                 | yes      | page viewport height. A new layer uses 500. An external page still at that default uses the project frame.                                                        |
-| `zoom`            | `number`                 | no       | page scale inside the layer, 1–4, default 1                                                                                                                       |
 | `audio`           | `boolean`                | no       | default false. When true, this page contributes the tab mix to one global channel                                                                                 |
 | `refreshSettings` | `BrowserRefreshSettings` | yes      |                                                                                                                                                                   |
 

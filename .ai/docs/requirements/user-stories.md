@@ -263,7 +263,7 @@ Priorities: **Must** / **Should** / **Could**.
 
 - Given źródło `browser` z adresem `http` lub `https` i rozmiarem wciąż 500×500
 - When podgląd ma dodatni rozmiar wideo projektu
-- Then iframe używa tego rozmiaru, a zoom strony zostaje 1
+- Then iframe używa tego rozmiaru
 - Given warstwa przeglądarki
 - When trzymam Alt przy krawędzi albo rogu
 - Then krawędź przycina, a róg obraca, tak jak przy obrazie

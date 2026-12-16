@@ -4,7 +4,6 @@ import { cn } from '~/utils/index';
 import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
 import type { BrowserElement } from '../../../models/scene-elements';
 import { BROWSER_TAB_AUDIO_DEVICE_ID } from '../../../models/source.domain';
-import { browserZoom, isExternalBrowserPageUrl } from '../../../schemas/browser-source.schema';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
 import {
   inspectorControlTextClass,
@@ -32,7 +31,6 @@ const source = computed(() => {
   return linked?.type === 'browser' ? linked : null;
 });
 
-const externalPage = computed(() => isExternalBrowserPageUrl(source.value?.url));
 const pageAudio = computed(() => source.value?.audio === true);
 const hintId = computed(() => (source.value ? `browser-audio-${source.value.id}` : undefined));
 
@@ -121,21 +119,6 @@ watch(
   },
   { immediate: true },
 );
-
-const zoomPercent = computed(() => Math.round(browserZoom(source.value?.zoom) * 100));
-
-function commitZoom(raw: string) {
-  const linked = source.value;
-  const percent = Number(raw);
-  if (!linked || !Number.isFinite(percent)) {
-    return;
-  }
-  const zoom = Math.round(percent) / 100;
-  if (zoom === browserZoom(linked.zoom)) {
-    return;
-  }
-  store.updateBrowserSource(linked.id, { zoom });
-}
 
 function commitUrl() {
   const linked = source.value;
@@ -241,20 +224,6 @@ function toggleClass(active: boolean) {
     >
       {{ t('studio.properties.labels.browserAudioHint') }}
     </p>
-
-    <BaseScrubField
-      v-if="!externalPage"
-      compact
-      :label="t('studio.properties.labels.browserZoom')"
-      field-suffix="horizontal"
-      suffix="%"
-      field-class="w-[72px]"
-      :model-value="zoomPercent"
-      :min="100"
-      :max="400"
-      :step="10"
-      @change="commitZoom"
-    />
 
     <div :class="rowClass">
       <BaseScrubField

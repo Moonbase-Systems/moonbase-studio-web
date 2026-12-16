@@ -48,8 +48,6 @@ export type BrowserSource = SourceBase & {
   url: string;
   width: number;
   height: number;
-  /** 1 shows the page at `width`×`height`. Higher values enlarge the page inside that same frame. */
-  zoom?: number;
   /** When true, this page contributes the tab's audio to one global channel. */
   audio?: boolean;
   refreshSettings: BrowserRefreshSettings;

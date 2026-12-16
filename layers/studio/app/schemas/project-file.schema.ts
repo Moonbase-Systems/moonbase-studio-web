@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { animationSourceSettingsSchema } from './animation-source.schema';
 import { audioEffectSchema, audioUserPresetSchema } from './audio-effect.schema';
-import { browserPageUrlSchema, browserZoomSchema } from './browser-source.schema';
+import { storedBrowserPageUrlSchema } from './browser-source.schema';
 import { outputProfileSchema } from './output-profile.schema';
 import { overlayBusFieldSchema } from './overlay-sound.schema';
 import { sceneAnimationSchema } from './scene-animation.schema';
@@ -66,10 +66,9 @@ const sourceSchema = z.discriminatedUnion('type', [
   z.object({
     ...sourceBaseFields,
     type: z.literal('browser'),
-    url: browserPageUrlSchema,
+    url: storedBrowserPageUrlSchema,
     width: z.number().positive(),
     height: z.number().positive(),
-    zoom: browserZoomSchema,
     audio: z.boolean().default(false),
     refreshSettings: browserRefreshSettingsSchema,
   }),
