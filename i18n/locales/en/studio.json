@@ -45,7 +45,8 @@
         "systemFailed": "Bridge cannot capture system audio. The channel is silent on Program.",
         "systemFromBridge": "Bridge captures system audio. It is not in local recordings.",
         "tab": "Bridge does not send tab audio to Program. “{name}” plays only in this browser.",
-        "unsupported": "Bridge does not play “{name}” on Program yet."
+        "unsupported": "Bridge does not play “{name}” on Program yet.",
+        "visual": "This Bridge does not send the sound of video layers to Program. Update Bridge."
       },
       "bridgeOnly": "This microphone is from Bridge's list. The browser has no microphone with that name, so Studio shows no level.",
       "bypassed": "Bypassed",
@@ -704,6 +705,12 @@
         "repeats": "Repeats",
         "resetOnScene": "Reset on scene",
         "restart": "Restart",
+        "sound": {
+          "label": "Sound",
+          "none": "This file has no sound.",
+          "turnOff": "Turn off",
+          "turnOn": "Turn on sound"
+        },
         "speed": "Speed",
         "start": "Position",
         "startHint": "Where video playback starts, in milliseconds. 0 is the beginning.",

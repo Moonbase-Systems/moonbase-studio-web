@@ -9,7 +9,7 @@ import { applyAnimationFile, type PickedAnimationFile } from './animation-file';
 import { audibleChannels } from './audio-meters';
 import { createEmptyStudioSession } from './session';
 import { createStudioService } from './studio.service';
-import { decideSoundAfterFile } from './visual-sound';
+import { bridgeLacksVisualAudio, decideSoundAfterFile, soundRowState } from './visual-sound';
 
 const setup = () => {
   let session = createEmptyStudioSession();
@@ -278,5 +278,24 @@ describe('decideSoundAfterFile', () => {
     [{ hadChannel: false, hadFile: true, oldTrack: 'no', newTrack: 'yes' }, 'on'],
   ] as const)('%j gives %s', (input, expected) => {
     expect(decideSoundAfterFile(input)).toBe(expected);
+  });
+});
+
+describe('the Sound row of a layer', () => {
+  const base = { isVideo: true, hasFile: true, hasChannel: false, track: 'yes' } as const;
+
+  it('shows the state for each case', () => {
+    expect(soundRowState({ ...base, isVideo: false })).toBe('hidden');
+    expect(soundRowState({ ...base, hasFile: false })).toBe('hidden');
+    expect(soundRowState({ ...base, hasChannel: true })).toBe('on');
+    expect(soundRowState(base)).toBe('off');
+    expect(soundRowState({ ...base, track: 'unknown' })).toBe('off');
+    expect(soundRowState({ ...base, track: 'no' })).toBe('none');
+  });
+
+  it('says so only for a connected Bridge without the feature', () => {
+    expect(bridgeLacksVisualAudio({ online: true, playsVisualAudio: false })).toBe(true);
+    expect(bridgeLacksVisualAudio({ online: true, playsVisualAudio: true })).toBe(false);
+    expect(bridgeLacksVisualAudio({ online: false, playsVisualAudio: false })).toBe(false);
   });
 });

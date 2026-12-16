@@ -45,7 +45,8 @@
         "systemFailed": "Bridge nie może nagrać dźwięku systemu. Kanał milczy na programie.",
         "systemFromBridge": "Dźwięk systemu nagrywa Bridge. Nie ma go w nagraniu lokalnym.",
         "tab": "Bridge nie wysyła dźwięku karty na program. „{name}” słychać tylko w tej przeglądarce.",
-        "unsupported": "Bridge nie odtwarza jeszcze „{name}” na programie."
+        "unsupported": "Bridge nie odtwarza jeszcze „{name}” na programie.",
+        "visual": "Ten Bridge nie wysyła dźwięku warstw wideo na program. Zaktualizuj Bridge."
       },
       "bridgeOnly": "Ten mikrofon jest z listy Bridge. Przeglądarka nie ma mikrofonu o tej nazwie, więc Studio nie pokazuje poziomu.",
       "bypassed": "Omijany",
@@ -704,6 +705,12 @@
         "repeats": "Powtórzenia",
         "resetOnScene": "Reset przy scenie",
         "restart": "Od nowa",
+        "sound": {
+          "label": "Dźwięk",
+          "none": "Ten plik nie ma dźwięku.",
+          "turnOff": "Wyłącz",
+          "turnOn": "Włącz dźwięk"
+        },
         "speed": "Prędkość",
         "start": "Pozycja",
         "startHint": "Miejsce w pliku, od którego startuje wideo, w milisekundach. 0 to początek.",

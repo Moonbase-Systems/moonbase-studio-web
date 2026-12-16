@@ -111,3 +111,32 @@ export const decideSoundAfterFile = (input: {
   }
   return 'keep';
 };
+
+export type SoundRowState =
+  /** A GIF, WebP, APNG or no file: no sound row. */
+  | 'hidden'
+  /** The file has no sound track. */
+  | 'none'
+  /** The file has sound and the channel is off. */
+  | 'off'
+  /** The channel exists. */
+  | 'on';
+
+export const soundRowState = (input: {
+  isVideo: boolean;
+  hasFile: boolean;
+  hasChannel: boolean;
+  track: AudioTrackPresence;
+}): SoundRowState => {
+  if (!input.isVideo || !input.hasFile) {
+    return 'hidden';
+  }
+  if (input.hasChannel) {
+    return 'on';
+  }
+  return input.track === 'no' ? 'none' : 'off';
+};
+
+/** A connected Bridge without `visual_audio` leaves the sound of a layer out of Program. */
+export const bridgeLacksVisualAudio = (input: { online: boolean; playsVisualAudio: boolean }): boolean =>
+  input.online && !input.playsVisualAudio;
