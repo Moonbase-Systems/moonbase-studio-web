@@ -94,11 +94,16 @@ export const nextMonitorSplit = (input: {
   }
 };
 
-/** Bridge, not the browser, monitors this source while `split` says Bridge plays. */
+/**
+ * Bridge, not the browser, monitors this source while `split` says Bridge plays. A film is
+ * Bridge's only while `filmOnBridge`: Bridge proved it delivers the film's sound
+ * (`film-sound-proof.ts`). Without that proof the browser plays it, so the film is never silent.
+ */
 export const sourceMonitorsOnBridge = (
   source: Source,
   split: MonitorSplit,
   assets: readonly Pick<Asset, 'id' | 'location' | 'metadata'>[] = [],
+  filmOnBridge = false,
 ): boolean => {
   if (split.player !== 'bridge') {
     return false;
@@ -106,7 +111,7 @@ export const sourceMonitorsOnBridge = (
   if (isVisualSoundSource(source)) {
     // The sound of a video layer is Bridge's only when it mixes it and can read the file itself.
     const assetId = source.type === 'video' || source.type === 'animation' ? source.assetId : undefined;
-    return split.visualAudio && bridgeCanPlayAsset(assets.find((asset) => asset.id === assetId));
+    return split.visualAudio && filmOnBridge && bridgeCanPlayAsset(assets.find((asset) => asset.id === assetId));
   }
   if (source.type !== 'audio') {
     return false;
@@ -135,9 +140,12 @@ export const channelMonitorsInBrowser = (
   sources: readonly Source[],
   split: MonitorSplit,
   assets: readonly Pick<Asset, 'id' | 'location' | 'metadata'>[] = [],
+  filmOnBridge = false,
 ): boolean => {
   if (split.player !== 'bridge') {
     return true;
   }
-  return !sources.some((source) => sourceIds.includes(source.id) && sourceMonitorsOnBridge(source, split, assets));
+  return !sources.some(
+    (source) => sourceIds.includes(source.id) && sourceMonitorsOnBridge(source, split, assets, filmOnBridge),
+  );
 };

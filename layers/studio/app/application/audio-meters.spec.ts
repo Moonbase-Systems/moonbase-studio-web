@@ -126,6 +126,38 @@ describe('routeMeters', () => {
     expect(routed.reductions).toEqual({ comp: -4 });
   });
 
+  it('shows the browser reading of a film Bridge does not deliver and lists it as a preview', () => {
+    const withFilm: AudioLevels = {
+      ...browser,
+      channels: { ...browser.channels, film: { rmsDb: -18, peakDb: -9 } },
+    };
+    const routed = routeMeters({
+      browser: withFilm,
+      bridge,
+      overlayFromBridge: false,
+      overlayEffectIds: [],
+      browserFilms: new Set(['film']),
+    });
+    expect(routed.channels.film).toEqual({ rmsDb: -18, peakDb: -9 });
+    expect(routed.preview).toEqual(['film']);
+    expect(routed.channels.host?.rmsDb).toBeCloseTo(-20.6, 2);
+    expect(routed.master.rmsDb).toBeCloseTo(-20.6, 2);
+    const without = routeMeters({ browser: withFilm, bridge, overlayFromBridge: false, overlayEffectIds: [] });
+    expect(without.preview).toEqual([]);
+    expect(without.channels.film).toBeUndefined();
+  });
+
+  it('shows the floor for a browser film the browser has no reading of yet', () => {
+    const routed = routeMeters({
+      browser,
+      bridge,
+      overlayFromBridge: false,
+      overlayEffectIds: [],
+      browserFilms: new Set(['film']),
+    });
+    expect(routed.channels.film).toEqual({ rmsDb: -60, peakDb: -60 });
+  });
+
   it('carries the stale flag', () => {
     const routed = routeMeters({
       browser,
@@ -135,6 +167,19 @@ describe('routeMeters', () => {
     });
     expect(routed.stale).toBe(true);
     expect(routed.channels).toEqual({});
+  });
+});
+
+describe('assignLevels preview', () => {
+  it('copies the preview list when it changes and keeps it when it does not', () => {
+    const target = emptyAudioLevels();
+    assignLevels(target, { ...emptyAudioLevels(), preview: ['film'] });
+    expect(target.preview).toEqual(['film']);
+    const kept = target.preview;
+    assignLevels(target, { ...emptyAudioLevels(), preview: ['film'] });
+    expect(target.preview).toBe(kept);
+    assignLevels(target, emptyAudioLevels());
+    expect(target.preview).toEqual([]);
   });
 });
 

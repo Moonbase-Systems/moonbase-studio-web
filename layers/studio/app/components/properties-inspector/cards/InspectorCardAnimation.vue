@@ -245,6 +245,9 @@ function control(action: 'play' | 'pause' | 'stop' | 'restart') {
   peekAnimationControls(props.element.id)?.[action]();
 }
 
+/** Only an MP4 or WebM is a film. A GIF, WebP or APNG shows its first frame in the scene and on Program. */
+const isFilm = computed(() => source.value?.mediaKind === 'video');
+
 function toggleClass(active: boolean, disabled = false) {
   return inspectorToggleClass(active, disabled);
 }
@@ -377,7 +380,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         v-if="source.playbackMode === 'once'"
         compact
-        :disabled="!capabilities.loopCount"
+        disabled
         :label="t('studio.properties.animation.repeats')"
         field-suffix="horizontal"
         field-class="w-[64px]"
@@ -387,7 +390,7 @@ function toggleClass(active: boolean, disabled = false) {
       />
       <BaseScrubField
         compact
-        :disabled="!capabilities.rate"
+        disabled
         :label="t('studio.properties.animation.speed')"
         field-suffix="horizontal"
         suffix="x"
@@ -410,7 +413,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         compact
         label=""
-        :disabled="!capabilities.seek"
+        disabled
         field-suffix="horizontal"
         suffix="ms"
         field-class="w-[72px]"
@@ -425,7 +428,8 @@ function toggleClass(active: boolean, disabled = false) {
       <button
         ref="triggerRef"
         type="button"
-        :class="fieldShellClass"
+        :class="cn(fieldShellClass, 'text-on-surface-dim cursor-not-allowed border-dashed')"
+        disabled
         @click="toggleMenu('trigger')"
       >
         {{ t(`studio.properties.animation.triggers.${shownTrigger}`) }}
@@ -439,6 +443,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         compact
         label=""
+        disabled
         field-suffix="horizontal"
         suffix="ms"
         field-class="w-[72px]"
@@ -449,6 +454,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         v-if="source.trigger === 'interval'"
         compact
+        disabled
         :label="t('studio.properties.animation.interval')"
         field-suffix="horizontal"
         suffix="ms"
@@ -472,48 +478,65 @@ function toggleClass(active: boolean, disabled = false) {
       </button>
       <button
         type="button"
-        :class="toggleClass(source.pauseOnHide, !capabilities.pause)"
-        :disabled="!capabilities.pause"
-        @click="patch({ pauseOnHide: !source.pauseOnHide })"
+        :class="toggleClass(source.pauseOnHide, true)"
+        disabled
+        :aria-pressed="source.pauseOnHide"
       >
         {{ t('studio.properties.animation.pauseOnHide') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(source.resetOnSceneStart)"
-        @click="patch({ resetOnSceneStart: !source.resetOnSceneStart })"
+        :class="toggleClass(source.resetOnSceneStart, true)"
+        disabled
+        :aria-pressed="source.resetOnSceneStart"
       >
         {{ t('studio.properties.animation.resetOnScene') }}
       </button>
     </div>
 
+    <p
+      :class="cn(textControlClass, 'text-on-surface-dim')"
+      data-testid="animation-thumbnail-only"
+    >
+      {{ t('studio.properties.animation.thumbnailOnly') }}
+    </p>
+    <p
+      v-if="!isFilm"
+      :class="cn(textControlClass, 'text-on-surface-dim')"
+      data-testid="animation-first-frame-only"
+    >
+      {{ t('studio.properties.animation.firstFrameOnly') }}
+    </p>
+
     <div :class="rowClass">
       <button
         type="button"
-        :class="toggleClass(false)"
+        :class="toggleClass(false, !isFilm)"
+        :disabled="!isFilm"
         @click="control('play')"
       >
         {{ t('studio.properties.animation.play') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false, !capabilities.pause)"
-        :disabled="!capabilities.pause"
+        :class="toggleClass(false, !isFilm)"
+        :disabled="!isFilm"
         @click="control('pause')"
       >
         {{ t('studio.properties.animation.pause') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false, !capabilities.pause)"
-        :disabled="!capabilities.pause"
+        :class="toggleClass(false, !isFilm)"
+        :disabled="!isFilm"
         @click="control('stop')"
       >
         {{ t('studio.properties.animation.stop') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false)"
+        :class="toggleClass(false, !isFilm)"
+        :disabled="!isFilm"
         @click="control('restart')"
       >
         {{ t('studio.properties.animation.restart') }}
@@ -552,7 +575,13 @@ function toggleClass(active: boolean, disabled = false) {
           v-for="end in endOptions"
           :key="end"
           type="button"
-          :class="inspectorMenuItemClass(source.endBehavior === end)"
+          :class="
+            cn(
+              inspectorMenuItemClass(source.endBehavior === end),
+              end !== 'hold' && 'text-on-surface-dim cursor-not-allowed',
+            )
+          "
+          :disabled="end !== 'hold'"
           @click="pickEnd(end)"
         >
           {{ t(`studio.properties.animation.ends.${end}`) }}

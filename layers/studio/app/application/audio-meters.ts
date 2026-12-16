@@ -22,6 +22,11 @@ export type AudioLevels = {
   origin: 'browser' | 'bridge';
   /** Bridge mixes, but sent no reading for `LEVELS_STALE_MS`. */
   stale: boolean;
+  /**
+   * Channels whose meter is the browser's reading of a film that Bridge does not deliver. It is a
+   * preview: that sound is in the headphones, not on Program.
+   */
+  preview: string[];
 };
 
 export const PEAK_HOLD_MS = 800;
@@ -47,6 +52,7 @@ export const emptyAudioLevels = (): AudioLevels => ({
   chainError: null,
   origin: 'browser',
   stale: false,
+  preview: [],
 });
 
 /**
@@ -117,14 +123,19 @@ export const stepBridgeMeters = (previous: BridgeMeters, event: BridgeAudioLevel
  * channels and master are Bridge's, because that is what goes on air. The overlay bus stays the
  * browser's until Bridge plays overlay sounds, with the reductions of its compressors. The chain
  * error is always the browser's, because the browser still monitors and records.
+ *
+ * A film that the browser plays because Bridge does not deliver it (`browserFilms`) shows the
+ * browser's reading, and is listed in `preview`: Bridge's reading of it is the floor, and the
+ * film is not on Program.
  */
 export const routeMeters = (input: {
   browser: AudioLevels;
   bridge: BridgeMeters | null;
   overlayFromBridge: boolean;
   overlayEffectIds: readonly string[];
+  browserFilms?: ReadonlySet<string>;
 }): AudioLevels => {
-  const { browser, bridge, overlayFromBridge, overlayEffectIds } = input;
+  const { browser, bridge, overlayFromBridge, overlayEffectIds, browserFilms = new Set<string>() } = input;
   if (!bridge) {
     return browser;
   }
@@ -137,14 +148,21 @@ export const routeMeters = (input: {
       }
     }
   }
+  const channels = Object.fromEntries(Object.entries(bridge.channels).map(([id, meter]) => [id, readingOf(meter)]));
+  const preview: string[] = [];
+  for (const id of browserFilms) {
+    channels[id] = browser.channels[id] ? { ...browser.channels[id] } : floorReading();
+    preview.push(id);
+  }
   return {
-    channels: Object.fromEntries(Object.entries(bridge.channels).map(([id, meter]) => [id, readingOf(meter)])),
+    channels,
     master: readingOf(bridge.master),
     overlay: overlayFromBridge ? readingOf(bridge.overlay) : browser.overlay,
     reductions,
     chainError: browser.chainError,
     origin: 'bridge',
     stale: bridge.stale,
+    preview,
   };
 };
 
@@ -200,6 +218,9 @@ export const assignLevels = (target: AudioLevels, next: AudioLevels): void => {
   }
   if (target.stale !== next.stale) {
     target.stale = next.stale;
+  }
+  if (target.preview.length !== next.preview.length || target.preview.some((id, index) => id !== next.preview[index])) {
+    target.preview = [...next.preview];
   }
 };
 

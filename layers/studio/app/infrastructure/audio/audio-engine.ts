@@ -409,7 +409,12 @@ export class AudioEngine {
         anySoloInScene,
       });
       strip.programSend.gain.value = route.program ? 1 : 0;
-      strip.monitorSend.gain.value = monitorGain(route.monitor, channel.monitorInBrowser);
+      // Ramped, not set: a film changes hands between Bridge and the browser while it plays.
+      rampOverlayGain(
+        strip.monitorSend.gain,
+        monitorGain(route.monitor, channel.monitorInBrowser),
+        context.currentTime,
+      );
       tasks.push(strip.insert.sync(channel.effects));
     }
 

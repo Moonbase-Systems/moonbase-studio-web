@@ -1805,6 +1805,26 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     });
   };
 
+  /**
+   * "Once" and "Loop" are not part of an animation's content key: changing them must not rebuild
+   * the picture and restart the film. The film's `<video>` follows the source instead. A film
+   * that ended as "Once" and is set to loop plays again.
+   */
+  const followFilmLoop = (node: ElementNode, element: SceneElement): void => {
+    if (element.type !== 'animation') {
+      return;
+    }
+    const video = node.capture?.element;
+    const file = options.resolveVideoFile?.(element.sourceId);
+    if (!video || !file || file.mediaKind !== 'video' || video.loop === file.loop) {
+      return;
+    }
+    video.loop = file.loop;
+    if (file.loop && video.ended) {
+      void video.play().catch(() => undefined);
+    }
+  };
+
   const syncElement = (rt: Runtime, node: ElementNode, element: SceneElement): Promise<void> => {
     applyPlacement(node, element.transform, element.appearance, element.visibility);
 
@@ -1814,6 +1834,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     if (key === node.contentKey) {
       applyBlur(node, element);
       syncMask(rt, node, element);
+      followFilmLoop(node, element);
       if (sameLayout(node.contentLayout, layout)) {
         return Promise.resolve();
       }

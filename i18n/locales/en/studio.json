@@ -29,6 +29,7 @@
         "failed": "Bridge cannot use “{name}”. The channel is silent on Program.",
         "fileBroken": "Bridge cannot read the file of “{name}”.",
         "fileMissing": "Bridge does not have the file for “{name}”. The channel is silent on Program.",
+        "filmPreview": "This film plays only in the browser, as a preview. Bridge does not send its sound to Program.",
         "lost": "The microphone “{name}” is disconnected. The channel is silent on Program until it returns.",
         "mirrorMissing": "The browser has no microphone with this name. Program plays from Bridge, but it is missing from your headphones and local recordings.",
         "mirrorMissingMonitored": "The browser has no microphone with this name. Program and the monitor play from Bridge, but it is missing from local recordings.",
@@ -694,6 +695,7 @@
           "reset": "First frame",
           "stop": "Stop"
         },
+        "firstFrameOnly": "The scene and Program show this file as its first frame only, so these buttons do nothing.",
         "interval": "Interval",
         "loop": "Loop",
         "noFile": "No file selected",
@@ -716,6 +718,7 @@
         "startHint": "Where video playback starts, in milliseconds. 0 is the beginning.",
         "static": "This file is not animated.",
         "stop": "Stop",
+        "thumbnailOnly": "Speed, position, repeats, trigger, delay, reset, pause on hide and ends other than Hold work only in the small preview for now.",
         "trigger": "Trigger",
         "triggers": {
           "after-delay": "After delay",

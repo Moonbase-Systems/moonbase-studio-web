@@ -210,12 +210,27 @@ describe('sourceMonitorsOnBridge', () => {
       assetId: 'local',
     } as unknown as Source;
     const withVisual: MonitorSplit = { ...split, visualAudio: true };
-    expect(sourceMonitorsOnBridge(clip, withVisual, assets)).toBe(true);
-    expect(sourceMonitorsOnBridge(clip, split, assets)).toBe(false);
-    expect(sourceMonitorsOnBridge(clip, { ...withVisual, player: 'browser' }, assets)).toBe(false);
-    expect(sourceMonitorsOnBridge(clip, withVisual, [])).toBe(false);
+    expect(sourceMonitorsOnBridge(clip, withVisual, assets, true)).toBe(true);
+    expect(sourceMonitorsOnBridge(clip, split, assets, true)).toBe(false);
+    expect(sourceMonitorsOnBridge(clip, { ...withVisual, player: 'browser' }, assets, true)).toBe(false);
+    expect(sourceMonitorsOnBridge(clip, withVisual, [], true)).toBe(false);
     const remote = { ...clip, assetId: 'remote' } as Source;
-    expect(sourceMonitorsOnBridge(remote, withVisual, assets)).toBe(false);
+    expect(sourceMonitorsOnBridge(remote, withVisual, assets, true)).toBe(false);
+  });
+
+  it('leaves a film to the browser until Bridge proves it delivers the film', () => {
+    const clip = {
+      id: 'clip',
+      name: 'Clip',
+      type: 'animation',
+      mediaKind: 'video',
+      assetId: 'local',
+    } as unknown as Source;
+    const withVisual: MonitorSplit = { ...split, visualAudio: true };
+    expect(sourceMonitorsOnBridge(clip, withVisual, assets)).toBe(false);
+    expect(sourceMonitorsOnBridge(clip, withVisual, assets, false)).toBe(false);
+    expect(channelMonitorsInBrowser(['clip'], [clip], withVisual, assets)).toBe(true);
+    expect(channelMonitorsInBrowser(['clip'], [clip], withVisual, assets, true)).toBe(false);
   });
 
   it('keeps a file without a digest, a remote file and an unknown asset in the browser', () => {

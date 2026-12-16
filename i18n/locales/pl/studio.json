@@ -29,6 +29,7 @@
         "failed": "Bridge nie może użyć „{name}”. Kanał milczy na programie.",
         "fileBroken": "Bridge nie potrafi odczytać pliku „{name}”.",
         "fileMissing": "Bridge nie ma pliku dla „{name}”. Kanał milczy na programie.",
+        "filmPreview": "Film gra tylko w przeglądarce, to podgląd. Bridge nie wysyła jego dźwięku na Program.",
         "lost": "Mikrofon „{name}” jest odłączony. Kanał milczy na programie, dopóki mikrofon nie wróci.",
         "mirrorMissing": "Przeglądarka nie ma mikrofonu o tej nazwie. Program gra z Bridge, ale nie usłyszysz go w słuchawkach ani w nagraniu lokalnym.",
         "mirrorMissingMonitored": "Przeglądarka nie ma mikrofonu o tej nazwie. Program i odsłuch grają z Bridge, ale nie usłyszysz go w nagraniu lokalnym.",
@@ -694,6 +695,7 @@
           "reset": "Pierwsza klatka",
           "stop": "Stop"
         },
+        "firstFrameOnly": "Scena i Program pokazują ten plik tylko jako pierwszą klatkę, więc te przyciski nie działają.",
         "interval": "Interwał",
         "loop": "Pętla",
         "noFile": "Nie wybrano pliku",
@@ -716,6 +718,7 @@
         "startHint": "Miejsce w pliku, od którego startuje wideo, w milisekundach. 0 to początek.",
         "static": "To nie jest animacja.",
         "stop": "Stop",
+        "thumbnailOnly": "Prędkość, pozycja, powtórzenia, wyzwalacz, opóźnienie, reset, pauza po ukryciu i zakończenie inne niż „Zostaw klatkę” działają na razie tylko w małym podglądzie.",
         "trigger": "Wyzwalacz",
         "triggers": {
           "after-delay": "Po czasie",

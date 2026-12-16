@@ -13,6 +13,14 @@ import {
 } from '../application/audio-meters';
 import { channelMonitorsInBrowser, initialMonitorSplit, type MonitorSplit } from '../application/bridge-monitor';
 import {
+  type BridgeFilmReading,
+  emptyFilmProof,
+  filmChannelsOnBridge,
+  type FilmProof,
+  sameChannelSet,
+  stepFilmProof,
+} from '../application/film-sound-proof';
+import {
   AudioEngine,
   type AudioGraphSnapshot,
   type MonitorSinkResult,
@@ -20,6 +28,7 @@ import {
 } from '../infrastructure/audio/audio-engine';
 import { type AudioEffect, channelAudibleInScene, enabledChannelIdsInScene } from '../models/audio.domain';
 import { createDefaultOverlayBus } from '../models/overlay-sound.domain';
+import { isVisualSoundSource } from '../models/source.domain';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useBridgeMonitor } from './useBridgeMonitor';
@@ -51,6 +60,7 @@ const snapshotFromStore = (
   project: NonNullable<ReturnType<typeof useStudioSessionStore>['project']>,
   activeSceneId: string | null,
   split: MonitorSplit,
+  filmsOnBridge: ReadonlySet<string>,
 ): AudioGraphSnapshot => {
   const scene = project.scenes.find((item) => item.id === activeSceneId);
   const enabled = enabledChannelIdsInScene(scene, project.audioMixer.channels, project.sources);
@@ -70,7 +80,13 @@ const snapshotFromStore = (
       solo: channel.solo,
       monitoring: channel.monitoring,
       enabledInScene: channelAudibleInScene(channel, enabled),
-      monitorInBrowser: channelMonitorsInBrowser(channel.sourceIds, project.sources, split, project.assets),
+      monitorInBrowser: channelMonitorsInBrowser(
+        channel.sourceIds,
+        project.sources,
+        split,
+        project.assets,
+        filmsOnBridge.has(channel.id),
+      ),
       effects: channel.effects,
     })),
     overlay: {
@@ -94,6 +110,11 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   /** What Bridge measures, while Bridge mixes the program of this document. */
   let meters: BridgeMeters | null = null;
   let staleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Bridge's last reading of each channel, with the `live` flag of contract 1.12 when it has it. */
+  let bridgeReadings: BridgeFilmReading[] = [];
+  let filmProof: FilmProof = emptyFilmProof;
+  /** The film channels whose sound Bridge delivers: the browser keeps them out of the monitor. */
+  const filmsOnBridge = shallowRef<ReadonlySet<string>>(new Set());
   const armedIds = new Set<string>();
   const videoElements = new Map<string, HTMLVideoElement>();
   let engine: AudioEngine | null = null;
@@ -105,7 +126,39 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
     () => bridge.mixesAudio && bridge.loadedProjectId !== null && bridge.loadedProjectId === store.project?.id,
   );
 
+  /** The channels that carry the sound of a film (an MP4 or WebM layer). */
+  const filmChannelIds = (): string[] => {
+    const project = store.project;
+    if (!project) {
+      return [];
+    }
+    const films = new Set(project.sources.filter(isVisualSoundSource).map((source) => source.id));
+    return project.audioMixer.channels
+      .filter((channel) => channel.sourceIds.some((sourceId) => films.has(sourceId)))
+      .map((channel) => channel.id);
+  };
+
+  /**
+   * Who plays each film now. Bridge's readings count only while Bridge mixes this document and
+   * keeps sending: when it goes away or falls silent on the wire, the browser plays at once.
+   */
+  const refreshFilmProof = () => {
+    const proving = fromBridge.value && meters !== null && !meters.stale;
+    filmProof = stepFilmProof({
+      previous: filmProof,
+      channelIds: filmChannelIds(),
+      bridge: proving ? bridgeReadings : null,
+      browser: browser.channels,
+      now: performance.now(),
+    });
+    const next = filmChannelsOnBridge(filmProof);
+    if (!sameChannelSet(next, filmsOnBridge.value)) {
+      filmsOnBridge.value = next;
+    }
+  };
+
   const show = () => {
+    refreshFilmProof();
     assignLevels(
       levels,
       routeMeters({
@@ -113,6 +166,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
         bridge: meters,
         overlayFromBridge: bridge.playsOverlaySounds,
         overlayEffectIds: store.project?.audioMixer.overlay.effects.map((effect) => effect.id) ?? [],
+        browserFilms: new Set(filmChannelIds().filter((id) => !filmsOnBridge.value.has(id))),
       }),
     );
   };
@@ -140,6 +194,12 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
     }
     const now = performance.now();
     meters = stepBridgeMeters(meters ?? restingBridgeMeters(now), event, now);
+    bridgeReadings = event.channels.map((level) => ({
+      channelId: level.channelId,
+      peakDb: level.peakDb,
+      // Contract 1.12 adds `live`. Until the generated types have it, read it where it is.
+      live: (level as { live?: boolean }).live,
+    }));
     armStaleTimer();
     show();
   });
@@ -147,6 +207,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   const stopFromBridgeWatch = watch(
     fromBridge,
     (active) => {
+      bridgeReadings = [];
       if (active) {
         meters = restingBridgeMeters(performance.now());
         armStaleTimer();
@@ -239,7 +300,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
           return null;
         }
         return {
-          snapshot: snapshotFromStore(project, store.activeSceneId, split.value),
+          snapshot: snapshotFromStore(project, store.activeSceneId, split.value, filmsOnBridge.value),
           sourceIds: project.sources.filter((source) => source.type === 'audio').map((source) => source.id),
         };
       },

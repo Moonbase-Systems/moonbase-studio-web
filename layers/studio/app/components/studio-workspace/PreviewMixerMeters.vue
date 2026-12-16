@@ -101,6 +101,9 @@ const note = computed(() => {
       }
     }
   }
+  if (shownChannels.value.some((channel) => audioEngine.levels.preview.includes(channel.id))) {
+    return t('studio.audio.bridge.filmPreview');
+  }
   if (audioEngine.monitorSplit.value.player === 'bridge' && bridge.monitor?.state === 'failed') {
     return t('studio.audio.bridge.monitorFailed');
   }
