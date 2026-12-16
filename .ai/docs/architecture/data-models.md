@@ -267,6 +267,8 @@ Inter-scene effect definition (project library).
 
 Distinct from `SceneAnimation`. Assignment: `Scene.settings.defaultTransitionId`; optional future `TransitionEdge` (`fromSceneId`, `toSceneId`, `transitionId`).
 
+The scene context menu has a Transition submenu: Cut, or Fade 300, 500 or 1000 ms. `setSceneEntryTransition` sets `defaultTransitionId` in one history step: Cut sets `null`, a fade reuses a `fade` of that length with `curve: 'linear'` or adds one, and `fade` entries that no scene uses any more are removed. `sceneEntryTransition` reads the choice back; a type the menu does not set (`dissolve`, `slide`, `zoom`) shows as `other` and stays until another choice replaces it. The editor preview plays `fade` only. Bridge fades on Program only when `bridge.playsTransitions` is true (feature `scene_transitions`, contract 1.8); every other type, and every scene change on an older Bridge, is a cut there, and with a Bridge connected the submenu says so.
+
 ---
 
 ## AudioMixer

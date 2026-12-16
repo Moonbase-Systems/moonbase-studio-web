@@ -214,6 +214,14 @@ Model `SceneBackground`. Renderer je rysuje, panelu nie ma.
 | `color`    | kolor                       | gdy `kind` = `color`     | —         | Od razu | Od razu. Wraz z `kind`.                                                                         |
 | `assetId`  | identyfikator assetu obrazu | gdy `kind` = `image`     | —         | Od razu | Od razu. Renderer bierze adres assetu tą samą ścieżką co obraz warstwy.                         |
 
+### Przejście wejściowe
+
+Menu kontekstowe sceny, podmenu „Przejście”. Pole `Scene.settings.defaultTransitionId`, model `Transition` w [data-models.md](./architecture/data-models.md).
+
+| Właściwość            | Typ                   | Zakres                             | Domyślnie | Dostęp  | Wdrożenie                                                                                                                                                                                                                                                                               |
+| --------------------- | --------------------- | ---------------------------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultTransitionId` | `TransitionId`/`null` | cięcie, fade 300, 500 albo 1000 ms | `null`    | Od razu | Działa (`setSceneEntryTransition`, jeden krok historii). Bridge gra tylko `fade`, gdy ogłasza `scene_transitions` (`playsTransitions`). Bez tej funkcji tnie, a podmenu to mówi. Inny typ z pliku (`dissolve`, `slide`, `zoom`) podmenu pokazuje z uwagą, że Bridge gra go jako cięcie. |
+
 ## 9. Skróty
 
 `mod` to Ctrl na Windows i Linux oraz Cmd na macOS. Jeden skrót należy do jednej akcji. Push-to-talk i push-to-mute wykluczają się na tym samym kanale. Shift+strzałki są zajęte przez kolejność warstw, więc przesuwanie o większy krok idzie na Alt+strzałki.
