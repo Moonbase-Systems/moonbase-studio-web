@@ -2,7 +2,7 @@
   "type": "audio.levels",
   "payload": {
     "channels": [
-      { "channelId": "ch-host", "peakDb": -6.5, "rmsDb": -18.2, "live": true },
+      { "channelId": "ch-host", "peakDb": -6.5, "rmsDb": -18.2, "live": true, "positionMs": 4210.5 },
       { "channelId": "ch-guest", "peakDb": -60.0, "rmsDb": -60.0, "live": false }
     ],
     "master": { "peakDb": -4.0, "rmsDb": -16.8 },

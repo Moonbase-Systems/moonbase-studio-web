@@ -25,7 +25,8 @@ export const audioLevels = {
         "channelId": "ch-host",
         "peakDb": -6.5,
         "rmsDb": -18.2,
-        "live": true
+        "live": true,
+        "positionMs": 4210.5
       },
       {
         "channelId": "ch-guest",
