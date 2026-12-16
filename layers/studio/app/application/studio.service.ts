@@ -88,6 +88,7 @@ import {
   setMonitorDevice,
   setSceneBackground,
   setSceneDefaultTransition,
+  setSceneEntryTransition,
   setSelectedLayers,
   undo,
   updateAnimationSource,
@@ -121,6 +122,7 @@ import type {
   OverlayTriggerDraft,
 } from './commands/overlay-sound-commands';
 import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from './commands/project-commands';
+import type { SceneEntryTransition } from './commands/scene-commands';
 import type {
   AnimationSourceChanges,
   AudioDeviceReplacementChange,
@@ -374,6 +376,9 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     setSceneDefaultTransition: (sceneId: SceneId, transitionId: TransitionId | null) =>
       run((session, context) => setSceneDefaultTransition(session, sceneId, transitionId, context)),
+
+    setSceneEntryTransition: (sceneId: SceneId, choice: SceneEntryTransition) =>
+      run((session, context) => setSceneEntryTransition(session, sceneId, choice, context)),
 
     addSource: (definition: SourceDefinition) => run((session, context) => addSource(session, definition, context)),
 

@@ -18,6 +18,7 @@ import type {
   ProjectChanges,
   StreamOutputChanges,
 } from '../application/commands/project-commands';
+import type { SceneEntryTransition } from '../application/commands/scene-commands';
 import type {
   AnimationSourceChanges,
   AudioDeviceReplacementChange,
@@ -195,6 +196,8 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       service.setSceneBackground(sceneId, background),
     setSceneDefaultTransition: (sceneId: SceneId, transitionId: TransitionId | null) =>
       service.setSceneDefaultTransition(sceneId, transitionId),
+    setSceneEntryTransition: (sceneId: SceneId, choice: SceneEntryTransition) =>
+      service.setSceneEntryTransition(sceneId, choice),
     addSource: (definition: SourceDefinition) => service.addSource(definition),
     renameSource: (sourceId: SourceId, name: string) => service.renameSource(sourceId, name),
     updateBrowserSource: (sourceId: SourceId, changes: BrowserSourceChanges) =>

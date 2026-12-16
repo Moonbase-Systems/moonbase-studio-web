@@ -1,4 +1,5 @@
 import type { SceneId, TransitionId } from '../../models/ids.domain';
+import type { Project } from '../../models/project.domain';
 import { createEmptyScene, type SceneBackground } from '../../models/scene.domain';
 import { portErr } from '../../ports/result';
 import { displayNameSchema } from '../../schemas/display-name.schema';
@@ -333,6 +334,78 @@ export const setSceneDefaultTransition = (
     (project) => {
       const scene = project.scenes.find((item) => item.id === sceneId)!;
       scene.settings.defaultTransitionId = transitionId;
+    },
+    ctx,
+  );
+};
+
+/** How a scene enters Program, as the scene menu offers it. */
+export type SceneEntryTransition = { kind: 'cut' } | { kind: 'fade'; durationMs: number };
+
+/** What a scene's default transition is for the menu. Types the menu does not set show as `other`. */
+export const sceneEntryTransition = (
+  project: Project,
+  sceneId: SceneId,
+): SceneEntryTransition | { kind: 'other'; type: string } => {
+  const transitionId = project.scenes.find((scene) => scene.id === sceneId)?.settings.defaultTransitionId;
+  const transition = transitionId ? project.transitions.find((item) => item.id === transitionId) : undefined;
+  if (!transition || transition.type === 'cut') {
+    return { kind: 'cut' };
+  }
+  if (transition.type === 'fade') {
+    return { kind: 'fade', durationMs: transition.durationMs };
+  }
+  return { kind: 'other', type: transition.type };
+};
+
+/**
+ * Sets how a scene enters Program in one step. A fade reuses a linear fade of the same length or
+ * adds one. Fades no scene uses any more are removed, so the project does not collect them.
+ */
+export const setSceneEntryTransition = (
+  session: StudioSession,
+  sceneId: SceneId,
+  choice: SceneEntryTransition,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  if (!findSceneInProject(session.project, sceneId)) {
+    return portErr({ kind: 'scene-not-found', sceneId });
+  }
+  if (choice.kind === 'fade' && !(Number.isFinite(choice.durationMs) && choice.durationMs > 0)) {
+    return portErr({ kind: 'invalid-argument', message: 'A fade needs a duration above zero' });
+  }
+
+  return withClonedProject(
+    session,
+    (project) => {
+      const scene = project.scenes.find((item) => item.id === sceneId)!;
+      if (choice.kind === 'cut') {
+        scene.settings.defaultTransitionId = null;
+      } else {
+        let fade = project.transitions.find(
+          (item) => item.type === 'fade' && item.durationMs === choice.durationMs && item.settings.curve === 'linear',
+        );
+        if (!fade) {
+          fade = {
+            id: ctx.generateId(),
+            type: 'fade',
+            durationMs: choice.durationMs,
+            easing: 'linear',
+            settings: { curve: 'linear' },
+          };
+          project.transitions.push(fade);
+        }
+        scene.settings.defaultTransitionId = fade.id;
+      }
+      const used = new Set(project.scenes.map((item) => item.settings.defaultTransitionId));
+      project.transitions = project.transitions.filter((item) => item.type !== 'fade' || used.has(item.id));
     },
     ctx,
   );
