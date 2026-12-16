@@ -4,6 +4,7 @@ import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigg
 import { type PendingStreamCommand, streamControls } from '../../application/stream-controls';
 import { rtmpFailure } from '../../application/stream-errors';
 import { streamSettingsIssue } from '../../application/stream-settings';
+import { useBridgeRecording } from '../../composables/useBridgeRecording';
 import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -11,10 +12,12 @@ import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
+import StudioBridgeRecording from './StudioBridgeRecording.vue';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
 const recording = useStudioRecording();
+const bridgeRecording = useBridgeRecording();
 
 const open = ref(false);
 const bridge = useBridgeConnectionStore();
@@ -141,7 +144,9 @@ const bridgeBadgeTitle = computed(() => {
 const syncText = computed(() => {
   const foreign = projectSync.foreign;
   if (foreign) {
-    return t('studio.transport.sync.foreign', { name: foreign.name ?? foreign.id });
+    // A stream names the wait first. Without one, the file Bridge writes is the reason.
+    const key = stream.value.active ? 'foreign' : 'foreignRecording';
+    return t(`studio.transport.sync.${key}`, { name: foreign.name ?? foreign.id });
   }
   const sync = projectSync.state;
   const refusal = sync.refused;
@@ -239,6 +244,14 @@ const transportStatus = computed(() => {
   return t('studio.transport.statusIdle');
 });
 
+/**
+ * Record belongs to Bridge: it writes Program to a file, not the scene edited here. The button
+ * says so, and the tooltip tells the rest.
+ */
+const recordsProgram = bridgeRecording.recordsProgram;
+const recordHint = computed(() => (recordsProgram.value ? t('studio.bridgeRecording.hint') : undefined));
+const recordDisabled = bridgeRecording.recordDisabled;
+
 const transportLabels = computed(() => ({
   group: t('studio.transport.group'),
   status: transportStatus.value,
@@ -246,12 +259,12 @@ const transportLabels = computed(() => ({
   resume: t('studio.transport.resume'),
   stop: t('studio.transport.stop'),
   stream: t('studio.transport.stream'),
-  record: t('studio.transport.record'),
+  record: recordsProgram.value ? t('studio.bridgeRecording.record') : t('studio.transport.record'),
 }));
 
 function onTransportStart(mode: 'stream' | 'record') {
   if (mode === 'record') {
-    void recording.start();
+    bridgeRecording.record(() => void recording.start());
     return;
   }
   if (stream.value.canStart) {
@@ -324,6 +337,9 @@ async function leaveToHome() {
           :state="transportState"
           :time="elapsedLabel"
           :stream-disabled="streamDisabled"
+          :record-disabled="recordDisabled"
+          :title="recordHint"
+          :aria-description="recordHint"
           :pausable="!stream.active"
           :labels="transportLabels"
           :disabled="stream.active && pendingStream !== null"
@@ -332,6 +348,7 @@ async function leaveToHome() {
           @resume="onTransportResume"
           @stop="onTransportStop"
         />
+        <StudioBridgeRecording />
         <span
           class="bg-line h-xx-lg w-px shrink-0"
           aria-hidden="true"
@@ -347,6 +364,7 @@ async function leaveToHome() {
           <BaseStatusBadge
             state="offline"
             :label="t('studio.transport.controller')"
+            class="hidden xl:inline-flex"
           />
         </div>
         <span

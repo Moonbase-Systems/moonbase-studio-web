@@ -278,6 +278,51 @@
       "project": "Creating project",
       "session": "Initializing session"
     },
+    "bridgeRecording": {
+      "close": "Close",
+      "error": {
+        "busy": "Bridge cannot start a recording right now. Wait until the project is in Bridge, and try again.",
+        "disk_full": "The disk filled up. The file plays up to that point. Free some space and start recording again.",
+        "disk_low": "There is too little space on the disk. A file, if one was made, is complete. Free some space on the recording disk and start again.",
+        "encoder_failed": "Encoder {encoder} did not start. Close other programs that encode video, or change the encoder in the output settings, and try again.",
+        "exited": "FFmpeg stopped working during the recording. The file plays up to that point. Start again.",
+        "ffmpeg_missing": "Bridge has no FFmpeg, so it cannot record. Reinstall Bridge.",
+        "file_exists": "A file with that name already existed, so Bridge did not overwrite it. Start recording again.",
+        "folder_unavailable": "Bridge cannot write to its recording folder. Check that the disk is connected and the folder exists and is not read-only. You can also start Bridge with another folder (option --recording-dir).",
+        "no_answer": "Bridge did not answer. Check that Bridge is running and try again.",
+        "not_finalized": "Bridge could not close the file properly. It should play, but it may lack its length and seeking. Make a copy before you use it.",
+        "profile_invalid": "Bridge cannot record this picture size or frame rate. Check the picture size and frames per second in the output settings.",
+        "spawn_failed": "Bridge could not start FFmpeg. Restart Bridge and try again.",
+        "start_timeout": "The recording did not start within a few seconds. Try again. If it keeps happening, restart Bridge.",
+        "unknown": "The recording was interrupted. Try again. If it keeps happening, restart Bridge.",
+        "write_failed": "The file stopped being written. Check the disk. The recording plays up to that point. Start again, preferably on another disk."
+      },
+      "freeLeft": "Free space: {free} GB.",
+      "group": "Program recording",
+      "hint": "Records what Bridge sends on air (Program) to a file in Bridge's folder. It does not record the scene you are editing. Recording goes on after you close this tab.",
+      "lowDisk": "Low space",
+      "lowDiskHint": "The disk is running low. Free some space: Bridge stops the recording before the disk is full.",
+      "record": "Record Program",
+      "retry": "Try again",
+      "saved": "Saved",
+      "savedFile": "Saved: {file}",
+      "status": {
+        "error": "Recording error",
+        "idle": "Not recording",
+        "recording": "Recording",
+        "starting": "Starting…",
+        "stopping": "Closing the file…"
+      },
+      "statusShort": {
+        "error": "Error",
+        "idle": "Off",
+        "recording": "REC",
+        "starting": "Start…",
+        "stopping": "Closing…"
+      },
+      "stop": "Stop recording",
+      "where": "{folder}\n{file}"
+    },
     "contextMenu": {
       "deleteElement": "Delete element",
       "deleteSelected": "Delete selected",
@@ -999,6 +1044,7 @@
       "stream": "Stream",
       "sync": {
         "foreign": "Bridge is streaming another project: “{name}”. This project goes to Bridge once that stream stops.",
+        "foreignRecording": "Bridge is recording another project: “{name}”. This project goes to Bridge once that recording ends.",
         "invalid": "Bridge refused the project: {path}",
         "sending": "Sending the project to Bridge…",
         "synced": "Project in Bridge, revision {revision}",

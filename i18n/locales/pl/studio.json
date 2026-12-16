@@ -278,6 +278,51 @@
       "project": "Tworzenie projektu",
       "session": "Inicjalizacja sesji"
     },
+    "bridgeRecording": {
+      "close": "Zamknij",
+      "error": {
+        "busy": "Bridge nie może teraz zacząć nagrania. Poczekaj, aż projekt trafi do Bridge, i spróbuj jeszcze raz.",
+        "disk_full": "Dysk się zapełnił. Plik odtwarza się do tego miejsca. Zwolnij miejsce i zacznij nagrywanie jeszcze raz.",
+        "disk_low": "Na dysku jest za mało miejsca. Plik, jeśli powstał, jest kompletny. Zwolnij miejsce na dysku nagrań i zacznij jeszcze raz.",
+        "encoder_failed": "Koder {encoder} nie włączył się. Zamknij programy, które też kodują obraz, albo zmień koder w ustawieniach wyjścia, i spróbuj jeszcze raz.",
+        "exited": "FFmpeg przestał działać w czasie nagrania. Plik odtwarza się do tego miejsca. Zacznij jeszcze raz.",
+        "ffmpeg_missing": "Bridge nie ma FFmpeg, więc nie nagra pliku. Zainstaluj Bridge od nowa.",
+        "file_exists": "Plik o tej nazwie już istniał, więc Bridge go nie nadpisał. Zacznij nagrywanie jeszcze raz.",
+        "folder_unavailable": "Bridge nie może zapisywać w folderze nagrań. Sprawdź, czy dysk jest podłączony i czy folder istnieje i nie jest tylko do odczytu. Możesz też uruchomić Bridge z innym folderem (opcja --recording-dir).",
+        "no_answer": "Bridge nie odpowiedział. Sprawdź, czy Bridge działa, i spróbuj jeszcze raz.",
+        "not_finalized": "Bridge nie zamknął pliku do końca. Plik powinien się odtwarzać, ale może nie mieć długości i przewijania. Zrób jego kopię, zanim go użyjesz.",
+        "profile_invalid": "Bridge nie nagra obrazu o takim rozmiarze lub liczbie klatek. Sprawdź rozmiar obrazu i liczbę klatek na sekundę w ustawieniach wyjścia.",
+        "spawn_failed": "Bridge nie uruchomił FFmpeg. Uruchom Bridge ponownie i spróbuj jeszcze raz.",
+        "start_timeout": "Nagranie nie ruszyło w ciągu kilku sekund. Spróbuj jeszcze raz. Jeśli to się powtarza, uruchom Bridge ponownie.",
+        "unknown": "Nagranie zostało przerwane. Spróbuj jeszcze raz. Jeśli to się powtarza, uruchom Bridge ponownie.",
+        "write_failed": "Plik przestał się zapisywać. Sprawdź dysk. Nagranie odtwarza się do tego miejsca. Zacznij jeszcze raz, najlepiej na innym dysku."
+      },
+      "freeLeft": "Wolne miejsce: {free} GB.",
+      "group": "Nagrywanie Programu",
+      "hint": "Nagrywa to, co Bridge wysyła na antenę (Program), do pliku w folderze Bridge. Nie nagrywa edytowanej sceny. Nagrywanie trwa dalej po zamknięciu tej karty.",
+      "lowDisk": "Mało miejsca",
+      "lowDiskHint": "Na dysku zostało mało miejsca. Zwolnij miejsce, bo Bridge zatrzyma nagranie, zanim dysk się zapełni.",
+      "record": "Nagraj Program",
+      "retry": "Spróbuj ponownie",
+      "saved": "Zapisano",
+      "savedFile": "Zapisano: {file}",
+      "status": {
+        "error": "Błąd nagrania",
+        "idle": "Bez nagrania",
+        "recording": "Nagrywanie",
+        "starting": "Start nagrania…",
+        "stopping": "Kończenie pliku…"
+      },
+      "statusShort": {
+        "error": "Błąd",
+        "idle": "Bez nagrania",
+        "recording": "REC",
+        "starting": "Start…",
+        "stopping": "Koniec…"
+      },
+      "stop": "Zatrzymaj nagranie",
+      "where": "{folder}\n{file}"
+    },
     "contextMenu": {
       "deleteElement": "Usuń element",
       "deleteSelected": "Usuń zaznaczone",
@@ -999,6 +1044,7 @@
       "stream": "Stream",
       "sync": {
         "foreign": "Bridge nadaje inny projekt: „{name}”. Ten projekt trafi do Bridge po zatrzymaniu transmisji.",
+        "foreignRecording": "Bridge nagrywa inny projekt: „{name}”. Ten projekt trafi do Bridge po zakończeniu nagrywania.",
         "invalid": "Bridge nie przyjął projektu: {path}",
         "sending": "Wysyłanie projektu do Bridge…",
         "synced": "Projekt w Bridge, rewizja {revision}",

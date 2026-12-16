@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { RECORDING_FAILURE_REASONS } from './recording-errors';
+
 const root = resolve(__dirname, '../../../../i18n/locales');
 
 const keysOf = (language: string): string[] => {
@@ -70,6 +72,34 @@ describe('studio texts', () => {
       ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.autoSetup.${key}`);
       }
+    }
+  });
+
+  it('has a recording text for every reason and state in both', () => {
+    for (const language of ['en', 'pl']) {
+      const keys = keysOf(language);
+      const wanted = [
+        'group',
+        'record',
+        'hint',
+        'stop',
+        'retry',
+        'close',
+        'lowDisk',
+        'lowDiskHint',
+        'saved',
+        'savedFile',
+        'freeLeft',
+        ...['idle', 'starting', 'recording', 'stopping', 'error'].flatMap((state) => [
+          `status.${state}`,
+          `statusShort.${state}`,
+        ]),
+        ...[...RECORDING_FAILURE_REASONS, 'unknown', 'busy', 'no_answer'].map((reason) => `error.${reason}`),
+      ];
+      for (const key of wanted) {
+        expect(keys, `${language} ${key}`).toContain(`studio.bridgeRecording.${key}`);
+      }
+      expect(keys, language).toContain('studio.transport.sync.foreignRecording');
     }
   });
 
