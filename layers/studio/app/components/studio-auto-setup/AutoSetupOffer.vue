@@ -25,7 +25,8 @@ const headingId = useId();
       <button
         type="button"
         class="text-body-sm text-accent hover:text-accent-dim focus-visible:ring-accent focus-visible:ring-offset-surface font-sans outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-        @click="autoSetup.open()"
+        :data-auto-setup-offer-open="true"
+        @click="autoSetup.open('offer')"
       >
         {{ t('studio.autoSetup.open') }}
       </button>

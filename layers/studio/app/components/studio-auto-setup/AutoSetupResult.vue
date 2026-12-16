@@ -5,6 +5,8 @@ import type { RecommendationWarning } from '../../application/stream-recommendat
 const props = defineProps<{
   rows: ProposalRow[];
   warnings: RecommendationWarning[];
+  /** A target was really picked, so "the highest level that fits" is true. */
+  fits: boolean;
   encoderLabel: (id: string) => string;
 }>();
 
@@ -42,7 +44,10 @@ const sizeChanges = computed(() => props.rows.some((row) => row.id === 'frame' &
 
 <template>
   <div class="gap-sm flex flex-col">
-    <p class="text-body-sm text-on-surface-dim font-sans">
+    <p
+      v-if="fits"
+      class="text-body-sm text-on-surface-dim font-sans"
+    >
       {{ t('studio.autoSetup.reason') }}
     </p>
 

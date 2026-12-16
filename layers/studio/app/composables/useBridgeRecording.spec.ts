@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { effectScope, ref } from 'vue';
+import { effectScope, nextTick, ref } from 'vue';
 
 import type { BridgeConnectionState } from '../application/bridge-connection';
 import type { RecordingStatePayload } from '../models/bridge/contract.generated';
@@ -153,9 +153,12 @@ describe('useBridgeRecording', () => {
 
   it('names the saved file only after this tab saw the recording end', async () => {
     const { emit, scope } = setup();
-    // A fresh tab meets an idle Bridge that names last week's file.
-    emit(connected({ ...idle, file: 'old.mkv', folder: '/v' }));
+    // A fresh tab meets an idle Bridge that names last week's file, also when the snapshot
+    // arrives after the tab started to look.
+    emit(connected(null));
     const recording = scope.run(() => useBridgeRecording());
+    emit(connected({ ...idle, file: 'old.mkv', folder: '/v' }));
+    await nextTick();
     expect(recording?.notice.value).toBeNull();
 
     emit(connected({ ...recordingState.payload }));

@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from 'reka-ui';
 
+import { showsFitReason } from '../../application/auto-setup';
 import { useAutoSetup } from '../../composables/useAutoSetup';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -58,6 +59,12 @@ function onOpenAutoFocus(event: Event): void {
   event.preventDefault();
 }
 
+/** Back to where the operator came from: the offer's button if it is still there, else the menu. */
+function onCloseAutoFocus(event: Event): void {
+  event.preventDefault();
+  autoSetup.returnFocus();
+}
+
 function onApply(): void {
   autoSetup.apply();
 }
@@ -70,6 +77,7 @@ function onApply(): void {
       <DialogContent
         class="border-line bg-surface-container p-xxxx-lg gap-md fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-6.4rem)] w-[min(72rem,calc(100vw-3.2rem))] -translate-x-1/2 -translate-y-1/2 flex-col border outline-none"
         @open-auto-focus="onOpenAutoFocus"
+        @close-auto-focus="onCloseAutoFocus"
       >
         <BaseFrameBrackets
           corners="all"
@@ -130,6 +138,7 @@ function onApply(): void {
             v-else-if="autoSetup.recommendation.value"
             :rows="autoSetup.rows.value"
             :warnings="autoSetup.recommendation.value.warnings"
+            :fits="showsFitReason(autoSetup.recommendation.value)"
             :encoder-label="encoderLabel"
           />
         </div>
