@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { bridgeIgnoresEarlyOffset } from '../../../application/bridge-sync-offset';
 import { useStudioAudioEngine } from '../../../composables/useStudioAudioEngine';
 import { peekOverlayAssetUrl } from '../../../infrastructure/audio/overlay-asset-url';
 import {
@@ -14,6 +15,7 @@ import {
 import type { ChannelId, SceneId } from '../../../models/ids.domain';
 import type { AudioVisualElement } from '../../../models/scene-elements';
 import type { AudioSource } from '../../../models/source.domain';
+import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
 import AudioBalanceSlider from '../AudioBalanceSlider.vue';
 import AudioVolumeSlider from '../AudioVolumeSlider.vue';
@@ -36,6 +38,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const store = useStudioSessionStore();
 const audioEngine = useStudioAudioEngine();
+const bridge = useBridgeConnectionStore();
 
 const advancedOpen = ref(false);
 
@@ -50,6 +53,17 @@ const channelSources = computed(() => {
   return (store.project?.sources.filter((source) => source.type === 'audio' && ids.has(source.id)) ??
     []) as AudioSource[];
 });
+
+const offsetNote = computed(() =>
+  bridgeIgnoresEarlyOffset({
+    mixesAudio: bridge.mixesAudio,
+    loadedProjectId: bridge.loadedProjectId,
+    projectId: store.project?.id ?? null,
+    syncOffsetMs: channel.value?.syncOffsetMs ?? 0,
+  })
+    ? t('studio.audio.bridge.offsetEarly')
+    : '',
+);
 
 function patchChannel(changes: Parameters<typeof store.updateAudioChannel>[1]) {
   const current = channel.value;
@@ -269,6 +283,14 @@ function decorationClass(active: boolean) {
           @change="commitOffset"
         />
       </div>
+      <p
+        v-if="offsetNote"
+        role="status"
+        aria-atomic="true"
+        class="text-body-sm text-on-surface font-sans"
+      >
+        {{ offsetNote }}
+      </p>
       <div
         v-if="channelSources.some((source) => source.assetId)"
         :class="rowClass"

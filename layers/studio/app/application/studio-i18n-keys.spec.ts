@@ -34,6 +34,7 @@ describe('studio texts', () => {
         'audio.bridge.overlayMissing',
         'audio.bridge.overlayRecordingMissing',
         'audio.bridge.overlayUrlOnly',
+        'audio.bridge.offsetEarly',
       ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.${key}`);
       }

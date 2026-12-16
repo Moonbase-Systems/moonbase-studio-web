@@ -35,6 +35,7 @@
         "monitorEcho": "Bridge nagrywa dźwięk systemu z tego samego wyjścia, na którym gra odsłuch, więc odsłuch wraca na program. Wybierz inne wyjście odsłuchu.",
         "monitorFailed": "Bridge nie może odtworzyć odsłuchu na wybranym wyjściu. Program gra dalej.",
         "noReadings": "Bridge nie przysyła poziomów dźwięku.",
+        "offsetEarly": "Bridge nie potrafi puścić kanału wcześniej, więc gra go tak, jakby przesunięcie wynosiło 0. Zamiast tego opóźnij pozostałe kanały.",
         "overlayBroken": "Bridge nie może odczytać pliku dźwięku. Nie słychać go na programie ani w odsłuchu z Bridge, jest tylko w nagraniu lokalnym.",
         "overlayBrowserOnly": "Dźwięki nakładek grają tylko w tej przeglądarce. Bridge nie wysyła ich jeszcze na program.",
         "overlayMissing": "Bridge nie ma jeszcze pliku dźwięku. Nie słychać go na programie ani w odsłuchu z Bridge, jest tylko w nagraniu lokalnym.",

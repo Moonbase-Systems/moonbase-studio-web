@@ -35,6 +35,7 @@
         "monitorEcho": "Bridge captures system audio from the same output as the monitor, so monitored sound returns to Program. Choose another output for the monitor.",
         "monitorFailed": "Bridge cannot play the monitor on the chosen output. Program is not affected.",
         "noReadings": "Bridge is not sending audio levels.",
+        "offsetEarly": "Bridge cannot play a channel earlier, so it plays this channel as if the offset were 0. Delay the other channels instead.",
         "overlayBroken": "Bridge cannot read a sound file. The sound is not on Program or in Bridge's monitor, only in local recordings.",
         "overlayBrowserOnly": "Overlay sounds play only in this browser. Bridge does not send them to Program yet.",
         "overlayMissing": "Bridge does not have a sound file yet. The sound is not on Program or in Bridge's monitor, only in local recordings.",
