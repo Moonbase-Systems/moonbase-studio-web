@@ -10,10 +10,12 @@ import {
 } from 'reka-ui';
 
 import { showsFitReason } from '../../application/auto-setup';
+import { estimatedSeconds } from '../../application/auto-setup-measure';
 import { useAutoSetup } from '../../composables/useAutoSetup';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { optionTextActionClass } from '../studio-top-bar/studio-option-classes';
+import AutoSetupMeasure from './AutoSetupMeasure.vue';
 import AutoSetupQuestions from './AutoSetupQuestions.vue';
 import AutoSetupResult from './AutoSetupResult.vue';
 
@@ -23,14 +25,23 @@ const bridge = useBridgeConnectionStore();
 const autoSetup = useAutoSetup();
 const { answers } = autoSetup;
 
-const STEP_TOTAL = 2;
 const headingRef = ref<HTMLElement | null>(null);
 
-const stepNumber = computed(() => (autoSetup.step.value === 'questions' ? 1 : 2));
-const stepLabel = computed(() => t('studio.autoSetup.stepLabel', { current: stepNumber.value, total: STEP_TOTAL }));
-const heading = computed(() =>
-  t(autoSetup.step.value === 'questions' ? 'studio.autoSetup.questionsHeading' : 'studio.autoSetup.resultHeading'),
+const stepLabel = computed(() =>
+  t('studio.autoSetup.stepLabel', { current: autoSetup.stepNumber.value, total: autoSetup.stepTotal.value }),
 );
+const HEADINGS = {
+  questions: 'studio.autoSetup.questionsHeading',
+  measure: 'studio.autoSetup.measure.heading',
+  result: 'studio.autoSetup.resultHeading',
+} as const;
+const heading = computed(() => t(HEADINGS[autoSetup.step.value]));
+
+const phaseKind = computed(() => autoSetup.phase.value.kind);
+const running = computed(() => phaseKind.value === 'running' || phaseKind.value === 'starting');
+/** Bridge can take a new run: nothing is going and nothing is in the way. */
+const canMeasure = computed(() => bridge.canBenchmark && (phaseKind.value === 'ready' || phaseKind.value === 'ended'));
+const seconds = computed(() => estimatedSeconds(bridge.hello?.capabilities.encoders.length ?? 1));
 
 const blocked = computed(() => {
   const reason = autoSetup.availability.value.reason;
@@ -44,6 +55,12 @@ function encoderLabel(id: string): string {
   return bridge.hello?.capabilities.encoders.find((encoder) => encoder.id === id)?.name ?? id;
 }
 
+/** The earlier measurement, in the words of the note. `null` unless it can be used as it is. */
+const earlier = computed(() => {
+  const result = autoSetup.earlier.value;
+  return result ? { at: result.measuredAt, adapter: result.adapter } : null;
+});
+
 /** Moves focus to the step heading so a screen reader starts reading the new step. */
 function focusHeading(): void {
   void nextTick(() => headingRef.value?.focus());
@@ -53,6 +70,17 @@ watch(
   () => autoSetup.step.value,
   () => focusHeading(),
 );
+
+/**
+ * The button under the pointer becomes another one (Measure, Stop, Measure again), so focus moves
+ * to the one that is there now. Otherwise a keyboard user would be left on nothing.
+ */
+watch(phaseKind, () => {
+  if (autoSetup.step.value !== 'measure') {
+    return;
+  }
+  void nextTick(() => document.querySelector<HTMLElement>('[data-auto-setup-primary]')?.focus());
+});
 
 /** Focus stays on the dialog, so a screen reader reads the title first. Tab reaches the controls. */
 function onOpenAutoFocus(event: Event): void {
@@ -134,12 +162,20 @@ function onApply(): void {
             :without-bridge="bridge.hello === null"
             @submit="autoSetup.next()"
           />
+          <AutoSetupMeasure
+            v-else-if="autoSetup.step.value === 'measure'"
+            :phase="autoSetup.phase.value"
+            :seconds="seconds"
+            :earlier="earlier"
+            :encoder-label="encoderLabel"
+          />
           <AutoSetupResult
             v-else-if="autoSetup.recommendation.value"
             :rows="autoSetup.rows.value"
             :warnings="autoSetup.recommendation.value.warnings"
             :fits="showsFitReason(autoSetup.recommendation.value)"
             :encoder-label="encoderLabel"
+            :measured="autoSetup.measured.value"
           />
         </div>
 
@@ -169,6 +205,57 @@ function onApply(): void {
               {{ t('studio.autoSetup.next') }}
             </button>
           </template>
+          <template v-else-if="autoSetup.step.value === 'measure'">
+            <button
+              v-if="running"
+              type="button"
+              data-auto-setup-primary
+              :class="[optionTextActionClass, 'text-accent disabled:text-on-surface-dim disabled:cursor-not-allowed']"
+              :disabled="autoSetup.stopping.value"
+              @click="autoSetup.stop()"
+            >
+              {{ t(autoSetup.stopping.value ? 'studio.autoSetup.measure.stopping' : 'studio.autoSetup.measure.stop') }}
+            </button>
+            <button
+              v-else
+              type="button"
+              data-auto-setup-primary
+              :class="[optionTextActionClass, 'text-accent disabled:text-on-surface-dim disabled:cursor-not-allowed']"
+              :disabled="!canMeasure"
+              @click="autoSetup.measure()"
+            >
+              {{
+                phaseKind === 'ended'
+                  ? t('studio.autoSetup.measure.again')
+                  : t('studio.autoSetup.measure.start', { seconds })
+              }}
+            </button>
+            <button
+              v-if="phaseKind === 'ready' && earlier"
+              type="button"
+              :class="optionTextActionClass"
+              @click="autoSetup.useEarlier()"
+            >
+              {{ t('studio.autoSetup.measure.useEarlier') }}
+            </button>
+            <button
+              type="button"
+              :class="optionTextActionClass"
+              @click="autoSetup.skip()"
+            >
+              {{
+                t(phaseKind === 'ended' ? 'studio.autoSetup.measure.continueEstimate' : 'studio.autoSetup.measure.skip')
+              }}
+            </button>
+            <button
+              v-if="!running"
+              type="button"
+              :class="optionTextActionClass"
+              @click="autoSetup.back()"
+            >
+              {{ t('studio.autoSetup.back') }}
+            </button>
+          </template>
           <template v-else>
             <button
               type="button"
@@ -184,6 +271,18 @@ function onApply(): void {
               @click="autoSetup.back()"
             >
               {{ t('studio.autoSetup.back') }}
+            </button>
+            <button
+              v-if="bridge.canBenchmark"
+              type="button"
+              :class="optionTextActionClass"
+              @click="autoSetup.remeasure()"
+            >
+              {{
+                t(autoSetup.measured.value ? 'studio.autoSetup.measure.again' : 'studio.autoSetup.measure.start', {
+                  seconds,
+                })
+              }}
             </button>
             <span class="text-body-x-sm text-on-surface-dim ml-auto font-sans">
               {{ t('studio.autoSetup.undoHint') }}

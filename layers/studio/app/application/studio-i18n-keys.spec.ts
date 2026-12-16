@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { MEASURE_OUTCOMES } from './auto-setup-measure';
 import { RECORDING_FAILURE_REASONS } from './recording-errors';
 
 const root = resolve(__dirname, '../../../../i18n/locales');
@@ -65,6 +66,26 @@ describe('studio texts', () => {
         'apply',
         'undoHint',
         'scaleNote',
+        'measured',
+        'measure.heading',
+        'measure.intro',
+        'measure.duration',
+        'measure.hint',
+        'measure.stopStarts',
+        'measure.start',
+        'measure.again',
+        'measure.stop',
+        'measure.stopping',
+        'measure.skip',
+        'measure.continueEstimate',
+        'measure.useEarlier',
+        'measure.earlier',
+        'measure.starting',
+        'measure.progress.render',
+        'measure.progress.encode',
+        'measure.blocked.stream',
+        'measure.blocked.recording',
+        ...MEASURE_OUTCOMES.map((outcome) => `measure.outcome.${outcome}`),
         'warnings.link_too_slow',
         'warnings.computer_too_slow',
         'warnings.software_encoder',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ProposalRow, ProposalRowId } from '../../application/auto-setup';
+import { formatMeasuredAt } from '../../application/auto-setup-measure';
 import type { RecommendationWarning } from '../../application/stream-recommendation';
 
 const props = defineProps<{
@@ -8,9 +9,11 @@ const props = defineProps<{
   /** A target was really picked, so "the highest level that fits" is true. */
   fits: boolean;
   encoderLabel: (id: string) => string;
+  /** The result rests on a measurement Bridge made: when, and on which card. `null` for an estimate. */
+  measured: { at: string; adapter: string } | null;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 /** `estimate` and `upload_unknown` have their own texts from the plan. */
 const WARNING_KEY: Record<RecommendationWarning, string> = {
@@ -37,6 +40,14 @@ function formatValue(id: ProposalRowId, value: string): string {
   }
 }
 
+const measuredText = computed(() => {
+  if (!props.measured) {
+    return null;
+  }
+  const time = formatMeasuredAt(props.measured.at, locale.value);
+  return t('studio.autoSetup.measured', { time, adapter: props.measured.adapter });
+});
+
 /** The capture row only matters when it changes. */
 const visibleRows = computed(() => props.rows.filter((row) => row.id !== 'capture' || row.current !== row.proposed));
 const sizeChanges = computed(() => props.rows.some((row) => row.id === 'frame' && row.current !== row.proposed));
@@ -44,6 +55,12 @@ const sizeChanges = computed(() => props.rows.some((row) => row.id === 'frame' &
 
 <template>
   <div class="gap-sm flex flex-col">
+    <p
+      v-if="measuredText"
+      class="text-body-sm text-on-surface font-sans"
+    >
+      {{ measuredText }}
+    </p>
     <p
       v-if="fits"
       class="text-body-sm text-on-surface-dim font-sans"

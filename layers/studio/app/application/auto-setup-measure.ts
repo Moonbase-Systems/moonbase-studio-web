@@ -45,6 +45,14 @@ export const checkMeasurement = (
   return Number.isFinite(age) && age >= -CLOCK_SKEW_MS && age <= MEASUREMENT_MAX_AGE_MS ? 'usable' : 'too_old';
 };
 
+/** When a measurement was taken, as the operator reads it. An unreadable time is shown as it came. */
+export const formatMeasuredAt = (measuredAt: string, locale: string): string => {
+  const at = new Date(measuredAt);
+  return Number.isNaN(at.getTime())
+    ? measuredAt
+    : at.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+};
+
 /** The rules read the numbers as Bridge sends them. Only the text for the logs is dropped. */
 export const benchmarkInputOf = (result: BenchmarkResult): BenchmarkInput => ({
   render: result.render.map(({ width, height, fps }) => ({ width, height, fps })),
@@ -54,22 +62,26 @@ export const benchmarkInputOf = (result: BenchmarkResult): BenchmarkInput => ({
   })),
 });
 
-/** What the operator is told when a run did not give a result. Each has its own text. */
-export type MeasureOutcome =
-  | 'stopped'
-  | 'stream_started'
-  | 'recording_started'
-  | 'timed_out'
-  | 'render_failed'
-  | 'encoders_failed'
-  | 'stream_active'
-  | 'recording_active'
-  | 'benchmark_active'
-  /** Bridge went away, or no Studio was left for it. */
-  | 'lost'
-  /** No Bridge now, and no run was lost. */
-  | 'offline'
-  | 'failed';
+/**
+ * What the operator is told when a run did not give a result. Each has its own text.
+ * `lost`: Bridge went away, or no Studio was left for it. `offline`: no Bridge now and no run was lost.
+ */
+export const MEASURE_OUTCOMES = [
+  'stopped',
+  'stream_started',
+  'recording_started',
+  'timed_out',
+  'render_failed',
+  'encoders_failed',
+  'stream_active',
+  'recording_active',
+  'benchmark_active',
+  'lost',
+  'offline',
+  'failed',
+] as const;
+
+export type MeasureOutcome = (typeof MEASURE_OUTCOMES)[number];
 
 /** A reason a newer Bridge may add reads as a general failure. */
 export const endedOutcome = (state: BenchmarkStatePayload): MeasureOutcome => {
