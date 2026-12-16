@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { animationSourceSettingsSchema } from './animation-source.schema';
 import { audioEffectSchema, audioUserPresetSchema } from './audio-effect.schema';
-import { browserPageUrlSchema, browserZoomSchema } from './browser-source.schema';
+import { storedBrowserPageUrlSchema } from './browser-source.schema';
 import { outputProfileSchema } from './output-profile.schema';
 import { overlayBusFieldSchema } from './overlay-sound.schema';
 import { sceneAnimationSchema } from './scene-animation.schema';
@@ -66,10 +66,9 @@ const sourceSchema = z.discriminatedUnion('type', [
   z.object({
     ...sourceBaseFields,
     type: z.literal('browser'),
-    url: browserPageUrlSchema,
+    url: storedBrowserPageUrlSchema,
     width: z.number().positive(),
     height: z.number().positive(),
-    zoom: browserZoomSchema,
     audio: z.boolean().default(false),
     refreshSettings: browserRefreshSettingsSchema,
   }),
@@ -506,12 +505,6 @@ export const projectFileSchema = z
       'overlay-sound',
       ctx,
     );
-    assertUniqueIds(
-      overlay.triggers.map((trigger) => trigger.id),
-      'overlay-trigger',
-      ctx,
-    );
-    const soundIds = new Set(overlay.sounds.map((sound) => sound.id));
     const assetTypes = new Map(project.assets.map((asset) => [asset.id, asset.type]));
     for (const sound of overlay.sounds) {
       if (assetTypes.get(sound.assetId) !== 'audio') {
@@ -519,31 +512,6 @@ export const projectFileSchema = z
           code: 'custom',
           message: `studio.validation.unknownAsset:${sound.assetId}`,
         });
-      }
-    }
-    for (const trigger of overlay.triggers) {
-      if (!soundIds.has(trigger.soundId)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `studio.validation.unknownOverlaySound:${trigger.soundId}`,
-        });
-      }
-      if (trigger.sceneId && !project.scenes.some((scene) => scene.id === trigger.sceneId)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `studio.validation.unknownScene:${trigger.sceneId}`,
-        });
-      }
-      if (trigger.elementId) {
-        const scenes = trigger.sceneId
-          ? project.scenes.filter((scene) => scene.id === trigger.sceneId)
-          : project.scenes;
-        if (!scenes.some((scene) => scene.elements.some((element) => element.id === trigger.elementId))) {
-          ctx.addIssue({
-            code: 'custom',
-            message: `studio.validation.unknownElement:${trigger.elementId}`,
-          });
-        }
       }
     }
 

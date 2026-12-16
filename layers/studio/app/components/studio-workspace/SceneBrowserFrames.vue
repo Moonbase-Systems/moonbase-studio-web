@@ -2,13 +2,7 @@
 import { letterboxComposition } from '../../infrastructure/pixi/composition-geometry';
 import { outputFrame } from '../../models/output-profile.domain';
 import { type Affine, elementAffine, elementsInDrawOrder, multiplyAffine } from '../../playback/scene-element-gesture';
-import {
-  browserCropPlacement,
-  browserLayoutSize,
-  browserLayoutZoom,
-  browserPageViewport,
-  resolveBrowserPageUrl,
-} from '../../schemas/browser-source.schema';
+import { browserCropPlacement, browserPageViewport, resolveBrowserPageUrl } from '../../schemas/browser-source.schema';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 
 const props = defineProps<{
@@ -68,8 +62,7 @@ const frames = computed(() => {
     }
     const box = element.transform;
     const viewport = browserPageViewport(source, outputFrame(project));
-    const layout = browserLayoutSize(viewport.width, viewport.height, browserLayoutZoom(source));
-    const placement = browserCropPlacement(box, layout, element.crop);
+    const placement = browserCropPlacement(box, viewport, element.crop);
     const fx = box.flipX ? -1 : 1;
     const fy = box.flipY ? -1 : 1;
     const flip: Affine = {
@@ -86,8 +79,8 @@ const frames = computed(() => {
       src,
       boxWidth: box.width,
       boxHeight: box.height,
-      pageWidth: layout.width,
-      pageHeight: layout.height,
+      pageWidth: viewport.width,
+      pageHeight: viewport.height,
       opacity: element.appearance.opacity,
       boxTransform: screenMatrix(multiplyAffine(elementAffine(scene, element), flip), current),
       pageTransform: `matrix(${placement.a}, 0, 0, ${placement.d}, ${placement.tx}, ${placement.ty})`,

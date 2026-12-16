@@ -21,20 +21,16 @@ describe('overlay bus schema', () => {
       assetId: 'asset-1',
       volumeDb: 0,
       muted: false,
-      enabled: true,
       loop: false,
       startTimeSec: 0,
       playbackRate: 1,
-      maxInstances: 4,
-      cooldownMs: 0,
       restartPolicy: 'allow',
     });
     expect(second.data.project.audioMixer.overlay.sounds).toEqual([]);
-    expect(second.data.project.audioMixer.overlay.maxInstances).toBe(16);
     expect(second.data.project.audioMixer.overlay.sceneChangePolicy).toBe('continue');
   });
 
-  it('rejects an overlay sound whose asset is missing or not audio, and a trigger for an unknown sound', () => {
+  it('rejects an overlay sound whose asset is missing or not audio, or whose times run backwards', () => {
     const file = createValidProjectFile();
     file.project.assets.push({
       id: 'picture',
@@ -50,12 +46,9 @@ describe('overlay bus schema', () => {
         assetId: 'picture',
         volumeDb: 0,
         muted: false,
-        enabled: true,
         loop: false,
         startTimeSec: 0,
         playbackRate: 1,
-        maxInstances: 4,
-        cooldownMs: 0,
         restartPolicy: 'allow',
       },
     ];
@@ -75,11 +68,6 @@ describe('overlay bus schema', () => {
     expect(backwards.success).toBe(false);
 
     delete file.project.audioMixer.overlay.sounds[0]!.endTimeSec;
-    file.project.audioMixer.overlay.triggers = [{ id: 'trigger-1', soundId: 'missing', event: 'shown', enabled: true }];
-    const trigger = projectFileSchema.safeParse(file);
-    expect(trigger.success).toBe(false);
-
-    file.project.audioMixer.overlay.triggers = [{ id: 'trigger-1', soundId: 'sound-1', event: 'shown', enabled: true }];
     expect(projectFileSchema.safeParse(file).success).toBe(true);
   });
 });

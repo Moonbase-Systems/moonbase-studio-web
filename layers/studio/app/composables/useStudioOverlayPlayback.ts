@@ -1,10 +1,8 @@
 import type { InjectionKey, Ref } from 'vue';
-import { computed, inject, onMounted, onScopeDispose, provide, ref, watch } from 'vue';
+import { computed, inject, onScopeDispose, provide, ref, watch } from 'vue';
 
 import { bridgeCanPlayAsset } from '../application/bridge-asset-upload';
 import { type BridgeOverlayIssue, createBridgeOverlayPort, sceneChangeFrom } from '../application/bridge-overlay-port';
-import { playCueOnBus, publishOverlayCueTrace, publishOverlayPlaybackNotice } from '../application/overlay-cue-trace';
-import { subscribeOverlayCues } from '../application/overlay-cues';
 import type { OverlayRuntimeInstance } from '../application/overlay-playback';
 import { OverlayPlaybackController, type OverlayPlaybackError } from '../application/overlay-playback-session';
 import { peekOverlayAssetUrl } from '../infrastructure/audio/overlay-asset-url';
@@ -15,18 +13,10 @@ import type { StudioAudioEngineHandle } from './useStudioAudioEngine';
 
 export type StudioOverlayPlayback = {
   instances: Ref<readonly OverlayRuntimeInstance[]>;
-  queuedCount: Ref<number>;
   error: Ref<OverlayPlaybackError | null>;
   /** Why a sound does not play on Program, while Bridge plays them. Clears itself after a while. */
   bridgeIssue: Ref<BridgeOverlayIssue | null>;
-  /**
-   * The scene that counts for scene policies and cues: Bridge's Program scene while Bridge plays
-   * overlay sounds, the editor's scene otherwise.
-   */
-  sceneId: () => string | null;
   play: (soundId: string) => Promise<void>;
-  /** Plays one https file from an alert on the overlay bus. A blank or unsafe URL does not start a voice. */
-  playUrl: (url: string, volumeDb: number, sceneId: string | null) => Promise<void>;
   stop: (instanceId: string) => Promise<void>;
   stopAll: () => Promise<void>;
 };
@@ -55,7 +45,6 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
   const store = useStudioSessionStore();
   const bridge = useBridgeConnectionStore();
   const instances = ref<readonly OverlayRuntimeInstance[]>([]);
-  const queuedCount = ref(0);
   const error = ref<OverlayPlaybackError | null>(null);
   const bridgeIssue = ref<BridgeOverlayIssue | null>(null);
   let issueTimer: ReturnType<typeof setTimeout> | null = null;
@@ -105,12 +94,10 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
 
   const controller = new OverlayPlaybackController({
     port,
-    now: () => performance.now(),
     createId: () => crypto.randomUUID(),
     resolve: (assetId) => resolveAsset(store.project, assetId),
     onChange: () => {
       instances.value = [...controller.instances];
-      queuedCount.value = controller.queuedCount;
     },
     onError: (code) => {
       error.value = code;
@@ -118,23 +105,13 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
   });
   /** The one place an end reaches the controller, whichever voice reported it. */
   function finishInstance(instanceId: string) {
-    const overlay = store.project?.audioMixer.overlay;
-    if (!overlay || finishing.has(instanceId)) {
+    if (finishing.has(instanceId)) {
       return;
     }
-    const instance = controller.instances.find((item) => item.id === instanceId);
-    const sound = overlay.sounds.find((item) => item.id === instance?.soundId);
     finishing.add(instanceId);
-    void controller
-      .onEnded(instanceId, overlay.sounds, overlay.maxInstances)
-      .then(() => {
-        if (sound) {
-          publishOverlayPlaybackNotice({ at: Date.now(), soundId: sound.id, soundName: sound.name });
-        }
-      })
-      .finally(() => {
-        finishing.delete(instanceId);
-      });
+    void controller.onEnded(instanceId).finally(() => {
+      finishing.delete(instanceId);
+    });
   }
 
   engine.setOverlayEndedListener((instanceId) => {
@@ -153,55 +130,28 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
 
   const playback: StudioOverlayPlayback = {
     instances,
-    queuedCount,
     error,
     bridgeIssue,
-    sceneId: playbackSceneId,
     play: async (soundId) => {
-      const overlay = store.project?.audioMixer.overlay;
-      const sound = overlay?.sounds.find((item) => item.id === soundId);
-      if (!overlay || !sound) {
+      const sound = store.project?.audioMixer.overlay.sounds.find((item) => item.id === soundId);
+      if (!sound) {
         return;
       }
-      const outcome = await controller.play(sound, null, overlay.maxInstances);
+      const outcome = await controller.play(sound);
       error.value = outcome === 'missing-bytes' || outcome === 'decode-failed' ? outcome : null;
     },
-    playUrl: async (url, volumeDb, sceneId) => {
-      const maxInstances = store.project?.audioMixer.overlay.maxInstances ?? 16;
-      const outcome = await controller.playUrl(url, volumeDb, sceneId, maxInstances);
-      error.value = outcome === 'missing-bytes' || outcome === 'decode-failed' ? outcome : null;
-    },
-    stop: (instanceId) => {
-      const overlay = store.project?.audioMixer.overlay;
-      return controller.stop(instanceId, overlay?.sounds ?? [], overlay?.maxInstances ?? 16);
-    },
+    stop: (instanceId) => controller.stop(instanceId),
     stopAll: () => controller.stopAll(),
   };
-
-  let unsubscribe = () => {};
-  onMounted(() => {
-    unsubscribe = subscribeOverlayCues((cue) => {
-      const overlay = store.project?.audioMixer.overlay;
-      if (!overlay) {
-        return;
-      }
-      void playCueOnBus(overlay, cue, (sound) =>
-        controller.play(sound, cue.sceneId ?? null, overlay.maxInstances),
-      ).then((trace) => {
-        publishOverlayCueTrace(trace);
-      });
-    });
-  });
 
   watch(
     () => ({ active: active.value, sceneId: playbackSceneId() }),
     (next, previous) => {
-      const previousSceneId = sceneChangeFrom(previous, next);
-      if (!previousSceneId) {
+      if (!sceneChangeFrom(previous, next)) {
         return;
       }
       const policy = store.project?.audioMixer.overlay.sceneChangePolicy ?? 'continue';
-      void controller.applySceneChange(policy, previousSceneId);
+      void controller.applySceneChange(policy);
     },
   );
 
@@ -216,7 +166,6 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
   );
 
   onScopeDispose(() => {
-    unsubscribe();
     stopVoiceEnded();
     stopActiveWatch();
     if (issueTimer !== null) {
@@ -234,12 +183,9 @@ export function useStudioOverlayPlayback(): StudioOverlayPlayback {
   return (
     inject(StudioOverlayPlaybackKey, null) ?? {
       instances: ref([]),
-      queuedCount: ref(0),
       error: ref(null),
       bridgeIssue: ref(null),
-      sceneId: () => null,
       play: async () => undefined,
-      playUrl: async () => undefined,
       stop: async () => undefined,
       stopAll: async () => undefined,
     }

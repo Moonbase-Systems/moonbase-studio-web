@@ -63,7 +63,7 @@ const createHarness = (options: { active?: boolean; playable?: (assetId: string)
   });
   /** What the composable does with a loaded buffer: load, then start with the result. */
   const play = async (fields: Partial<OverlayInstanceStart> = {}) => {
-    const loaded = await port.loadBuffer('key', 'blob:x', fields.assetId === undefined ? 'asset-1' : fields.assetId);
+    const loaded = await port.loadBuffer('key', 'blob:x', fields.assetId ?? 'asset-1');
     port.start(request({ ...fields, buffer: loaded }));
     await flush();
   };
@@ -149,19 +149,14 @@ describe('createBridgeOverlayPort with Bridge', () => {
     expect(harness.sent[0]?.payload).not.toHaveProperty('endTimeSec');
   });
 
-  it('keeps a sound without an asset, or one Bridge cannot take, in the browser and says so', async () => {
+  it('keeps a sound Bridge cannot take (a remote web address) in the browser and says so', async () => {
     const harness = createHarness();
     harness.decode.resolve({ pcm: true });
-    await harness.play({ assetId: null });
+    await harness.play({ assetId: 'remote' });
     expect(harness.sent).toEqual([]);
     expect(harness.browser.start).toHaveBeenCalledTimes(1);
     expect(harness.issues).toEqual(['browser-only']);
     expect(harness.port.browserEnded('v1')).toBe(true);
-
-    await harness.play({ instanceId: 'v2', assetId: 'remote' });
-    expect(harness.sent).toEqual([]);
-    expect(harness.issues).toEqual(['browser-only', 'browser-only']);
-    expect(harness.port.browserEnded('v2')).toBe(true);
   });
 
   it('keeps a browser decode failure to an issue while Bridge plays', async () => {
@@ -258,7 +253,7 @@ describe('who ends an instance while Bridge plays', () => {
     const harness = createHarness();
     expect(harness.port.voiceEnded(harness.ended({ instanceId: 'nobody' }))).toBeNull();
     harness.decode.resolve({});
-    await harness.play({ assetId: null });
+    await harness.play({ assetId: 'remote' });
     expect(harness.port.voiceEnded(harness.ended())).toBeNull();
     expect(harness.port.browserEnded('v1')).toBe(true);
   });
@@ -420,7 +415,7 @@ describe('Bridge going away and coming back', () => {
     harness.decode.resolve({});
     await harness.play({ instanceId: 'loop', loop: true, volumeDb: -3 });
     await harness.play({ instanceId: 'shot', loop: false });
-    await harness.play({ instanceId: 'url', loop: true, assetId: null });
+    await harness.play({ instanceId: 'url', loop: true, assetId: 'remote' });
     harness.port.setGain('loop', -8, true);
 
     harness.state.active = true;
@@ -476,13 +471,7 @@ describe('Bridge going away and coming back', () => {
 });
 
 describe('with the playback controller', () => {
-  const sound = createOverlaySound({
-    id: 'sting',
-    name: 'Sting',
-    assetId: 'asset-1',
-    maxInstances: 1,
-    restartPolicy: 'queue',
-  });
+  const sound = createOverlaySound({ id: 'sting', name: 'Sting', assetId: 'asset-1' });
 
   const setup = (active: boolean) => {
     const harness = createHarness({ active });
@@ -490,12 +479,15 @@ describe('with the playback controller', () => {
     let id = 0;
     const controller = new OverlayPlaybackController({
       port: harness.port,
-      now: () => 0,
       createId: () => `v${++id}`,
       resolve: () => ({ cacheKey: 'asset-1:key', url: 'blob:sting' }),
     });
     /** What the composable does: the controller hears every end, and ends an instance once. */
-    const finish = (instanceId: string) => controller.onEnded(instanceId, [sound], 16);
+    const reported: string[] = [];
+    const finish = (instanceId: string) => {
+      reported.push(instanceId);
+      return controller.onEnded(instanceId);
+    };
     const browserEnds = async (instanceId: string) => {
       if (harness.port.browserEnded(instanceId)) {
         await finish(instanceId);
@@ -507,45 +499,47 @@ describe('with the playback controller', () => {
         await finish(instanceId);
       }
     };
-    return { harness, controller, finish, browserEnds, bridgeEnds };
+    return { harness, controller, finish, reported, browserEnds, bridgeEnds };
   };
 
   const startedIds = (harness: ReturnType<typeof createHarness>) =>
     harness.sent.filter((item) => item.type === 'overlay.voice.start').map((item) => item.payload.instanceId);
 
-  it('starts the queued sound once, when Bridge ends the first, not when the browser does', async () => {
-    const { harness, controller, browserEnds, bridgeEnds } = setup(true);
-    await controller.play(sound, 'scene-a', 16);
-    await controller.play(sound, 'scene-a', 16);
+  it('keeps the voice until Bridge ends it, not when the browser does, and ends it once', async () => {
+    const { harness, controller, reported, browserEnds, bridgeEnds } = setup(true);
+    await controller.play(sound);
     expect(startedIds(harness)).toEqual(['v1']);
 
     await browserEnds('v1');
-    expect(startedIds(harness)).toEqual(['v1']);
     expect(controller.instances.map((item) => item.id)).toEqual(['v1']);
+    expect(reported).toEqual([]);
 
     await bridgeEnds({ instanceId: 'v1', reason: 'ended' });
     await bridgeEnds({ instanceId: 'v1', reason: 'ended' });
-    await browserEnds('v1');
-    expect(startedIds(harness)).toEqual(['v1', 'v2']);
-    expect(controller.instances.map((item) => item.id)).toEqual(['v2']);
+    expect(controller.instances).toEqual([]);
+    expect(reported).toEqual(['v1']);
   });
 
-  it('starts the queued sound once when both ends arrive, Bridge first', async () => {
-    const { harness, controller, browserEnds, bridgeEnds } = setup(true);
-    await controller.play(sound, 'scene-a', 16);
-    await controller.play(sound, 'scene-a', 16);
+  it('ignores the late end of the browser voice after Bridge ended it', async () => {
+    const { controller, reported, browserEnds, bridgeEnds } = setup(true);
+    await controller.play(sound);
     await bridgeEnds({ instanceId: 'v1', reason: 'ended' });
     // Stopping the browser voice makes the engine report its end.
     await browserEnds('v1');
-    expect(startedIds(harness)).toEqual(['v1', 'v2']);
+    expect(reported).toEqual(['v1', 'v1']);
+    expect(controller.instances).toEqual([]);
+    // A voice that starts after the first one is not touched by the late end of the old one.
+    await controller.play(sound);
+    await browserEnds('v1');
+    await bridgeEnds({ instanceId: 'v1', reason: 'ended' });
     expect(controller.instances.map((item) => item.id)).toEqual(['v2']);
   });
 
-  it('ends the instance once when the operator stops it, whatever Bridge says after', async () => {
+  it('sends one stop when the operator stops a voice, whatever Bridge says after', async () => {
     const { harness, controller, browserEnds, bridgeEnds } = setup(true);
-    await controller.play(sound, 'scene-a', 16);
-    await controller.play(sound, 'scene-a', 16);
-    await controller.stop('v1', [sound], 16);
+    await controller.play(sound);
+    await controller.play(sound);
+    await controller.stop('v1');
     await browserEnds('v1');
     await bridgeEnds({ instanceId: 'v1', reason: 'stopped' });
     await bridgeEnds({ instanceId: 'v1', reason: 'ended' });
@@ -556,40 +550,34 @@ describe('with the playback controller', () => {
     ]);
   });
 
-  it('keeps the queue waiting when Bridge goes away and the browser voice plays on', async () => {
-    const { harness, controller, browserEnds } = setup(true);
-    await controller.play(sound, 'scene-a', 16);
-    await controller.play(sound, 'scene-a', 16);
+  it('lets the browser voice carry on and end the voice once when Bridge goes away', async () => {
+    const { harness, controller, reported, browserEnds } = setup(true);
+    await controller.play(sound);
     harness.state.active = false;
     harness.port.activeChanged(false);
-    expect(startedIds(harness)).toEqual(['v1']);
     expect(controller.instances.map((item) => item.id)).toEqual(['v1']);
 
     await browserEnds('v1');
-    expect(controller.instances.map((item) => item.id)).toEqual(['v2']);
-    expect(harness.browser.start).toHaveBeenCalledTimes(2);
+    expect(reported).toEqual(['v1']);
+    expect(controller.instances).toEqual([]);
+    expect(harness.browser.start).toHaveBeenCalledTimes(1);
   });
 
-  it('finishes the instance and starts the queued sound when Bridge goes away after the browser ended', async () => {
-    const { harness, controller, finish, browserEnds } = setup(true);
-    const finishViaPort = vi.fn((instanceId: string) => finish(instanceId));
+  it('finishes the voice when Bridge goes away after the browser voice already ended', async () => {
+    const { harness, controller, finish, reported, browserEnds } = setup(true);
     harness.finished.push = ((instanceId: string) => {
-      void finishViaPort(instanceId);
+      void finish(instanceId);
       return 1;
     }) as never;
-    await controller.play(sound, 'scene-a', 16);
-    await controller.play(sound, 'scene-a', 16);
+    await controller.play(sound);
     await browserEnds('v1');
     expect(controller.instances.map((item) => item.id)).toEqual(['v1']);
 
     harness.state.active = false;
     harness.port.activeChanged(false);
     await flush();
-    expect(finishViaPort).toHaveBeenCalledTimes(1);
-    expect(controller.instances.map((item) => item.id)).toEqual(['v2']);
-    // The second sound starts in the browser only: Bridge is gone.
-    expect(startedIds(harness)).toEqual(['v1']);
-    expect(harness.browser.start).toHaveBeenCalledTimes(2);
+    expect(reported).toEqual(['v1']);
+    expect(controller.instances).toEqual([]);
   });
 });
 

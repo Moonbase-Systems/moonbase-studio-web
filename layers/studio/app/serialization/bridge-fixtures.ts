@@ -220,7 +220,6 @@ const elementsAll = (): ProjectFile => {
       url: 'https://example.com/chat',
       width: 800,
       height: 600,
-      zoom: 1,
       audio: false,
       refreshSettings: { intervalMs: null, refreshOnActivate: true, bypassCache: false },
     },

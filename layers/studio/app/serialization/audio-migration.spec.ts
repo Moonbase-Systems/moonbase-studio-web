@@ -55,6 +55,7 @@ const v2File = () => {
       settings: { video: Record<string, unknown>; outputProfile?: unknown };
       sources: unknown[];
       scenes: Array<Record<string, unknown> & { id: string; name: string; elements: unknown[] }>;
+      assets: unknown[];
       audioMixer: { channels: unknown[] };
     };
   };
@@ -184,8 +185,45 @@ describe('migrateProjectFileV2ToV3', () => {
       return;
     }
     expect(parsed.project.audioMixer.overlay.sounds).toEqual([]);
-    expect(parsed.project.audioMixer.overlay.triggers).toEqual([]);
-    expect(parsed.project.audioMixer.overlay.maxInstances).toBe(16);
     expect(parsed.project.audioMixer.overlay.sceneChangePolicy).toBe('continue');
+  });
+
+  it('keeps the overlay sounds of a v2 file that never had triggers', () => {
+    const file = v2File();
+    file.project.assets.push({
+      id: 'sting',
+      name: 'Sting',
+      type: 'audio',
+      location: { kind: 'remoteUrl', url: 'https://example.com/sting.mp3' },
+      availability: 'available',
+    });
+    (file.project.audioMixer as { overlay?: unknown }).overlay = {
+      faderDb: -4,
+      muted: false,
+      solo: false,
+      monitoring: 'off',
+      effects: [],
+      sceneChangePolicy: 'continue',
+      sounds: [
+        {
+          id: 'sound-1',
+          name: 'Sting',
+          assetId: 'sting',
+          volumeDb: 0,
+          muted: false,
+          loop: false,
+          startTimeSec: 0,
+          playbackRate: 1,
+          restartPolicy: 'allow',
+        },
+      ],
+    };
+    const parsed = parseProjectFile(migrateProjectFileV2ToV3(file).file);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+    expect(parsed.project.audioMixer.overlay.sounds.map((sound) => sound.id)).toEqual(['sound-1']);
+    expect(parsed.project.audioMixer.overlay.faderDb).toBe(-4);
   });
 });

@@ -6,17 +6,17 @@ Field lists are in [data-models.md](./data-models.md). Tab audio joins the graph
 
 ## Address
 
-`url` is empty, an `http` or `https` address, or a root-relative path on this Studio origin, such as `/overlay/lab`. A new layer starts with an empty address. The inspector asks for an address in a text field. There is no built-in catalog of pages.
+`url` is empty or an `http` or `https` address. A path on this Studio origin is refused by the commands. A new layer starts with an empty address. The inspector asks for an address in a text field. There is no built-in catalog of pages.
 
-`isExternalBrowserPageUrl` is true for `http` and `https`. A root-relative path is our own renderer, including Overlay Lab.
+A project saved before browser layers took only web addresses may hold such a path, such as the removed `/overlay/lab`. On load it becomes an empty address (`storedBrowserPageUrlSchema`), so the layer keeps its place and size and shows the no-address state. A `//host` address stays refused.
 
 ## Viewport
 
-A new source stores `width` and `height` at 500. That size is a placeholder, not the layout of a typical alert overlay. Alert widgets are positioned in page pixels on the project frame, usually 1920×1080.
+A new source stores `width` and `height` at 500. That size is a placeholder, not the layout of a typical overlay widget page. Such widgets are positioned in page pixels on the project frame, usually 1920×1080.
 
 When the address is external, the stored size is still exactly 500×500, and the project video size is positive, the preview uses the project frame as the iframe's layout viewport. Saving the source from the inspector in that situation writes the video size back onto the source and expands elements that are still 500×500. Position is left alone. An element the operator has already resized stays at that size.
 
-A same-origin path keeps the stored viewport. `zoom` (1–4) lays that page out smaller and the frame stretches it back. External pages always use zoom 1, so widget coordinates are not scaled twice. The inspector hides the zoom control for an external address.
+There is no zoom. The page is laid out at the viewport size, so widget coordinates are never scaled twice. A `zoom` stored by an older version is dropped on load.
 
 The iframe is sized in CSS pixels to that layout viewport, then placed in the layer box with the same contain math as an image crop. A negative zero from that math is stored as zero.
 
@@ -36,8 +36,8 @@ Monitoring on the new channel stays `off`. The meter can move while the speakers
 
 `getDisplayMedia` is missing outside a secure context. `http://` on a LAN address cannot prompt. `localhost` can.
 
-A parent cannot read audio or events out of a cross-origin iframe with `captureStream` or `createMediaElementSource`. Tab share is the browser path for a page such as StreamElements. That page still does not emit Studio cues. See the foreign-page section in [audio-engine.md](./audio-engine.md).
+A parent cannot read audio or events out of a cross-origin iframe with `captureStream` or `createMediaElementSource`. Tab share is the browser path for a page such as StreamElements. See the foreign-page section in [audio-engine.md](./audio-engine.md).
 
 ## What stays on the element
 
-The scene element is `{ type: 'browser', sourceId, settings: {} }` plus the shared element fields. URL, size, zoom, refresh, and `audio` are not copied onto the element. Two scenes can point at one browser source and then share one address and one tab-audio registration.
+The scene element is `{ type: 'browser', sourceId, settings: {} }` plus the shared element fields. URL, size, refresh, and `audio` are not copied onto the element. Two scenes can point at one browser source and then share one address and one tab-audio registration.

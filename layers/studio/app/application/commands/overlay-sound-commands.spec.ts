@@ -4,7 +4,7 @@ import { createSessionWithProject } from '../../test-utils/studio-session-fixtur
 import { addAsset, removeAsset } from './asset-commands';
 import { addAudioEffect, applyAudioChannelPreset } from './audio-effect-commands';
 import { addAudioChannel } from './mixer-commands';
-import { addOverlaySound, addOverlayTrigger, removeOverlaySound, updateOverlayBus } from './overlay-sound-commands';
+import { addOverlaySound, removeOverlaySound, updateOverlayBus } from './overlay-sound-commands';
 import { createScene } from './scene-commands';
 import { clearSelection, selectOverlaySound, setActiveScene } from './session-commands';
 
@@ -17,7 +17,7 @@ const audioAsset = {
 
 describe('overlay sound commands', () => {
   it('stores a sound for an audio asset and refuses to delete that asset', () => {
-    const { session, ctx } = createSessionWithProject(['p', 's', 'asset', 'sound', 'trigger']);
+    const { session, ctx } = createSessionWithProject(['p', 's', 'asset', 'sound']);
     const addedAsset = addAsset(session, audioAsset, ctx);
     expect(addedAsset.ok).toBe(true);
     if (!addedAsset.ok || !addedAsset.value.project) {
@@ -44,7 +44,33 @@ describe('overlay sound commands', () => {
     expect(removeAsset(removed.value, assetId, ctx).ok).toBe(true);
   });
 
-  it('rejects a sound that does not point at an audio asset and a trigger for a missing sound', () => {
+  it('removes only the sound asked for and leaves the others', () => {
+    const { session, ctx } = createSessionWithProject(['p', 's', 'asset', 'one', 'two', 'three']);
+    const withAsset = addAsset(session, audioAsset, ctx);
+    expect(withAsset.ok).toBe(true);
+    if (!withAsset.ok || !withAsset.value.project) {
+      return;
+    }
+    const assetId = withAsset.value.project.assets[0]!.id;
+    let current = withAsset.value;
+    for (const name of ['One', 'Two', 'Three']) {
+      const added = addOverlaySound(current, { name, assetId }, ctx);
+      expect(added.ok).toBe(true);
+      if (!added.ok) {
+        return;
+      }
+      current = added.value;
+    }
+    const sounds = current.project!.audioMixer.overlay.sounds;
+    const removed = removeOverlaySound(current, sounds[1]!.id, ctx);
+    expect(removed.ok).toBe(true);
+    if (!removed.ok) {
+      return;
+    }
+    expect(removed.value.project!.audioMixer.overlay.sounds.map((sound) => sound.name)).toEqual(['One', 'Three']);
+  });
+
+  it('rejects a sound that does not point at an audio asset', () => {
     const { session, ctx } = createSessionWithProject(['p', 's', 'asset', 'sound']);
     const picture = addAsset(
       session,
@@ -62,7 +88,6 @@ describe('overlay sound commands', () => {
     }
     const assetId = picture.value.project.assets[0]!.id;
     expect(addOverlaySound(picture.value, { name: 'Sting', assetId }, ctx).ok).toBe(false);
-    expect(addOverlayTrigger(picture.value, { soundId: 'missing', event: 'shown' }, ctx).ok).toBe(false);
   });
 
   it('adds an effect on the overlay bus and leaves that bus alone when a channel preset is applied', () => {
@@ -149,5 +174,22 @@ describe('overlay sound commands', () => {
     }
     expect(removed.value.editor.selectedOverlaySoundId).toBeNull();
     expect(selectOverlaySound(removed.value, soundId).ok).toBe(false);
+  });
+
+  it('refuses the settings that no longer exist', () => {
+    const { session, ctx } = createSessionWithProject(['p', 's', 'asset', 'sound']);
+    const withAsset = addAsset(session, audioAsset, ctx);
+    expect(withAsset.ok).toBe(true);
+    if (!withAsset.ok || !withAsset.value.project) {
+      return;
+    }
+    const assetId = withAsset.value.project.assets[0]!.id;
+    const draft = { name: 'Sting', assetId };
+    expect(addOverlaySound(withAsset.value, { ...draft, restartPolicy: 'queue' as never }, ctx).ok).toBe(false);
+    expect(addOverlaySound(withAsset.value, { ...draft, restartPolicy: 'ignore' as never }, ctx).ok).toBe(false);
+    expect(addOverlaySound(withAsset.value, { ...draft, restartPolicy: 'restart' }, ctx).ok).toBe(true);
+    expect(updateOverlayBus(withAsset.value, { sceneChangePolicy: 'stop-scene-sounds' as never }, ctx).ok).toBe(false);
+    expect(updateOverlayBus(withAsset.value, { maxInstances: 4 } as never, ctx).ok).toBe(false);
+    expect(updateOverlayBus(withAsset.value, { sceneChangePolicy: 'stop-all-overlay-sounds' }, ctx).ok).toBe(true);
   });
 });

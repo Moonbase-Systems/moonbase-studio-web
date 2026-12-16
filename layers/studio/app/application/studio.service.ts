@@ -9,7 +9,6 @@ import type {
   GroupId,
   HistoryEntryId,
   OverlaySoundId,
-  OverlayTriggerId,
   SceneId,
   SourceId,
   TransitionId,
@@ -23,7 +22,6 @@ import {
   addElementToGroup,
   addLayer,
   addOverlaySound,
-  addOverlayTrigger,
   addSource,
   addTransition,
   applyAudioChannelPreset,
@@ -63,7 +61,6 @@ import {
   removeLayer,
   removeLayers,
   removeOverlaySound,
-  removeOverlayTrigger,
   removeSource,
   removeTransition,
   renameAudioEffect,
@@ -104,7 +101,6 @@ import {
   updateOutputProfileName,
   updateOverlayBus,
   updateOverlaySound,
-  updateOverlayTrigger,
   updatePreviewFrameRate,
   updateProject,
   updateScreenSource,
@@ -115,13 +111,7 @@ import type { AssetChanges, AssetDraft } from './commands/asset-commands';
 import type { AudioEffectLocation } from './commands/audio-effect-commands';
 import type { LayerUpdateChanges } from './commands/layer-commands';
 import type { AudioChannelChanges, AudioChannelDraft } from './commands/mixer-commands';
-import type {
-  OverlayBusChanges,
-  OverlaySoundChanges,
-  OverlaySoundDraft,
-  OverlayTriggerChanges,
-  OverlayTriggerDraft,
-} from './commands/overlay-sound-commands';
+import type { OverlayBusChanges, OverlaySoundChanges, OverlaySoundDraft } from './commands/overlay-sound-commands';
 import type {
   AutoSetupChanges,
   OutputProfileChanges,
@@ -461,15 +451,6 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     removeOverlaySound: (soundId: OverlaySoundId) =>
       run((session, context) => removeOverlaySound(session, soundId, context)),
-
-    addOverlayTrigger: (draft: OverlayTriggerDraft) =>
-      run((session, context) => addOverlayTrigger(session, draft, context)),
-
-    updateOverlayTrigger: (triggerId: OverlayTriggerId, changes: OverlayTriggerChanges) =>
-      run((session, context) => updateOverlayTrigger(session, triggerId, changes, context)),
-
-    removeOverlayTrigger: (triggerId: OverlayTriggerId) =>
-      run((session, context) => removeOverlayTrigger(session, triggerId, context)),
 
     addAudioChannel: (draft: AudioChannelDraft) => run((session, context) => addAudioChannel(session, draft, context)),
 

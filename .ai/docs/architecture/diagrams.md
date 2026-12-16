@@ -135,33 +135,32 @@ flowchart LR
 
 History is session-scoped on `Project.history` and omitted from `ProjectFile`.
 
-## 6. Overlay cue to the one graph
+## 6. Hand play to the one graph
 
 ```mermaid
 sequenceDiagram
-  participant Lab as Overlay lab or renderer
-  participant Port as OverlayEventPort
-  participant Studio as Studio bridge
-  participant Cue as dispatchOverlayCue
+  participant Op as Operator
+  participant Insp as Sound inspector
   participant Play as Overlay playback
+  participant Bridge as Bridge (when it plays overlay sounds)
   participant Graph as AudioContext
 
-  Lab->>Port: alert on moonbase-overlay-events
-  Port->>Studio: message for any overlay id
-  Studio->>Cue: event is the alert type, scene is the active scene
-  Studio->>Play: playUrl when the alert carries an https sound
-  Cue->>Play: triggers whose event, scene, and element match
+  Op->>Insp: Play
+  Insp->>Play: play(sound)
   Play->>Graph: buffer source into the overlay sum
+  Play->>Bridge: overlay.voice.start, when Bridge plays this sound
+  Bridge-->>Play: ended
+  Play->>Play: drop the voice
 ```
 
-The renderer does not create an audio context. A cross-origin iframe is not on this channel. Registration of a global channel is separate from `getDisplayMedia`: the document can name the tab source while the stream is still closed.
+The browser voice keeps playing for the local recording. Stop and Stop all end the voices in both places. A cross-origin iframe has no part in this path. Registration of a global channel is separate from `getDisplayMedia`: the document can name the tab source while the stream is still closed.
 
 ## 7. Browser page on the canvas
 
 ```mermaid
 flowchart TD
-  source[BrowserSource url width height zoom audio]
-  source --> external{External http or https still 500 by 500?}
+  source[BrowserSource url width height audio]
+  source --> external{Address set and still 500 by 500?}
   external -->|yes| frame[Project video size]
   external -->|no| stored[Stored width and height]
   frame --> iframe[Iframe clipped to the layer]

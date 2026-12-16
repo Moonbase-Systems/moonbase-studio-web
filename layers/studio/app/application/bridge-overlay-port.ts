@@ -13,7 +13,7 @@ import type { OverlayAudioPort, OverlayInstanceStart } from './overlay-playback-
  *
  * - `bridge-missing`: Bridge does not have the file or the document yet. The browser plays it.
  * - `bridge-decode`: Bridge cannot read the file. The browser plays it.
- * - `browser-only`: Bridge cannot play this sound (an https file, an asset without a digest).
+ * - `browser-only`: Bridge cannot play this sound (a file that is only a web address, an asset without a digest).
  *   It reaches the local recording but not Program or the headphones.
  * - `browser-decode`: the browser cannot read the file, so the local recording lacks it.
  */
@@ -48,7 +48,7 @@ export type BridgeOverlayPort = OverlayAudioPort & {
   voiceEnded: (event: OverlayVoiceEnded) => string | null;
   /**
    * The browser voice of an instance ended. True when the controller should finish the instance
-   * now. False while Bridge plays it: Bridge's end is the audible one, so a queued sound waits.
+   * now. False while Bridge plays it: Bridge's end is the audible one, so the voice still counts until then.
    */
   browserEnded: (instanceId: string) => boolean;
   activeChanged: (active: boolean) => void;
@@ -101,8 +101,8 @@ export const sceneChangeFrom = (
  * recording. Pure: it reaches Bridge and the browser only through `deps`.
  *
  * Who ends an instance: while Bridge plays it, only Bridge's `ended`. The browser voice then
- * ends silently, so a queued sound does not start while the first is still audible on Program,
- * and the browser voice cannot end it a second time. When Bridge fails, refuses or is lost, the
+ * ends silently, so the voice still counts while it is audible on Program, and the browser
+ * voice cannot end it a second time. When Bridge fails, refuses or is lost, the
  * browser voice takes over, and when none is left the instance finishes at once. Without Bridge
  * the browser voice ends it, as it always did.
  */
@@ -123,9 +123,6 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
 
   const sendStart = async (entry: Tracked): Promise<void> => {
     const { request } = entry;
-    if (request.assetId === null) {
-      return;
-    }
     entry.epoch += 1;
     const epoch = entry.epoch;
     const end = request.endTimeSec;
@@ -181,7 +178,7 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
     loadBuffer: (cacheKey, url, assetId) => {
       const active = deps.active();
       const decoded = deps.browser.loadBuffer(cacheKey, url, assetId);
-      if (!active || assetId === null || !deps.bridgeCanPlay(assetId)) {
+      if (!active || !deps.bridgeCanPlay(assetId)) {
         return decoded;
       }
       return Promise.resolve(new PendingBuffer(decoded));
@@ -189,7 +186,7 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
 
     start: (request) => {
       const active = deps.active();
-      const eligible = active && request.assetId !== null && deps.bridgeCanPlay(request.assetId);
+      const eligible = active && deps.bridgeCanPlay(request.assetId);
       const entry: Tracked = {
         request,
         volumeDb: request.volumeDb,
@@ -319,7 +316,6 @@ export const createBridgeOverlayPort = (deps: BridgeOverlayDeps): BridgeOverlayP
           entry.request.loop &&
           !entry.bridgeFailed &&
           browserAlive(entry) &&
-          assetId !== null &&
           deps.bridgeCanPlay(assetId)
         ) {
           entry.route = 'bridge';

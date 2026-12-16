@@ -103,6 +103,14 @@ A studio floor plan and a `deviceId` on a camera position are document data. A `
 
 ## ADR-011: Overlay playback is session state
 
-**Decision:** `audioMixer.overlay` stores the bus, the sound library, and the triggers. Voices, decoded buffers, queues, timers, and object URLs are not in `ProjectFile`. Cues are in-memory calls (`dispatchOverlayCue`). Alert messages on `BroadcastChannel` `moonbase-overlay-events` are a developer transport, not project data. A browser source flag `audio` registers one global channel; the `getDisplayMedia` stream for that channel is session state and starts only from a gesture.
+**Decision:** `audioMixer.overlay` stores the bus and the sound library. Voices, decoded buffers, timers, and object URLs are not in `ProjectFile`. The operator starts and stops the sounds by hand. A browser source flag `audio` registers one global channel; the `getDisplayMedia` stream for that channel is session state and starts only from a gesture.
 
-**Why:** The document has to open without a device prompt and without a second audio context. The same cue path serves the lab today and a later Bridge or Core publisher. Foreign overlay pages stay inside their iframe and do not become a second mixer.
+**Why:** The document has to open without a device prompt and without a second audio context. Foreign overlay pages stay inside their iframe and do not become a second mixer.
+
+---
+
+## ADR-012: No alert system in Studio
+
+**Decision:** Studio has no alerts, no triggers, no cues and no overlay lab. Alert layouts come as web pages in a browser layer, and the page keeps its own audio. Global sounds are played by hand and keep their bus, effects and monitoring. The settings that only served alerts are gone: cooldown, the limits (now fixed at 4 voices per sound and 16 on the bus), the "enabled" switch, the policies `ignore` and `queue`, and the scene change `stop-scene-sounds`. The project format stays at 4. Old fields are dropped on load: `triggers` and the limits simply disappear, `ignore` and a limit of one voice become `restart`, `queue` becomes `allow`, and `stop-scene-sounds` becomes `continue`. The mapping is safe to run twice. The objects in the schema are not strict, so a file with the removed fields still opens. Do not make them strict.
+
+**Why:** Triggers never fired outside the lab, so nothing used them in a real session. A trigger that named a scene or an element also blocked deleting it. Bridge ignores the removed fields, so an old Studio with a new Bridge and the other way round both work. A new format version would break Bridge and gain nothing. The old code is in git history. The overlay bus arrived in commit 62e8058.

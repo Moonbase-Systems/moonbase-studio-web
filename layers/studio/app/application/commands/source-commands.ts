@@ -27,12 +27,7 @@ import {
 import { reuseScreenSourceOnPick } from '../../playback/screen-recapture';
 import { portErr, portOk } from '../../ports/result';
 import { animationSourceSettingsSchema } from '../../schemas/animation-source.schema';
-import {
-  BROWSER_FRAME_SIZE,
-  browserPageUrlSchema,
-  browserZoomSchema,
-  isExternalBrowserPageUrl,
-} from '../../schemas/browser-source.schema';
+import { BROWSER_FRAME_SIZE, browserPageUrlSchema, resolveBrowserPageUrl } from '../../schemas/browser-source.schema';
 import type { CameraFormat } from '../bridge-camera';
 import { BRIDGE_WINDOW_PREFIX } from '../bridge-window';
 import { assertInitialized, withClonedProject } from '../command-utils';
@@ -172,7 +167,6 @@ const browserSourceSchema = z.object({
   url: browserPageUrlSchema,
   width: z.number().positive(),
   height: z.number().positive(),
-  zoom: browserZoomSchema,
   refreshSettings: z.object({
     intervalMs: z.number().positive().nullable(),
     refreshOnActivate: z.boolean(),
@@ -557,7 +551,6 @@ export type BrowserSourceChanges = {
   url?: string;
   width?: number;
   height?: number;
-  zoom?: number;
   refreshSettings?: Partial<BrowserSource['refreshSettings']>;
 };
 
@@ -587,7 +580,6 @@ export const updateBrowserSource = (
     url: changes.url ?? source.url,
     width: changes.width ?? source.width,
     height: changes.height ?? source.height,
-    zoom: changes.zoom ?? source.zoom,
     refreshSettings: { ...source.refreshSettings, ...changes.refreshSettings },
   });
   if (!parsed.success) {
@@ -608,7 +600,7 @@ export const updateBrowserSource = (
       const adoptProjectFrame =
         changes.width === undefined &&
         changes.height === undefined &&
-        isExternalBrowserPageUrl(parsed.data.url) &&
+        resolveBrowserPageUrl(parsed.data.url) !== null &&
         parsed.data.width === BROWSER_FRAME_SIZE &&
         parsed.data.height === BROWSER_FRAME_SIZE &&
         frame.width > 0 &&
@@ -616,7 +608,6 @@ export const updateBrowserSource = (
       target.url = parsed.data.url;
       target.width = adoptProjectFrame ? frame.width : parsed.data.width;
       target.height = adoptProjectFrame ? frame.height : parsed.data.height;
-      target.zoom = parsed.data.zoom;
       target.audio = source.audio;
       target.refreshSettings = parsed.data.refreshSettings;
       if (!adoptProjectFrame) {

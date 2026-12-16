@@ -1,185 +1,166 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createOverlaySound } from '../models/overlay-sound.domain';
-import { OverlayPlaybackController } from './overlay-playback-session';
+import {
+  type OverlayAudioPort,
+  type OverlayInstanceStart,
+  OverlayPlaybackController,
+} from './overlay-playback-session';
 
-const sound = createOverlaySound({
-  id: 'sting',
-  name: 'Sting',
-  assetId: 'asset-1',
-  maxInstances: 1,
-  restartPolicy: 'queue',
-});
+const sound = createOverlaySound({ id: 'sting', name: 'Sting', assetId: 'asset-1' });
 
-describe('OverlayPlaybackController', () => {
-  it('starts the next queued call when a voice ends', async () => {
-    const loads: string[] = [];
-    const started: string[] = [];
-    const port = {
-      loadBuffer: vi.fn(async (cacheKey: string) => {
+const createController = (
+  overrides: {
+    loadBuffer?: OverlayAudioPort['loadBuffer'];
+    resolve?: () => { cacheKey: string; url: string } | null;
+  } = {},
+) => {
+  const started: OverlayInstanceStart[] = [];
+  const stopped: string[] = [];
+  const loads: string[] = [];
+  let id = 0;
+  const port: OverlayAudioPort = {
+    loadBuffer:
+      overrides.loadBuffer ??
+      (async (cacheKey) => {
         loads.push(cacheKey);
         return { cacheKey };
       }),
-      start: vi.fn((request: { instanceId: string }) => {
-        started.push(request.instanceId);
-      }),
-      stop: vi.fn(),
-      setGain: vi.fn(),
-      retain: vi.fn(),
-    };
-    let id = 0;
-    const controller = new OverlayPlaybackController({
-      port,
-      now: () => 0,
-      createId: () => `voice-${++id}`,
-      resolve: () => ({ cacheKey: 'asset-1:key', url: 'blob:sting' }),
-    });
+    start: (request) => {
+      started.push(request);
+    },
+    stop: (instanceId) => {
+      stopped.push(instanceId);
+    },
+    setGain: vi.fn(),
+    retain: vi.fn(),
+  };
+  const controller = new OverlayPlaybackController({
+    port,
+    createId: () => `voice-${++id}`,
+    resolve: overrides.resolve ?? (() => ({ cacheKey: 'asset-1:key', url: 'blob:sting' })),
+  });
+  return { controller, started, stopped, loads, port };
+};
 
-    await controller.play(sound, 'scene-a', 16);
-    await controller.play(sound, 'scene-a', 16);
+describe('OverlayPlaybackController', () => {
+  it('layers a second voice of the same sound and removes each when it ends', async () => {
+    const { controller, started } = createController();
+    await controller.play(sound);
+    await controller.play(sound);
+    expect(started.map((item) => item.instanceId)).toEqual(['voice-1', 'voice-2']);
+    expect(controller.instances.map((item) => item.id)).toEqual(['voice-1', 'voice-2']);
+
+    await controller.onEnded('voice-1');
+    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
+    await controller.onEnded('voice-1');
+    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
+  });
+
+  it('stops the first voice when a restart sound is played again', async () => {
+    const { controller, stopped } = createController();
+    const restarting = { ...sound, restartPolicy: 'restart' as const };
+    await controller.play(restarting);
+    await controller.play(restarting);
+    expect(stopped).toEqual(['voice-1']);
+    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
+  });
+
+  it('does not start the fifth voice of one sound', async () => {
+    const { controller, started } = createController();
+    for (let index = 0; index < 5; index += 1) {
+      await controller.play(sound);
+    }
+    expect(started).toHaveLength(4);
+    expect(controller.instances).toHaveLength(4);
+  });
+
+  it('does not start the seventeenth voice on the bus', async () => {
+    const { controller, started } = createController();
+    for (let index = 0; index < 17; index += 1) {
+      await controller.play(createOverlaySound({ id: `sound-${index}`, name: `S${index}`, assetId: 'asset-1' }));
+    }
+    expect(started).toHaveLength(16);
+  });
+
+  it('tells the port which asset a voice plays', async () => {
+    const loads: string[] = [];
+    const starts: string[] = [];
+    const { controller } = createController({
+      loadBuffer: async (_key, _url, assetId) => {
+        loads.push(assetId);
+        return {};
+      },
+    });
+    await controller.play(sound);
+    expect(loads).toEqual(['asset-1']);
+    expect(starts).toEqual([]);
+  });
+
+  it('stops one voice and keeps the others', async () => {
+    const { controller, stopped } = createController();
+    await controller.play(sound);
+    await controller.play(sound);
+    await controller.stop('voice-1');
+    expect(stopped).toEqual(['voice-1']);
+    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
+  });
+
+  it('leaves nothing playing when the operator pressed stop all while a file was still loading', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { controller, stopped } = createController({
+      loadBuffer: async () => {
+        await gate;
+        return {};
+      },
+    });
+    const loading = controller.play(sound);
+    const stopping = controller.stopAll();
+    release();
+    await loading;
+    await stopping;
+    expect(controller.instances).toEqual([]);
+    expect(stopped).toEqual(['voice-1']);
+    // A sound played after stop all starts as usual.
+    await expect(controller.play(sound)).resolves.toBe('started');
+  });
+
+  it('stops every voice on a scene change only when the setting says so', async () => {
+    const { controller, stopped } = createController();
+    await controller.play(sound);
+    await controller.applySceneChange('continue');
     expect(controller.instances).toHaveLength(1);
-    expect(loads).toEqual(['asset-1:key']);
-
-    await controller.onEnded('voice-1', [sound], 16);
-    expect(loads).toEqual(['asset-1:key', 'asset-1:key']);
-    expect(started).toEqual(['voice-1', 'voice-2']);
-    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
-  });
-
-  it('tells the port which asset a voice plays, and none for an alert file', async () => {
-    const loads: (string | null)[] = [];
-    const starts: (string | null)[] = [];
-    let id = 0;
-    const controller = new OverlayPlaybackController({
-      port: {
-        loadBuffer: async (_key, _url, assetId) => {
-          loads.push(assetId);
-          return {};
-        },
-        start: (request) => {
-          starts.push(request.assetId);
-        },
-        stop: vi.fn(),
-        setGain: vi.fn(),
-        retain: vi.fn(),
-      },
-      now: () => 0,
-      createId: () => `voice-${++id}`,
-      resolve: () => ({ cacheKey: 'asset-1:key', url: 'blob:sting' }),
-    });
-    await controller.play(sound, 'scene-a', 16);
-    await controller.playUrl('https://example.com/a.mp3', 0, 'scene-a', 16);
-    expect(loads).toEqual(['asset-1', null]);
-    expect(starts).toEqual(['asset-1', null]);
-  });
-
-  it('starts the queued call when the playing voice is stopped', async () => {
-    const started: string[] = [];
-    let id = 0;
-    const controller = new OverlayPlaybackController({
-      port: {
-        loadBuffer: async () => ({}),
-        start: (request) => {
-          started.push(request.instanceId);
-        },
-        stop: vi.fn(),
-        setGain: vi.fn(),
-        retain: vi.fn(),
-      },
-      now: () => 0,
-      createId: () => `voice-${++id}`,
-      resolve: () => ({ cacheKey: 'asset-1:key', url: 'blob:sting' }),
-    });
-
-    await controller.play(sound, null, 16);
-    await controller.play(sound, null, 16);
-    await controller.stop('voice-1', [sound], 16);
-    expect(started).toEqual(['voice-1', 'voice-2']);
-    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
+    await controller.applySceneChange('stop-all-overlay-sounds');
+    expect(stopped).toEqual(['voice-1']);
+    expect(controller.instances).toEqual([]);
   });
 
   it('reports a missing file instead of throwing', async () => {
-    const controller = new OverlayPlaybackController({
-      port: {
-        loadBuffer: vi.fn(async () => ({})),
-        start: vi.fn(),
-        stop: vi.fn(),
-        setGain: vi.fn(),
-        retain: vi.fn(),
-      },
-      now: () => 0,
-      createId: () => 'voice',
-      resolve: () => null,
-    });
-
-    await expect(controller.play(sound, null, 16)).resolves.toBe('missing-bytes');
+    const { controller } = createController({ resolve: () => null });
+    await expect(controller.play(sound)).resolves.toBe('missing-bytes');
   });
 
-  it('drops a queued call when the sound is disabled', async () => {
-    const controller = new OverlayPlaybackController({
-      port: {
-        loadBuffer: vi.fn(async () => ({})),
-        start: vi.fn(),
-        stop: vi.fn(),
-        setGain: vi.fn(),
-        retain: vi.fn(),
+  it('reports a decode failure', async () => {
+    const { controller } = createController({
+      loadBuffer: async () => {
+        throw new Error('decode');
       },
-      now: () => 0,
-      createId: () => 'voice-1',
-      resolve: () => ({ cacheKey: 'asset-1:key', url: 'blob:sting' }),
     });
-    await controller.play(sound, null, 16);
-    await controller.play(sound, null, 16);
-    await controller.syncSounds([{ ...sound, enabled: false }]);
-    expect(controller.instances).toEqual([]);
-    await controller.onEnded('voice-1', [{ ...sound, enabled: false }], 16);
+    await expect(controller.play(sound)).resolves.toBe('decode-failed');
     expect(controller.instances).toEqual([]);
   });
 
-  it('plays an alert file once and keeps it when the library is synced', async () => {
-    const started: { volumeDb: number; loop: boolean; playbackRate: number }[] = [];
-    let id = 0;
-    const controller = new OverlayPlaybackController({
-      port: {
-        loadBuffer: vi.fn(async () => ({})),
-        start: (request) => {
-          started.push({ volumeDb: request.volumeDb, loop: request.loop, playbackRate: request.playbackRate });
-        },
-        stop: vi.fn(),
-        setGain: vi.fn(),
-        retain: vi.fn(),
-      },
-      now: () => 0,
-      createId: () => `voice-${++id}`,
-      resolve: () => null,
-    });
+  it('stops the voices of a sound that was deleted and keeps those of the others', async () => {
+    const other = createOverlaySound({ id: 'other', name: 'Other', assetId: 'asset-2' });
+    const { controller, stopped } = createController();
+    await controller.play(sound);
+    await controller.play(other);
 
-    await expect(controller.playUrl('https://cdn.example/sting.mp3', 0, 'scene-a', 16)).resolves.toBe('started');
-    await controller.syncSounds([]);
-    expect(controller.instances).toEqual([{ id: 'voice-1', soundId: 'alert', sceneId: 'scene-a', alert: true }]);
-    expect(started).toEqual([{ volumeDb: 0, loop: false, playbackRate: 1 }]);
-
-    await expect(controller.playUrl('https://cdn.example/sting.mp3', 0, null, 1)).resolves.toBe('ignored');
-    await expect(controller.playUrl('http://cdn.example/sting.mp3', 0, null, 16)).resolves.toBe('missing-bytes');
-  });
-
-  it('reports a decode failure for an alert file', async () => {
-    const controller = new OverlayPlaybackController({
-      port: {
-        loadBuffer: vi.fn(async () => {
-          throw new Error('decode');
-        }),
-        start: vi.fn(),
-        stop: vi.fn(),
-        setGain: vi.fn(),
-        retain: vi.fn(),
-      },
-      now: () => 0,
-      createId: () => 'voice',
-      resolve: () => null,
-    });
-
-    await expect(controller.playUrl('https://cdn.example/sting.mp3', 0, null, 16)).resolves.toBe('decode-failed');
-    expect(controller.instances).toEqual([]);
+    await controller.syncSounds([other]);
+    expect(stopped).toEqual(['voice-1']);
+    expect(controller.instances.map((item) => item.id)).toEqual(['voice-2']);
   });
 });
