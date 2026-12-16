@@ -8,6 +8,7 @@ import type { CommandContext } from '../context';
 import type { StudioResult } from '../errors';
 import { duplicateSceneWithNewIds } from '../scene-clone';
 import { findSceneInProject, type StudioSession } from '../session';
+import { pruneVisualSoundChannels, sourceIdsOfLayers } from '../visual-sound';
 import { setActiveScene } from './session-commands';
 
 export { setActiveScene };
@@ -227,7 +228,11 @@ export const deleteScene = (
   const updated = withClonedProject(
     session,
     (project) => {
-      project.scenes.splice(deleteIndex, 1);
+      const removed = project.scenes.splice(deleteIndex, 1);
+      pruneVisualSoundChannels(
+        project,
+        removed.flatMap((scene) => sourceIdsOfLayers(scene.elements)),
+      );
     },
     ctx,
   );

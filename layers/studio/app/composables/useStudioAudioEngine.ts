@@ -18,7 +18,7 @@ import {
   type MonitorSinkResult,
   type OverlayInstanceStart,
 } from '../infrastructure/audio/audio-engine';
-import { type AudioEffect, channelAudibleInScene } from '../models/audio.domain';
+import { type AudioEffect, channelAudibleInScene, enabledChannelIdsInScene } from '../models/audio.domain';
 import { createDefaultOverlayBus } from '../models/overlay-sound.domain';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
@@ -51,12 +51,7 @@ const snapshotFromStore = (
   split: MonitorSplit,
 ): AudioGraphSnapshot => {
   const scene = project.scenes.find((item) => item.id === activeSceneId);
-  const enabled = new Set<string>();
-  for (const element of scene?.elements ?? []) {
-    if (element.type === 'audioVisual' && element.visibility) {
-      enabled.add(element.channelId);
-    }
-  }
+  const enabled = enabledChannelIdsInScene(scene, project.audioMixer.channels, project.sources);
   return {
     master: {
       volume: project.audioMixer.master.volume,

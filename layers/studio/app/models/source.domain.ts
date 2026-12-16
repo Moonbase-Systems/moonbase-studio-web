@@ -101,8 +101,16 @@ export type AnimationSource = SourceBase & {
   pauseOnHide: boolean;
   resetOnSceneStart: boolean;
   endBehavior: AnimationEndBehavior;
+  /** Not read by Bridge or by Studio's sound. The sound of a video is a mixer channel (`isVisualSoundSource`). */
   volume: number;
 };
+
+/**
+ * A source whose file can carry a sound track: an MP4 or WebM layer. It may have a mixer channel
+ * of its own, and that channel is the whole of its sound. GIF, WebP and APNG never have one.
+ */
+export const isVisualSoundSource = (source: Source): boolean =>
+  source.type === 'video' || (source.type === 'animation' && source.mediaKind === 'video');
 
 export const defaultAnimationFormat = (mediaKind: AnimationMediaKind): AnimationFormat =>
   mediaKind === 'video' ? 'mp4' : 'gif';

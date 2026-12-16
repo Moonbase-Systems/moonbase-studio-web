@@ -1,4 +1,4 @@
-import type { AudioMaster } from '../models/audio.domain';
+import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
 import type { AudioEffectType } from '../models/audio-effect.domain';
 import type { HistoryEntry } from '../models/history.domain';
 import type {
@@ -88,6 +88,9 @@ import {
   setSceneDefaultTransition,
   setSceneEntryTransition,
   setSelectedLayers,
+  settleVisualSoundAfterFile,
+  turnOffVisualSound,
+  turnOnVisualSound,
   undo,
   updateAnimationSource,
   updateAsset,
@@ -465,6 +468,16 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     removeAudioChannel: (channelId: ChannelId) =>
       run((session, context) => removeAudioChannel(session, channelId, context)),
+
+    turnOnVisualSound: (sourceId: SourceId) => run((session, context) => turnOnVisualSound(session, sourceId, context)),
+
+    turnOffVisualSound: (sourceId: SourceId) =>
+      run((session, context) => turnOffVisualSound(session, sourceId, context)),
+
+    settleVisualSoundAfterFile: (
+      sourceId: SourceId,
+      input: { hadFile: boolean; oldTrack: AudioTrackPresence; newTrack: AudioTrackPresence },
+    ) => run((session, context) => settleVisualSoundAfterFile(session, sourceId, input, context)),
 
     addAudioEffect: (location: AudioEffectLocation, type: AudioEffectType, name?: string) =>
       run((session, context) => addAudioEffect(session, location, type, context, name)),

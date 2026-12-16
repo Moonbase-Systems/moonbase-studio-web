@@ -3,8 +3,13 @@ import type { AudioUserPreset } from './audio-preset.domain';
 import type { ChannelId, EffectId, SourceId } from './ids.domain';
 import type { OverlayBus } from './overlay-sound.domain';
 import { createDefaultOverlayBus } from './overlay-sound.domain';
+import type { SceneElement } from './scene-element.domain';
+import { isVisualSoundSource, type Source } from './source.domain';
 
 export type { AudioEffect } from './audio-effect.domain';
+
+/** Whether a media file has a sound track. `unknown` is treated as having one. */
+export type AudioTrackPresence = 'yes' | 'no' | 'unknown';
 
 export type AudioMonitoringMode = 'off' | 'monitor' | 'monitor-and-output';
 
@@ -140,3 +145,47 @@ export const channelAudibleInScene = (
   channel: Pick<AudioChannel, 'id' | 'global'>,
   enabledChannelIds: ReadonlySet<string>,
 ): boolean => channel.global || enabledChannelIds.has(channel.id);
+
+/**
+ * The channels a scene lets through, besides the global ones: those of a visible sound layer, and
+ * those of a visual source (an MP4 or WebM layer) that a visible layer of the scene shows. Bridge
+ * uses the same rule for Program.
+ */
+export const enabledChannelIdsInScene = (
+  scene: { elements: readonly SceneElement[] } | undefined,
+  channels: readonly Pick<AudioChannel, 'id' | 'sourceIds'>[],
+  sources: readonly Source[],
+): Set<string> => {
+  const enabled = new Set<string>();
+  const visualChannelOf = new Map<string, string>();
+  // Documents built by hand (and older tests) may lack `sourceIds` or `sources`: nothing is visual then.
+  for (const channel of sources ? channels : []) {
+    for (const sourceId of channel.sourceIds ?? []) {
+      const source = sources.find((item) => item.id === sourceId);
+      if (source && isVisualSoundSource(source)) {
+        visualChannelOf.set(sourceId, channel.id);
+      }
+    }
+  }
+  for (const element of scene?.elements ?? []) {
+    if (!element.visibility) {
+      continue;
+    }
+    if (element.type === 'audioVisual') {
+      enabled.add(element.channelId);
+    } else if (element.type !== 'overlay') {
+      const channelId = visualChannelOf.get(element.sourceId);
+      if (channelId !== undefined) {
+        enabled.add(channelId);
+      }
+    }
+  }
+  return enabled;
+};
+
+/** The channel that carries the sound of a visual source, if the operator turned it on. */
+export const visualSoundChannel = (
+  channels: readonly AudioChannel[],
+  source: Source | undefined,
+): AudioChannel | undefined =>
+  source && isVisualSoundSource(source) ? channelOwningSource(channels, source.id) : undefined;

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { applyAnimationFile } from '../../../application/animation-file';
+import { assetAudioTrack, rememberAssetAudioTrack } from '../../../infrastructure/assets/asset-audio-track';
 import { holdAssetBlob } from '../../../infrastructure/assets/asset-session';
 import type { SceneId } from '../../../models/ids.domain';
 import type { AnimationElement } from '../../../models/scene-elements';
@@ -8,6 +10,7 @@ import type { AnimationEndBehavior, AnimationPlaybackTrigger } from '../../../mo
 import { capabilitiesForMediaKind } from '../../../playback/animation-player';
 import { peekAnimationControls } from '../../../playback/animation-player-registry';
 import { detectAnimationFile } from '../../../playback/detect-animation-file';
+import { detectAudioTrack } from '../../../playback/detect-audio-track';
 import { readMediaPixelSize } from '../../../playback/read-media-pixel-size';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
 import {
@@ -112,48 +115,36 @@ async function onFile(event: Event) {
   const preview = URL.createObjectURL(file);
   const size = await readMediaPixelSize(preview, detected.mediaKind);
   URL.revokeObjectURL(preview);
-  const assetIdsBefore = new Set(store.project?.assets.map((asset) => asset.id) ?? []);
-  let createdAssetId: string | null = null;
-  const result = store.runTransaction(() => {
-    const added = store.addAsset({
-      name: file.name.slice(0, 256),
-      type: detected.mediaKind === 'video' ? 'video' : 'gif',
-      location: { kind: 'storageKey', key: `local/${crypto.randomUUID()}` },
-      availability: 'available',
-      metadata: {
-        mimeType: file.type || undefined,
-        byteSize: file.size,
-        width: size.width,
-        height: size.height,
-      },
-    });
-    if (!added.ok) {
-      return added;
-    }
-    const asset = store.project?.assets.find((item) => !assetIdsBefore.has(item.id));
-    if (!asset) {
-      return { ok: false as const, error: { kind: 'invalid-state' as const, reason: 'Asset was not created' } };
-    }
-    createdAssetId = asset.id;
-    const updated = store.updateAnimationSource(current.id, {
-      assetId: asset.id,
+  const oldTrack = current.assetId ? await assetAudioTrack(current.assetId) : 'unknown';
+  const newTrack = await detectAudioTrack(file);
+  const createdAssetId = applyAnimationFile(
+    {
+      runTransaction: store.runTransaction,
+      addAsset: store.addAsset,
+      updateAnimationSource: store.updateAnimationSource,
+      renameSource: store.renameSource,
+      settleVisualSoundAfterFile: store.settleVisualSoundAfterFile,
+      updateLayer: store.updateLayer,
+      getProject: () => store.project,
+    },
+    { sceneId: props.sceneId, layerId: props.element.id, sourceId: current.id },
+    {
+      name: file.name,
+      sourceName: sourceNameFromFile(file),
+      mimeType: file.type,
+      byteSize: file.size,
+      width: size.width,
+      height: size.height,
       mediaKind: detected.mediaKind,
       format: detected.format,
-    });
-    if (!updated.ok) {
-      return updated;
-    }
-    const renamed = store.renameSource(current.id, sourceNameFromFile(file));
-    if (!renamed.ok || !size.width || !size.height) {
-      return renamed;
-    }
-    return store.updateLayer(props.sceneId, props.element.id, {
-      transform: { width: size.width, height: size.height },
-    });
-  });
-  if (!result.ok || !createdAssetId) {
+      oldTrack,
+      newTrack,
+    },
+  );
+  if (!createdAssetId) {
     return;
   }
+  rememberAssetAudioTrack(createdAssetId, newTrack);
   holdAssetBlob(createdAssetId, file, file.type);
 }
 

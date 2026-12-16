@@ -1,4 +1,4 @@
-import { channelOwningSource, createDefaultAudioChannel } from '../../models/audio.domain';
+import { channelOwningSource, createDefaultAudioChannel, visualSoundChannel } from '../../models/audio.domain';
 import type { Appearance, ElementCrop, ElementEffect, Transform2D } from '../../models/common.domain';
 import type { ChannelId, ElementId, SceneId, SourceId } from '../../models/ids.domain';
 import { outputFrame } from '../../models/output-profile.domain';
@@ -24,11 +24,18 @@ import type { StudioResult } from '../errors';
 import { mergeElementSettings } from '../merge-element-settings';
 import { duplicateSceneElement } from '../scene-clone';
 import { findLayerInScene, findSceneInProject, type StudioSession } from '../session';
+import { layerSourceId, pruneVisualSoundChannels, sourceIdsOfLayers } from '../visual-sound';
 import { selectLayer } from './session-commands';
 
 /** The mixer strip is the channel name. A sound layer renames that strip, and its one source. */
 const renameAudioStripWithLayer = (project: Project, element: SceneElement): void => {
   if (element.type !== 'audioVisual') {
+    const source =
+      element.type === 'overlay' ? undefined : project.sources.find((item) => item.id === element.sourceId);
+    const channel = visualSoundChannel(project.audioMixer.channels, source);
+    if (channel) {
+      channel.name = element.name;
+    }
     return;
   }
   const channel = project.audioMixer.channels.find((item) => item.id === element.channelId);
@@ -318,6 +325,8 @@ export const removeLayer = (
         group.elementIds = group.elementIds.filter((id) => id !== layerId);
       }
       targetScene.groups = targetScene.groups.filter((group) => group.elementIds.length > 0);
+      // The last layer of a video takes its sound channel with it. Undo brings both back.
+      pruneVisualSoundChannels(project, sourceIdsOfLayers([layer]));
     },
     ctx,
   );
@@ -521,6 +530,7 @@ export const updateLayer = (
   const project = structuredClone(session.project);
   const targetScene = project.scenes.find((item) => item.id === sceneId)!;
   const element = targetScene.elements.find((item) => item.id === layerId)!;
+  const existingSourceId = layerSourceId(element);
   const applied = applyLayerUpdate(element, changes);
   if (!applied.ok) {
     return applied;
@@ -528,6 +538,9 @@ export const updateLayer = (
 
   if (changes.name !== undefined) {
     renameAudioStripWithLayer(project, element);
+  }
+  if (changes.sourceId !== undefined && existingSourceId !== undefined) {
+    pruneVisualSoundChannels(project, [existingSourceId]);
   }
 
   applyElementFrameRules(project, element, changes);

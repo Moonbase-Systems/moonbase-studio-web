@@ -17,6 +17,7 @@ import {
   type CameraSource,
   defaultAnimationFormat,
   type ImageSource,
+  isVisualSoundSource,
   type ScreenCaptureTarget,
   type ScreenSource,
   type ShapeSource,
@@ -35,6 +36,7 @@ import type { CommandContext } from '../context';
 import { applyElementFrameRules } from '../element-frame';
 import type { StudioError, StudioReference, StudioResult } from '../errors';
 import type { StudioSession } from '../session';
+import { removeVisualSoundChannel } from '../visual-sound';
 
 export type SourceDefinition =
   | Omit<BrowserSource, 'id'>
@@ -64,8 +66,10 @@ const collectSourceReferences = (session: StudioSession, sourceId: SourceId): St
     }
   }
 
+  const own = project.sources.find((item) => item.id === sourceId);
   for (const channel of project.audioMixer.channels) {
-    if (channel.sourceIds.includes(sourceId)) {
+    // The channel of a video layer goes with its source, so it never blocks the removal.
+    if (channel.sourceIds.includes(sourceId) && !(own && isVisualSoundSource(own))) {
       references.push({ kind: 'audio-channel', channelId: channel.id });
     }
   }
@@ -879,6 +883,7 @@ export const removeSource = (
     session,
     (project) => {
       const removing = project.sources.find((item) => item.id === sourceId);
+      removeVisualSoundChannel(project, sourceId);
       project.sources = project.sources.filter((item) => item.id !== sourceId);
       if (removing?.type === 'browser' && removing.audio === true) {
         releaseBrowserTabAudio(project);

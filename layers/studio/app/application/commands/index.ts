@@ -10,3 +10,4 @@ export * from './scene-commands';
 export * from './session-commands';
 export * from './source-commands';
 export * from './transition-commands';
+export * from './visual-sound-commands';

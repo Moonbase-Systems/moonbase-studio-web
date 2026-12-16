@@ -27,6 +27,7 @@ import { createScene, setSceneBackground, setSceneDefaultTransition } from '../a
 import { createProject, initializeSession } from '../application/commands/session-commands';
 import { addSource, type SourceDefinition } from '../application/commands/source-commands';
 import { addTransition, type TransitionDraft } from '../application/commands/transition-commands';
+import { turnOnVisualSound } from '../application/commands/visual-sound-commands';
 import type { CommandContext } from '../application/context';
 import type { StudioResult } from '../application/errors';
 import { createEmptyStudioSession, type StudioSession } from '../application/session';
@@ -150,6 +151,10 @@ class Builder {
 
   audioEffect(location: AudioEffectLocation, type: AudioEffectType): void {
     this.session = must(addAudioEffect(this.session, location, type, this.ctx), `addAudioEffect ${type}`);
+  }
+
+  visualSound(sourceId: string): void {
+    this.session = must(turnOnVisualSound(this.session, sourceId, this.ctx), `turnOnVisualSound ${sourceId}`);
   }
 
   master(volume: number, muted: boolean): void {
@@ -389,6 +394,46 @@ const audioMixer = (): ProjectFile => {
   return b.file();
 };
 
+/** MP4 layers whose sound is a mixer channel bound to the source: one shown twice, one left silent. */
+const videoSound = (): ProjectFile => {
+  const b = new Builder('Video sound');
+  const first = b.scene('Scene 1');
+  const second = b.scene('Scene 2');
+  const clipAsset = b.asset({
+    name: 'clip.mp4',
+    type: 'video',
+    location: { kind: 'storageKey', key: 'assets/clip.mp4' },
+    availability: 'available',
+    metadata: { mimeType: 'video/mp4', width: 1280, height: 720, byteSize: 81920, sha256: fixtureDigest('clip.mp4') },
+  });
+  const silentAsset = b.asset({
+    name: 'silent.mp4',
+    type: 'video',
+    location: { kind: 'storageKey', key: 'assets/silent.mp4' },
+    availability: 'available',
+    metadata: { mimeType: 'video/mp4', width: 1280, height: 720, byteSize: 40960, sha256: fixtureDigest('silent.mp4') },
+  });
+  const clip = b.source({
+    type: 'animation',
+    name: 'Clip',
+    ...createDefaultAnimationSourceFields('video'),
+    assetId: clipAsset,
+  });
+  const silent = b.source({
+    type: 'animation',
+    name: 'Silent clip',
+    ...createDefaultAnimationSourceFields('video'),
+    assetId: silentAsset,
+  });
+  b.layer(first, clip, 'Clip');
+  b.layer(first, silent, 'Silent clip');
+  b.layer(second, clip, 'Clip again');
+  b.visualSound(clip);
+  const [channel] = b.current.audioMixer.channels;
+  Object.assign(channel!, { faderDb: -6, trimDb: 2 });
+  return b.file();
+};
+
 const transitions = (): ProjectFile => {
   const b = new Builder('Transitions');
   const scene = b.scene('Scene 1');
@@ -439,6 +484,7 @@ export const bridgeFixtures = (): Record<string, ProjectFile> => ({
   'groups.json': groups(),
   'effects.json': effects(),
   'audio-mixer.json': audioMixer(),
+  'video-sound.json': videoSound(),
   'transitions.json': transitions(),
   'fractional-fps.json': fractionalFps(),
   'output-rtmp.json': outputRtmp(),

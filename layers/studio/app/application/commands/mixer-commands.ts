@@ -17,6 +17,7 @@ import {
 } from '../../models/audio.domain';
 import type { ChannelId, SourceId } from '../../models/ids.domain';
 import type { Project } from '../../models/project.domain';
+import { isVisualSoundSource } from '../../models/source.domain';
 import { portErr, portOk } from '../../ports/result';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { assertInitialized, withClonedProject } from '../command-utils';
@@ -80,21 +81,47 @@ const parseStrip = (
   return { ok: true, value: undefined };
 };
 
+/**
+ * What may join a channel: an audio source, or one visual source (an MP4 or WebM layer) alone.
+ * `joining` are the sources the channel holds, or will hold, besides `sourceId`.
+ */
+const assertChannelSource = (
+  project: Project,
+  sourceId: SourceId,
+  joining: readonly SourceId[],
+): StudioResult<void> => {
+  const source = project.sources.find((item) => item.id === sourceId);
+  if (!source) {
+    return portErr({ kind: 'source-not-found', sourceId });
+  }
+  const visual = isVisualSoundSource(source);
+  if (source.type !== 'audio' && !visual) {
+    return portErr({ kind: 'invalid-argument', message: 'Only audio sources can join a channel' });
+  }
+  if (visual && joining.length > 0) {
+    return portErr({ kind: 'invalid-argument', message: 'A video layer has a channel of its own' });
+  }
+  if (!visual && joining.some((id) => project.sources.some((item) => item.id === id && isVisualSoundSource(item)))) {
+    return portErr({ kind: 'invalid-argument', message: 'A video layer has a channel of its own' });
+  }
+  const owner = channelOwningSource(project.audioMixer.channels, sourceId);
+  if (owner) {
+    return portErr({
+      kind: 'invalid-argument',
+      message: `Source ${sourceId} already belongs to channel ${owner.id}`,
+    });
+  }
+  return { ok: true, value: undefined };
+};
+
 const assertAudioSources = (project: Project, sourceIds: readonly SourceId[]): StudioResult<void> => {
-  for (const sourceId of sourceIds) {
-    const source = project.sources.find((item) => item.id === sourceId);
-    if (!source) {
-      return portErr({ kind: 'source-not-found', sourceId });
-    }
-    if (source.type !== 'audio') {
-      return portErr({ kind: 'invalid-argument', message: 'Only audio sources can join a channel' });
-    }
-    const owner = channelOwningSource(project.audioMixer.channels, sourceId);
-    if (owner) {
-      return portErr({
-        kind: 'invalid-argument',
-        message: `Source ${sourceId} already belongs to channel ${owner.id}`,
-      });
+  for (const [index, sourceId] of sourceIds.entries()) {
+    const checked = assertChannelSource(project, sourceId, [
+      ...sourceIds.slice(0, index),
+      ...sourceIds.slice(index + 1),
+    ]);
+    if (!checked.ok) {
+      return checked;
     }
   }
   return { ok: true, value: undefined };
@@ -280,20 +307,9 @@ export const assignAudioSource = (
     return portOk(session);
   }
 
-  const source = session.project.sources.find((item) => item.id === sourceId);
-  if (!source) {
-    return portErr({ kind: 'source-not-found', sourceId });
-  }
-  if (source.type !== 'audio') {
-    return portErr({ kind: 'invalid-argument', message: 'Only audio sources can join a channel' });
-  }
-
-  const owner = channelOwningSource(session.project.audioMixer.channels, sourceId);
-  if (owner) {
-    return portErr({
-      kind: 'invalid-argument',
-      message: `Source ${sourceId} already belongs to channel ${owner.id}`,
-    });
+  const checked = assertChannelSource(session.project, sourceId, channel.sourceIds);
+  if (!checked.ok) {
+    return checked;
   }
 
   return withClonedProject(

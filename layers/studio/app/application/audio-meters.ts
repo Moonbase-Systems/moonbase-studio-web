@@ -1,4 +1,9 @@
-import { type AudioChannel, channelAudibleInScene, LEVEL_FLOOR_DB } from '../models/audio.domain';
+import {
+  type AudioChannel,
+  channelAudibleInScene,
+  enabledChannelIdsInScene,
+  LEVEL_FLOOR_DB,
+} from '../models/audio.domain';
 import type { AudioLevels as BridgeAudioLevels } from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
 
@@ -198,14 +203,9 @@ export const assignLevels = (target: AudioLevels, next: AudioLevels): void => {
   }
 };
 
-/** The channels the mixer row shows for a scene: global ones, and those with a visible audio layer. */
+/** The channels the mixer row shows for a scene: global ones, and those a visible layer lets through. */
 export const audibleChannels = (project: Project, sceneId: string | null): AudioChannel[] => {
   const scene = sceneId === null ? undefined : project.scenes.find((item) => item.id === sceneId);
-  const enabled = new Set<string>();
-  for (const element of scene?.elements ?? []) {
-    if (element.type === 'audioVisual' && element.visibility) {
-      enabled.add(element.channelId);
-    }
-  }
+  const enabled = enabledChannelIdsInScene(scene, project.audioMixer.channels, project.sources);
   return project.audioMixer.channels.filter((channel) => channelAudibleInScene(channel, enabled));
 };

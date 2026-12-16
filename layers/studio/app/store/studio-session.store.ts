@@ -37,7 +37,7 @@ import {
   type StudioSession,
 } from '../application/session';
 import { createStudioService } from '../application/studio.service';
-import type { AudioMaster } from '../models/audio.domain';
+import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
 import type { AudioEffectType } from '../models/audio-effect.domain';
 import type {
   AssetId,
@@ -240,6 +240,12 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     assignAudioSource: (channelId: ChannelId, sourceId: SourceId) => service.assignAudioSource(channelId, sourceId),
     removeAudioSource: (channelId: ChannelId, sourceId: SourceId) => service.removeAudioSource(channelId, sourceId),
     removeAudioChannel: (channelId: ChannelId) => service.removeAudioChannel(channelId),
+    turnOnVisualSound: (sourceId: SourceId) => service.turnOnVisualSound(sourceId),
+    turnOffVisualSound: (sourceId: SourceId) => service.turnOffVisualSound(sourceId),
+    settleVisualSoundAfterFile: (
+      sourceId: SourceId,
+      input: { hadFile: boolean; oldTrack: AudioTrackPresence; newTrack: AudioTrackPresence },
+    ) => service.settleVisualSoundAfterFile(sourceId, input),
     addAudioEffect: (location: AudioEffectLocation, type: AudioEffectType, name?: string) =>
       service.addAudioEffect(location, type, name),
     removeAudioEffect: (location: AudioEffectLocation, effectId: EffectId) =>
