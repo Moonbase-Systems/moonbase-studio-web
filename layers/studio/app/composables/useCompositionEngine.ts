@@ -262,6 +262,7 @@ export function provideStudioCompositionEngine(audio?: {
       audio?.setVideoElement?.(sourceId, element);
     },
     isFilmHeld: (sourceId) => filmTransport.isHeld(sourceId),
+    onFilmLoopChange: (sourceId) => filmTransport.noteRunChange(sourceId),
     resolveVideoFile: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
       if (!source) {

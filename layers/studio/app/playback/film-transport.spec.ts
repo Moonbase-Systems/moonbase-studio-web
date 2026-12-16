@@ -7,7 +7,10 @@ const fakeFilm = () => {
   const element = {
     ended: false,
     duration: 10,
+    seeking: false,
+    readyState: 4,
     currentTime: 4,
+    playbackRate: 1,
     loop: false,
     play: vi.fn(() => Promise.resolve()),
     pause: vi.fn(),

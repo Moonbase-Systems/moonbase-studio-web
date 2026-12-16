@@ -17,9 +17,9 @@ import {
   emptyFilmProof,
   filmChannelsOnBridge,
   type FilmProof,
-  sameChannelSet,
   stepFilmProof,
 } from '../application/film-sound-proof';
+import { handFilmChannels } from '../application/film-steering';
 import {
   AudioEngine,
   type AudioGraphSnapshot,
@@ -29,6 +29,7 @@ import {
 import { type AudioEffect, channelAudibleInScene, enabledChannelIdsInScene } from '../models/audio.domain';
 import { createDefaultOverlayBus } from '../models/overlay-sound.domain';
 import { isVisualSoundSource } from '../models/source.domain';
+import { filmTransport } from '../playback/film-transport';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useBridgeMonitor } from './useBridgeMonitor';
@@ -115,6 +116,8 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   /** Bridge's last reading of each channel, with the `live` flag of contract 1.12 when it has it. */
   let bridgeReadings: BridgeFilmReading[] = [];
   let filmProof: FilmProof = emptyFilmProof;
+  /** `positionMs` of the reading that is being shown now. Plain: it changes at 15 Hz. */
+  let newPositions: Map<string, number | null | undefined> | null = null;
   /** The film channels whose sound Bridge delivers: the browser keeps them out of the monitor. */
   const filmsOnBridge = shallowRef<ReadonlySet<string>>(new Set());
   const armedIds = new Set<string>();
@@ -127,6 +130,18 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   const fromBridge = computed(
     () => bridge.mixesAudio && bridge.loadedProjectId !== null && bridge.loadedProjectId === store.project?.id,
   );
+
+  /** The film sources of each channel that carries a film. */
+  const filmChannels = (): { channelId: string; sourceIds: string[] }[] => {
+    const project = store.project;
+    if (!project) {
+      return [];
+    }
+    const films = new Set(project.sources.filter(isVisualSoundSource).map((source) => source.id));
+    return project.audioMixer.channels
+      .map((channel) => ({ channelId: channel.id, sourceIds: channel.sourceIds.filter((id) => films.has(id)) }))
+      .filter((channel) => channel.sourceIds.length > 0);
+  };
 
   /** The channels that carry the sound of a film (an MP4 or WebM layer). */
   const filmChannelIds = (): string[] => {
@@ -153,10 +168,17 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
       browser: browser.channels,
       now: performance.now(),
     });
-    const next = filmChannelsOnBridge(filmProof);
-    if (!sameChannelSet(next, filmsOnBridge.value)) {
-      filmsOnBridge.value = next;
-    }
+    handFilmChannels({
+      films: filmChannels(),
+      current: filmsOnBridge.value,
+      next: filmChannelsOnBridge(filmProof),
+      positions: proving ? newPositions : null,
+      steer: (sourceId, positionMs) => filmTransport.steer(sourceId, positionMs),
+      publish: (next) => {
+        filmsOnBridge.value = next;
+      },
+    });
+    newPositions = null;
   };
 
   const show = () => {
@@ -202,6 +224,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
       // Absent from a Bridge before 1.12: the level decides then (`film-sound-proof.ts`).
       live: level.live,
     }));
+    newPositions = new Map(event.channels.map((level) => [level.channelId, level.positionMs]));
     armStaleTimer();
     show();
   });

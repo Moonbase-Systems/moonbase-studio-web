@@ -106,6 +106,8 @@ export type PixiCompositionEngineOptions = {
   onVideoSound?: (sourceId: SourceId, element: HTMLVideoElement | null) => void;
   /** The film must not start by itself: the operator paused or stopped it, or it ended as "Once". */
   isFilmHeld?: (sourceId: SourceId) => boolean;
+  /** The film's loop flag changed: Bridge opens a new run, so positions sent before are stale. */
+  onFilmLoopChange?: (sourceId: SourceId) => void;
   resolveVideoFile?: (sourceId: SourceId) => { url: string | null; mediaKind: 'image' | 'video'; loop: boolean } | null;
   /** Program-mix spectrum from the existing AudioContext. Missing data leaves the bars at rest. */
   readProgramSpectrum?: (bins: Uint8Array) => boolean;
@@ -1837,6 +1839,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     // Read before the change: a looping element is never `ended`.
     const wasEnded = video.ended;
     video.loop = file.loop;
+    options.onFilmLoopChange?.(element.sourceId);
     if (file.loop && wasEnded) {
       void video.play().catch(() => undefined);
     }

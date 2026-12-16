@@ -1,5 +1,15 @@
 import { reactive } from 'vue';
 
+import {
+  type FilmClockState,
+  filmPositionAt,
+  type FilmSyncState,
+  idleFilmSync,
+  restFilmSync,
+  stepFilmClock,
+  stepFilmSync,
+} from '../application/film-sync';
+
 /** What the operator sees for a film: the buttons light up from this. */
 export type FilmState = 'playing' | 'paused' | 'stopped' | 'ended';
 
@@ -12,7 +22,10 @@ export type HeldFilm = { sourceId: string; state: 'paused' | 'stopped' | 'ended'
 export type FilmElement = {
   readonly ended: boolean;
   readonly duration: number;
+  readonly seeking: boolean;
+  readonly readyState: number;
   currentTime: number;
+  playbackRate: number;
   loop: boolean;
   play(): Promise<void>;
   pause(): void;
@@ -22,7 +35,30 @@ export type FilmElement = {
 
 type Hold = 'paused' | 'stopped' | 'ended';
 
-type Entry = { element: FilmElement; hold: Hold | null; detach: () => void };
+/** After a film action, positions that were sent before Bridge heard it may still arrive. */
+export const FILM_ACTION_GUARD_MS = 500;
+
+/** Plain state of one film's steering: never reactive, it changes at 15 Hz. */
+type Entry = {
+  element: FilmElement;
+  hold: Hold | null;
+  detach: () => void;
+  clock: FilmClockState | null;
+  sync: FilmSyncState;
+  /** Positions before this time are ignored (`performance.now()` time). */
+  ignoreUntil: number;
+  seekedAt: number | null;
+};
+
+/** Has `<video>.readyState` enough data to play on (`HAVE_FUTURE_DATA`). */
+const READY_TO_PLAY = 3;
+
+type TransportOptions = {
+  /** The tab's clock in milliseconds. */
+  now?: () => number;
+  /** A hidden tab does not draw: its film is left alone and seeks once on return. */
+  hidden?: () => boolean;
+};
 
 /**
  * The state of a film from what is held and what the element says. A hold wins. Without one, a
@@ -44,7 +80,9 @@ const EVENTS = ['ended', 'play', 'playing', 'seeked', 'emptied'] as const;
  *
  * A hold ends when the element changes (a new file builds a new element) and on Play or Restart.
  */
-export const createFilmTransport = () => {
+export const createFilmTransport = (options: TransportOptions = {}) => {
+  const now = options.now ?? (() => performance.now());
+  const hidden = options.hidden ?? (() => typeof document !== 'undefined' && document.hidden);
   const entries = new Map<string, Entry>();
   /**
    * What Bridge holds for a source, asked when its element appears (after a reload the list comes
@@ -67,6 +105,26 @@ export const createFilmTransport = () => {
     }
   };
 
+  const setRate = (element: FilmElement, rate: number) => {
+    if (element.playbackRate !== rate) {
+      element.playbackRate = rate;
+    }
+  };
+
+  /**
+   * The film is no longer steered: rate 1, no clock, no half-done correction. The learned seek
+   * lead stays. `guard` also ignores the positions that are still on their way.
+   */
+  const release = (entry: Entry, guard: boolean) => {
+    setRate(entry.element, 1);
+    entry.clock = null;
+    entry.sync = idleFilmSync(entry.sync.lead);
+    entry.seekedAt = null;
+    if (guard) {
+      entry.ignoreUntil = now() + FILM_ACTION_GUARD_MS;
+    }
+  };
+
   const playElement = (element: FilmElement) => {
     void element.play().catch(() => undefined);
   };
@@ -77,15 +135,25 @@ export const createFilmTransport = () => {
       return;
     }
     previous?.detach();
+    if (previous) {
+      setRate(previous.element, 1);
+    }
     entries.delete(sourceId);
     if (!element) {
       refresh(sourceId);
       return;
     }
     const listener = () => refresh(sourceId);
+    const onSeeked = () => {
+      const current = entries.get(sourceId);
+      if (current) {
+        current.seekedAt = now();
+      }
+    };
     for (const type of EVENTS) {
       element.addEventListener(type, listener);
     }
+    element.addEventListener('seeked', onSeeked);
     entries.set(sourceId, {
       element,
       hold: null,
@@ -93,7 +161,12 @@ export const createFilmTransport = () => {
         for (const type of EVENTS) {
           element.removeEventListener(type, listener);
         }
+        element.removeEventListener('seeked', onSeeked);
       },
+      clock: null,
+      sync: idleFilmSync(),
+      ignoreUntil: 0,
+      seekedAt: null,
     });
     refresh(sourceId);
     const known = held?.(sourceId);
@@ -117,6 +190,7 @@ export const createFilmTransport = () => {
       return false;
     }
     const { element } = entry;
+    release(entry, true);
     switch (action) {
       case 'play':
         setHold(sourceId, null);
@@ -190,10 +264,71 @@ export const createFilmTransport = () => {
     }
   };
 
+  /**
+   * Steers one film toward Bridge's sound: `positionMs` from the latest `audio.levels`, or `null`
+   * when Bridge gives no position for it, which also gives the film's rate back at once. Called
+   * before the browser's own copy of the sound is unmuted, so that copy never plays at a rate.
+   */
+  const steer = (sourceId: string, positionMs: number | null, at: number = now()) => {
+    const entry = entries.get(sourceId);
+    if (!entry) {
+      return;
+    }
+    if (positionMs === null || !Number.isFinite(positionMs)) {
+      if (entry.clock !== null || entry.element.playbackRate !== 1) {
+        release(entry, false);
+      }
+      return;
+    }
+    if (at < entry.ignoreUntil) {
+      return;
+    }
+    // The clock keeps listening while the film is left alone, so it is ready when it is not.
+    entry.clock = stepFilmClock(entry.clock, positionMs, at);
+    const { element } = entry;
+    const durationMs = element.duration * 1000;
+    const leftAlone =
+      entry.hold !== null ||
+      element.ended ||
+      element.seeking ||
+      element.readyState < READY_TO_PLAY ||
+      !Number.isFinite(durationMs) ||
+      durationMs <= 0 ||
+      hidden();
+    if (leftAlone) {
+      setRate(element, 1);
+      entry.sync = restFilmSync(entry.sync);
+      return;
+    }
+    const result = stepFilmSync(entry.sync, {
+      targetMs: filmPositionAt(entry.clock, at),
+      currentMs: element.currentTime * 1000,
+      durationMs,
+      loop: element.loop,
+      now: at,
+      seekedAt: entry.seekedAt,
+    });
+    entry.sync = result.state;
+    setRate(element, result.rate);
+    if (result.seekToMs !== null) {
+      element.currentTime = result.seekToMs / 1000;
+    }
+  };
+
+  /** The film's run changed without an action here (loop on or off): old positions are stale. */
+  const noteRunChange = (sourceId: string) => {
+    const entry = entries.get(sourceId);
+    if (entry) {
+      release(entry, true);
+    }
+  };
+
   return {
     states,
     attach,
     control,
+    steer,
+    noteRunChange,
     applyHeld,
     followBridge: (provider: typeof held) => {
       held = provider;
