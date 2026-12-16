@@ -12,7 +12,6 @@ import { useLayerStackShortcuts } from '../../composables/useLayerStackShortcuts
 import { useMonitorOutput } from '../../composables/useMonitorOutput';
 import { provideStudioAudioDevices } from '../../composables/useStudioAudioDevices';
 import { provideStudioAudioEngine } from '../../composables/useStudioAudioEngine';
-import { useStudioOverlayEventBridge } from '../../composables/useStudioOverlayEventBridge';
 import { provideStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
 import { provideStudioRecording } from '../../composables/useStudioRecording';
 import { useWorkingCopyAutosave } from '../../composables/useWorkingCopy';
@@ -51,8 +50,7 @@ useAudioDeviceMatching(audioDevices);
 useMonitorOutput(audioEngine, audioDevices);
 const studioReveal = useState(STUDIO_BOOT_REVEAL_KEY, () => false);
 
-const playback = provideStudioOverlayPlayback(audioEngine);
-useStudioOverlayEventBridge(audioEngine, playback);
+provideStudioOverlayPlayback(audioEngine);
 
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 560;

@@ -25,11 +25,6 @@ export const OVERLAY_CUE_EVENTS = [
 
 export type OverlayCueEvent = (typeof OVERLAY_CUE_EVENTS)[number];
 
-/** Alerts a lab or a future source can publish. They are cue events, so a trigger can match them. */
-export const OVERLAY_ALERT_TYPES = ['follow', 'subscription', 'donation', 'raid', 'cheer', 'chat', 'custom'] as const;
-
-export type OverlayAlertType = (typeof OVERLAY_ALERT_TYPES)[number];
-
 export const OVERLAY_FADER_DB_MIN = -60;
 export const OVERLAY_FADER_DB_MAX = 12;
 export const OVERLAY_VOLUME_DB_MIN = -24;
