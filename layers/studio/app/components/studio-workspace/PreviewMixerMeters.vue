@@ -13,6 +13,9 @@ import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { inspectorToggleClass } from '../properties-inspector/inspector-control-classes';
 
+/** How long a film must play only in the browser before the note says so. */
+const FILM_NOTE_DELAY_MS = 1500;
+
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const audioEngine = useStudioAudioEngine();
@@ -76,7 +79,16 @@ const overlayMeter = computed(() => {
   };
 });
 
-/** One line under the meters while Bridge measures: why a channel is silent, or what is missing. */
+/**
+ * After Play the canvas starts at once and Bridge a moment later. Only a film that stays without
+ * Bridge is worth a note.
+ */
+const filmOnlyInBrowser = refDebounced(
+  computed(() => filmPlaysOnlyInBrowser(shownChannels.value, audioEngine.levels.preview, filmTransport.states)),
+  FILM_NOTE_DELAY_MS,
+);
+
+/** One line beside the heading while Bridge measures: why a channel is silent, or what is missing. */
 const note = computed(() => {
   if (audioEngine.levels.origin !== 'bridge') {
     return '';
@@ -103,7 +115,7 @@ const note = computed(() => {
       }
     }
   }
-  if (filmPlaysOnlyInBrowser(shownChannels.value, audioEngine.levels.preview, filmTransport.states)) {
+  if (filmOnlyInBrowser.value) {
     return t('studio.audio.bridge.filmPreview');
   }
   if (audioEngine.monitorSplit.value.player === 'bridge' && bridge.monitor?.state === 'failed') {
@@ -121,10 +133,23 @@ const note = computed(() => {
 </script>
 
 <template>
-  <div class="gap-x-sm flex min-w-0 flex-col">
-    <span class="text-label text-on-surface-dim font-mono uppercase">
-      {{ t('studio.preview.mixer') }}
-    </span>
+  <div class="gap-x-sm flex min-w-0 grow flex-col">
+    <!-- The note shares the heading's line and takes no width of its own: a note that came or went
+         must never resize the preview above. -->
+    <div class="gap-x-sm flex items-baseline">
+      <span class="text-label text-on-surface-dim font-mono uppercase">
+        {{ t('studio.preview.mixer') }}
+      </span>
+      <p
+        v-if="note"
+        role="status"
+        aria-atomic="true"
+        :title="note"
+        class="text-body-sm text-on-surface-dim -my-tiny w-0 grow truncate font-sans"
+      >
+        {{ note }}
+      </p>
+    </div>
     <div class="gap-md flex items-start">
       <div
         v-for="channel in audioChannels"
@@ -171,13 +196,5 @@ const note = computed(() => {
         :readout="masterMeter.readout"
       />
     </div>
-    <p
-      v-if="note"
-      role="status"
-      aria-atomic="true"
-      class="text-body-sm text-on-surface-dim max-w-[32rem] font-sans"
-    >
-      {{ note }}
-    </p>
   </div>
 </template>
