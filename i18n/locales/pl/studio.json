@@ -307,6 +307,7 @@
       },
       "audio": {
         "monitorFromBridge": "Odsłuch gra Bridge na tym wyjściu. Pliki audio, dźwięk karty i dźwięki nakładek gra nadal przeglądarka.",
+        "monitorFromBridgeSounds": "Odsłuch gra Bridge na tym wyjściu. Dźwięk karty i kanały z plikiem z adresu internetowego gra nadal przeglądarka.",
         "monitorHint": "Odsłuch gra na razie przeglądarka, na wyjściu o tej samej nazwie.",
         "monitorMissing": "Bridge nie widzi tego wyjścia. Odsłuch gra na wyjściu systemowym.",
         "monitorMissingBridge": "Bridge nie widzi tego wyjścia. Odsłuch milczy, dopóki wyjście nie wróci.",

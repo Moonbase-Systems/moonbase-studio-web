@@ -307,6 +307,7 @@
       },
       "audio": {
         "monitorFromBridge": "Bridge plays the monitor on this output. Audio files, tab audio and overlay sounds still play from the browser.",
+        "monitorFromBridgeSounds": "Bridge plays the monitor on this output. Tab audio and channels with a file from a web address still play from the browser.",
         "monitorHint": "For now the browser plays the monitor, on the output with the same name.",
         "monitorMissing": "Bridge does not see this output. The monitor plays on the system output.",
         "monitorMissingBridge": "Bridge does not see this output. The monitor is silent until it returns.",

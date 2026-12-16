@@ -23,6 +23,7 @@ describe('studio texts', () => {
       const keys = keysOf(language);
       for (const key of [
         'options.audio.monitorFromBridge',
+        'options.audio.monitorFromBridgeSounds',
         'options.audio.monitorMissingBridge',
         'audio.bridge.monitorFailed',
         'audio.bridge.monitorEcho',

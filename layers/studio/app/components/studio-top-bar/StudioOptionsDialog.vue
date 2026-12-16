@@ -150,6 +150,9 @@ const monitorNote = computed(() => {
   if (monitorMissing.value) {
     return t(bridgePlays ? 'studio.options.audio.monitorMissingBridge' : 'studio.options.audio.monitorMissing');
   }
+  if (bridgePlays && bridge.playsOverlaySounds) {
+    return t('studio.options.audio.monitorFromBridgeSounds');
+  }
   return t(bridgePlays ? 'studio.options.audio.monitorFromBridge' : 'studio.options.audio.monitorHint');
 });
 
