@@ -50,7 +50,7 @@ const incompatible: BridgeConnectionState = {
 const connecting: BridgeConnectionState = { status: 'connecting', health };
 const handshaking: BridgeConnectionState = { status: 'handshaking', hello: bridgeHello.payload };
 
-const bridgePlays: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false };
+const bridgePlays: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false, visualAudio: false };
 const browserPlays: MonitorSplit = initialMonitorSplit;
 
 const step = (
@@ -62,7 +62,12 @@ const step = (
 
 describe('nextMonitorSplit', () => {
   it('starts with the browser', () => {
-    expect(initialMonitorSplit).toEqual({ player: 'browser', systemAudio: false, overlaySounds: false });
+    expect(initialMonitorSplit).toEqual({
+      player: 'browser',
+      systemAudio: false,
+      overlaySounds: false,
+      visualAudio: false,
+    });
     expect(MONITOR_HOLD_MS).toBe(10_000);
   });
 
@@ -120,7 +125,7 @@ describe('nextMonitorSplit', () => {
   it('takes the flags from the features and keeps them while the connection is down', () => {
     const features = ['audio_monitor', 'system_audio', 'overlay_sounds'];
     const split = step(browserPlays, handshaking, connected({ features }));
-    expect(split).toEqual({ player: 'bridge', systemAudio: true, overlaySounds: true });
+    expect(split).toEqual({ player: 'bridge', systemAudio: true, overlaySounds: true, visualAudio: false });
     expect(step(split, connected({ features }), offline(1))).toEqual(split);
     expect(step(split, offline(1), offline(2))).toEqual({ ...split, player: 'browser' });
     expect(step(split, connected({ features }), stopped)).toEqual({ ...split, player: 'browser' });
@@ -128,6 +133,7 @@ describe('nextMonitorSplit', () => {
       player: 'bridge',
       systemAudio: false,
       overlaySounds: false,
+      visualAudio: false,
     });
   });
 
@@ -175,7 +181,7 @@ const assets: Asset[] = [
 ];
 
 describe('sourceMonitorsOnBridge', () => {
-  const split: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false };
+  const split: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false, visualAudio: false };
 
   it('takes microphones and leaves files and the browser tab to the browser', () => {
     expect(sourceMonitorsOnBridge(audio('mic', { deviceId: 'mic-1' }), split)).toBe(true);
@@ -187,7 +193,7 @@ describe('sourceMonitorsOnBridge', () => {
   });
 
   it('takes a file Bridge can play once it plays overlay sounds', () => {
-    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true, visualAudio: false };
     const file = audio('file', { assetId: 'local' });
     expect(sourceMonitorsOnBridge(file, withSounds, assets)).toBe(true);
     expect(sourceMonitorsOnBridge(file, split, assets)).toBe(false);
@@ -195,15 +201,32 @@ describe('sourceMonitorsOnBridge', () => {
     expect(sourceMonitorsOnBridge(file, withSounds)).toBe(false);
   });
 
+  it('leaves the sound of a video layer to the browser unless Bridge mixes it and has the file', () => {
+    const clip = {
+      id: 'clip',
+      name: 'Clip',
+      type: 'animation',
+      mediaKind: 'video',
+      assetId: 'local',
+    } as unknown as Source;
+    const withVisual: MonitorSplit = { ...split, visualAudio: true };
+    expect(sourceMonitorsOnBridge(clip, withVisual, assets)).toBe(true);
+    expect(sourceMonitorsOnBridge(clip, split, assets)).toBe(false);
+    expect(sourceMonitorsOnBridge(clip, { ...withVisual, player: 'browser' }, assets)).toBe(false);
+    expect(sourceMonitorsOnBridge(clip, withVisual, [])).toBe(false);
+    const remote = { ...clip, assetId: 'remote' } as Source;
+    expect(sourceMonitorsOnBridge(remote, withVisual, assets)).toBe(false);
+  });
+
   it('keeps a file without a digest, a remote file and an unknown asset in the browser', () => {
-    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true, visualAudio: false };
     for (const assetId of ['no-digest', 'remote', 'bad-digest', 'unknown']) {
       expect(sourceMonitorsOnBridge(audio('file', { assetId }), withSounds, assets), assetId).toBe(false);
     }
   });
 
   it('does not take a source with a device and a file, because Bridge plays the device', () => {
-    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true, visualAudio: false };
     expect(sourceMonitorsOnBridge(audio('both', { assetId: 'local', deviceId: 'mic-1' }), withSounds, assets)).toBe(
       false,
     );
@@ -232,7 +255,7 @@ describe('channelMonitorsInBrowser', () => {
     audio('tab', { deviceId: BROWSER_TAB_AUDIO_DEVICE_ID }),
     audio('system', { deviceId: 'system' }),
   ];
-  const split: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false };
+  const split: MonitorSplit = { player: 'bridge', systemAudio: false, overlaySounds: false, visualAudio: false };
 
   it('keeps everything in the browser while it plays', () => {
     expect(channelMonitorsInBrowser(['mic'], sources, browserPlays)).toBe(true);
@@ -243,7 +266,7 @@ describe('channelMonitorsInBrowser', () => {
   });
 
   it('moves a channel with a file Bridge can play to Bridge once it plays overlay sounds', () => {
-    const withSounds: MonitorSplit = { ...split, overlaySounds: true };
+    const withSounds: MonitorSplit = { ...split, overlaySounds: true, visualAudio: false };
     const fileSources: Source[] = [audio('file', { assetId: 'local' }), audio('remote', { assetId: 'remote' })];
     expect(channelMonitorsInBrowser(['file'], fileSources, withSounds, assets)).toBe(false);
     expect(channelMonitorsInBrowser(['remote'], fileSources, withSounds, assets)).toBe(true);

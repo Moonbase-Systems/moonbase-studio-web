@@ -1,5 +1,10 @@
 import type { Asset } from '../models/asset.domain';
-import { type AudioSource, BROWSER_TAB_AUDIO_DEVICE_ID, type Source } from '../models/source.domain';
+import {
+  type AudioSource,
+  BROWSER_TAB_AUDIO_DEVICE_ID,
+  isVisualSoundSource,
+  type Source,
+} from '../models/source.domain';
 import { bridgeCanPlayAsset } from './bridge-asset-upload';
 import type { BridgeConnectionState } from './bridge-connection';
 
@@ -18,6 +23,8 @@ export type MonitorSplit = {
   systemAudio: boolean;
   /** Bridge plays overlay sounds, so the browser leaves them out of the monitor. */
   overlaySounds: boolean;
+  /** Bridge mixes the sound of video layers (`visual_audio`), so the browser leaves it out. */
+  visualAudio: boolean;
 };
 
 /**
@@ -26,7 +33,12 @@ export type MonitorSplit = {
  */
 export const MONITOR_HOLD_MS = 10_000;
 
-export const initialMonitorSplit: MonitorSplit = { player: 'browser', systemAudio: false, overlaySounds: false };
+export const initialMonitorSplit: MonitorSplit = {
+  player: 'browser',
+  systemAudio: false,
+  overlaySounds: false,
+  visualAudio: false,
+};
 
 const BRIDGE_SYSTEM_DEVICE_ID = 'system';
 
@@ -69,6 +81,7 @@ export const nextMonitorSplit = (input: {
       const flags = {
         systemAudio: features.includes('system_audio'),
         overlaySounds: features.includes('overlay_sounds'),
+        visualAudio: features.includes('visual_audio'),
       };
       if (!features.includes('audio_monitor')) {
         return { ...flags, player: 'browser' };
@@ -87,7 +100,15 @@ export const sourceMonitorsOnBridge = (
   split: MonitorSplit,
   assets: readonly Pick<Asset, 'id' | 'location' | 'metadata'>[] = [],
 ): boolean => {
-  if (split.player !== 'bridge' || source.type !== 'audio') {
+  if (split.player !== 'bridge') {
+    return false;
+  }
+  if (isVisualSoundSource(source)) {
+    // The sound of a video layer is Bridge's only when it mixes it and can read the file itself.
+    const assetId = source.type === 'video' || source.type === 'animation' ? source.assetId : undefined;
+    return split.visualAudio && bridgeCanPlayAsset(assets.find((asset) => asset.id === assetId));
+  }
+  if (source.type !== 'audio') {
     return false;
   }
   const audio: AudioSource = source;

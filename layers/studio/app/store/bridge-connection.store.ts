@@ -117,6 +117,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const playsOverlaySounds = computed(
     () => connected.value?.hello.capabilities.features.includes('overlay_sounds') ?? false,
   );
+  /** Bridge mixes the sound of MP4 and WebM layers into Program (`visual_audio`, contract 1.11). */
+  const playsVisualAudio = computed(
+    () => connected.value?.hello.capabilities.features.includes('visual_audio') ?? false,
+  );
   /** Bridge plays the headphone monitor itself (`audio_monitor`, contract 1.7). */
   const playsMonitor = computed(() => connected.value?.hello.capabilities.features.includes('audio_monitor') ?? false);
   /** Bridge captures system audio itself (`system_audio`). */
@@ -264,6 +268,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canUploadAssets,
     mixesAudio,
     playsOverlaySounds,
+    playsVisualAudio,
     playsTransitions,
     playsMonitor,
     playsSystemAudio,
