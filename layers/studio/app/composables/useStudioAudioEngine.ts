@@ -30,6 +30,8 @@ export type StudioAudioEngineHandle = {
   monitorSplit: Readonly<Ref<MonitorSplit>>;
   armStream: (sourceId: string, stream: MediaStream, release?: () => void) => void;
   armFile: (sourceId: string, url: string) => Promise<void>;
+  /** The `<video>` drawing a layer's file, or null when no layer shows it any more. */
+  setVideoElement: (sourceId: string, element: HTMLVideoElement | null) => void;
   hasArmed: (sourceId: string) => boolean;
   getProgramStream: () => MediaStream | null;
   readProgramFrequency: (bins: Uint8Array) => boolean;
@@ -93,6 +95,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   let meters: BridgeMeters | null = null;
   let staleTimer: ReturnType<typeof setTimeout> | null = null;
   const armedIds = new Set<string>();
+  const videoElements = new Map<string, HTMLVideoElement>();
   let engine: AudioEngine | null = null;
   let stopWatch: (() => void) | null = null;
   let endedListener: ((instanceId: string) => void) | null = null;
@@ -157,6 +160,25 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
   );
   const stopOverlayWatch = watch(() => bridge.playsOverlaySounds, show);
 
+  /**
+   * A video's sound is armed while the source has a channel, and its element is muted without
+   * one. The element is never released with the audio sources: it is the layer's own picture.
+   */
+  const reconcileVideos = () => {
+    const project = store.project;
+    if (!engine) {
+      return;
+    }
+    for (const [sourceId, element] of videoElements) {
+      const channeled = project?.audioMixer.channels.some((channel) => channel.sourceIds.includes(sourceId)) ?? false;
+      if (channeled) {
+        engine.armVideo(sourceId, element);
+      } else if (engine.hasArmed(sourceId)) {
+        engine.releaseSource(sourceId);
+      }
+    }
+  };
+
   const handle: StudioAudioEngineHandle = {
     levels,
     monitorSplit: split,
@@ -170,6 +192,14 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
       }
       await engine.armFile(sourceId, url);
       armedIds.add(sourceId);
+    },
+    setVideoElement: (sourceId, element) => {
+      if (element) {
+        videoElements.set(sourceId, element);
+      } else {
+        videoElements.delete(sourceId);
+      }
+      reconcileVideos();
     },
     hasArmed: (sourceId) => engine?.hasArmed(sourceId) ?? false,
     getProgramStream: () => engine?.getProgramStream() ?? null,
@@ -234,6 +264,7 @@ export function provideStudioAudioEngine(): StudioAudioEngineHandle {
           return;
         }
         engine.sync(current.snapshot);
+        reconcileVideos();
         const keep = new Set(current.sourceIds);
         for (const sourceId of [...armedIds]) {
           if (!keep.has(sourceId)) {
@@ -268,6 +299,7 @@ export function useStudioAudioEngine(): StudioAudioEngineHandle {
       monitorSplit: shallowRef(initialMonitorSplit),
       armStream: () => undefined,
       armFile: async () => undefined,
+      setVideoElement: () => undefined,
       hasArmed: () => false,
       getProgramStream: () => null,
       readProgramFrequency: () => false,

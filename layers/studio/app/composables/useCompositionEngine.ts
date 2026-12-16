@@ -190,6 +190,7 @@ const STUDIO_COMPOSITION_ENGINE: InjectionKey<CompositionEngineHandle> = Symbol(
 /** Studio-wide engine: the boot loader initializes it, ScenePreviewFrame hosts and renders it. */
 export function provideStudioCompositionEngine(audio?: {
   readProgramFrequency: (bins: Uint8Array) => boolean;
+  setVideoElement?: (sourceId: string, element: HTMLVideoElement | null) => void;
 }): CompositionEngineHandle {
   const store = useStudioSessionStore();
   const bridge = useBridgeConnectionStore();
@@ -255,6 +256,7 @@ export function provideStudioCompositionEngine(audio?: {
       }
       return { token: issue, caption: t(cameraIssueKey(issue), { name: camera?.name ?? '' }) };
     },
+    onVideoSound: (sourceId, element) => audio?.setVideoElement?.(sourceId, element),
     resolveVideoFile: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
       if (!source) {

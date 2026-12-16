@@ -35,6 +35,7 @@ import type {
 } from '../../models/scene-element.domain';
 import type { SceneGroup } from '../../models/scene-group.domain';
 import { createFrameClock, resetFrameClock, retargetFrameClock, takeFrameSlot } from '../../playback/frame-clock';
+import { sharedFileVideoKey } from '../../playback/video-sound';
 import type {
   CompositionEngine,
   CompositionEngineError,
@@ -98,6 +99,11 @@ export type PixiCompositionEngineOptions = {
    */
   cameraIssue?: (sourceId: SourceId) => { token: string; caption: string } | null;
   /** Video file or animation asset. `image` is a still or GIF; `video` is one shared HTMLVideoElement. */
+  /**
+   * The `<video>` that draws the file of a source, or null when its last layer let go. Studio
+   * routes its sound through the mixer: the element starts muted and the audio engine unmutes it.
+   */
+  onVideoSound?: (sourceId: SourceId, element: HTMLVideoElement | null) => void;
   resolveVideoFile?: (sourceId: SourceId) => { url: string | null; mediaKind: 'image' | 'video'; loop: boolean } | null;
   /** Program-mix spectrum from the existing AudioContext. Missing data leaves the bars at rest. */
   readProgramSpectrum?: (bins: Uint8Array) => boolean;
@@ -1686,14 +1692,24 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     key: string,
     attach: (video: HTMLVideoElement) => void,
     failure: string,
+    soundSourceId?: SourceId,
   ): Promise<void> => {
     const box = { width: element.transform.width, height: element.transform.height };
-    const releaseShared = retainSharedVideo(key, attach);
+    const releaseOne = retainSharedVideo(key, attach);
+    const releaseShared = () => {
+      releaseOne();
+      if (soundSourceId !== undefined && !sharedVideos.has(key)) {
+        options.onVideoSound?.(soundSourceId, null);
+      }
+    };
     const video = sharedVideos.get(key)?.element;
     if (!video) {
       releaseShared();
       drawPlaceholder(node.content, box, element.name, failure);
       return Promise.resolve();
+    }
+    if (soundSourceId !== undefined) {
+      options.onVideoSound?.(soundSourceId, video);
     }
     const fit = visualFit(element);
     const binding: CaptureBinding = {
@@ -1913,7 +1929,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
             rt,
             node,
             element,
-            `file:${file.url}`,
+            // One element per source: two sources with one file have two sounds.
+            sharedFileVideoKey(element.sourceId, file.url),
             (video) => {
               video.loop = loop;
               // A detached <video> loads only metadata by default, so `loadeddata` may never
@@ -1925,6 +1942,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
               void video.play().catch(() => undefined);
             },
             `${element.type} unavailable`,
+            element.sourceId,
           ),
         );
       }

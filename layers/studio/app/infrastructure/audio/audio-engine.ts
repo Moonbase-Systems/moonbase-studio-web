@@ -13,6 +13,7 @@ import {
   LEVEL_FLOOR_DB,
   measureTimeDomain,
 } from '../../models/audio.domain';
+import { mayUnmuteVideo } from '../../playback/video-sound';
 import { curveFromEffect } from './effects/biquad-response';
 import { buildEffect } from './effects/build-effect';
 import { EffectInsert, type EffectInsertHost } from './effects/effect-insert';
@@ -112,6 +113,10 @@ export class AudioEngine {
   private masterInsert: EffectInsert | null = null;
   private readonly channels = new Map<string, ChannelStrip>();
   private readonly armed = new Map<string, ArmedSource>();
+  /** An element can have only one source node, so it is kept for the element's life. */
+  private readonly videoNodes = new WeakMap<HTMLVideoElement, MediaElementAudioSourceNode>();
+  private readonly waitingVideos = new Set<HTMLVideoElement>();
+  private stopUnmuteWait: (() => void) | null = null;
   private overlayInput: GainNode | null = null;
   private overlayInsert: EffectInsert | null = null;
   private overlayFader: GainNode | null = null;
@@ -289,6 +294,72 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Routes the sound of the `<video>` that draws a layer through the mixer under `sourceId`. The
+   * element starts muted, as it must to autoplay, and is unmuted only when this context is
+   * running and the page has had a click or key: a muted-then-routed element in a suspended
+   * context can freeze its picture. Until then it waits for the first gesture.
+   */
+  armVideo(sourceId: string, element: HTMLVideoElement): void {
+    const context = this.ensureContext();
+    const existing = this.armed.get(sourceId);
+    if (existing && this.videoNodes.get(element) === existing.node) {
+      this.unmuteWhenAllowed(element, context);
+      return;
+    }
+    this.releaseSource(sourceId);
+    let node = this.videoNodes.get(element);
+    if (!node) {
+      node = context.createMediaElementSource(element);
+      this.videoNodes.set(element, node);
+    }
+    this.armed.set(sourceId, {
+      node,
+      connectedTo: null,
+      release: () => {
+        element.muted = true;
+      },
+    });
+    this.connectArmed(sourceId);
+    this.unmuteWhenAllowed(element, context);
+  }
+
+  private unmuteWhenAllowed(element: HTMLVideoElement, context: AudioContext): void {
+    if (this.canUnmute(context)) {
+      element.muted = false;
+      return;
+    }
+    element.muted = true;
+    this.waitingVideos.add(element);
+    if (this.stopUnmuteWait) {
+      return;
+    }
+    const retry = () => {
+      void context.resume().then(() => {
+        if (!this.canUnmute(context)) {
+          return;
+        }
+        for (const waiting of this.waitingVideos) {
+          const node = this.videoNodes.get(waiting);
+          waiting.muted = ![...this.armed.values()].some((armed) => armed.node === node);
+        }
+        this.stopUnmuteWait?.();
+      });
+    };
+    window.addEventListener('pointerdown', retry, true);
+    window.addEventListener('keydown', retry, true);
+    this.stopUnmuteWait = () => {
+      window.removeEventListener('pointerdown', retry, true);
+      window.removeEventListener('keydown', retry, true);
+      this.waitingVideos.clear();
+      this.stopUnmuteWait = null;
+    };
+  }
+
+  private canUnmute(context: AudioContext): boolean {
+    return mayUnmuteVideo(context.state, navigator.userActivation?.hasBeenActive);
+  }
+
   releaseSource(sourceId: string): void {
     const armed = this.armed.get(sourceId);
     if (!armed) {
@@ -382,6 +453,7 @@ export class AudioEngine {
   }
 
   dispose(): void {
+    this.stopUnmuteWait?.();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     for (const timer of this.timers) {
