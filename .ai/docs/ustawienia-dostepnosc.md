@@ -71,7 +71,13 @@ Pola z [STU-8](https://linear.app/moonbase-systems/issue/STU-8/fr-02-ustawienia-
 
 Kreator w oknie Opcji, na górze zakładki Transmisja, widoczny także bez Bridge. Raz oferuje go karta w obszarze roboczym (znacznik `moonbase.studio.autoSetup` w `localStorage`, nie w projekcie). Zadaje trzy pytania: gdzie nadajesz, co jest ważniejsze (ruch albo szczegóły) i jaka jest prędkość wysyłania. Odpowiedź o usłudze dobiera tylko limity. Kreator nie zmienia adresu ani klucza.
 
-Reguły są w `application/stream-recommendation.ts`: limity bitrate usług, drabina rozmiarów i klatek, zapas 30% łącza oraz marginesy 1,5× dla kodera sprzętowego i 2× dla programowego. Bez pomiaru wynik jest oszacowaniem i tak jest opisany. Pomiar przez Bridge jeszcze nie istnieje.
+Reguły są w `application/stream-recommendation.ts`: limity bitrate usług, drabina rozmiarów i klatek, zapas 30% łącza oraz marginesy 1,5× dla kodera sprzętowego i 2× dla programowego. Bez pomiaru wynik jest oszacowaniem i tak jest opisany.
+
+Z Bridge, który zgłasza `benchmark` (kontrakt 1.10), po pytaniach jest krok pomiaru (`auto-setup-measure.ts`, `AutoSetupMeasure.vue`). Ma jeden przycisk z uczciwym czasem (około 15 s na koder: 2 s renderer + 9 s na koder + 1 s, zaokrąglone w górę do 5 s, Bridge przerywa po 60 s), postęp słowami („Test 3 z 6: kodowanie, NVIDIA NVENC, 1920×1080”), Zatrzymaj i Pomiń (wtedy jest oszacowanie). Po sukcesie kreator sam przechodzi do wyniku, który mówi, kiedy i na której karcie zmierzono, a ostrzeżenie o oszacowaniu znika. Licznik kroków to „z 3” z pomiarem i „z 2” bez. Bez funkcji (starszy Bridge) albo bez Bridge kreator jest taki jak przedtem.
+
+Wynik, który Bridge już ma w pamięci (powtarza go każdemu nowemu połączeniu), jest użyty od razu, gdy jest świeży: **nie starszy niż doba i z tej samej karty, której używa teraz renderer** (`checkMeasurement`). Wtedy wynik daje „Zmierz ponownie”. Starszy albo z innej karty wychodzi na krok pomiaru. Bridge trzyma wynik tylko w pamięci, więc po jego restarcie zawsze trzeba zmierzyć od nowa. Stan, który był już najnowszy przy otwarciu kroku, jest „starą wiadomością” i nigdy nie jest uznany za wynik tego uruchomienia (`measurePhase`).
+
+Zamknięcie okna kończy uruchomienie, które zaczęła ta karta, i tylko takie. Start transmisji albo nagrania z innej karty kończy pomiar (`cancelled`, `stream_started`, `recording_started`), a utrata Bridge ma własny tekst. Każdy z tych końców oferuje ponowny pomiar albo oszacowanie.
 
 Zastosowanie to jedna komenda (`applyAutoSetup`) i jeden krok historii: profil wyjścia, tempo przechwytywania, wideo i dźwięk strumienia oraz przeskalowanie wszystkich scen. Jest wyłączone w czasie transmisji, zatrzymywania i nagrywania, lokalnego albo Bridge.
 

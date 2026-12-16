@@ -80,6 +80,15 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - `application/recording-errors.ts` maps each `details.reason` to a text that says what to do. An unknown reason gets a general text. `profile_invalid` can also be the answer to `recording.start`.
 - Not in the contract yet: `recording.openFolder` and `runtime.stats.recording`.
 
+## Benchmark (contract 1.10)
+
+`benchmark` in `capabilities.features` means Bridge can measure the renderer and each working encoder for the setup wizard. `benchmark.start {}` and `benchmark.cancel {}` answer `ack` when accepted (cancel after the encoder process is gone). Progress and the result arrive as `benchmark.state`, so Studio reads the state, not the ack. The two can come in either order.
+
+- The connection state keeps the last `benchmark.state` (`null` until the first, cleared by a new handshake). Bridge repeats the newest one to every new socket, so a result from an earlier run, or a `cancelled` from an earlier day, can arrive first. `measurePhase` only believes a state that is not the one that was newest when the step opened, unless it saw the run go `running`.
+- A refusal is `invalid_state` with `details.reason` `stream_active`, `recording_active` or `benchmark_active`. A stream or recording start from any tab ends a run (`cancelled`, `stream_started` or `recording_started`), and Bridge ends it when no Studio is left (`no_clients`). Studio reads `no_clients` as a lost connection.
+- `result.render` and `result.encoders[].samples` are the `BenchmarkInput` of the recommendation without conversion (`benchmarkInputOf` drops the error text only).
+- `useAutoSetup` cancels a run only when this tab started it and has not seen it end, so closing the dialog never stops another tab's run.
+
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.
