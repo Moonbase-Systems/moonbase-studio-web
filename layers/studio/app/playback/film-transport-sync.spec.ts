@@ -267,6 +267,17 @@ describe('film transport steering', () => {
     expect(other.seeks).toBe(1);
   });
 
+  it('leaves a film alone while the browser is seeking it for another reason', () => {
+    const { film, transport, at } = setup();
+    at(100);
+    film.element.currentTime = 0.1;
+    expect(film.element.seeking).toBe(true);
+    transport.steer('film', 160, 100);
+    transport.steer('film', 227, 167);
+    expect(film.element.playbackRate).toBe(1);
+    expect(film.seeks).toBe(1);
+  });
+
   it('does nothing for a film without a known length', () => {
     const { film, transport } = setup();
     (film.element as unknown as { duration: number }).duration = Number.POSITIVE_INFINITY;
