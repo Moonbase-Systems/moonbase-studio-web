@@ -45,7 +45,7 @@ Implemented on the service and the store:
 - element, group, and source CRUD
 - `addAsset` / `updateAsset` / `removeAsset`
 - mixer master and channel CRUD, including `global` on a channel
-- overlay bus, overlay sounds, and overlay triggers
+- overlay bus and overlay sounds
 - `setBrowserPageAudio` for the shared tab-audio channel
 - transition library CRUD
 - `undo` / `redo`, `runTransaction`

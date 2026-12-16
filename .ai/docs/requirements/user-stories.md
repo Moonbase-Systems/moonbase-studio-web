@@ -207,23 +207,6 @@ Priorities: **Must** / **Should** / **Could**.
 **Priority:** Should  
 **Depends on:** US-OVL-001, US-ASSET-001
 
-### US-OVL-003 — Play a project sound from an alert cue
-
-**Jako** użytkownik **chcę** podpiąć dźwięk z biblioteki projektu pod zdarzenie alertu, **aby** Studio zagrało mój plik, gdy laboratorium albo przyszły publisher wyśle cue.
-
-**Acceptance**
-
-- Given dźwięk nakładki i trigger z `event` równym `follow`, `subscription`, `donation`, `raid`, `cheer`, `chat` albo `custom`
-- When Studio dostaje cue o tej nazwie
-- Then odtwarzanie idzie przez jedną szynę nakładek, bez drugiego `AudioContext`
-- Given strona w obcej domenie osadzona w warstwie przeglądarki
-- When ta strona pokazuje własny alert
-- Then Studio nie dostaje cue, dopóki ktoś nie opublikuje zdarzenia na `moonbase-overlay-events`
-
-**Models:** `OverlaySound`, `OverlayTrigger`, `OverlayBus`  
-**Priority:** Should  
-**Depends on:** US-AUD-004
-
 ---
 
 ## Sources
@@ -364,39 +347,27 @@ Priorities: **Must** / **Should** / **Could**.
 
 ### US-AUD-004 — Mix overlay sounds on one bus
 
-**Jako** użytkownik **chcę** trzymać dźwięki nakładek w projekcie i mieszać je jedną szyną, **aby** alerty i pliki nie zakładały drugiego miksera.
+**Jako** użytkownik **chcę** trzymać dźwięki nakładek w projekcie i mieszać je jedną szyną, **aby** dźwięki grane ręcznie nie zakładały drugiego miksera.
 
 **Acceptance**
 
 - Given projekt
-- When dodaję dźwięk z assetu audio i trigger
-- Then `audioMixer.overlay` ma dźwięk, trigger, tłumik, mute, solo, monitoring i politykę zmiany sceny
-- Then plik nie zapisuje głosów, buforów ani kolejek
+- When dodaję dźwięk z assetu audio
+- Then `audioMixer.overlay` ma dźwięk, tłumik, mute, solo, monitoring, efekty i politykę zmiany sceny
+- Then plik nie zapisuje głosów ani buforów
+- When naciskam Play, Stop albo Stop all
+- Then dźwięk gra na szynie nakładek, a Stop jest wyłączony, gdy nic nie gra
 - When asset jest użyty przez dźwięk i próbuję go usunąć
 - Then komenda odrzuca usunięcie, a sam dźwięk nie kasuje assetu
 - When zmieniam scenę
-- Then polityka `continue` nic nie gasi, `stop-all-overlay-sounds` gasi wszystko, a `stop-scene-sounds` gasi głosy zapisane z opuszczaną sceną
+- Then polityka `continue` nic nie gasi, a `stop-all-overlay-sounds` gasi wszystko
+- Given plik zapisany ze starymi ustawieniami (limity, cooldown, `enabled`, `ignore`, `queue`, `stop-scene-sounds`, `triggers`)
+- When go otwieram
+- Then plik się otwiera, `ignore` i limit jednego głosu dają `restart`, `queue` daje `allow`, `stop-scene-sounds` daje `continue`, a reszta znika przy następnym zapisie
 
-**Models:** `OverlayBus`, `OverlaySound`, `OverlayTrigger`  
+**Models:** `OverlayBus`, `OverlaySound`  
 **Priority:** Must  
 **Depends on:** US-AUD-001, US-ASSET-001
-
-### US-AUD-005 — Play an alert file through the overlay bus
-
-**Jako** użytkownik **chcę**, by plik podany w zdarzeniu alertu zagrał na szynie nakładek, **aby** laboratorium mogło sprawdzić dźwięk bez odtwarzacza w nakładce.
-
-**Acceptance**
-
-- Given alert z `sound.url` na `https`
-- When Studio odbiera zdarzenie
-- Then plik gra raz na szynie, a synchronizacja biblioteki go nie gasi
-- Given pusty adres albo adres `http`
-- Then zdarzenie nie niesie dźwięku albo walidacja odrzuca adres
-- Then strona renderera nie tworzy `AudioContext`
-
-**Models:** `OverlayBus`  
-**Priority:** Should  
-**Depends on:** US-AUD-004, US-OVL-003
 
 ---
 
@@ -571,10 +542,10 @@ Priorities: **Must** / **Should** / **Could**.
 | Scenes      | US-SCENE-001…003                   |
 | Elements    | US-ELEM-001…003                    |
 | Groups      | US-GRP-001…002                     |
-| Overlays    | US-OVL-001…003                     |
+| Overlays    | US-OVL-001…002                     |
 | Sources     | US-SRC-001…005                     |
 | Browser     | US-SRC-002, US-SRC-004, US-SRC-005 |
-| Audio       | US-AUD-001…005                     |
+| Audio       | US-AUD-001…004                     |
 | Animations  | US-ANIM-001                        |
 | Transitions | US-TRANS-001…002                   |
 | Assets      | US-ASSET-001…002                   |

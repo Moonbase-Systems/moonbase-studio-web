@@ -125,11 +125,11 @@ Layer order is the index in `scene.elements`. Index 0 is the back. There is no `
 
 ### Overlay variant (`type: 'overlay'`)
 
-| Field         | Type               | Required | Notes                                            |
-| ------------- | ------------------ | -------- | ------------------------------------------------ |
-| `overlayKind` | `string`           | yes      | e.g. `lower-third`, `alert`, `counter`, `custom` |
-| `content`     | `OverlayContent`   | yes      | kind-specific payload                            |
-| `animations`  | `SceneAnimation[]` | yes      | asset-based media clips                          |
+| Field         | Type               | Required | Notes                                   |
+| ------------- | ------------------ | -------- | --------------------------------------- |
+| `overlayKind` | `string`           | yes      | e.g. `lower-third`, `counter`, `custom` |
+| `content`     | `OverlayContent`   | yes      | kind-specific payload                   |
+| `animations`  | `SceneAnimation[]` | yes      | asset-based media clips                 |
 
 No `sourceId` on overlay.
 
@@ -318,48 +318,32 @@ Loose stored record: `id`, `type`, `enabled`, `parameters`. Not part of the brow
 
 ### OverlayBus
 
-One bus for the whole project. Format 3. A file that omits `overlay` gets this default. The bus does not store voices, buffers, or queues.
+One bus for the whole project. Format 3. A file that omits `overlay` gets this default. The bus does not store voices or buffers. A file that still holds `triggers`, `maxInstances` or the other removed fields opens, and they are dropped (ADR-012).
 
-| Field               | Type                                                             | Required | Notes                                          |
-| ------------------- | ---------------------------------------------------------------- | -------- | ---------------------------------------------- |
-| `faderDb`           | `number`                                                         | yes      | −60…+12, unity 0                               |
-| `muted`             | `boolean`                                                        | yes      | in front of the program and headphone split    |
-| `solo`              | `boolean`                                                        | yes      | headphones only; it does not solo the channels |
-| `monitoring`        | `'off' \| 'monitor' \| 'monitor-and-output'`                     | yes      | same three positions as a channel              |
-| `effects`           | `AudioEffect[]`                                                  | yes      | after the overlay sum, before the fader        |
-| `maxInstances`      | `number`                                                         | yes      | 1…64, default 16                               |
-| `sceneChangePolicy` | `'continue' \| 'stop-scene-sounds' \| 'stop-all-overlay-sounds'` | yes      | default `continue`                             |
-| `sounds`            | `OverlaySound[]`                                                 | yes      |                                                |
-| `triggers`          | `OverlayTrigger[]`                                               | yes      |                                                |
+| Field               | Type                                         | Required | Notes                                          |
+| ------------------- | -------------------------------------------- | -------- | ---------------------------------------------- |
+| `faderDb`           | `number`                                     | yes      | −60…+12, unity 0                               |
+| `muted`             | `boolean`                                    | yes      | in front of the program and headphone split    |
+| `solo`              | `boolean`                                    | yes      | headphones only; it does not solo the channels |
+| `monitoring`        | `'off' \| 'monitor' \| 'monitor-and-output'` | yes      | same three positions as a channel              |
+| `effects`           | `AudioEffect[]`                              | yes      | after the overlay sum, before the fader        |
+| `sceneChangePolicy` | `'continue' \| 'stop-all-overlay-sounds'`    | yes      | default `continue`                             |
+| `sounds`            | `OverlaySound[]`                             | yes      |                                                |
 
 ### OverlaySound
 
-| Field           | Type                                          | Required | Notes                           |
-| --------------- | --------------------------------------------- | -------- | ------------------------------- |
-| `id`            | `OverlaySoundId`                              | yes      |                                 |
-| `name`          | `string`                                      | yes      |                                 |
-| `assetId`       | `AssetId`                                     | yes      | must be an audio asset          |
-| `volumeDb`      | `number`                                      | yes      | −24…+12, default 0              |
-| `muted`         | `boolean`                                     | yes      |                                 |
-| `enabled`       | `boolean`                                     | yes      | a disabled sound does not start |
-| `loop`          | `boolean`                                     | yes      |                                 |
-| `startTimeSec`  | `number`                                      | yes      | ≥ 0                             |
-| `endTimeSec`    | `number`                                      | no       | after `startTimeSec`            |
-| `playbackRate`  | `number`                                      | yes      | 0.25…4                          |
-| `maxInstances`  | `number`                                      | yes      | 1…32, default 4                 |
-| `cooldownMs`    | `number`                                      | yes      | 0…60000                         |
-| `restartPolicy` | `'allow' \| 'restart' \| 'ignore' \| 'queue'` | yes      | default `allow`                 |
-
-### OverlayTrigger
-
-| Field       | Type                                                                                                                                                         | Required | Notes                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------- |
-| `id`        | `OverlayTriggerId`                                                                                                                                           | yes      |                                          |
-| `soundId`   | `OverlaySoundId`                                                                                                                                             | yes      |                                          |
-| `event`     | cue name: `shown`, `hidden`, `animation-start`, `animation-complete`, `interaction`, `custom`, `follow`, `subscription`, `donation`, `raid`, `cheer`, `chat` | yes      | alert names are cue events               |
-| `enabled`   | `boolean`                                                                                                                                                    | yes      |                                          |
-| `sceneId`   | `SceneId`                                                                                                                                                    | no       | when set, the cue must name that scene   |
-| `elementId` | `ElementId`                                                                                                                                                  | no       | when set, the cue must name that element |
+| Field           | Type                   | Required | Notes                  |
+| --------------- | ---------------------- | -------- | ---------------------- |
+| `id`            | `OverlaySoundId`       | yes      |                        |
+| `name`          | `string`               | yes      |                        |
+| `assetId`       | `AssetId`              | yes      | must be an audio asset |
+| `volumeDb`      | `number`               | yes      | −24…+12, default 0     |
+| `muted`         | `boolean`              | yes      |                        |
+| `loop`          | `boolean`              | yes      |                        |
+| `startTimeSec`  | `number`               | yes      | ≥ 0                    |
+| `endTimeSec`    | `number`               | no       | after `startTimeSec`   |
+| `playbackRate`  | `number`               | yes      | 0.25…4                 |
+| `restartPolicy` | `'allow' \| 'restart'` | yes      | default `allow`        |
 
 Deleting a sound does not delete its asset. Deleting an asset fails while a sound still points at it.
 

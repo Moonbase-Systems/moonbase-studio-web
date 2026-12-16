@@ -68,27 +68,15 @@ The overlay bus uses the same monitoring values. Its program send also enters th
 
 ## Overlay sounds
 
-Overlay sounds are project data on `audioMixer.overlay`. Playback is session state: one `AudioBuffer` per asset signature, many `AudioBufferSourceNode` voices, and a per-sound queue of at most 8. A second start of the same asset does not decode again. The buffer stays while a sound still points at that asset or a voice is still playing. A local file is a session object URL. `storageKey` is not a disk path. A missing file is a playback error. The preview mixer only shows the overlay meter. The sound list sits under the scene list, and the selected sound opens in the inspector together with the shared bus output. That selection is editor state and is not written into the project file.
+Overlay sounds are project data on `audioMixer.overlay`. The operator plays them by hand from the inspector: Play, Stop, Stop all. Playback is session state: one `AudioBuffer` per asset signature and many `AudioBufferSourceNode` voices. A second start of the same asset does not decode again. The buffer stays while a sound still points at that asset or a voice is still playing. A local file is a session object URL. `storageKey` is not a disk path. A missing file is a playback error. The preview mixer only shows the overlay meter. The sound list sits under the scene list, and the selected sound opens in the inspector together with the shared bus output. That selection is editor state and is not written into the project file.
 
-`allow` adds a voice until the sound limit and the bus limit. `restart` replaces that sound's voices. `ignore` does nothing while one is playing. `queue` waits. Cooldown rejects the call before a voice or a queue entry. `stop-all`, a restart-policy change, and disabling the sound clear that queue.
+`allow` adds a voice. `restart` stops that sound's own voices and starts one. A sound plays at most 4 voices at once and the bus at most 16. Both limits are fixed constants (`OVERLAY_SOUND_VOICE_LIMIT`, `OVERLAY_BUS_VOICE_LIMIT`), not settings. A call over a limit does nothing. There are no queues, no cooldown and no per-sound switch. Stop all also stops a sound that was still loading, so nothing starts after it.
 
-Changing the active scene follows `sceneChangePolicy`. `continue` leaves voices running. `stop-all-overlay-sounds` stops every voice. `stop-scene-sounds` stops voices that were started for the scene being left. A manual play has no scene id, so that policy leaves it running.
+Changing the active scene follows `sceneChangePolicy`. `continue` leaves voices running. `stop-all-overlay-sounds` stops every voice. A sound played by hand has no scene, so there is no policy that stops only the voices of one scene.
 
-Cues are `dispatchOverlayCue` / `subscribeOverlayCues`. A trigger matches the event and, when set, the scene and the element. The studio session holds one subscription. Overlay elements do not emit these cues yet. Alert names (`follow`, `subscription`, `donation`, `raid`, `cheer`, `chat`, and `custom`) are the same cue events, so a trigger can bind a sound to one of them.
-
-An alert may also carry `sound`: an `https` URL and a volume in dB. Studio plays that file once on the overlay bus, through the same buffer cache and voice path as a library sound. The renderer stays silent.
+Files saved before the alert system was removed may hold the old values. On load `ignore` and a limit of one voice become `restart`, `queue` becomes `allow`, and `stop-scene-sounds` becomes `continue`. The limits, the cooldown, `enabled` and `triggers` are dropped and are not written again (ADR-012).
 
 A browser layer has a sound switch. Turning it on asks the browser to share this tab and adds one global channel for that tab audio. A cross-origin page such as StreamElements plays inside the frame; the share is what puts that audio on the strip, the meter, and the program mix. The capture asks the browser to leave the studio's own mix out and to keep the page from also playing through the speakers. Monitor on the strip is what plays it back. The share starts from the switch or the connect button. Loading a project does not open it. Every browser layer that wants sound uses that same channel, because the browser hands over one tab mix.
-
-## Overlay Lab
-
-`/dev/overlay-lab` publishes alert messages. `/overlay/:overlayId` is a transparent page for a second tab or an OBS browser source. Both sides use one transport, `BroadcastChannel` named `moonbase-overlay-events`, behind `OverlayEventPort`. When that API is missing, the lab shows the transport as unavailable and does not pretend the tabs are connected.
-
-Studio is the only listener that turns an alert into `dispatchOverlayCue`. The existing cue subscription then calls the overlay playback controller. The lab never calls `play()`. The renderer never creates an audio context. Studio publishes the overlay meter, which is the analyser already on the overlay bus, plus the playback trace. Headphones and the program mix stay on the one studio graph.
-
-A renderer shows one alert at a time and queues the rest. Text is rendered as text. Avatar URLs have to be `http` or `https`.
-
-The channel is a developer stand-in. A later Bridge or Core source can publish the same messages. OBS browser sources do not all implement `BroadcastChannel`; the connection badges are there so a silent transport is visible.
 
 ## Where the controls live
 
@@ -102,9 +90,7 @@ A file added from the global list becomes an audio asset plus an overlay sound. 
 
 ## Foreign overlay pages
 
-A page inside the browser frame does not emit Studio cues. `BroadcastChannel` does not cross origins, so a StreamElements or Streamlabs overlay never calls `dispatchOverlayCue` and never delivers `sound.url`. Widgets on that page keep their own audio. The browser-layer sound switch is how that tab mix reaches a strip. Studio does not open a vendor realtime socket.
-
-An alert file plays only when Studio receives a message on `moonbase-overlay-events` whose alert includes an `https` sound URL, or when a trigger matches a cue. The renderer stays silent either way.
+A page inside the browser frame keeps its own audio. The browser-layer sound switch is how that tab mix reaches a strip. Studio does not open a vendor realtime socket, and it does not react to what such a page shows.
 
 ## Capture is not registration
 
@@ -134,4 +120,4 @@ Each analyser reports RMS and peak in dB, floored at −60. Channel meters and t
 
 ## Not in this graph
 
-Twitch, YouTube, webhooks, and the Bridge mix. Studio does not authenticate to a StreamElements or Streamlabs socket. `syncOffsetMs` is not applied here, only by Bridge on the program. `filters` are kept so older files still open. Overlay scene elements do not yet emit `shown`, `hidden`, `animation-start`, `animation-complete`, or `interaction`. Alert cues arrive only through the lab transport. Per-application audio is the browser or system share picker, not a list of processes. Tab capture is one mix, so every browser layer that wants sound shares one channel. `getDisplayMedia` exists only in a secure context, so a plain `http` address on a LAN host cannot start that share.
+Twitch, YouTube, webhooks, and the Bridge mix. Studio does not authenticate to a StreamElements or Streamlabs socket. `syncOffsetMs` is not applied here, only by Bridge on the program. `filters` are kept so older files still open. Per-application audio is the browser or system share picker, not a list of processes. Tab capture is one mix, so every browser layer that wants sound shares one channel. `getDisplayMedia` exists only in a secure context, so a plain `http` address on a LAN host cannot start that share.
