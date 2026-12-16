@@ -14,6 +14,7 @@ import type {
   OverlayTriggerDraft,
 } from '../application/commands/overlay-sound-commands';
 import type {
+  AutoSetupChanges,
   OutputProfileChanges,
   ProjectChanges,
   StreamOutputChanges,
@@ -226,6 +227,7 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) => service.updatePreviewFrameRate(frameRate),
     setMonitorDevice: (deviceId: string | null) => service.setMonitorDevice(deviceId),
     updateStreamOutput: (changes: StreamOutputChanges) => service.updateStreamOutput(changes),
+    applyAutoSetup: (changes: AutoSetupChanges) => service.applyAutoSetup(changes),
     addAsset: (draft: AssetDraft) => service.addAsset(draft),
     updateAsset: (assetId: AssetId, changes: AssetChanges) => service.updateAsset(assetId, changes),
     removeAsset: (assetId: AssetId) => service.removeAsset(assetId),

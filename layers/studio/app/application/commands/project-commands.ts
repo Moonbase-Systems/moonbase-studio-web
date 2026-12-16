@@ -1,5 +1,5 @@
 import { type CaptureFrameRate, isCaptureFrameRate } from '../../models/capture-rate.domain';
-import { outputPresetById } from '../../models/output-profile.domain';
+import { matchingOutputPresetSize, outputPresetById } from '../../models/output-profile.domain';
 import { isPreviewFrameRate, type PreviewFrameRateSetting } from '../../models/preview-rate.domain';
 import type { ProjectSettings, ProjectType } from '../../models/project.domain';
 import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from '../../models/stream-output.domain';
@@ -12,6 +12,7 @@ import type { CommandContext } from '../context';
 import type { StudioResult } from '../errors';
 import type { StudioSession } from '../session';
 import { resolveStreamSettings } from '../stream-settings';
+import { scaleProjectLayout } from './scale-layout';
 
 export type ProjectSettingsChanges = {
   video?: Partial<ProjectSettings['video']>;
@@ -327,6 +328,93 @@ export const updateStreamOutput = (
         ...(next.video ? { video: { ...next.video } } : {}),
         ...(next.audio ? { audio: { ...next.audio } } : {}),
       };
+    },
+    ctx,
+  );
+};
+
+export type AutoSetupChanges = {
+  width: number;
+  height: number;
+  frameRate: number;
+  /** 60 when the target is 60, else `null`: a lower rate is left as it is. */
+  captureFrameRate: CaptureFrameRate | null;
+  video: StreamVideoSettings;
+  audioBitrateKbps: number;
+};
+
+/**
+ * Applies the automatic setup as one edit, so one undo restores the whole document: output
+ * profile, capture rate, stream video and audio bitrate, and every scene scaled to the new frame
+ * size. Never writes `settings.output.destination`, so the key cannot move to another address.
+ *
+ * Everything is validated before anything changes. The same values return the same session.
+ */
+export const applyAutoSetup = (
+  session: StudioSession,
+  changes: AutoSetupChanges,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+
+  for (const [value, message] of [
+    [changes.width, 'Invalid output width'],
+    [changes.height, 'Invalid output height'],
+    [changes.frameRate, 'Invalid output frame rate'],
+  ] as const) {
+    if (!outputFrameNumberSchema.safeParse(value).success) {
+      return invalidProfile(message);
+    }
+  }
+  if (changes.captureFrameRate !== null && !isCaptureFrameRate(changes.captureFrameRate)) {
+    return invalidProfile('Invalid capture frame rate');
+  }
+  const video = streamVideoSchema.safeParse(changes.video);
+  if (!video.success) {
+    return invalidProfile(video.error.issues[0]?.message ?? 'Invalid stream settings');
+  }
+  const audio = streamAudioSchema.safeParse({ bitrateKbps: changes.audioBitrateKbps });
+  if (!audio.success) {
+    return invalidProfile(audio.error.issues[0]?.message ?? 'Invalid stream settings');
+  }
+
+  const { project } = session;
+  const current = project.settings.outputProfile;
+  const preset = matchingOutputPresetSize(changes);
+  const nextProfile = {
+    ...current,
+    name: preset?.name ?? `${changes.width}×${changes.height}`,
+    width: changes.width,
+    height: changes.height,
+    frameRate: changes.frameRate,
+    originPresetId: preset ? preset.id : current.originPresetId,
+  };
+  const nextCapture = changes.captureFrameRate ?? project.settings.capture.frameRate;
+  const output = project.settings.output;
+  if (
+    JSON.stringify([nextProfile, nextCapture, video.data, audio.data]) ===
+    JSON.stringify([current, project.settings.capture.frameRate, output.video, output.audio])
+  ) {
+    return portOk(session);
+  }
+
+  return withClonedProject(
+    session,
+    (draft) => {
+      scaleProjectLayout(
+        draft,
+        { width: current.width, height: current.height },
+        { width: changes.width, height: changes.height },
+      );
+      draft.settings.outputProfile = nextProfile;
+      draft.settings.capture = { frameRate: nextCapture };
+      draft.settings.output = { ...draft.settings.output, video: { ...video.data }, audio: { ...audio.data } };
     },
     ctx,
   );

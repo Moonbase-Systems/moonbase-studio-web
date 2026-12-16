@@ -28,6 +28,7 @@ import {
   addTransition,
   applyAudioChannelPreset,
   applyAudioEffectPreset,
+  applyAutoSetup,
   applyOutputPreset,
   assignAudioSource,
   assignCameraDevice,
@@ -121,7 +122,12 @@ import type {
   OverlayTriggerChanges,
   OverlayTriggerDraft,
 } from './commands/overlay-sound-commands';
-import type { OutputProfileChanges, ProjectChanges, StreamOutputChanges } from './commands/project-commands';
+import type {
+  AutoSetupChanges,
+  OutputProfileChanges,
+  ProjectChanges,
+  StreamOutputChanges,
+} from './commands/project-commands';
 import type { SceneEntryTransition } from './commands/scene-commands';
 import type {
   AnimationSourceChanges,
@@ -431,6 +437,7 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     setMonitorDevice: (deviceId: string | null) =>
       run((session, context) => setMonitorDevice(session, deviceId, context)),
+    applyAutoSetup: (changes: AutoSetupChanges) => run((session, context) => applyAutoSetup(session, changes, context)),
     updateStreamOutput: (changes: StreamOutputChanges) =>
       run((session, context) => updateStreamOutput(session, changes, context)),
 
