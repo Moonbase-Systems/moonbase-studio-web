@@ -1,4 +1,4 @@
-import { computed, reactive, readonly, ref } from 'vue';
+import { computed, nextTick, reactive, readonly, ref } from 'vue';
 
 import {
   AUTO_SETUP_MARKER_KEY,
@@ -24,6 +24,8 @@ const dialogOpen = ref(false);
 const step = ref<AutoSetupStep>('questions');
 const answers = reactive<AutoSetupAnswers>(defaultAnswers(null));
 const applyFailed = ref(false);
+/** Where the dialog was opened from, to give focus back on close. */
+let origin: 'offer' | 'menu' = 'menu';
 const seen = ref(false);
 let markerLoaded = false;
 
@@ -92,16 +94,27 @@ export function useAutoSetup() {
   /** The offer card: once, with a project open and nothing live or recording. */
   const offerVisible = computed(() => !seen.value && !dialogOpen.value && availability.value.canApply);
 
-  function open(): void {
+  function open(from: 'offer' | 'menu' = 'menu'): void {
+    origin = from;
     Object.assign(answers, defaultAnswers(store.project));
     step.value = 'questions';
     applyFailed.value = false;
     dialogOpen.value = true;
-    markSeen();
   }
 
   function close(): void {
     dialogOpen.value = false;
+  }
+
+  /**
+   * Focus goes back to the offer's button when it opened the dialog and is still on screen, else
+   * to the project menu button in the top bar. The offer card is removed once the setup is applied.
+   */
+  function returnFocus(): void {
+    void nextTick(() => {
+      const offer = origin === 'offer' ? document.querySelector<HTMLElement>('[data-auto-setup-offer-open]') : null;
+      (offer ?? document.querySelector<HTMLElement>('[data-project-menu-trigger]'))?.focus();
+    });
   }
 
   function dismissOffer(): void {
@@ -128,6 +141,7 @@ export function useAutoSetup() {
     const result = store.applyAutoSetup(autoSetupChanges(proposal));
     applyFailed.value = !result.ok;
     if (result.ok) {
+      markSeen();
       dialogOpen.value = false;
     }
     return result.ok;
@@ -146,6 +160,7 @@ export function useAutoSetup() {
     open,
     close,
     dismissOffer,
+    returnFocus,
     next,
     back,
     apply,

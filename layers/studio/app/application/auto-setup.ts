@@ -106,6 +106,10 @@ export const autoSetupChanges = (recommendation: Recommendation): AutoSetupChang
   audioBitrateKbps: recommendation.audioBitrateKbps,
 });
 
+/** The "highest level that fits" line is true only when a target was really picked. */
+export const showsFitReason = (recommendation: Pick<Recommendation, 'warnings'>): boolean =>
+  !recommendation.warnings.includes('link_too_slow') && !recommendation.warnings.includes('computer_too_slow');
+
 export type ProposalRowId = 'frame' | 'frameRate' | 'capture' | 'bitrate' | 'encoder' | 'audio';
 
 /** Raw values. The dialog formats them, and names the encoder. */

@@ -9,6 +9,7 @@ import {
   parseUploadMbps,
   proposalRows,
   recommendationInput,
+  showsFitReason,
   uploadAnswered,
 } from './auto-setup';
 import { recommendStream } from './stream-recommendation';
@@ -179,5 +180,30 @@ describe('proposalRows', () => {
     expect(rows[0]).toEqual({ id: 'frame', current: '1920×1080', proposed: '1920×1080' });
     expect(rows.find((row) => row.id === 'audio')).toMatchObject({ current: '192', proposed: '192' });
     expect(rows.find((row) => row.id === 'capture')?.proposed).toBe('60');
+  });
+});
+
+describe('showsFitReason', () => {
+  const recommend = (uploadText: string) =>
+    recommendStream(
+      recommendationInput({
+        project: project(),
+        hello,
+        devices,
+        answers: { ...answers, uploadText },
+        benchmark: null,
+        logicalCores: 8,
+      }),
+    );
+
+  it('shows the reason when a target was picked', () => {
+    expect(showsFitReason(recommend('50'))).toBe(true);
+    expect(showsFitReason({ warnings: ['estimate', 'upload_unknown', 'software_encoder'] })).toBe(true);
+  });
+
+  it('hides it when nothing fitted', () => {
+    expect(recommend('0.5').warnings).toContain('link_too_slow');
+    expect(showsFitReason(recommend('0.5'))).toBe(false);
+    expect(showsFitReason({ warnings: ['computer_too_slow'] })).toBe(false);
   });
 });
