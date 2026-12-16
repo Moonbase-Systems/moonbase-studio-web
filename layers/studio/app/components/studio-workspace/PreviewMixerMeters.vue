@@ -2,11 +2,14 @@
 import { audibleChannels } from '../../application/audio-meters';
 import { bridgeAudioIssue } from '../../application/bridge-audio-source';
 import { BRIDGE_OVERLAY_ISSUE_NOTES } from '../../application/bridge-overlay-port';
+import { bridgeLacksVisualAudio } from '../../application/visual-sound';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { useStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
-import { normalizeLevelDb } from '../../models/audio.domain';
+import { FADER_DB_MAX, FADER_DB_MIN, normalizeLevelDb } from '../../models/audio.domain';
+import { isVisualSoundSource } from '../../models/source.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import { inspectorToggleClass } from '../properties-inspector/inspector-control-classes';
 
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
@@ -34,9 +37,22 @@ const audioChannels = computed(() =>
       value: normalizeLevelDb(db),
       peak: normalizeLevelDb(reading?.peakDb ?? -60),
       readout: String(Math.round(db)),
+      faderDb: channel.faderDb,
+      muted: channel.muted,
     };
   }),
 );
+
+function setFader(channelId: string, raw: string) {
+  const value = Number(raw);
+  if (Number.isFinite(value)) {
+    store.updateAudioChannel(channelId, { faderDb: Math.min(FADER_DB_MAX, Math.max(FADER_DB_MIN, value)) });
+  }
+}
+
+function toggleMute(channelId: string, muted: boolean) {
+  store.updateAudioChannel(channelId, { muted: !muted });
+}
 
 const masterMeter = computed(() => {
   const reading = audioEngine.levels.master;
@@ -69,6 +85,13 @@ const note = computed(() => {
   const project = store.project;
   for (const channel of shownChannels.value) {
     for (const source of project?.sources ?? []) {
+      if (
+        isVisualSoundSource(source) &&
+        channel.sourceIds.includes(source.id) &&
+        bridgeLacksVisualAudio({ online: bridge.isOnline, playsVisualAudio: bridge.playsVisualAudio })
+      ) {
+        return t('studio.audio.bridge.visual');
+      }
       if (source.type !== 'audio' || !channel.sourceIds.includes(source.id)) {
         continue;
       }
@@ -97,15 +120,39 @@ const note = computed(() => {
     <span class="text-label text-on-surface-dim font-mono uppercase">
       {{ t('studio.preview.mixer') }}
     </span>
-    <div class="gap-md flex items-end">
-      <BaseLevelMeter
+    <div class="gap-md flex items-start">
+      <div
         v-for="channel in audioChannels"
         :key="channel.id"
-        :value="channel.value"
-        :peak="channel.peak"
-        :label="channel.label"
-        :readout="channel.readout"
-      />
+        class="gap-xxx-sm flex flex-col items-center"
+      >
+        <BaseLevelMeter
+          :value="channel.value"
+          :peak="channel.peak"
+          :label="channel.label"
+          :readout="channel.readout"
+        />
+        <BaseScrubField
+          compact
+          label=" "
+          field-suffix="horizontal"
+          suffix="dB"
+          field-class="w-[64px]"
+          :model-value="channel.faderDb"
+          :min="FADER_DB_MIN"
+          :max="FADER_DB_MAX"
+          :step="0.5"
+          @change="setFader(channel.id, $event)"
+        />
+        <button
+          type="button"
+          :class="inspectorToggleClass(channel.muted)"
+          :aria-pressed="channel.muted"
+          @click="toggleMute(channel.id, channel.muted)"
+        >
+          {{ t('studio.properties.labels.mute') }}
+        </button>
+      </div>
       <BaseLevelMeter
         :value="overlayMeter.value"
         :peak="overlayMeter.peak"

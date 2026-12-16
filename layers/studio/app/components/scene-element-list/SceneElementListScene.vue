@@ -2,6 +2,7 @@
 import { buildSceneListRootsForDisplay, groupMemberIdsForDisplay } from '../../application/scene-list-tree';
 import { useSceneElementActions } from '../../composables/useSceneElementActions';
 import { type SceneDropTarget, useSceneListInteraction } from '../../composables/useSceneListInteraction';
+import { visualSoundChannel } from '../../models/audio.domain';
 import type { ElementId, GroupId } from '../../models/ids.domain';
 import type { Scene } from '../../models/scene.domain';
 import type { SceneElementType } from '../../models/scene-element.domain';
@@ -45,8 +46,13 @@ const listRef = ref<HTMLElement | null>(null);
 
 const sceneState = computed(() => store.project?.scenes.find((item) => item.id === props.scene.id));
 
-function levelChannelId(element: { id: string; type: string; channelId?: string }) {
-  return element.type === 'audioVisual' && element.channelId ? element.channelId : undefined;
+/** The channel whose level a row shows: a sound layer's own, or the one of the video it shows. */
+function levelChannelId(element: { id: string; type: string; channelId?: string; sourceId?: string }) {
+  if (element.type === 'audioVisual' && element.channelId) {
+    return element.channelId;
+  }
+  const source = store.project?.sources.find((item) => item.id === element.sourceId);
+  return visualSoundChannel(store.project?.audioMixer.channels ?? [], source)?.id;
 }
 
 const interaction = useSceneListInteraction(props.scene.id, () => sceneState.value);
