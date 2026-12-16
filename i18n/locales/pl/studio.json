@@ -247,11 +247,11 @@
           "lost": "Bridge rozłączył się w trakcie pomiaru. Zmierz ponownie, gdy wróci, albo przejdź dalej z oszacowaniem.",
           "offline": "Bridge nie jest połączony. Zmierz, gdy wróci, albo przejdź dalej z oszacowaniem.",
           "recording_active": "Trwa nagrywanie, więc Bridge nie może mierzyć. Zakończ je i spróbuj ponownie albo przejdź dalej z oszacowaniem.",
-          "recording_started": "Zaczęło się nagrywanie, więc pomiar został przerwany. Zakończ nagrywanie i zmierz ponownie albo przejdź dalej z oszacowaniem.",
+          "recording_started": "Start nagrywania przerwał pomiar. Gdy nagrywanie się skończy, zmierz ponownie albo przejdź dalej z oszacowaniem.",
           "render_failed": "Bridge nie narysował obrazu testowego, więc nic nie zmierzono. Spróbuj ponownie albo przejdź dalej z oszacowaniem.",
           "stopped": "Pomiar został zatrzymany. Zmierz ponownie albo przejdź dalej z oszacowaniem.",
           "stream_active": "Trwa transmisja, więc Bridge nie może mierzyć. Zakończ ją i spróbuj ponownie albo przejdź dalej z oszacowaniem.",
-          "stream_started": "Zaczęła się transmisja, więc pomiar został przerwany. Zakończ transmisję i zmierz ponownie albo przejdź dalej z oszacowaniem.",
+          "stream_started": "Start transmisji przerwał pomiar. Gdy transmisja się skończy, zmierz ponownie albo przejdź dalej z oszacowaniem.",
           "timed_out": "Pomiar trwał dłużej niż minutę i został przerwany. Zamknij ciężkie programy i spróbuj ponownie albo przejdź dalej z oszacowaniem."
         },
         "progress": {

@@ -247,11 +247,11 @@
           "lost": "Bridge disconnected during the measurement. Measure again when it is back, or go on with the estimate.",
           "offline": "Bridge is not connected. Measure when it is back, or go on with the estimate.",
           "recording_active": "A recording is running, so Bridge cannot measure. Stop it and try again, or go on with the estimate.",
-          "recording_started": "A recording started, so the measurement was stopped. Finish the recording and measure again, or go on with the estimate.",
+          "recording_started": "Starting a recording stopped the measurement. When the recording is over, measure again, or go on with the estimate.",
           "render_failed": "Bridge could not draw the test picture, so nothing was measured. Try again, or go on with the estimate.",
           "stopped": "The measurement was stopped. Measure again, or go on with the estimate.",
           "stream_active": "A stream is running, so Bridge cannot measure. Stop it and try again, or go on with the estimate.",
-          "stream_started": "A stream started, so the measurement was stopped. Stop the stream and measure again, or go on with the estimate.",
+          "stream_started": "Starting a stream stopped the measurement. When the stream is over, measure again, or go on with the estimate.",
           "timed_out": "The measurement took longer than a minute and was stopped. Close heavy programs and try again, or go on with the estimate."
         },
         "progress": {

@@ -194,7 +194,7 @@ function onApply(): void {
           {{ t('studio.autoSetup.applyFailed') }}
         </p>
 
-        <div class="border-line gap-xx-lg pt-md flex items-center border-t">
+        <div class="border-line gap-xx-lg gap-y-xxx-sm pt-md flex flex-wrap items-center border-t">
           <template v-if="autoSetup.step.value === 'questions'">
             <button
               type="button"
