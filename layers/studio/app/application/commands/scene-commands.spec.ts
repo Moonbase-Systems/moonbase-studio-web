@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createSessionWithProject } from '../../test-utils/studio-session-fixtures';
+import type { StudioSession } from '../session';
 import { addAsset } from './asset-commands';
 import { addLayer } from './layer-commands';
 import {
@@ -226,7 +227,7 @@ describe('scene commands', () => {
       const [first, other] = second.value.project!.scenes;
       return { session: second.value, ctx, first: first!.id, other: other!.id };
     };
-    const fades = (session: { project: { transitions: { type: string }[] } | null }) =>
+    const fades = (session: StudioSession) =>
       session.project!.transitions.filter((transition) => transition.type === 'fade');
 
     it('adds a linear fade and points the scene at it', () => {
@@ -278,7 +279,7 @@ describe('scene commands', () => {
       if (!longer.ok) {
         return;
       }
-      expect(fades(longer.value).map((fade) => (fade as { durationMs: number }).durationMs)).toEqual([1000]);
+      expect(fades(longer.value).map((fade) => fade.durationMs)).toEqual([1000]);
       // A fade another scene still uses stays.
       const shared = setSceneEntryTransition(longer.value, first, { kind: 'fade', durationMs: 1000 }, ctx);
       expect(shared.ok).toBe(true);

@@ -234,6 +234,11 @@
       "moveUp": "Przesuń w górę",
       "rename": "Zmień nazwę",
       "setProgram": "Na program",
+      "transition": "Przejście",
+      "transitionCut": "Cięcie",
+      "transitionFade": "Przenikanie {ms} ms",
+      "transitionNoBridge": "Ten Bridge przełącza program cięciem. Przenikanie gra tylko w edytorze.",
+      "transitionOther": "{type}: Bridge gra je jako cięcie",
       "ungroup": "Wyciągnij z grupy"
     },
     "document": {

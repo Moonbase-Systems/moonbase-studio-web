@@ -41,4 +41,13 @@ describe('studio texts', () => {
       }
     }
   });
+
+  it('has the transition menu texts in both', () => {
+    for (const language of ['en', 'pl']) {
+      const keys = keysOf(language);
+      for (const key of ['transition', 'transitionCut', 'transitionFade', 'transitionNoBridge', 'transitionOther']) {
+        expect(keys, `${language} ${key}`).toContain(`studio.contextMenu.${key}`);
+      }
+    }
+  });
 });

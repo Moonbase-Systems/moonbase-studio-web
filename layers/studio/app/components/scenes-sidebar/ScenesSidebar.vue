@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sceneEntryTransition } from '../../application/commands/scene-commands';
 import { programView } from '../../application/program-view';
 import type { SceneId } from '../../models/ids.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
@@ -46,6 +47,10 @@ const renameValue = ref('');
 const renameError = ref<string | null>(null);
 
 const scenes = computed(() => store.project?.scenes ?? []);
+function entryTransition(sceneId: SceneId) {
+  return store.project ? sceneEntryTransition(store.project, sceneId) : ({ kind: 'cut' } as const);
+}
+const bridgeConnected = computed(() => bridge.state.status === 'connected');
 const canDeleteScene = computed(() => scenes.value.length > 1);
 
 watch(
@@ -181,7 +186,10 @@ function handleKeyDown(event: KeyboardEvent) {
         :can-move-up="index > 0"
         :can-move-down="index < scenes.length - 1"
         :can-set-program="canSetProgram && bridge.programSceneId !== scene.id"
+        :entry-transition="entryTransition(scene.id)"
+        :bridge-cuts="bridgeConnected && !bridge.playsTransitions"
         @set-program="setProgram(scene.id)"
+        @set-transition="store.setSceneEntryTransition(scene.id, $event)"
         @delete="onDelete(scene.id)"
         @rename="beginRename(scene.id)"
         @move-up="moveScene(scene.id, 'up')"

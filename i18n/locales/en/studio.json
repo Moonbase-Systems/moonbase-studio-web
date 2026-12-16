@@ -234,6 +234,11 @@
       "moveUp": "Move up",
       "rename": "Rename",
       "setProgram": "Send to Program",
+      "transition": "Transition",
+      "transitionCut": "Cut",
+      "transitionFade": "Fade {ms} ms",
+      "transitionNoBridge": "This Bridge cuts on Program. The fade plays in the editor only.",
+      "transitionOther": "{type}: Bridge plays it as a cut",
       "ungroup": "Remove from group"
     },
     "document": {
