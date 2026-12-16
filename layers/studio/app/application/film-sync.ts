@@ -82,6 +82,11 @@ export const SYNC_MAX_RATE_DELTA = 0.1;
 /** A seek only above this error, on two readings in a row. */
 export const SYNC_SEEK_MS = 200;
 export const SYNC_SEEK_READINGS = 2;
+/**
+ * The same limit for a film that has just started (Play, Restart, a new file), until it was once in
+ * step: a jump is not noticed there, and the rate alone would need seconds.
+ */
+export const SYNC_SEEK_AT_START_MS = 80;
 export const SYNC_COOLDOWN_MS = 1500;
 export const SYNC_USELESS_COOLDOWN_MS = 10_000;
 export const SYNC_USELESS_LIMIT = 3;
@@ -97,7 +102,9 @@ export type FilmSyncState = {
   readonly lead: number;
   /** Inside the dead band the rate stays 1; this is the hysteresis. */
   readonly correcting: boolean;
-  /** Readings in a row above `SYNC_SEEK_MS`. */
+  /** The film was in step, or was sought, since it started: from now on a jump is a last resort. */
+  readonly settled: boolean;
+  /** Readings in a row above the seek limit. */
   readonly bigReadings: number;
   readonly cooldownUntil: number;
   /** When the seek in progress was asked, until its `seeked` comes. */
@@ -109,6 +116,7 @@ export type FilmSyncState = {
 export const idleFilmSync = (lead: number = SYNC_LEAD_START_MS): FilmSyncState => ({
   lead,
   correcting: false,
+  settled: false,
   bigReadings: 0,
   cooldownUntil: 0,
   seekAskedAt: null,
@@ -179,13 +187,15 @@ export const stepFilmSync = (state: FilmSyncState, input: FilmSyncInput): FilmSy
   }
 
   const size = Math.abs(error);
-  const bigReadings = size > SYNC_SEEK_MS ? next.bigReadings + 1 : 0;
+  const limit = next.settled ? SYNC_SEEK_MS : SYNC_SEEK_AT_START_MS;
+  const settled = next.settled || size <= SYNC_SEEK_AT_START_MS;
+  const bigReadings = size > limit ? next.bigReadings + 1 : 0;
   const mayEnd = loop || (targetMs < durationMs - SYNC_END_GUARD_MS && currentMs < durationMs - SYNC_END_GUARD_MS);
   if (bigReadings >= SYNC_SEEK_READINGS && now >= next.cooldownUntil && mayEnd) {
     const aimed = targetMs + next.lead;
     const seekToMs = loop ? ((aimed % durationMs) + durationMs) % durationMs : Math.min(aimed, durationMs);
     return {
-      state: { ...next, bigReadings: 0, correcting: false, seekAskedAt: now },
+      state: { ...next, settled: true, bigReadings: 0, correcting: false, seekAskedAt: now },
       rate: 1,
       seekToMs,
     };
@@ -195,5 +205,5 @@ export const stepFilmSync = (state: FilmSyncState, input: FilmSyncInput): FilmSy
   const rate = correcting
     ? Math.round((1 + clamp(error / 1000, -SYNC_MAX_RATE_DELTA, SYNC_MAX_RATE_DELTA)) * 100) / 100
     : 1;
-  return { state: { ...next, bigReadings, correcting }, rate, seekToMs: null };
+  return { state: { ...next, settled, bigReadings, correcting }, rate, seekToMs: null };
 };
