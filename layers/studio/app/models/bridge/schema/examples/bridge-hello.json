@@ -1,7 +1,7 @@
 {
   "type": "bridge.hello",
   "payload": {
-    "contract": { "major": 1, "minor": 7 },
+    "contract": { "major": 1, "minor": 8 },
     "bridgeVersion": "0.1.0",
     "os": "windows",
     "arch": "x86_64",

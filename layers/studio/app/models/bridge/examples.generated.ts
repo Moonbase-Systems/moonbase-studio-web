@@ -54,7 +54,7 @@ export const bridgeHello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 7
+      "minor": 8
     },
     "bridgeVersion": "0.1.0",
     "os": "windows",
@@ -219,7 +219,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 7
+    "minor": 8
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -232,7 +232,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 7
+      "minor": 8
     },
     "client": {
       "name": "studio",

@@ -123,6 +123,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const playsSystemAudio = computed(
     () => connected.value?.hello.capabilities.features.includes('system_audio') ?? false,
   );
+  /** Bridge fades between scenes on Program (`scene_transitions`, contract 1.8). */
+  const playsTransitions = computed(
+    () => connected.value?.hello.capabilities.features.includes('scene_transitions') ?? false,
+  );
   /** Last `monitor.state` Bridge sent, `null` before the first. */
   const monitor = computed(() => connected.value?.monitor ?? null);
   /** The project Bridge has loaded, which may be another tab's. */
@@ -239,6 +243,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canUploadAssets,
     mixesAudio,
     playsOverlaySounds,
+    playsTransitions,
     playsMonitor,
     playsSystemAudio,
     monitor,

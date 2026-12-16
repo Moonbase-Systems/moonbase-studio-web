@@ -190,6 +190,18 @@ describe('useBridgeConnectionStore', () => {
       expect(store.loadedProjectId).toBeNull();
     });
 
+    it('reports whether Bridge fades between scenes', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(connectedWith(['audio_mix'], 'ready'));
+      expect(store.playsTransitions).toBe(false);
+      emit(connectedWith(['scene_transitions'], 'ready'));
+      expect(store.playsTransitions).toBe(true);
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.playsTransitions).toBe(false);
+    });
+
     it('reports the monitor, system audio and the last monitor.state', () => {
       const store = useBridgeConnectionStore();
       const { client, emit } = fakeClient();
