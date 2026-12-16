@@ -48,7 +48,7 @@ export type BridgeOverlayPort = OverlayAudioPort & {
   voiceEnded: (event: OverlayVoiceEnded) => string | null;
   /**
    * The browser voice of an instance ended. True when the controller should finish the instance
-   * now. False while Bridge plays it: Bridge's end is the audible one, so a queued sound waits.
+   * now. False while Bridge plays it: Bridge's end is the audible one, so the voice still counts until then.
    */
   browserEnded: (instanceId: string) => boolean;
   activeChanged: (active: boolean) => void;
@@ -101,8 +101,8 @@ export const sceneChangeFrom = (
  * recording. Pure: it reaches Bridge and the browser only through `deps`.
  *
  * Who ends an instance: while Bridge plays it, only Bridge's `ended`. The browser voice then
- * ends silently, so a queued sound does not start while the first is still audible on Program,
- * and the browser voice cannot end it a second time. When Bridge fails, refuses or is lost, the
+ * ends silently, so the voice still counts while it is audible on Program, and the browser
+ * voice cannot end it a second time. When Bridge fails, refuses or is lost, the
  * browser voice takes over, and when none is left the instance finishes at once. Without Bridge
  * the browser voice ends it, as it always did.
  */

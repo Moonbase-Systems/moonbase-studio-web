@@ -10,7 +10,7 @@ import type { StudioResult } from '../errors';
 import type { StudioSession } from '../session';
 
 export type OverlayBusChanges = Partial<
-  Pick<OverlayBus, 'faderDb' | 'muted' | 'solo' | 'monitoring' | 'maxInstances' | 'sceneChangePolicy'>
+  Pick<OverlayBus, 'faderDb' | 'muted' | 'solo' | 'monitoring' | 'sceneChangePolicy'>
 >;
 
 export type OverlaySoundDraft = {
@@ -18,13 +18,10 @@ export type OverlaySoundDraft = {
   assetId: AssetId;
   volumeDb?: number;
   muted?: boolean;
-  enabled?: boolean;
   loop?: boolean;
   startTimeSec?: number;
   endTimeSec?: number;
   playbackRate?: number;
-  maxInstances?: number;
-  cooldownMs?: number;
   restartPolicy?: OverlayRestartPolicy;
 };
 

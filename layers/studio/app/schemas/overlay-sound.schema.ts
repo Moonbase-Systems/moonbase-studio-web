@@ -2,15 +2,10 @@ import { z } from 'zod';
 
 import {
   createDefaultOverlayBus,
-  OVERLAY_BUS_INSTANCES_MAX,
-  OVERLAY_BUS_INSTANCES_MIN,
-  OVERLAY_COOLDOWN_MS_MAX,
   OVERLAY_FADER_DB_MAX,
   OVERLAY_FADER_DB_MIN,
   OVERLAY_PLAYBACK_RATE_MAX,
   OVERLAY_PLAYBACK_RATE_MIN,
-  OVERLAY_SOUND_INSTANCES_MAX,
-  OVERLAY_SOUND_INSTANCES_MIN,
   OVERLAY_VOLUME_DB_MAX,
   OVERLAY_VOLUME_DB_MIN,
 } from '../models/overlay-sound.domain';
@@ -37,17 +32,34 @@ const overlaySoundObject = z.object({
   assetId: idSchema,
   volumeDb: z.number().min(OVERLAY_VOLUME_DB_MIN).max(OVERLAY_VOLUME_DB_MAX).default(0),
   muted: z.boolean().default(false),
-  enabled: z.boolean().default(true),
   loop: z.boolean().default(false),
   startTimeSec: z.number().min(0).default(0),
   endTimeSec: z.number().min(0).optional(),
   playbackRate: z.number().min(OVERLAY_PLAYBACK_RATE_MIN).max(OVERLAY_PLAYBACK_RATE_MAX).default(1),
-  maxInstances: z.number().int().min(OVERLAY_SOUND_INSTANCES_MIN).max(OVERLAY_SOUND_INSTANCES_MAX).default(4),
-  cooldownMs: z.number().int().min(0).max(OVERLAY_COOLDOWN_MS_MAX).default(0),
-  restartPolicy: z.enum(['allow', 'restart', 'ignore', 'queue']).default('allow'),
+  restartPolicy: z.enum(['allow', 'restart']).default('allow'),
 });
 
 export const overlaySoundSchema = overlaySoundObject.superRefine(endAfterStart);
+
+/**
+ * Files from before the alert system went away may hold values that no longer exist. One voice
+ * stays one voice, and everything else layers: "ignore" and a limit of one voice become
+ * "restart", "queue" becomes "allow". Limits, cooldown and "enabled" are dropped as unknown keys.
+ * Running it twice changes nothing.
+ */
+const storedOverlaySoundSchema = z.preprocess((value) => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value as Record<string, unknown>;
+  if (raw.restartPolicy === 'ignore' || raw.maxInstances === 1) {
+    return { ...raw, restartPolicy: 'restart' };
+  }
+  if (raw.restartPolicy === 'queue') {
+    return { ...raw, restartPolicy: 'allow' };
+  }
+  return value;
+}, overlaySoundSchema);
 
 export const overlayBusSchema = z.object({
   faderDb: z.number().min(OVERLAY_FADER_DB_MIN).max(OVERLAY_FADER_DB_MAX).default(0),
@@ -55,16 +67,24 @@ export const overlayBusSchema = z.object({
   solo: z.boolean().default(false),
   monitoring: z.enum(['off', 'monitor', 'monitor-and-output']).default('off'),
   effects: z.array(audioEffectSchema).default([]),
-  maxInstances: z.number().int().min(OVERLAY_BUS_INSTANCES_MIN).max(OVERLAY_BUS_INSTANCES_MAX).default(16),
-  sceneChangePolicy: z.enum(['continue', 'stop-scene-sounds', 'stop-all-overlay-sounds']).default('continue'),
-  sounds: z.array(overlaySoundSchema).default([]),
+  sceneChangePolicy: z.enum(['continue', 'stop-all-overlay-sounds']).default('continue'),
+  sounds: z.array(storedOverlaySoundSchema).default([]),
 });
 
 /**
  * A format-3 file that never stored the bus still parses. Each miss gets a fresh object,
  * so one project cannot mutate the default shared with the next file.
  */
-export const overlayBusFieldSchema = z.preprocess((value) => value ?? createDefaultOverlayBus(), overlayBusSchema);
+export const overlayBusFieldSchema = z.preprocess((value) => {
+  if (value === null || value === undefined) {
+    return createDefaultOverlayBus();
+  }
+  // "Stop this scene's sounds" did nothing for sounds played by hand, which have no scene.
+  if (typeof value === 'object' && !Array.isArray(value) && 'sceneChangePolicy' in value) {
+    return value.sceneChangePolicy === 'stop-scene-sounds' ? { ...value, sceneChangePolicy: 'continue' } : value;
+  }
+  return value;
+}, overlayBusSchema);
 
 export const overlaySoundDraftSchema = overlaySoundObject.omit({ id: true }).superRefine(endAfterStart);
 
@@ -74,7 +94,6 @@ export const overlayBusChangesSchema = z
     muted: z.boolean().optional(),
     solo: z.boolean().optional(),
     monitoring: z.enum(['off', 'monitor', 'monitor-and-output']).optional(),
-    maxInstances: z.number().int().min(OVERLAY_BUS_INSTANCES_MIN).max(OVERLAY_BUS_INSTANCES_MAX).optional(),
-    sceneChangePolicy: z.enum(['continue', 'stop-scene-sounds', 'stop-all-overlay-sounds']).optional(),
+    sceneChangePolicy: z.enum(['continue', 'stop-all-overlay-sounds']).optional(),
   })
   .strict();

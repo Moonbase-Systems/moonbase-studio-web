@@ -85,10 +85,15 @@ describe('project files that still hold overlay triggers', () => {
       return;
     }
     const { triggers: _gone, ...expected } = file.project.audioMixer.overlay as OverlayBus & { triggers: unknown };
-    expect(parsed.project.audioMixer.overlay.sounds).toEqual(expected.sounds);
+    // The old per-sound limits and the switch are dropped by the next step of the removal.
+    const withoutOldFields = expected.sounds.map((item) => {
+      const { enabled: _enabled, maxInstances: _max, cooldownMs: _cooldown, ...kept } = item as Record<string, unknown>;
+      return kept;
+    });
+    expect(parsed.project.audioMixer.overlay.sounds).toEqual(withoutOldFields);
     expect(parsed.project.audioMixer.overlay.effects).toEqual(expected.effects);
     expect(parsed.project.audioMixer.overlay.effects).toHaveLength(1);
-    expect(parsed.project.audioMixer.overlay.maxInstances).toBe(expected.maxInstances);
+    expect(parsed.project.audioMixer.overlay.faderDb).toBe(expected.faderDb);
   });
 
   it('writes no triggers when the loaded project is saved', () => {

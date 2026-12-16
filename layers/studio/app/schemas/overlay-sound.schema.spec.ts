@@ -21,16 +21,12 @@ describe('overlay bus schema', () => {
       assetId: 'asset-1',
       volumeDb: 0,
       muted: false,
-      enabled: true,
       loop: false,
       startTimeSec: 0,
       playbackRate: 1,
-      maxInstances: 4,
-      cooldownMs: 0,
       restartPolicy: 'allow',
     });
     expect(second.data.project.audioMixer.overlay.sounds).toEqual([]);
-    expect(second.data.project.audioMixer.overlay.maxInstances).toBe(16);
     expect(second.data.project.audioMixer.overlay.sceneChangePolicy).toBe('continue');
   });
 
@@ -50,12 +46,9 @@ describe('overlay bus schema', () => {
         assetId: 'picture',
         volumeDb: 0,
         muted: false,
-        enabled: true,
         loop: false,
         startTimeSec: 0,
         playbackRate: 1,
-        maxInstances: 4,
-        cooldownMs: 0,
         restartPolicy: 'allow',
       },
     ];

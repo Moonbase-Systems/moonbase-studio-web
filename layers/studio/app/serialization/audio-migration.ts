@@ -299,7 +299,6 @@ export const migrateProjectFileV2ToV3 = (raw: unknown): { file: unknown; conflic
             solo: false,
             monitoring: 'off',
             effects: [],
-            maxInstances: 16,
             sceneChangePolicy: 'continue',
             sounds: [],
           },

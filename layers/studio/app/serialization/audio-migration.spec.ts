@@ -185,7 +185,6 @@ describe('migrateProjectFileV2ToV3', () => {
       return;
     }
     expect(parsed.project.audioMixer.overlay.sounds).toEqual([]);
-    expect(parsed.project.audioMixer.overlay.maxInstances).toBe(16);
     expect(parsed.project.audioMixer.overlay.sceneChangePolicy).toBe('continue');
   });
 
@@ -204,7 +203,6 @@ describe('migrateProjectFileV2ToV3', () => {
       solo: false,
       monitoring: 'off',
       effects: [],
-      maxInstances: 16,
       sceneChangePolicy: 'continue',
       sounds: [
         {
@@ -213,12 +211,9 @@ describe('migrateProjectFileV2ToV3', () => {
           assetId: 'sting',
           volumeDb: 0,
           muted: false,
-          enabled: true,
           loop: false,
           startTimeSec: 0,
           playbackRate: 1,
-          maxInstances: 4,
-          cooldownMs: 0,
           restartPolicy: 'allow',
         },
       ],

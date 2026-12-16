@@ -175,4 +175,21 @@ describe('overlay sound commands', () => {
     expect(removed.value.editor.selectedOverlaySoundId).toBeNull();
     expect(selectOverlaySound(removed.value, soundId).ok).toBe(false);
   });
+
+  it('refuses the settings that no longer exist', () => {
+    const { session, ctx } = createSessionWithProject(['p', 's', 'asset', 'sound']);
+    const withAsset = addAsset(session, audioAsset, ctx);
+    expect(withAsset.ok).toBe(true);
+    if (!withAsset.ok || !withAsset.value.project) {
+      return;
+    }
+    const assetId = withAsset.value.project.assets[0]!.id;
+    const draft = { name: 'Sting', assetId };
+    expect(addOverlaySound(withAsset.value, { ...draft, restartPolicy: 'queue' as never }, ctx).ok).toBe(false);
+    expect(addOverlaySound(withAsset.value, { ...draft, restartPolicy: 'ignore' as never }, ctx).ok).toBe(false);
+    expect(addOverlaySound(withAsset.value, { ...draft, restartPolicy: 'restart' }, ctx).ok).toBe(true);
+    expect(updateOverlayBus(withAsset.value, { sceneChangePolicy: 'stop-scene-sounds' as never }, ctx).ok).toBe(false);
+    expect(updateOverlayBus(withAsset.value, { maxInstances: 4 } as never, ctx).ok).toBe(false);
+    expect(updateOverlayBus(withAsset.value, { sceneChangePolicy: 'stop-all-overlay-sounds' }, ctx).ok).toBe(true);
+  });
 });

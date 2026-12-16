@@ -94,7 +94,6 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
 
   const controller = new OverlayPlaybackController({
     port,
-    now: () => performance.now(),
     createId: () => crypto.randomUUID(),
     resolve: (assetId) => resolveAsset(store.project, assetId),
     onChange: () => {
@@ -106,12 +105,11 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
   });
   /** The one place an end reaches the controller, whichever voice reported it. */
   function finishInstance(instanceId: string) {
-    const overlay = store.project?.audioMixer.overlay;
-    if (!overlay || finishing.has(instanceId)) {
+    if (finishing.has(instanceId)) {
       return;
     }
     finishing.add(instanceId);
-    void controller.onEnded(instanceId, overlay.sounds, overlay.maxInstances).finally(() => {
+    void controller.onEnded(instanceId).finally(() => {
       finishing.delete(instanceId);
     });
   }
@@ -135,30 +133,25 @@ export function provideStudioOverlayPlayback(engine: StudioAudioEngineHandle): S
     error,
     bridgeIssue,
     play: async (soundId) => {
-      const overlay = store.project?.audioMixer.overlay;
-      const sound = overlay?.sounds.find((item) => item.id === soundId);
-      if (!overlay || !sound) {
+      const sound = store.project?.audioMixer.overlay.sounds.find((item) => item.id === soundId);
+      if (!sound) {
         return;
       }
-      const outcome = await controller.play(sound, null, overlay.maxInstances);
+      const outcome = await controller.play(sound);
       error.value = outcome === 'missing-bytes' || outcome === 'decode-failed' ? outcome : null;
     },
-    stop: (instanceId) => {
-      const overlay = store.project?.audioMixer.overlay;
-      return controller.stop(instanceId, overlay?.sounds ?? [], overlay?.maxInstances ?? 16);
-    },
+    stop: (instanceId) => controller.stop(instanceId),
     stopAll: () => controller.stopAll(),
   };
 
   watch(
     () => ({ active: active.value, sceneId: playbackSceneId() }),
     (next, previous) => {
-      const previousSceneId = sceneChangeFrom(previous, next);
-      if (!previousSceneId) {
+      if (!sceneChangeFrom(previous, next)) {
         return;
       }
       const policy = store.project?.audioMixer.overlay.sceneChangePolicy ?? 'continue';
-      void controller.applySceneChange(policy, previousSceneId);
+      void controller.applySceneChange(policy);
     },
   );
 
