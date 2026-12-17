@@ -1,0 +1,8 @@
+{
+  "type": "media.control",
+  "id": "c-31",
+  "payload": {
+    "sourceId": "src-intro",
+    "action": "restart"
+  }
+}

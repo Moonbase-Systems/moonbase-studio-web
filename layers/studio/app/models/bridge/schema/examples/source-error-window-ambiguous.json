@@ -1,0 +1,9 @@
+{
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-window",
+    "elementId": "el-window",
+    "code": "window_ambiguous",
+    "message": "3 chrome.exe windows match and none has the saved title; pick the window again"
+  }
+}

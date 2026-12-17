@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Audio goldens</title>
+  </head>
+  <body>
+    <!-- Keeps the load event waiting until the results are posted, so --dump-dom does not exit early. -->
+    <img
+      src="/hold"
+      alt=""
+    />
+    <script type="module">
+      const RATE = 48000;
+      const exact = (value) => Number(value.toPrecision(9));
+      const level = (db) => 10 ** (db / 20);
+
+      const frequencies = Float32Array.from({ length: 48 }, (_, i) => 20 * 1000 ** (i / 47));
+      const filters = [
+        ['highpass', 80, 0.707, 0],
+        ['highpass', 20, 0.1, 0],
+        ['highpass', 300, 10, 0],
+        ['highpass', 20000, 0.707, 0],
+        ['peaking', 1000, 1, 6],
+        ['peaking', 1000, 1, 0],
+        ['peaking', 100, 18, 18],
+        ['peaking', 12000, 0.1, -18],
+        ['lowshelf', 200, 1, 6],
+        ['lowshelf', 200, 18, 6],
+        ['lowshelf', 5000, 1, -18],
+        ['highshelf', 8000, 1, -6],
+        ['highshelf', 2000, 0.1, 18],
+        ['notch', 1000, 1, 0],
+        ['notch', 60, 18, 0],
+        ['notch', 20000, 0.1, 0],
+      ];
+      const biquad = () => {
+        const context = new OfflineAudioContext(1, 128, RATE);
+        return filters.map(([type, frequencyHz, q, gainDb]) => {
+          const node = context.createBiquadFilter();
+          node.type = type;
+          node.frequency.value = frequencyHz;
+          node.Q.value = q;
+          node.gain.value = gainDb;
+          const magnitude = new Float32Array(48);
+          node.getFrequencyResponse(frequencies, magnitude, new Float32Array(48));
+          return { type, frequencyHz, q, gainDb, magnitude: Array.from(magnitude, exact) };
+        });
+      };
+
+      const sine = (frames, amplitudeAt) =>
+        Float32Array.from({ length: frames }, (_, n) => amplitudeAt(n) * Math.sin((2 * Math.PI * 1000 * n) / RATE));
+      const signals = {
+        steps: sine(72000, (n) => level(n >= 24000 && n < 48000 ? -6 : -40)),
+        bursts: sine(48000, (n) => (n % 4800 < 960 ? level(-6) : 0)),
+      };
+      const play = (context, channels) => {
+        const buffer = context.createBuffer(channels.length, channels[0].length, RATE);
+        channels.forEach((data, index) => buffer.copyToChannel(data, index));
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.start(0);
+        return source;
+      };
+      const rms = (data) =>
+        Array.from({ length: data.length / 480 }, (_, w) =>
+          exact(Math.sqrt(data.subarray(w * 480, (w + 1) * 480).reduce((sum, x) => sum + x * x, 0) / 480)),
+        );
+
+      const settings = [
+        { thresholdDb: -18, kneeDb: 12, ratio: 3, attackMs: 10, releaseMs: 120, makeupDb: 0 },
+        { thresholdDb: -30, kneeDb: 0, ratio: 20, attackMs: 0, releaseMs: 50, makeupDb: 0 },
+        { thresholdDb: -40, kneeDb: 40, ratio: 4, attackMs: 50, releaseMs: 500, makeupDb: 0 },
+        { thresholdDb: -24, kneeDb: 30, ratio: 12, attackMs: 3, releaseMs: 250, makeupDb: 0 },
+      ];
+      const compress = async (params, signal) => {
+        const data = signals[signal];
+        const context = new OfflineAudioContext(2, data.length, RATE);
+        const node = context.createDynamicsCompressor();
+        node.threshold.value = params.thresholdDb;
+        node.knee.value = params.kneeDb;
+        node.ratio.value = params.ratio;
+        node.attack.value = params.attackMs / 1000;
+        node.release.value = params.releaseMs / 1000;
+        play(context, [data]).connect(node).connect(context.destination);
+        const reductions = [];
+        // Multiples of 128 (Chrome's quantum) and 480 (Bridge's block).
+        for (const frame of [19200, 42240, 67200].filter((at) => at < data.length)) {
+          void context.suspend(frame / RATE).then(() => {
+            reductions.push({ frame, db: exact(node.reduction) });
+            return context.resume();
+          });
+        }
+        const rendered = await context.startRendering();
+        return { params, signal, rms: rms(rendered.getChannelData(0)), reductions };
+      };
+
+      const stereo = () => {
+        const left = sine(36000, (n) => level(n >= 12000 && n < 24000 ? 0 : -50));
+        return [left, left.map((x) => x * 0.5)];
+      };
+      const worklet = async (name, processor, params, outputChannelCount) => {
+        const context = new OfflineAudioContext(2, 36000, RATE);
+        await context.audioWorklet.addModule(`/audio-worklets/${name}-processor.js`);
+        const node = new AudioWorkletNode(context, processor, outputChannelCount ? { outputChannelCount } : undefined);
+        for (const [key, value] of Object.entries(params.node)) node.parameters.get(key).value = value;
+        return { context, node, source: play(context, stereo()) };
+      };
+      const gate = async () => {
+        const document = { thresholdDb: -40, attackMs: 5, holdMs: 80, releaseMs: 150, rangeDb: -60 };
+        const { context, node, source } = await worklet('noise-gate', 'moonbase-noise-gate', {
+          node: { threshold: -40, attack: 0.005, hold: 0.08, release: 0.15, range: -60 },
+        });
+        source.connect(node).connect(context.destination);
+        const out = await context.startRendering();
+        return { params: document, left: rms(out.getChannelData(0)), right: rms(out.getChannelData(1)) };
+      };
+      // The graph of build-effect.ts: the detector drives the gain of the delayed signal.
+      const limiter = async () => {
+        const document = { ceilingDb: -6, releaseMs: 80, lookaheadMs: 5 };
+        const { context, node, source } = await worklet(
+          'limiter',
+          'moonbase-limiter-gain',
+          { node: { ceiling: -6, release: 0.08 } },
+          [1],
+        );
+        const delay = context.createDelay(0.05);
+        delay.delayTime.value = 0.005;
+        const vca = context.createGain();
+        vca.gain.value = 0;
+        source.connect(delay).connect(vca).connect(context.destination);
+        source.connect(node).connect(vca.gain);
+        const out = await context.startRendering();
+        return { params: document, left: rms(out.getChannelData(0)), right: rms(out.getChannelData(1)) };
+      };
+
+      const header = { browser: navigator.userAgent, sampleRate: RATE };
+      let result;
+      try {
+        const compressor = [];
+        for (const params of settings) {
+          for (const signal of Object.keys(signals)) compressor.push(await compress(params, signal));
+        }
+        result = {
+          'biquad.json': { ...header, frequencies: Array.from(frequencies, exact), cases: biquad() },
+          'compressor.json': { ...header, cases: compressor },
+          'worklets.json': { ...header, gate: await gate(), limiter: await limiter() },
+        };
+      } catch (error) {
+        result = { error: String(error?.stack ?? error) };
+      }
+      await fetch('/results', { method: 'POST', body: JSON.stringify(result) });
+    </script>
+  </body>
+</html>

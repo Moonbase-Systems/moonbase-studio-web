@@ -282,4 +282,37 @@ describe('createStudioService', () => {
     expect(session.project!.history.past).toHaveLength(pastBefore);
     expect(session.project!.name).toBe('Demo');
   });
+
+  it('undoes a scene entry transition in one step', () => {
+    let session = createEmptyStudioSession();
+    const ctx = createTestContext(['p1', 's1', 'h1', 't1', 'h2', 'h3', 'h4']);
+    const service = createStudioService({
+      state: {
+        get: () => session,
+        set: (next) => {
+          session = next;
+        },
+      },
+      context: ctx,
+    });
+    service.initialize();
+    service.createProject({ name: 'Demo' });
+    service.createScene('Scene 1');
+    const sceneId = session.project!.scenes[0]!.id;
+    const before = session.project!.history.past.length;
+
+    expect(service.setSceneEntryTransition(sceneId, { kind: 'fade', durationMs: 500 }).ok).toBe(true);
+    expect(session.project!.history.past).toHaveLength(before + 1);
+    expect(session.project!.transitions).toHaveLength(1);
+    expect(session.project!.scenes[0]!.settings.defaultTransitionId).toBe(session.project!.transitions[0]!.id);
+
+    service.undo();
+    expect(session.project!.transitions).toHaveLength(0);
+    expect(session.project!.scenes[0]!.settings.defaultTransitionId).toBeNull();
+    expect(session.project!.history.past).toHaveLength(before);
+
+    service.redo();
+    expect(session.project!.transitions).toHaveLength(1);
+    expect(session.project!.scenes[0]!.settings.defaultTransitionId).toBe(session.project!.transitions[0]!.id);
+  });
 });

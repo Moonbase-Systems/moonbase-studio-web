@@ -1,0 +1,7 @@
+{
+  "type": "rtmp.state",
+  "payload": {
+    "state": "live",
+    "since": "2026-11-25T12:00:00Z"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "error",
+  "id": "c-7",
+  "payload": {
+    "code": "stream_not_configured",
+    "message": "stream.start needs settings.output.destination.url",
+    "details": { "field": "settings.output.destination.url" }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "type": "program.setScene",
+  "id": "c-4",
+  "payload": { "sceneId": "scene-1" }
+}

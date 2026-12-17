@@ -1,0 +1,5 @@
+{
+  "type": "overlay.voice.gain",
+  "id": "c-22",
+  "payload": { "instanceId": "voice-1", "volumeDb": -12.0, "muted": false }
+}

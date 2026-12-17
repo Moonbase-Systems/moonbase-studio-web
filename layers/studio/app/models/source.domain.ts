@@ -40,11 +40,16 @@ export type BrowserRefreshSettings = {
   bypassCache: boolean;
 };
 
+/** One shared input for every browser layer that includes page audio. The browser can only hand over the tab mix. */
+export const BROWSER_TAB_AUDIO_DEVICE_ID = 'moonbase:browser-tab';
+
 export type BrowserSource = SourceBase & {
   type: 'browser';
   url: string;
   width: number;
   height: number;
+  /** When true, this page contributes the tab's audio to one global channel. */
+  audio?: boolean;
   refreshSettings: BrowserRefreshSettings;
 };
 
@@ -96,8 +101,16 @@ export type AnimationSource = SourceBase & {
   pauseOnHide: boolean;
   resetOnSceneStart: boolean;
   endBehavior: AnimationEndBehavior;
+  /** Not read by Bridge or by Studio's sound. The sound of a video is a mixer channel (`isVisualSoundSource`). */
   volume: number;
 };
+
+/**
+ * A source whose file can carry a sound track: an MP4 or WebM layer. It may have a mixer channel
+ * of its own, and that channel is the whole of its sound. GIF, WebP and APNG never have one.
+ */
+export const isVisualSoundSource = (source: Source): boolean =>
+  source.type === 'video' || (source.type === 'animation' && source.mediaKind === 'video');
 
 export const defaultAnimationFormat = (mediaKind: AnimationMediaKind): AnimationFormat =>
   mediaKind === 'video' ? 'mp4' : 'gif';

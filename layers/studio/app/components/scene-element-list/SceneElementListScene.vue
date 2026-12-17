@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { buildSceneListRootsForDisplay, groupMemberIdsForDisplay } from '../../application/scene-list-tree';
-import { useSceneAudioLevel } from '../../composables/useSceneAudioLevel';
 import { useSceneElementActions } from '../../composables/useSceneElementActions';
 import { type SceneDropTarget, useSceneListInteraction } from '../../composables/useSceneListInteraction';
+import { visualSoundChannel } from '../../models/audio.domain';
 import type { ElementId, GroupId } from '../../models/ids.domain';
 import type { Scene } from '../../models/scene.domain';
 import type { SceneElementType } from '../../models/scene-element.domain';
@@ -21,6 +21,8 @@ const props = defineProps<{
   renaming?: boolean;
   renameDraft?: string;
   renameError?: string | null;
+  /** Bridge reports this scene on Program (`program`), and RTMP is live (`on_air`). */
+  program?: 'program' | 'on_air' | null;
 }>();
 
 const emit = defineEmits<{
@@ -43,21 +45,14 @@ const openGroups = reactive<Record<string, boolean>>({});
 const listRef = ref<HTMLElement | null>(null);
 
 const sceneState = computed(() => store.project?.scenes.find((item) => item.id === props.scene.id));
-const { levels } = useSceneAudioLevel(sceneState);
 
-const audioLevels = computed(() => {
-  const next: Record<string, number> = {};
-  for (const [id, value] of Object.entries(levels)) {
-    next[id] = value;
+/** The channel whose level a row shows: a sound layer's own, or the one of the video it shows. */
+function levelChannelId(element: { id: string; type: string; channelId?: string; sourceId?: string }) {
+  if (element.type === 'audioVisual' && element.channelId) {
+    return element.channelId;
   }
-  return next;
-});
-
-function audioLevel(element: { id: string; type: string }) {
-  if (element.type !== 'audioVisual') {
-    return undefined;
-  }
-  return audioLevels.value[element.id];
+  const source = store.project?.sources.find((item) => item.id === element.sourceId);
+  return visualSoundChannel(store.project?.audioMixer.channels ?? [], source)?.id;
 }
 
 const interaction = useSceneListInteraction(props.scene.id, () => sceneState.value);
@@ -191,6 +186,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
     :renaming="renaming"
     :rename-draft="renameDraft"
     :rename-error="renameError"
+    :program="program"
     @update:open="emit('update:open', $event)"
     @select="emit('selectScene')"
     @deselect="emit('deselect')"
@@ -230,7 +226,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
               :tree-depth="1"
               :label="root.element.name"
               :icon-kind="root.element.type"
-              :level-db="audioLevel(root.element)"
+              :level-channel-id="levelChannelId(root.element)"
               :selected="interaction.isElementSelected(root.element.id)"
               :visible="root.element.visibility"
               :locked="root.element.locked"
@@ -316,7 +312,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
                   :tree-depth="2"
                   :label="elementById(elementId)!.name"
                   :icon-kind="elementById(elementId)!.type"
-                  :level-db="audioLevel(elementById(elementId)!)"
+                  :level-channel-id="levelChannelId(elementById(elementId)!)"
                   :selected="interaction.isElementSelected(elementId)"
                   :visible="elementById(elementId)!.visibility"
                   :locked="elementById(elementId)!.locked"

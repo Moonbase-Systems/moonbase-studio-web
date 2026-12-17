@@ -3,7 +3,8 @@ import 'pixi.js/unsafe-eval';
 
 import {
   Application,
-  type BLEND_MODES,
+  BlurFilter,
+  BufferImageSource,
   CanvasTextMetrics,
   Container,
   FillGradient,
@@ -11,6 +12,7 @@ import {
   Graphics,
   ImageSource,
   Rectangle,
+  RenderTexture,
   Sprite,
   Text,
   type TextDropShadow,
@@ -19,10 +21,12 @@ import {
   Ticker,
 } from 'pixi.js';
 
-import type { Appearance, BlendMode, ElementCrop, Transform2D } from '../../models/common.domain';
+import type { ElementCrop } from '../../models/common.domain';
+import { effectPlayback } from '../../models/effects';
 import type { AssetId, ElementId, GroupId, SceneId, SourceId } from '../../models/ids.domain';
 import type { Scene, SceneBackground } from '../../models/scene.domain';
 import type {
+  CameraElement,
   ImageElement,
   SceneElement,
   ScreenElement,
@@ -30,8 +34,18 @@ import type {
   TextElement,
 } from '../../models/scene-element.domain';
 import type { SceneGroup } from '../../models/scene-group.domain';
-import type { CompositionEngine, CompositionEngineError, CompositionViewport } from '../../ports/composition-engine';
+import { createFrameClock, resetFrameClock, retargetFrameClock, takeFrameSlot } from '../../playback/frame-clock';
+import { sharedFileVideoKey } from '../../playback/video-sound';
+import type {
+  CompositionEngine,
+  CompositionEngineError,
+  CompositionViewport,
+  CreatorPace,
+  FrameDelivery,
+} from '../../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../../ports/result';
+import type { BridgePreviewFeed, BridgePreviewFrame, BridgePreviewStatus } from '../bridge/bridge-preview-feed';
+import { sizeOutputCanvas } from '../output/output-surface';
 import {
   alignTextBlock,
   cropFrame,
@@ -39,13 +53,15 @@ import {
   isValidSize,
   letterboxComposition,
   linearGradientPoints,
-  placementForTransform,
   type Rect,
   type Size,
   toFontWeight,
 } from './composition-geometry';
+import { BROWSER_PLATE_CAPTION, layerDrawKind, overlayText } from './composition-layer';
 import { elementContentKey, planSceneSync } from './composition-scene-sync';
+import { applyPlacement, createTransformNode, type TransformNode } from './pixi-placement';
 import { createPixiTextureCache, type PixiTextureCache, type TextureScaleMode } from './pixi-texture-cache';
+import { type FadeCurve, fadeProgress, transitionPlayer } from './transition-playback';
 
 export type PixiCompositionEngineOptions = {
   getHost: () => HTMLElement | null;
@@ -57,12 +73,46 @@ export type PixiCompositionEngineOptions = {
   resolveAssetUrl: (assetId: AssetId) => string | null;
   /** Live display capture for a screen source, when the user has picked one. */
   resolveScreenStream: (sourceId: SourceId) => MediaStream | null;
-  /** Highest rate the preview redraws captures at; null or omitted redraws on every new capture frame. */
+  /** Bridge preview of a source, decoded straight into a bitmap. When set, the screen does not use a video element. */
+  resolveSourceFeed?: (sourceId: SourceId) => BridgePreviewFeed | null;
+  /** Caption under the element name while a Bridge preview has not shown a picture yet. */
+  bridgePreviewCaption?: (sourceId: SourceId, status: BridgePreviewStatus) => string;
+  /** Shown when a saved screen capture was not restored. */
+  missingScreenCaption?: (sourceId: SourceId) => string;
+  /** Highest rate a capture texture is uploaded at. Null redraws on every new capture frame. */
   getCapturePreviewFrameRate?: () => number | null;
+  /** Device request for a capture track. Independent of the preview upload cap. */
+  getCaptureFrameRate?: () => number | null;
+  /** Editor canvas cap. 60, 120 or 144. */
+  getCreatorFrameRate?: () => number | null;
+  /** Program Output clock for the local output canvas. */
+  getProgramFrameRate?: () => number | null;
   /** Fill inside the project frame when the scene has no background; preview-only by default. */
   compositionFillWhenBackgroundNone?: number;
   /** Capture size when its first frame shows and whenever the captured window changes size afterwards. */
   onCapturePicture?: (sourceId: SourceId, picture: Size, change: 'shown' | 'resized') => void;
+  /** Live camera already opened for the editor. Recording must not call getUserMedia again. */
+  resolveCameraStream?: (sourceId: SourceId) => MediaStream | null;
+  /**
+   * Why a camera source shows no picture, as a caption, or null. The token changes when the reason
+   * does, so the element is drawn again.
+   */
+  cameraIssue?: (sourceId: SourceId) => { token: string; caption: string } | null;
+  /** Video file or animation asset. `image` is a still or GIF; `video` is one shared HTMLVideoElement. */
+  /**
+   * The `<video>` that draws the file of a source, or null when its last layer let go. Studio
+   * routes its sound through the mixer: the element starts muted and the audio engine unmutes it.
+   */
+  onVideoSound?: (sourceId: SourceId, element: HTMLVideoElement | null) => void;
+  /** The film must not start by itself: the operator paused or stopped it, or it ended as "Once". */
+  isFilmHeld?: (sourceId: SourceId) => boolean;
+  /** The film's loop flag changed: Bridge opens a new run, so positions sent before are stale. */
+  onFilmLoopChange?: (sourceId: SourceId) => void;
+  resolveVideoFile?: (sourceId: SourceId) => { url: string | null; mediaKind: 'image' | 'video'; loop: boolean } | null;
+  /** Program-mix spectrum from the existing AudioContext. Missing data leaves the bars at rest. */
+  readProgramSpectrum?: (bins: Uint8Array) => boolean;
+  /** Transition that plays when this scene becomes active. Null cuts. */
+  resolveSceneTransition?: (sceneId: SceneId) => { type: string; durationMs: number; curve?: FadeCurve } | null;
   /** Non-fatal problems: failed texture loads, broken references inside a scene. */
   onDiagnostic?: (error: CompositionEngineError) => void;
 };
@@ -106,6 +156,10 @@ type CaptureBinding = {
   lastSurfaceHeight: number;
   /** Removes the listeners and timer that bring the capture back after it stalls. */
   stopWatching: (() => void) | null;
+  /** Screen capture owns its element. Camera and file video share one element per source. */
+  ownsElement: boolean;
+  /** Drops one user of a shared element. Null for an exclusive capture. */
+  releaseShared: (() => void) | null;
 };
 
 type ContentLayout = Size & { crop: ElementCrop };
@@ -130,14 +184,16 @@ type ContentHolder = {
   cropGhost: Container | null;
   image: ImageBinding | null;
   capture: CaptureBinding | null;
+  /** Level bars for an audio-visual layer. */
+  bars: Graphics | null;
+  /**
+   * Browser stand-in for the output copy. Hidden on the preview so a transparent
+   * page shows the layers underneath instead of this plate.
+   */
+  plate: Container | null;
+  /** Sprite used as an alpha mask. */
+  maskSprite: Sprite | null;
   disposables: { destroy(): void }[];
-};
-
-type TransformNode = {
-  /** Placement, opacity, visibility, blend mode. */
-  root: Container;
-  /** Mirrors around the box centre so flipping does not move the box. */
-  flip: Container;
 };
 
 type ElementNode = TransformNode & ContentHolder & { id: ElementId };
@@ -149,6 +205,14 @@ type SceneState = {
   elements: Map<ElementId, ElementNode>;
   groups: Map<GroupId, GroupNode>;
   reportedIssues: Set<string>;
+};
+
+type FadePlayback = {
+  fromId: SceneId;
+  toId: SceneId;
+  startedAt: number;
+  durationMs: number;
+  curve: FadeCurve;
 };
 
 type Runtime = {
@@ -163,6 +227,22 @@ type Runtime = {
   viewport: Size;
   frameRequest: number | null;
   stopIdleTimers: () => void;
+  /** Profile-sized canvas. It is not mounted in the editor layout. */
+  outputCanvas: HTMLCanvasElement;
+  outputContext: CanvasRenderingContext2D | null;
+  outputTexture: RenderTexture | null;
+  outputCaptureActive: boolean;
+  creatorClock: ReturnType<typeof createFrameClock>;
+  programClock: ReturnType<typeof createFrameClock>;
+  /** An edit or a new source frame is waiting for the next creator slot. */
+  creatorPending: boolean;
+  creatorPaintTimes: number[];
+  deliveredFrames: number;
+  firstDeliveredAt: number | null;
+  lastDeliveredAt: number | null;
+  activeSceneId: SceneId | null;
+  fade: FadePlayback | null;
+  reportedTransitions: Set<string>;
 };
 
 const DESTROY_OWNED = { children: true, context: true, style: true } as const;
@@ -172,8 +252,6 @@ const PLACEHOLDER_STROKE = 0x64748b;
 const PLACEHOLDER_TEXT = '#cbd5e1';
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
-const toBlendMode = (blendMode: BlendMode | undefined): BLEND_MODES => blendMode ?? 'inherit';
 
 const SCHEDULER_INTERVAL_MS = 1000;
 
@@ -196,30 +274,6 @@ const quietSystemTicker = (app: Application): (() => void) => {
   return () => window.clearInterval(timer);
 };
 
-const applyPlacement = (node: TransformNode, transform: Transform2D, appearance: Appearance, visible: boolean) => {
-  const placement = placementForTransform(transform);
-  node.root.position.set(placement.x, placement.y);
-  node.root.pivot.set(placement.pivotX, placement.pivotY);
-  node.root.scale.set(placement.scaleX, placement.scaleY);
-  node.root.rotation = placement.rotation;
-  node.root.alpha = appearance.opacity;
-  node.root.visible = visible;
-  node.root.blendMode = toBlendMode(appearance.blendMode);
-
-  const centreX = transform.width / 2;
-  const centreY = transform.height / 2;
-  node.flip.position.set(centreX, centreY);
-  node.flip.pivot.set(centreX, centreY);
-  node.flip.scale.set(transform.flipX ? -1 : 1, transform.flipY ? -1 : 1);
-};
-
-const createTransformNode = (): TransformNode => {
-  const root = new Container();
-  const flip = new Container();
-  root.addChild(flip);
-  return { root, flip };
-};
-
 const createContentHolder = (): ContentHolder => ({
   content: new Container(),
   contentKey: null,
@@ -228,6 +282,9 @@ const createContentHolder = (): ContentHolder => ({
   cropGhost: null,
   image: null,
   capture: null,
+  bars: null,
+  plate: null,
+  maskSprite: null,
   disposables: [],
 });
 
@@ -268,6 +325,25 @@ const drawPlaceholder = (parent: Container, size: Size, title: string, caption: 
   label.anchor.set(0.5);
   label.position.set(size.width / 2, size.height / 2);
   parent.addChild(box, label);
+};
+
+const BAR_COUNT = 16;
+
+const paintBars = (graphics: Graphics, size: Size, samples: Uint8Array | null): void => {
+  graphics.clear();
+  if (size.width <= 0 || size.height <= 0) {
+    return;
+  }
+  graphics.rect(0, 0, size.width, size.height).fill(PLACEHOLDER_FILL);
+  const gap = Math.max(2, size.width * 0.01);
+  const barWidth = (size.width - gap * (BAR_COUNT + 1)) / BAR_COUNT;
+  for (let index = 0; index < BAR_COUNT; index += 1) {
+    const sample = samples ? (samples[Math.floor((index / BAR_COUNT) * samples.length)] ?? 0) / 255 : 0.08;
+    const barHeight = Math.max(2, size.height * Math.max(0.08, sample));
+    graphics
+      .rect(gap + index * (barWidth + gap), size.height - barHeight, Math.max(1, barWidth), barHeight)
+      .fill(0x22ff86);
+  }
 };
 
 const drawClipShape = (mask: Graphics, size: Size, radius: number): void => {
@@ -521,12 +597,248 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     options.onDiagnostic?.(error);
   };
 
+  const spectrum = new Uint8Array(64);
+  const sharedVideos = new Map<string, { element: HTMLVideoElement; users: number }>();
+  const maskKeys = new WeakMap<ContentHolder, string>();
+
+  const retainSharedVideo = (key: string, setup: (video: HTMLVideoElement) => void): (() => void) => {
+    let entry = sharedVideos.get(key);
+    if (!entry) {
+      const element = document.createElement('video');
+      element.muted = true;
+      element.playsInline = true;
+      setup(element);
+      entry = { element, users: 0 };
+      sharedVideos.set(key, entry);
+    }
+    entry.users += 1;
+    const current = entry;
+    return () => {
+      current.users -= 1;
+      if (current.users > 0) {
+        return;
+      }
+      current.element.pause();
+      current.element.srcObject = null;
+      current.element.removeAttribute('src');
+      current.element.load();
+      sharedVideos.delete(key);
+    };
+  };
+
+  const hideCropGhosts = (rt: Runtime): Container[] => {
+    const hidden: Container[] = [];
+    for (const scene of rt.scenes.values()) {
+      for (const node of scene.elements.values()) {
+        if (node.cropGhost?.visible) {
+          node.cropGhost.visible = false;
+          hidden.push(node.cropGhost);
+        }
+      }
+    }
+    return hidden;
+  };
+
+  const ensureOutputTarget = (rt: Runtime): void => {
+    sizeOutputCanvas(rt.outputCanvas, rt.composition);
+    const width = rt.outputCanvas.width;
+    const height = rt.outputCanvas.height;
+    if (rt.outputTexture && rt.outputTexture.width === width && rt.outputTexture.height === height) {
+      return;
+    }
+    rt.outputTexture?.destroy(true);
+    rt.outputTexture = RenderTexture.create({ width, height, resolution: 1 });
+  };
+
+  const showBrowserPlates = (rt: Runtime): Container[] => {
+    const plates: Container[] = [];
+    for (const scene of rt.scenes.values()) {
+      for (const node of scene.elements.values()) {
+        if (!node.plate) {
+          continue;
+        }
+        node.plate.visible = true;
+        plates.push(node.plate);
+      }
+    }
+    return plates;
+  };
+
+  const publishOutput = (rt: Runtime): void => {
+    ensureOutputTarget(rt);
+    if (!rt.outputTexture || !rt.outputContext) {
+      return;
+    }
+    const frame = rt.frame;
+    const x = frame.position.x;
+    const y = frame.position.y;
+    const scaleX = frame.scale.x;
+    const scaleY = frame.scale.y;
+    const hidden = hideCropGhosts(rt);
+    const plates = showBrowserPlates(rt);
+    frame.position.set(0, 0);
+    frame.scale.set(1, 1);
+    try {
+      rt.app.renderer.render({ container: frame, target: rt.outputTexture, clear: true });
+      const extracted = rt.app.renderer.extract.canvas({ target: rt.outputTexture });
+      rt.outputContext.clearRect(0, 0, rt.outputCanvas.width, rt.outputCanvas.height);
+      rt.outputContext.drawImage(extracted as CanvasImageSource, 0, 0, rt.outputCanvas.width, rt.outputCanvas.height);
+      const now = performance.now();
+      if (rt.deliveredFrames === 0) {
+        rt.firstDeliveredAt = now;
+      }
+      rt.deliveredFrames += 1;
+      rt.lastDeliveredAt = now;
+    } catch (error) {
+      report({ kind: 'render-failed', message: `Output frame copy failed: ${errorMessage(error)}` });
+    } finally {
+      frame.position.set(x, y);
+      frame.scale.set(scaleX, scaleY);
+      for (const ghost of hidden) {
+        ghost.visible = true;
+      }
+      for (const plate of plates) {
+        plate.visible = false;
+      }
+    }
+  };
+
+  const paintAudioBars = (rt: Runtime): void => {
+    let any = false;
+    for (const scene of rt.scenes.values()) {
+      if (!scene.container.visible && rt.fade === null) {
+        continue;
+      }
+      for (const node of scene.elements.values()) {
+        if (!node.bars) {
+          continue;
+        }
+        any = true;
+        const width = node.contentLayout?.width ?? 0;
+        const height = node.contentLayout?.height ?? 0;
+        const filled = options.readProgramSpectrum?.(spectrum) ?? false;
+        paintBars(node.bars, { width, height }, filled ? spectrum : null);
+      }
+    }
+    if (any && !rt.outputCaptureActive && rt.fade === null) {
+      // Bars keep moving in the preview. The caller decides whether to schedule another frame.
+    }
+  };
+
+  const hasAudioBars = (rt: Runtime): boolean => {
+    for (const scene of rt.scenes.values()) {
+      if (!scene.container.visible) {
+        continue;
+      }
+      for (const node of scene.elements.values()) {
+        if (node.bars) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const advanceFade = (rt: Runtime): void => {
+    const fade = rt.fade;
+    if (!fade) {
+      return;
+    }
+    const progress = fadeProgress(performance.now() - fade.startedAt, fade.durationMs, fade.curve);
+    const from = rt.scenes.get(fade.fromId);
+    const to = rt.scenes.get(fade.toId);
+    if (from) {
+      from.container.alpha = 1 - progress;
+      from.container.visible = true;
+    }
+    if (to) {
+      to.container.alpha = progress;
+      to.container.visible = true;
+    }
+    if (progress >= 1) {
+      if (from && fade.fromId !== fade.toId) {
+        from.container.visible = false;
+        from.container.alpha = 1;
+      }
+      if (to) {
+        to.container.alpha = 1;
+      }
+      rt.fade = null;
+    }
+  };
+
+  const positiveRate = (value: number | null | undefined, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+
+  const syncClockRates = (rt: Runtime): void => {
+    retargetFrameClock(rt.creatorClock, positiveRate(options.getCreatorFrameRate?.(), 60));
+    retargetFrameClock(rt.programClock, positiveRate(options.getProgramFrameRate?.(), 30));
+  };
+
+  const noteCreatorPaint = (rt: Runtime, now: number): void => {
+    rt.creatorPaintTimes.push(now);
+    const cutoff = now - 1000;
+    while (rt.creatorPaintTimes.length > 0 && (rt.creatorPaintTimes[0] ?? 0) < cutoff) {
+      rt.creatorPaintTimes.shift();
+    }
+  };
+
+  const paintCreator = (rt: Runtime, now: number): void => {
+    paintAudioBars(rt);
+    advanceFade(rt);
+    rt.app.render();
+    rt.creatorPending = false;
+    noteCreatorPaint(rt, now);
+  };
+
+  const creatorWantsPaint = (rt: Runtime): boolean => rt.creatorPending || rt.fade !== null || hasAudioBars(rt);
+
+  const needsCapturePoll = (rt: Runtime): boolean => {
+    for (const state of rt.scenes.values()) {
+      if (!state.container.visible) {
+        continue;
+      }
+      for (const node of state.elements.values()) {
+        const binding = node.capture;
+        if (
+          binding?.texture &&
+          !supportsVideoFrameCallback(binding.element) &&
+          !binding.element.paused &&
+          !binding.element.ended &&
+          !binding.suspended
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const stepClocks = (rt: Runtime, now: number, polling: boolean): void => {
+    syncClockRates(rt);
+    if (creatorWantsPaint(rt) && takeFrameSlot(rt.creatorClock, now)) {
+      paintCreator(rt, now);
+    }
+    if (rt.outputCaptureActive && takeFrameSlot(rt.programClock, now)) {
+      publishOutput(rt);
+    }
+    if (creatorWantsPaint(rt) || polling || needsCapturePoll(rt) || rt.outputCaptureActive) {
+      requestFrame(rt);
+    }
+  };
+
   const renderNow = (rt: Runtime): void => {
     if (rt.frameRequest !== null) {
       cancelAnimationFrame(rt.frameRequest);
       rt.frameRequest = null;
     }
-    rt.app.render();
+    rt.creatorPending = true;
+    stepClocks(rt, performance.now(), false);
+  };
+
+  const askCreatorPaint = (rt: Runtime): void => {
+    rt.creatorPending = true;
+    requestFrame(rt);
   };
 
   const requestFrame = (rt: Runtime): void => {
@@ -538,11 +850,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       if (runtime !== rt) {
         return;
       }
-      const polling = pollCaptureFrames(rt, performance.now());
-      rt.app.render();
-      if (polling) {
-        requestFrame(rt);
-      }
+      const now = performance.now();
+      const polling = pollCaptureFrames(rt, now);
+      stepClocks(rt, now, polling);
     });
   };
 
@@ -558,13 +868,17 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   /** Real pixels worth uploading: larger than a stub, and not a muted minimise freeze. */
   const captureHasPicture = (binding: CaptureBinding): boolean => {
     const { element: video, stream } = binding;
-    if (captureTracks(stream).every((track) => track.readyState === 'ended')) {
-      return false;
+    const tracks = captureTracks(stream);
+    if (tracks.length > 0) {
+      if (tracks.every((track) => track.readyState === 'ended')) {
+        return false;
+      }
+      if (captureIsMuted(stream) && performance.now() > binding.forcePresentUntil) {
+        return false;
+      }
     }
-    if (captureIsMuted(stream) && performance.now() > binding.forcePresentUntil) {
-      return false;
-    }
-    return video.videoWidth >= MIN_CAPTURE_PICTURE && video.videoHeight >= MIN_CAPTURE_PICTURE;
+    const minimum = tracks.length > 0 ? MIN_CAPTURE_PICTURE : 1;
+    return video.videoWidth >= minimum && video.videoHeight >= minimum;
   };
 
   /**
@@ -619,7 +933,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       // Only upload when the browser reports a new frame (or metadata is missing). Re-uploading a
       // frozen minimise frame every callback would hide the fact that capture has stopped.
       if (isNewFrame && presentCaptureFrame(binding, now)) {
-        requestFrame(rt);
+        rt.creatorPending = true;
+        askCreatorPaint(rt);
       }
       watchCaptureFrames(rt, binding);
     });
@@ -637,7 +952,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         if (!binding?.texture || supportsVideoFrameCallback(binding.element)) {
           continue;
         }
-        presentCaptureFrame(binding, now);
+        if (presentCaptureFrame(binding, now)) {
+          rt.creatorPending = true;
+        }
         if (!binding.element.paused && !binding.element.ended) {
           polling = true;
         }
@@ -648,7 +965,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
 
   const pauseSceneCaptures = (state: SceneState): void => {
     for (const node of state.elements.values()) {
-      if (node.capture) {
+      if (node.capture?.ownsElement) {
         node.capture.suspended = true;
         node.capture.element.pause();
       }
@@ -661,7 +978,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       if (binding) {
         binding.suspended = false;
       }
-      if (binding?.texture && binding.element.paused && !binding.element.ended) {
+      if (binding?.ownsElement && binding.texture && binding.element.paused && !binding.element.ended) {
         void binding.element.play().catch(() => undefined);
       }
     }
@@ -682,7 +999,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       if (track.readyState !== 'live') {
         continue;
       }
-      void track.applyConstraints({ frameRate: { ideal: 30, max: 60 } }).catch(() => undefined);
+      const rate = positiveRate(options.getCaptureFrameRate?.() ?? options.getCapturePreviewFrameRate?.(), 30);
+      void track.applyConstraints({ frameRate: { ideal: rate, max: rate } }).catch(() => undefined);
     }
   };
 
@@ -719,7 +1037,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
     binding.nextDrawAt = Number.NEGATIVE_INFINITY;
     if (presentCaptureFrame(binding, now)) {
-      requestFrame(rt);
+      rt.creatorPending = true;
+      askCreatorPaint(rt);
     }
     watchCaptureFrames(rt, binding);
   };
@@ -773,7 +1092,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         watchCaptureFrames(rt, binding);
       } else if (!supportsVideoFrameCallback(video) && captureHasPicture(binding)) {
         if (presentCaptureFrame(binding, performance.now())) {
-          requestFrame(rt);
+          askCreatorPaint(rt);
         }
       }
     }, CAPTURE_WATCHDOG_MS);
@@ -839,10 +1158,15 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       binding.frameCallback = null;
     }
     binding.fit = null;
-    binding.element.pause();
-    binding.element.srcObject = null;
-    binding.texture?.destroy(true);
+    binding.texture?.destroy(binding.ownsElement);
     binding.texture = null;
+    if (binding.ownsElement) {
+      binding.element.pause();
+      binding.element.srcObject = null;
+      binding.element.removeAttribute('src');
+    } else {
+      binding.releaseShared?.();
+    }
   };
 
   const clearContent = (rt: Runtime, holder: ContentHolder): void => {
@@ -851,6 +1175,13 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
     holder.relayout = null;
     holder.cropGhost = null;
+    holder.bars = null;
+    holder.plate = null;
+    holder.content.visible = true;
+    holder.content.mask = null;
+    holder.maskSprite = null;
+    holder.content.filters = null;
+    maskKeys.delete(holder);
     releaseImage(rt, holder);
     releaseCapture(holder);
     for (const disposable of holder.disposables) {
@@ -882,7 +1213,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           return;
         }
         onLoaded(texture, binding);
-        requestFrame(rt);
+        askCreatorPaint(rt);
       },
       (error: unknown) => {
         if (runtime !== rt || holder.image !== binding) {
@@ -891,7 +1222,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         report({ kind: 'render-failed', message: `${describe} failed to load: ${errorMessage(error)}` });
         if (onFailed) {
           onFailed();
-          requestFrame(rt);
+          askCreatorPaint(rt);
         }
       },
     );
@@ -955,6 +1286,172 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     return options.resolveAssetUrl(assetId);
   };
 
+  /**
+   * Flips a camera picture inside its rect when the element asks for a mirror. The crop is already
+   * applied, as in Bridge's renderer. The crop ghost stays unmirrored.
+   */
+  const mirrorCamera = (
+    picture: Sprite,
+    element: SceneElement,
+    rect: { x: number; y: number; width: number },
+  ): void => {
+    if (element.type !== 'camera' || !element.settings.mirror) {
+      return;
+    }
+    picture.scale.x = -Math.abs(picture.scale.x);
+    picture.position.x = rect.x + rect.width;
+  };
+
+  const drawBridgePreview = (
+    rt: Runtime,
+    node: ElementNode,
+    element: ScreenElement | CameraElement,
+    feed: BridgePreviewFeed,
+  ): Promise<void> => {
+    const box = { width: element.transform.width, height: element.transform.height };
+    const placeholder = new Container();
+    const caption = (): string =>
+      options.bridgePreviewCaption?.(element.sourceId, feed.status()) ??
+      (element.type === 'camera' ? 'loading camera' : 'loading screen');
+    let shownCaption = caption();
+    drawPlaceholder(placeholder, box, element.name, shownCaption);
+    node.content.addChild(placeholder);
+    // Until the first picture, the placeholder says why there is none. Afterwards the last picture stays.
+    const stopStatus = feed.subscribeStatus(() => {
+      if (runtime !== rt || placeholder.destroyed || !placeholder.parent) {
+        return;
+      }
+      const next = caption();
+      if (next === shownCaption) {
+        return;
+      }
+      shownCaption = next;
+      for (const child of placeholder.removeChildren()) {
+        child.destroy(DESTROY_OWNED);
+      }
+      drawPlaceholder(placeholder, box, element.name, next);
+      askCreatorPaint(rt);
+    });
+
+    let texture: Texture | null = null;
+    let sprite: Sprite | null = null;
+    let ghost: CropGhost | null = null;
+    let fit: ((contentWidth: number, contentHeight: number) => void) | null = null;
+    let kind: BridgePreviewFrame['kind'] | null = null;
+    let width = 0;
+    let height = 0;
+    let seq = -1;
+    let stopped = false;
+
+    // A JPEG is a decoded bitmap. A raw part is tight RGBA, uploaded as it is.
+    const sourceFor = (frame: BridgePreviewFrame): Texture['source'] =>
+      frame.kind === 'bitmap'
+        ? new ImageSource({ resource: frame.bitmap })
+        : new BufferImageSource({
+            resource: frame.pixels,
+            width: frame.width,
+            height: frame.height,
+            format: 'rgba8unorm',
+          });
+
+    const show = (frame: BridgePreviewFrame | null): void => {
+      if (stopped || runtime !== rt || !frame) {
+        return;
+      }
+      if (seq === frame.seq && texture) {
+        return;
+      }
+      seq = frame.seq;
+      if (!texture || !sprite) {
+        texture = new Texture({
+          source: sourceFor(frame),
+          frame: new Rectangle(0, 0, frame.width, frame.height),
+          dynamic: true,
+        });
+        kind = frame.kind;
+        sprite = new Sprite(texture);
+        const cropGhost = createCropGhost(node, texture.source, node.id === cropPreviewId);
+        ghost = cropGhost;
+        let fitLayout: ContentLayout = { ...box, crop: element.crop };
+        const picture = sprite;
+        const shown = texture;
+        fit = (contentWidth, contentHeight) => {
+          const whole = { width: contentWidth, height: contentHeight };
+          const cropped = cropFrame(fitLayout.crop, whole);
+          shown.frame.copyFrom(new Rectangle(cropped.x, cropped.y, cropped.width, cropped.height));
+          shown.update();
+          const rect = fitContentRect(element.settings.fitMode, fitLayout, cropped);
+          picture.position.set(rect.x, rect.y);
+          picture.setSize(rect.width, rect.height);
+          mirrorCamera(picture, element, rect);
+          fitCropGhost(cropGhost, whole, cropped, rect);
+        };
+        width = frame.width;
+        height = frame.height;
+        fit(width, height);
+        if (placeholder.parent) {
+          placeholder.destroy(DESTROY_OWNED);
+        }
+        node.content.addChild(picture);
+        const mask = clipTo(node.content, picture, box, element.settings.cornerRadius);
+        node.relayout = (next) => {
+          fitLayout = next;
+          fit?.(width, height);
+          drawClipShape(mask, next, element.settings.cornerRadius);
+        };
+        if (element.type === 'screen') {
+          options.onCapturePicture?.(element.sourceId, { width, height }, 'shown');
+        }
+      } else {
+        const resized = width !== frame.width || height !== frame.height;
+        if (frame.kind !== kind || (frame.kind === 'rgba' && resized)) {
+          // A new kind of picture, or a raw buffer of another size: swap the source under the
+          // texture and its crop ghost instead of rebuilding the element.
+          const previous = texture.source;
+          const next = sourceFor(frame);
+          texture.source = next;
+          if (ghost) {
+            ghost.texture.source = next;
+          }
+          previous.destroy();
+          kind = frame.kind;
+        } else if (frame.kind === 'bitmap') {
+          texture.source.resource = frame.bitmap;
+          if (resized) {
+            texture.source.resize(frame.width, frame.height);
+          } else {
+            texture.source.update();
+          }
+        } else {
+          texture.source.resource = frame.pixels;
+          texture.source.update();
+        }
+        if (resized) {
+          width = frame.width;
+          height = frame.height;
+          fit?.(width, height);
+          if (element.type === 'screen') {
+            options.onCapturePicture?.(element.sourceId, { width, height }, 'resized');
+          }
+        }
+      }
+      feed.noteTextureUpdate(frame.ageMs);
+      askCreatorPaint(rt);
+    };
+
+    const stop = feed.subscribe(show);
+    node.disposables.push({
+      destroy: () => {
+        stopped = true;
+        stop();
+        stopStatus();
+        texture?.destroy(true);
+        texture = null;
+      },
+    });
+    return Promise.resolve();
+  };
+
   const drawScreen = (
     rt: Runtime,
     node: ElementNode,
@@ -963,7 +1460,12 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   ): Promise<void> => {
     const box = { width: element.transform.width, height: element.transform.height };
     if (!stream) {
-      drawPlaceholder(node.content, box, element.name, 'screen unavailable');
+      drawPlaceholder(
+        node.content,
+        box,
+        element.name,
+        options.missingScreenCaption?.(element.sourceId) ?? 'screen unavailable',
+      );
       return Promise.resolve();
     }
 
@@ -990,6 +1492,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       lastSurfaceWidth: 0,
       lastSurfaceHeight: 0,
       stopWatching: null,
+      ownsElement: true,
+      releaseShared: null,
     };
     node.capture = binding;
 
@@ -1008,7 +1512,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         placeholder.destroy(DESTROY_OWNED);
         drawPlaceholder(node.content, box, element.name, 'screen failed');
         report({ kind: 'render-failed', message: `Screen for element ${element.id} failed to show` });
-        requestFrame(rt);
+        askCreatorPaint(rt);
         resolve();
       };
 
@@ -1059,7 +1563,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         binding.lastCallbackAt = performance.now();
         watchCaptureFrames(rt, binding);
         binding.stopWatching = watchCaptureHealth(rt, binding);
-        requestFrame(rt);
+        askCreatorPaint(rt);
         options.onCapturePicture?.(element.sourceId, { width, height }, 'shown');
         resolve();
       };
@@ -1068,20 +1572,289 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       video.addEventListener('error', fail, { once: true });
       video.addEventListener('play', () => {
         if (stillCurrent()) {
-          requestFrame(rt);
+          askCreatorPaint(rt);
         }
       });
     });
   };
 
+  const mediaToken = (element: SceneElement): string | null => {
+    if (element.type === 'image') {
+      return resolveImageUrl(element);
+    }
+    if (element.type === 'screen') {
+      const feed = options.resolveSourceFeed?.(element.sourceId);
+      if (feed) {
+        return feed.id;
+      }
+      return options.resolveScreenStream(element.sourceId)?.id ?? null;
+    }
+    if (element.type === 'camera') {
+      const issue = options.cameraIssue?.(element.sourceId)?.token ?? '';
+      const feed = options.resolveSourceFeed?.(element.sourceId);
+      if (feed) {
+        return `${feed.id}:${issue}`;
+      }
+      const stream = options.resolveCameraStream?.(element.sourceId)?.id ?? '';
+      return stream || issue ? `${stream}:${issue}` : null;
+    }
+    if (element.type === 'video' || element.type === 'animation') {
+      return options.resolveVideoFile?.(element.sourceId)?.url ?? null;
+    }
+    return null;
+  };
+
+  const visualFit = (
+    element: SceneElement,
+  ): { fitMode: 'contain' | 'cover' | 'fill' | 'none'; cornerRadius: number } => {
+    if (element.type === 'camera' || element.type === 'video' || element.type === 'image') {
+      return { fitMode: element.settings.fitMode, cornerRadius: element.settings.cornerRadius };
+    }
+    return { fitMode: 'contain', cornerRadius: 0 };
+  };
+
+  const applyBlur = (node: ElementNode, element: SceneElement): void => {
+    const blur = element.effects.find((effect) => effect.type === 'blur' && effectPlayback(effect) === 'live');
+    if (blur && blur.type === 'blur') {
+      const current = node.content.filters?.[0];
+      if (current instanceof BlurFilter) {
+        current.strength = blur.parameters.radius;
+      } else {
+        node.content.filters = [new BlurFilter({ strength: blur.parameters.radius })];
+      }
+      return;
+    }
+    if (node.content.filters?.length) {
+      node.content.filters = null;
+    }
+  };
+
+  const syncMask = (rt: Runtime, node: ElementNode, element: SceneElement): void => {
+    const mask = element.effects.find((effect) => effect.type === 'mask' && effectPlayback(effect) === 'live');
+    const nextKey = mask && mask.type === 'mask' ? mask.parameters.sourceId : '';
+    if (maskKeys.get(node) === nextKey) {
+      return;
+    }
+    maskKeys.set(node, nextKey);
+    if (node.maskSprite) {
+      node.content.mask = null;
+      node.maskSprite.destroy();
+      node.maskSprite = null;
+    }
+    if (!mask || mask.type !== 'mask') {
+      return;
+    }
+    const assetId = options.resolveSourceAssetId(mask.parameters.sourceId);
+    const url = assetId ? options.resolveAssetUrl(assetId) : null;
+    if (!url) {
+      report({
+        kind: 'render-failed',
+        message: `Mask for element ${element.id} is not an image in the frame`,
+      });
+      return;
+    }
+    void rt.textures.acquire(url, 'linear').then(
+      (texture) => {
+        if (runtime !== rt || maskKeys.get(node) !== nextKey) {
+          rt.textures.release(url, 'linear');
+          return;
+        }
+        const sprite = new Sprite(texture);
+        sprite.width = element.transform.width;
+        sprite.height = element.transform.height;
+        node.maskSprite = sprite;
+        node.content.addChild(sprite);
+        node.content.mask = sprite;
+        node.disposables.push({ destroy: () => rt.textures.release(url, 'linear') });
+        askCreatorPaint(rt);
+      },
+      () => {
+        report({ kind: 'render-failed', message: `Mask image for element ${element.id} failed to load` });
+      },
+    );
+  };
+
+  const drawStill = (rt: Runtime, node: ElementNode, element: SceneElement, url: string | null): Promise<void> => {
+    const fit = visualFit(element);
+    return drawImage(
+      rt,
+      node,
+      {
+        ...element,
+        type: 'image',
+        sourceId: 'sourceId' in element ? element.sourceId : element.id,
+        settings: { fitMode: fit.fitMode, cornerRadius: fit.cornerRadius, maskSourceId: null, smoothing: true },
+      },
+      url,
+    );
+  };
+
+  const drawSharedVideo = (
+    rt: Runtime,
+    node: ElementNode,
+    element: Extract<SceneElement, { sourceId: SourceId }>,
+    key: string,
+    attach: (video: HTMLVideoElement) => void,
+    failure: string,
+    soundSourceId?: SourceId,
+  ): Promise<void> => {
+    const box = { width: element.transform.width, height: element.transform.height };
+    const releaseOne = retainSharedVideo(key, attach);
+    const releaseShared = () => {
+      releaseOne();
+      if (soundSourceId !== undefined && !sharedVideos.has(key)) {
+        options.onVideoSound?.(soundSourceId, null);
+      }
+    };
+    const video = sharedVideos.get(key)?.element;
+    if (!video) {
+      releaseShared();
+      drawPlaceholder(node.content, box, element.name, failure);
+      return Promise.resolve();
+    }
+    if (soundSourceId !== undefined) {
+      options.onVideoSound?.(soundSourceId, video);
+    }
+    const fit = visualFit(element);
+    const binding: CaptureBinding = {
+      sourceId: element.sourceId,
+      stream: video.srcObject instanceof MediaStream ? video.srcObject : new MediaStream(),
+      element: video,
+      texture: null,
+      fit: null,
+      width: 0,
+      height: 0,
+      frameCallback: null,
+      nextDrawAt: Number.NEGATIVE_INFINITY,
+      suspended: false,
+      lastCallbackAt: performance.now(),
+      lastPresentedFrames: -1,
+      reattachedAt: Number.NEGATIVE_INFINITY,
+      forcePresentUntil: 0,
+      lastSurfaceWidth: 0,
+      lastSurfaceHeight: 0,
+      stopWatching: null,
+      ownsElement: false,
+      releaseShared,
+    };
+    node.capture = binding;
+    const placeholder = new Container();
+    drawPlaceholder(placeholder, box, element.name, 'loading');
+    node.content.addChild(placeholder);
+
+    return new Promise((resolve) => {
+      const stillCurrent = () => runtime === rt && node.capture === binding;
+      const fail = () => {
+        if (!stillCurrent()) {
+          resolve();
+          return;
+        }
+        placeholder.destroy(DESTROY_OWNED);
+        drawPlaceholder(node.content, box, element.name, failure);
+        report({ kind: 'render-failed', message: `${failure} (${element.id})` });
+        askCreatorPaint(rt);
+        resolve();
+      };
+      const showFrame = () => {
+        if (!stillCurrent() || binding.texture) {
+          resolve();
+          return;
+        }
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+        if (width <= 0 || height <= 0) {
+          fail();
+          return;
+        }
+        const texture = new Texture({
+          source: new ImageSource({ resource: video }),
+          frame: new Rectangle(0, 0, width, height),
+          dynamic: true,
+        });
+        binding.texture = texture;
+        const sprite = new Sprite(texture);
+        let fitLayout: ContentLayout = { ...box, crop: element.crop };
+        binding.fit = (contentWidth, contentHeight) => {
+          const whole = { width: contentWidth, height: contentHeight };
+          const frame = cropFrame(fitLayout.crop, whole);
+          texture.frame.copyFrom(new Rectangle(frame.x, frame.y, frame.width, frame.height));
+          texture.update();
+          const rect = fitContentRect(fit.fitMode, fitLayout, frame);
+          sprite.position.set(rect.x, rect.y);
+          sprite.setSize(rect.width, rect.height);
+          mirrorCamera(sprite, element, rect);
+        };
+        binding.width = width;
+        binding.height = height;
+        binding.fit(width, height);
+        placeholder.destroy(DESTROY_OWNED);
+        node.content.addChild(sprite);
+        const mask = clipTo(node.content, sprite, box, fit.cornerRadius);
+        node.relayout = (next) => {
+          fitLayout = next;
+          binding.fit?.(binding.width, binding.height);
+          drawClipShape(mask, next, fit.cornerRadius);
+        };
+        // A second layer of a held film must not restart it.
+        if (soundSourceId === undefined || !options.isFilmHeld?.(soundSourceId)) {
+          void video.play().catch(() => fail());
+        }
+        watchCaptureFrames(rt, binding);
+        // A seek while paused (Stop, Restart) shows a new frame but may not wake the frame callback:
+        // upload it, or the canvas keeps the old picture.
+        const onSeeked = () => {
+          if (runtime === rt && node.capture === binding && presentCaptureFrame(binding, performance.now())) {
+            rt.creatorPending = true;
+            askCreatorPaint(rt);
+          }
+        };
+        video.addEventListener('seeked', onSeeked);
+        binding.stopWatching = () => video.removeEventListener('seeked', onSeeked);
+        askCreatorPaint(rt);
+        resolve();
+      };
+      if (video.readyState >= 2 && video.videoWidth > 0) {
+        showFrame();
+        return;
+      }
+      video.addEventListener('loadeddata', showFrame, { once: true });
+      video.addEventListener('error', fail, { once: true });
+    });
+  };
+
+  /**
+   * "Once" and "Loop" are not part of an animation's content key: changing them must not rebuild
+   * the picture and restart the film. The film's `<video>` follows the source instead. A film
+   * that ended as "Once" and is set to loop plays again.
+   */
+  const followFilmLoop = (node: ElementNode, element: SceneElement): void => {
+    if (element.type !== 'animation') {
+      return;
+    }
+    const video = node.capture?.element;
+    const file = options.resolveVideoFile?.(element.sourceId);
+    if (!video || !file || file.mediaKind !== 'video' || video.loop === file.loop) {
+      return;
+    }
+    // Read before the change: a looping element is never `ended`.
+    const wasEnded = video.ended;
+    video.loop = file.loop;
+    options.onFilmLoopChange?.(element.sourceId);
+    if (file.loop && wasEnded) {
+      void video.play().catch(() => undefined);
+    }
+  };
+
   const syncElement = (rt: Runtime, node: ElementNode, element: SceneElement): Promise<void> => {
     applyPlacement(node, element.transform, element.appearance, element.visibility);
 
-    const url = element.type === 'image' ? resolveImageUrl(element) : null;
-    const streamId = element.type === 'screen' ? (options.resolveScreenStream(element.sourceId)?.id ?? null) : null;
-    const key = elementContentKey(element, url ?? streamId);
+    const token = mediaToken(element);
+    const key = elementContentKey(element, token);
     const layout = { width: element.transform.width, height: element.transform.height, crop: element.crop };
     if (key === node.contentKey) {
+      applyBlur(node, element);
+      syncMask(rt, node, element);
+      followFilmLoop(node, element);
       if (sameLayout(node.contentLayout, layout)) {
         return Promise.resolve();
       }
@@ -1095,26 +1868,141 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     node.contentLayout = layout;
     clearContent(rt, node);
 
-    switch (element.type) {
+    const finish = (drawn: Promise<void> | void): Promise<void> => {
+      applyBlur(node, element);
+      syncMask(rt, node, element);
+      return Promise.resolve(drawn);
+    };
+
+    switch (layerDrawKind(element.type)) {
       case 'shape':
-        drawShape(node, element);
-        return Promise.resolve();
-      case 'text':
-        drawText(node, element);
-        return Promise.resolve();
-      case 'image':
-        if (!options.resolveSourceAssetId(element.sourceId)) {
-          report({
-            kind: 'render-failed',
-            message: `Image element ${element.id} references source ${element.sourceId} without an image asset`,
-          });
+        if (element.type === 'shape') {
+          drawShape(node, element);
         }
-        return drawImage(rt, node, element, url);
+        return finish();
+      case 'text':
+        if (element.type === 'text') {
+          drawText(node, element);
+        }
+        return finish();
+      case 'image':
+        if (element.type === 'image') {
+          if (!options.resolveSourceAssetId(element.sourceId)) {
+            report({
+              kind: 'render-failed',
+              message: `Image element ${element.id} references source ${element.sourceId} without an image asset`,
+            });
+          }
+          return finish(drawImage(rt, node, element, token));
+        }
+        return finish();
       case 'screen':
-        return drawScreen(rt, node, element, options.resolveScreenStream(element.sourceId));
+        if (element.type === 'screen') {
+          const feed = options.resolveSourceFeed?.(element.sourceId) ?? null;
+          return finish(
+            feed
+              ? drawBridgePreview(rt, node, element, feed)
+              : drawScreen(rt, node, element, options.resolveScreenStream(element.sourceId)),
+          );
+        }
+        return finish();
+      case 'browser-plate':
+        drawPlaceholder(node.content, element.transform, element.name, BROWSER_PLATE_CAPTION);
+        node.plate = node.content;
+        node.content.visible = false;
+        return finish();
+      case 'camera': {
+        if (element.type !== 'camera') {
+          return finish();
+        }
+        const issue = options.cameraIssue?.(element.sourceId) ?? null;
+        if (issue) {
+          // Before the feed: a feed hands over its last picture at once, which would hide the reason.
+          drawPlaceholder(node.content, element.transform, element.name, issue.caption);
+          return finish();
+        }
+        const feed = options.resolveSourceFeed?.(element.sourceId) ?? null;
+        if (feed) {
+          return finish(drawBridgePreview(rt, node, element, feed));
+        }
+        const stream = options.resolveCameraStream?.(element.sourceId) ?? null;
+        const track = stream?.getVideoTracks()[0];
+        if (!stream || !track || track.readyState === 'ended') {
+          drawPlaceholder(node.content, element.transform, element.name, 'camera unavailable');
+          return finish();
+        }
+        track.addEventListener('ended', () => {
+          if (runtime === rt && node.capture?.sourceId === element.sourceId) {
+            clearContent(rt, node);
+            drawPlaceholder(node.content, element.transform, element.name, 'camera ended');
+            askCreatorPaint(rt);
+          }
+        });
+        return finish(
+          drawSharedVideo(
+            rt,
+            node,
+            element,
+            `camera:${element.sourceId}:${stream.id}`,
+            (video) => {
+              video.srcObject = stream;
+            },
+            'camera unavailable',
+          ),
+        );
+      }
+      case 'video':
+      case 'animation': {
+        if (element.type !== 'video' && element.type !== 'animation') {
+          return finish();
+        }
+        const file = options.resolveVideoFile?.(element.sourceId) ?? null;
+        if (!file?.url) {
+          drawPlaceholder(node.content, element.transform, element.name, `${element.type} unavailable`);
+          return finish();
+        }
+        if (file.mediaKind === 'image') {
+          return finish(drawStill(rt, node, element, file.url));
+        }
+        const loop = element.type === 'video' ? element.settings.loop : file.loop;
+        return finish(
+          drawSharedVideo(
+            rt,
+            node,
+            element,
+            // One element per source: two sources with one file have two sounds.
+            sharedFileVideoKey(element.sourceId, file.url),
+            (video) => {
+              video.loop = loop;
+              // A detached <video> loads only metadata by default, so `loadeddata` may never
+              // come and the frame waits on "loading". Load and play at once, as Studio and
+              // Bridge both play files from the start (muted, so autoplay is allowed).
+              video.preload = 'auto';
+              video.autoplay = true;
+              video.src = file.url ?? '';
+              void video.play().catch(() => undefined);
+            },
+            `${element.type} unavailable`,
+            element.sourceId,
+          ),
+        );
+      }
+      case 'overlay':
+        if (element.type === 'overlay') {
+          const text = overlayText(element.content);
+          drawPlaceholder(node.content, element.transform, element.overlayKind, text || element.name);
+        }
+        return finish();
+      case 'audio-visual': {
+        const bars = new Graphics();
+        node.bars = bars;
+        node.content.addChild(bars);
+        paintBars(bars, element.transform, null);
+        return finish();
+      }
       default:
         drawPlaceholder(node.content, element.transform, element.name, element.type);
-        return Promise.resolve();
+        return finish();
     }
   };
 
@@ -1264,6 +2152,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
     if (composition.width !== rt.composition.width || composition.height !== rt.composition.height) {
       rt.composition = { width: composition.width, height: composition.height };
+      ensureOutputTarget(rt);
       layout(rt);
     }
   };
@@ -1346,6 +2235,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         const projectOutline = new Graphics();
         app.stage.addChild(frame, projectOutline);
 
+        const outputCanvas = document.createElement('canvas');
+        outputCanvas.dataset.outputFrame = 'true';
+        outputCanvas.setAttribute('aria-hidden', 'true');
         const rt: Runtime = {
           app,
           frame,
@@ -1357,8 +2249,23 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           viewport: { width: size.width, height: size.height },
           frameRequest: null,
           stopIdleTimers,
+          outputCanvas,
+          outputContext: outputCanvas.getContext('2d'),
+          outputTexture: null,
+          outputCaptureActive: false,
+          creatorClock: createFrameClock(60),
+          programClock: createFrameClock(30),
+          creatorPending: false,
+          creatorPaintTimes: [],
+          deliveredFrames: 0,
+          firstDeliveredAt: null,
+          lastDeliveredAt: null,
+          activeSceneId: null,
+          fade: null,
+          reportedTransitions: new Set(),
         };
         runtime = rt;
+        ensureOutputTarget(rt);
         layout(rt);
         renderNow(rt);
         return portOk(undefined);
@@ -1377,8 +2284,36 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         const state = rt.scenes.get(scene.id) ?? createSceneState(rt);
         rt.scenes.set(scene.id, state);
         loads = syncScene(rt, state, scene);
+        const previousId = rt.activeSceneId;
+        if (previousId && previousId !== scene.id) {
+          const transition = options.resolveSceneTransition?.(scene.id) ?? null;
+          const player = transition ? transitionPlayer(transition.type) : 'cut';
+          if (player === 'missing' && transition && !rt.reportedTransitions.has(transition.type)) {
+            rt.reportedTransitions.add(transition.type);
+            report({
+              kind: 'render-failed',
+              message: `Transition ${transition.type} has no player`,
+            });
+          }
+          if (player === 'fade' && transition && transition.durationMs > 0 && rt.scenes.has(previousId)) {
+            rt.fade = {
+              fromId: previousId,
+              toId: scene.id,
+              startedAt: performance.now(),
+              durationMs: transition.durationMs,
+              curve: transition.curve ?? 'linear',
+            };
+          } else {
+            rt.fade = null;
+          }
+        }
+        rt.activeSceneId = scene.id;
         for (const [sceneId, other] of rt.scenes) {
-          const active = sceneId === scene.id;
+          const inFade = rt.fade !== null && (sceneId === rt.fade.fromId || sceneId === rt.fade.toId);
+          if (!inFade) {
+            other.container.alpha = 1;
+          }
+          const active = sceneId === scene.id || inFade;
           other.container.visible = active;
           if (active) {
             resumeSceneCaptures(other);
@@ -1414,6 +2349,63 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       return portOk(undefined);
     },
 
+    getOutputCanvas() {
+      return runtime?.outputCanvas ?? null;
+    },
+
+    setOutputCaptureActive(active: boolean) {
+      const rt = runtime;
+      if (!rt) {
+        return;
+      }
+      rt.outputCaptureActive = active;
+      if (active) {
+        rt.deliveredFrames = 0;
+        rt.firstDeliveredAt = null;
+        rt.lastDeliveredAt = null;
+        resetFrameClock(rt.programClock);
+        syncClockRates(rt);
+        if (takeFrameSlot(rt.programClock, performance.now())) {
+          publishOutput(rt);
+        }
+        requestFrame(rt);
+      }
+    },
+
+    readCreatorPace(): CreatorPace {
+      const rt = runtime;
+      const cap = positiveRate(options.getCreatorFrameRate?.(), 60);
+      if (!rt) {
+        return { cap, achievedFps: null };
+      }
+      const now = performance.now();
+      const cutoff = now - 1000;
+      while (rt.creatorPaintTimes.length > 0 && (rt.creatorPaintTimes[0] ?? 0) < cutoff) {
+        rt.creatorPaintTimes.shift();
+      }
+      const times = rt.creatorPaintTimes;
+      const first = times[0];
+      const last = times[times.length - 1];
+      if (times.length < 2 || first === undefined || last === undefined || last <= first) {
+        return { cap, achievedFps: null };
+      }
+      return { cap, achievedFps: ((times.length - 1) * 1000) / (last - first) };
+    },
+
+    readFrameDelivery(): FrameDelivery {
+      const rt = runtime;
+      if (!rt) {
+        return { deliveredFrames: 0, firstDeliveredAt: null, lastDeliveredAt: null, width: 0, height: 0 };
+      }
+      return {
+        deliveredFrames: rt.deliveredFrames,
+        firstDeliveredAt: rt.firstDeliveredAt,
+        lastDeliveredAt: rt.lastDeliveredAt,
+        width: rt.outputCanvas.width,
+        height: rt.outputCanvas.height,
+      };
+    },
+
     previewCrop(elementId) {
       cropPreviewId = elementId;
       const rt = runtime;
@@ -1427,7 +2419,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           }
         }
       }
-      requestFrame(rt);
+      renderNow(rt);
     },
 
     dispose() {
@@ -1437,6 +2429,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           return portOk(undefined);
         }
         runtime = null;
+        rt.outputCaptureActive = false;
         if (rt.frameRequest !== null) {
           cancelAnimationFrame(rt.frameRequest);
         }
@@ -1446,6 +2439,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
             destroySceneState(rt, state);
           }
           rt.scenes.clear();
+          rt.outputTexture?.destroy(true);
           rt.textures.destroy();
           rt.app.destroy({ removeView: true }, DESTROY_OWNED);
         } catch (error) {
