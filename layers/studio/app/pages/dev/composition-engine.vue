@@ -335,10 +335,7 @@ onMounted(() => {
         </p>
       </header>
 
-      <div
-        class="bg-surface-container-high border-line relative w-full overflow-hidden border"
-        style="aspect-ratio: 16 / 9"
-      >
+      <div class="bg-surface-container-high border-line relative aspect-[16/9] w-full overflow-hidden border">
         <div
           ref="host"
           class="absolute inset-0"
