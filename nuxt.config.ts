@@ -1,4 +1,4 @@
-import { COOKIE_MAX_AGE_DAYS, CORE_LAYER_PATH, getFilesForLocale, IS_DEV } from './config';
+import { BRIDGE_URL, COOKIE_MAX_AGE_DAYS, CORE_LAYER_PATH, getFilesForLocale, IS_DEV, securityHeaders } from './config';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -49,6 +49,10 @@ export default defineNuxtConfig({
     public: {
       siteBaseUrl: process.env.PUBLIC_SITE_BASE_URL,
       apiBaseUrl: process.env.PUBLIC_API_BASE_URL || '/api',
+      /** Set PUBLIC_BRIDGE_URL at build time: the security headers below name it too. */
+      bridgeUrl: BRIDGE_URL,
+      /** Sent to Bridge in `hello`. pnpm sets it from package.json. */
+      studioVersion: process.env.npm_package_version || '0.0.0',
     },
   },
   modules: [
@@ -98,6 +102,9 @@ export default defineNuxtConfig({
       {
         name: 'Arlon-Bold',
       },
+      // Same static files Bridge embeds: regular, bold, italic, bold italic.
+      { name: 'Inter', weights: [400, 700], styles: ['normal', 'italic'] },
+      { name: 'Roboto', weights: [400, 700], styles: ['normal', 'italic'] },
     ],
     provider: 'local',
   },
@@ -109,15 +116,7 @@ export default defineNuxtConfig({
   },
   security: {
     enabled: !IS_DEV,
-    headers: {
-      // By default nuxt-security turns these off for our own pages too. Studio records sound and captures the screen.
-      permissionsPolicy: {
-        camera: ['self'],
-        'display-capture': ['self'],
-        fullscreen: ['self'],
-        microphone: ['self'],
-      },
-    },
+    headers: securityHeaders(BRIDGE_URL),
   },
   i18n: {
     baseUrl: process.env.PUBLIC_SITE_BASE_URL,

@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { useShortcutStore } from '../../store/shortcut.store';
+import { ProgramTally } from '../program-tally';
 import type { SceneViewProps } from '.';
 
 const shortcuts = useShortcutStore();
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<SceneViewProps>(), {
   renaming: false,
   renameDraft: '',
   renameError: null,
+  program: null,
 });
 
 const emit = defineEmits<{
@@ -125,7 +127,25 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
       @update:open="emit('update:open', $event)"
     >
       <template #trigger>
-        <div class="gap-xxx-sm pr-tiny min-h-row flex items-center justify-between">
+        <div
+          :class="
+            cn(
+              'gap-xxx-sm pr-tiny min-h-row duration-short relative flex items-center justify-between transition-[padding]',
+              program && 'pl-xxx-sm',
+            )
+          "
+        >
+          <span
+            v-if="program"
+            :class="
+              cn(
+                'bg-error w-x-tiny h-md pointer-events-none absolute left-0 top-1/2 -translate-y-1/2',
+                program === 'on_air' && 'motion-safe:animate-pulse',
+              )
+            "
+            aria-hidden="true"
+            data-program-bar
+          />
           <input
             v-if="renaming"
             ref="inputRef"
@@ -151,6 +171,14 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
           >
             {{ name }}
           </button>
+
+          <ProgramTally
+            v-if="program && !renaming"
+            class="mr-xxx-sm"
+            :label="t('studio.scene.pgm')"
+            :on-air="program === 'on_air'"
+            :title="program === 'on_air' ? t('studio.scene.onAir') : t('studio.scene.program')"
+          />
 
           <div class="flex shrink-0 items-center gap-0">
             <BaseIconButton

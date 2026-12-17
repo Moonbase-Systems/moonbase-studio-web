@@ -1,19 +1,58 @@
 <script setup lang="ts">
+import { useAudioDeviceMatching } from '../../composables/useAudioDeviceMatching';
+import { useBridgeAssetUpload } from '../../composables/useBridgeAssetUpload';
+import { useBridgeConnection } from '../../composables/useBridgeConnection';
+import { useBridgeProjectSync } from '../../composables/useBridgeProjectSync';
+import { useBridgeSourcePreviews } from '../../composables/useBridgeSourcePreviews';
+import { useCameraDeviceMatching } from '../../composables/useCameraDeviceMatching';
+import { useCameraPreview } from '../../composables/useCameraPreview';
 import { provideStudioCompositionEngine } from '../../composables/useCompositionEngine';
+import { useFilmBridgeSync } from '../../composables/useFilmControl';
 import { useHistoryShortcuts } from '../../composables/useHistoryShortcuts';
 import { useLayerStackShortcuts } from '../../composables/useLayerStackShortcuts';
+import { useMonitorOutput } from '../../composables/useMonitorOutput';
+import { provideStudioAudioDevices } from '../../composables/useStudioAudioDevices';
+import { provideStudioAudioEngine } from '../../composables/useStudioAudioEngine';
+import { provideStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
+import { provideStudioRecording } from '../../composables/useStudioRecording';
+import { useWorkingCopyAutosave } from '../../composables/useWorkingCopy';
+import { useStudioSessionStore } from '../../store/studio-session.store';
 import { AppBootScreen } from '../app-boot';
 import { STUDIO_BOOT_REVEAL_KEY } from '../app-boot/studio-boot-chrome';
 import { PropertiesInspector } from '../properties-inspector';
 import { ScenesSidebar } from '../scenes-sidebar';
+import { AutoSetupOffer } from '../studio-auto-setup';
 import { StudioTopBar } from '../studio-top-bar';
+import AudioMigrationReport from './AudioMigrationReport.vue';
 import ScenePreviewFrame from './ScenePreviewFrame.vue';
 
 useHistoryShortcuts();
 useLayerStackShortcuts();
-provideStudioCompositionEngine();
-
+useBridgeConnection();
+useBridgeProjectSync();
+useBridgeAssetUpload();
+useFilmBridgeSync();
+useWorkingCopyAutosave();
+const audioEngine = provideStudioAudioEngine();
+const composition = provideStudioCompositionEngine(audioEngine);
+const recording = provideStudioRecording(composition, audioEngine);
+// Local recording draws the editor canvas, so its previews keep reading while the tab is hidden.
+useBridgeSourcePreviews({
+  keepAlive: () => ['preparing', 'recording', 'paused'].includes(recording.state.value),
+});
+useCameraDeviceMatching();
+useCameraPreview(() => {
+  const scene = useStudioSessionStore().activeScene;
+  if (scene) {
+    void composition.render(scene);
+  }
+});
+const audioDevices = provideStudioAudioDevices(audioEngine);
+useAudioDeviceMatching(audioDevices);
+useMonitorOutput(audioEngine, audioDevices);
 const studioReveal = useState(STUDIO_BOOT_REVEAL_KEY, () => false);
+
+provideStudioOverlayPlayback(audioEngine);
 
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 560;
@@ -108,6 +147,8 @@ function onResizePointerUp(event: PointerEvent) {
         class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         data-editor-column
       >
+        <AudioMigrationReport />
+        <AutoSetupOffer />
         <div class="min-h-0 flex-1">
           <ScenePreviewFrame />
         </div>

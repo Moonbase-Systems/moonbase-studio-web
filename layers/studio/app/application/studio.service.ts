@@ -1,25 +1,39 @@
-import type { AudioMaster } from '../models/audio.domain';
+import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
+import type { AudioEffectType } from '../models/audio-effect.domain';
 import type { HistoryEntry } from '../models/history.domain';
 import type {
   AssetId,
   ChannelId,
+  EffectId,
   ElementId,
   GroupId,
   HistoryEntryId,
+  OverlaySoundId,
   SceneId,
   SourceId,
   TransitionId,
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
+import type { SceneBackground } from '../models/scene.domain';
 import {
   addAsset,
   addAudioChannel,
+  addAudioEffect,
   addElementToGroup,
   addLayer,
+  addOverlaySound,
   addSource,
   addTransition,
+  applyAudioChannelPreset,
+  applyAudioEffectPreset,
+  applyAutoSetup,
+  applyOutputPreset,
+  assignAudioSource,
+  assignCameraDevice,
+  assignScreenDisplay,
   clearSelection,
   closeProject,
+  copyAudioEffect,
   createGroupFromElements,
   createProject,
   createScene,
@@ -40,36 +54,84 @@ import {
   redo,
   removeAsset,
   removeAudioChannel,
+  removeAudioEffect,
+  removeAudioPreset,
+  removeAudioSource,
   removeElementsFromGroup,
   removeLayer,
   removeLayers,
+  removeOverlaySound,
   removeSource,
   removeTransition,
+  renameAudioEffect,
   renameGroup,
   renameLayer,
   renameScene,
   renameSource,
+  reorderAudioEffect,
+  replaceAudioDevices,
+  replaceCameraDevices,
+  resetAudioEffectCommand,
+  restoreProject,
+  saveAudioChannelPreset,
+  saveAudioEffectPreset,
+  selectGlobalChannel,
   selectLayer,
+  selectOverlaySound,
   setActiveScene,
+  setAudioEffectEnabled,
+  setBrowserPageAudio,
   setLayerLocked,
   setLayerVisibility,
+  setMonitorDevice,
+  setSceneBackground,
   setSceneDefaultTransition,
+  setSceneEntryTransition,
   setSelectedLayers,
+  settleVisualSoundAfterFile,
+  turnOffVisualSound,
+  turnOnVisualSound,
   undo,
   updateAnimationSource,
   updateAsset,
   updateAudioChannel,
+  updateAudioEffectParameters,
   updateAudioMaster,
   updateBrowserSource,
+  updateCaptureFrameRate,
   updateLayer,
+  updateOutputProfile,
+  updateOutputProfileName,
+  updateOverlayBus,
+  updateOverlaySound,
+  updatePreviewFrameRate,
   updateProject,
+  updateScreenSource,
+  updateStreamOutput,
   updateTransition,
 } from './commands';
 import type { AssetChanges, AssetDraft } from './commands/asset-commands';
+import type { AudioEffectLocation } from './commands/audio-effect-commands';
 import type { LayerUpdateChanges } from './commands/layer-commands';
 import type { AudioChannelChanges, AudioChannelDraft } from './commands/mixer-commands';
-import type { ProjectChanges } from './commands/project-commands';
-import type { AnimationSourceChanges, BrowserSourceChanges, SourceDefinition } from './commands/source-commands';
+import type { OverlayBusChanges, OverlaySoundChanges, OverlaySoundDraft } from './commands/overlay-sound-commands';
+import type {
+  AutoSetupChanges,
+  OutputProfileChanges,
+  ProjectChanges,
+  StreamOutputChanges,
+} from './commands/project-commands';
+import type { SceneEntryTransition } from './commands/scene-commands';
+import type {
+  AnimationSourceChanges,
+  AudioDeviceReplacementChange,
+  BrowserSourceChanges,
+  CameraDeviceChoice,
+  CameraDeviceReplacementChange,
+  ScreenDisplayChoice,
+  ScreenSourceChanges,
+  SourceDefinition,
+} from './commands/source-commands';
 import type { TransitionChanges, TransitionDraft } from './commands/transition-commands';
 import type { CommandContext } from './context';
 import { createDefaultCommandContext as defaultContext } from './context';
@@ -203,6 +265,8 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     closeProject: () => run((session) => closeProject(session), { recordHistory: false }),
 
     markSaved: () => run((session) => markProjectSaved(session), { recordHistory: false }),
+    restoreProject: (project: Project, dirty: boolean) =>
+      run((session, context) => restoreProject(session, project, dirty, context), { recordHistory: false }),
 
     undo: () => run((session, context) => undo(session, context), { recordHistory: false }),
 
@@ -217,6 +281,12 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     setActiveScene: (sceneId: SceneId) => run((session) => setActiveScene(session, sceneId), { recordHistory: false }),
 
     selectLayer: (layerId: ElementId) => run((session) => selectLayer(session, layerId), { recordHistory: false }),
+
+    selectOverlaySound: (soundId: OverlaySoundId) =>
+      run((session) => selectOverlaySound(session, soundId), { recordHistory: false }),
+
+    selectGlobalChannel: (channelId: ChannelId) =>
+      run((session) => selectGlobalChannel(session, channelId), { recordHistory: false }),
 
     setSelectedLayers: (layerIds: ElementId[]) =>
       run((session) => setSelectedLayers(session, layerIds), { recordHistory: false }),
@@ -300,8 +370,14 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     setLayerLocked: (sceneId: SceneId, layerId: ElementId, locked: boolean) =>
       run((session, context) => setLayerLocked(session, sceneId, layerId, locked, context)),
 
+    setSceneBackground: (sceneId: SceneId, background: SceneBackground) =>
+      run((session, context) => setSceneBackground(session, sceneId, background, context)),
+
     setSceneDefaultTransition: (sceneId: SceneId, transitionId: TransitionId | null) =>
       run((session, context) => setSceneDefaultTransition(session, sceneId, transitionId, context)),
+
+    setSceneEntryTransition: (sceneId: SceneId, choice: SceneEntryTransition) =>
+      run((session, context) => setSceneEntryTransition(session, sceneId, choice, context)),
 
     addSource: (definition: SourceDefinition) => run((session, context) => addSource(session, definition, context)),
 
@@ -311,6 +387,24 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     updateBrowserSource: (sourceId: SourceId, changes: BrowserSourceChanges) =>
       run((session, context) => updateBrowserSource(session, sourceId, changes, context)),
 
+    setBrowserPageAudio: (sourceId: SourceId, enabled: boolean) =>
+      run((session, context) => setBrowserPageAudio(session, sourceId, enabled, context)),
+
+    updateScreenSource: (sourceId: SourceId, changes: ScreenSourceChanges) =>
+      run((session, context) => updateScreenSource(session, sourceId, changes, context)),
+
+    assignScreenDisplay: (sceneId: SceneId, elementId: ElementId, choice: ScreenDisplayChoice) =>
+      run((session, context) => assignScreenDisplay(session, sceneId, elementId, choice, context)),
+
+    assignCameraDevice: (sceneId: SceneId, elementId: ElementId, choice: CameraDeviceChoice) =>
+      run((session, context) => assignCameraDevice(session, sceneId, elementId, choice, context)),
+
+    replaceCameraDevices: (replacements: readonly CameraDeviceReplacementChange[]) =>
+      run((session, context) => replaceCameraDevices(session, replacements, context)),
+
+    replaceAudioDevices: (replacements: readonly AudioDeviceReplacementChange[]) =>
+      run((session, context) => replaceAudioDevices(session, replacements, context)),
+
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       run((session, context) => updateAnimationSource(session, sourceId, changes, context)),
 
@@ -319,6 +413,26 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     removeSource: (sourceId: SourceId) => run((session, context) => removeSource(session, sourceId, context)),
 
     updateProject: (changes: ProjectChanges) => run((session, context) => updateProject(session, changes, context)),
+
+    updateOutputProfile: (changes: OutputProfileChanges) =>
+      run((session, context) => updateOutputProfile(session, changes, context)),
+
+    updateOutputProfileName: (name: string) =>
+      run((session, context) => updateOutputProfileName(session, name, context)),
+
+    applyOutputPreset: (presetId: string) => run((session, context) => applyOutputPreset(session, presetId, context)),
+
+    updateCaptureFrameRate: (frameRate: 15 | 30 | 60) =>
+      run((session, context) => updateCaptureFrameRate(session, frameRate, context)),
+
+    updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) =>
+      run((session, context) => updatePreviewFrameRate(session, frameRate, context)),
+
+    setMonitorDevice: (deviceId: string | null) =>
+      run((session, context) => setMonitorDevice(session, deviceId, context)),
+    applyAutoSetup: (changes: AutoSetupChanges) => run((session, context) => applyAutoSetup(session, changes, context)),
+    updateStreamOutput: (changes: StreamOutputChanges) =>
+      run((session, context) => updateStreamOutput(session, changes, context)),
 
     addAsset: (draft: AssetDraft) => run((session, context) => addAsset(session, draft, context)),
 
@@ -330,13 +444,78 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     updateAudioMaster: (changes: Partial<AudioMaster>) =>
       run((session, context) => updateAudioMaster(session, changes, context)),
 
+    updateOverlayBus: (changes: OverlayBusChanges) =>
+      run((session, context) => updateOverlayBus(session, changes, context)),
+
+    addOverlaySound: (draft: OverlaySoundDraft) => run((session, context) => addOverlaySound(session, draft, context)),
+
+    updateOverlaySound: (soundId: OverlaySoundId, changes: OverlaySoundChanges) =>
+      run((session, context) => updateOverlaySound(session, soundId, changes, context)),
+
+    removeOverlaySound: (soundId: OverlaySoundId) =>
+      run((session, context) => removeOverlaySound(session, soundId, context)),
+
     addAudioChannel: (draft: AudioChannelDraft) => run((session, context) => addAudioChannel(session, draft, context)),
 
     updateAudioChannel: (channelId: ChannelId, changes: AudioChannelChanges) =>
       run((session, context) => updateAudioChannel(session, channelId, changes, context)),
 
+    assignAudioSource: (channelId: ChannelId, sourceId: SourceId) =>
+      run((session, context) => assignAudioSource(session, channelId, sourceId, context)),
+
+    removeAudioSource: (channelId: ChannelId, sourceId: SourceId) =>
+      run((session, context) => removeAudioSource(session, channelId, sourceId, context)),
+
     removeAudioChannel: (channelId: ChannelId) =>
       run((session, context) => removeAudioChannel(session, channelId, context)),
+
+    turnOnVisualSound: (sourceId: SourceId) => run((session, context) => turnOnVisualSound(session, sourceId, context)),
+
+    turnOffVisualSound: (sourceId: SourceId) =>
+      run((session, context) => turnOffVisualSound(session, sourceId, context)),
+
+    settleVisualSoundAfterFile: (
+      sourceId: SourceId,
+      input: { hadFile: boolean; oldTrack: AudioTrackPresence; newTrack: AudioTrackPresence },
+    ) => run((session, context) => settleVisualSoundAfterFile(session, sourceId, input, context)),
+
+    addAudioEffect: (location: AudioEffectLocation, type: AudioEffectType, name?: string) =>
+      run((session, context) => addAudioEffect(session, location, type, context, name)),
+
+    removeAudioEffect: (location: AudioEffectLocation, effectId: EffectId) =>
+      run((session, context) => removeAudioEffect(session, location, effectId, context)),
+
+    setAudioEffectEnabled: (location: AudioEffectLocation, effectId: EffectId, enabled: boolean) =>
+      run((session, context) => setAudioEffectEnabled(session, location, effectId, enabled, context)),
+
+    updateAudioEffectParameters: (location: AudioEffectLocation, effectId: EffectId, parameters: unknown) =>
+      run((session, context) => updateAudioEffectParameters(session, location, effectId, parameters, context)),
+
+    renameAudioEffect: (location: AudioEffectLocation, effectId: EffectId, name: string) =>
+      run((session, context) => renameAudioEffect(session, location, effectId, name, context)),
+
+    reorderAudioEffect: (location: AudioEffectLocation, effectId: EffectId, toIndex: number) =>
+      run((session, context) => reorderAudioEffect(session, location, effectId, toIndex, context)),
+
+    copyAudioEffect: (from: AudioEffectLocation, effectId: EffectId, to: AudioEffectLocation) =>
+      run((session, context) => copyAudioEffect(session, from, effectId, to, context)),
+
+    resetAudioEffect: (location: AudioEffectLocation, effectId: EffectId) =>
+      run((session, context) => resetAudioEffectCommand(session, location, effectId, context)),
+
+    saveAudioChannelPreset: (channelId: ChannelId, name: string) =>
+      run((session, context) => saveAudioChannelPreset(session, channelId, name, context)),
+
+    saveAudioEffectPreset: (location: AudioEffectLocation, effectId: EffectId, name: string) =>
+      run((session, context) => saveAudioEffectPreset(session, location, effectId, name, context)),
+
+    removeAudioPreset: (presetId: string) => run((session, context) => removeAudioPreset(session, presetId, context)),
+
+    applyAudioChannelPreset: (channelId: ChannelId, presetId: string) =>
+      run((session, context) => applyAudioChannelPreset(session, channelId, presetId, context)),
+
+    applyAudioEffectPreset: (location: AudioEffectLocation, effectId: EffectId, presetId: string) =>
+      run((session, context) => applyAudioEffectPreset(session, location, effectId, presetId, context)),
 
     addTransition: (draft: TransitionDraft) => run((session, context) => addTransition(session, draft, context)),
 

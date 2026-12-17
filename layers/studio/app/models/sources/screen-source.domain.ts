@@ -5,6 +5,11 @@ export type ScreenCaptureTarget = 'display' | 'window';
 
 export type ScreenSourceSettings = {
   captureTarget?: ScreenCaptureTarget;
+  /**
+   * Title of the window when the operator picked it (`captureTarget: 'window'`). Bridge finds the
+   * window again by it after the application restarted, and shows nothing when it is unsure.
+   */
+  windowTitle?: string;
 };
 
 export type ScreenSource = {

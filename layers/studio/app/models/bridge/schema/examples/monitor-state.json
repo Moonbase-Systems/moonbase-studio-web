@@ -1,0 +1,10 @@
+{
+  "type": "monitor.state",
+  "payload": {
+    "state": "failed",
+    "deviceId": "speakers-1",
+    "code": "device_lost",
+    "message": "the monitor output is unplugged or disabled (state 8)",
+    "echoRisk": false
+  }
+}

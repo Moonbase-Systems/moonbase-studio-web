@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
 import { animationSourceSettingsSchema } from './animation-source.schema';
+import { audioEffectSchema, audioUserPresetSchema } from './audio-effect.schema';
+import { storedBrowserPageUrlSchema } from './browser-source.schema';
+import { outputProfileSchema } from './output-profile.schema';
+import { overlayBusFieldSchema } from './overlay-sound.schema';
 import { sceneAnimationSchema } from './scene-animation.schema';
 import { appearanceSchema, transform2DSchema } from './scene-elements/element-shared.schema';
 import { overlayElementSchema, sourceBackedElementSchema } from './scene-elements/scene-element.schema';
+import { streamAudioSchema, streamDestinationSchema, streamVideoSchema } from './stream-output.schema';
 
 const idSchema = z.string().min(1);
 
@@ -25,6 +30,10 @@ const assetSchema = z.object({
       width: z.number().positive().optional(),
       height: z.number().positive().optional(),
       durationMs: z.number().nonnegative().optional(),
+      sha256: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .optional(),
     })
     .optional(),
 });
@@ -50,15 +59,17 @@ const cameraSourceSettingsSchema = z.object({
 
 const screenSourceSettingsSchema = z.object({
   captureTarget: z.enum(['display', 'window']).optional(),
+  windowTitle: z.string().max(512).optional(),
 });
 
 const sourceSchema = z.discriminatedUnion('type', [
   z.object({
     ...sourceBaseFields,
     type: z.literal('browser'),
-    url: z.string().url(),
+    url: storedBrowserPageUrlSchema,
     width: z.number().positive(),
     height: z.number().positive(),
+    audio: z.boolean().default(false),
     refreshSettings: browserRefreshSettingsSchema,
   }),
   z.object({
@@ -155,21 +166,28 @@ const audioFilterOrEffectSchema = z.object({
 const audioChannelSchema = z.object({
   id: idSchema,
   name: z.string().min(1),
-  sourceId: idSchema.nullable(),
-  volume: z.number().min(0).max(1),
+  sourceIds: z.array(idSchema),
+  trimDb: z.number().min(-24).max(24),
+  faderDb: z.number().min(-60).max(12),
+  pan: z.number().min(-1).max(1),
   muted: z.boolean(),
   solo: z.boolean(),
-  pan: z.number().min(-1).max(1),
+  monitoring: z.enum(['off', 'monitor', 'monitor-and-output']),
+  syncOffsetMs: z.number().min(-1000).max(1000),
+  global: z.boolean().default(false),
   filters: z.array(audioFilterOrEffectSchema),
-  effects: z.array(audioFilterOrEffectSchema),
+  effects: z.array(audioEffectSchema),
 });
 
 const audioMixerSchema = z.object({
   master: z.object({
     volume: z.number().min(0).max(1),
     muted: z.boolean(),
+    effects: z.array(audioEffectSchema).default([]),
   }),
   channels: z.array(audioChannelSchema),
+  presets: z.array(audioUserPresetSchema).default([]),
+  overlay: overlayBusFieldSchema,
 });
 
 const transitionBaseFields = {
@@ -214,19 +232,36 @@ const transitionSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+const captureFrameRateSchema = z.union([z.literal(15), z.literal(30), z.literal(60)]);
+
 const projectSettingsSchema = z.object({
   video: z.object({
-    width: z.number().positive(),
-    height: z.number().positive(),
-    frameRate: z.number().positive(),
     colorSpace: z.string().optional(),
   }),
+  outputProfile: outputProfileSchema,
+  capture: z
+    .object({
+      frameRate: captureFrameRateSchema.default(30),
+    })
+    .default({ frameRate: 30 }),
+  preview: z
+    .object({
+      frameRate: z
+        .union([z.literal(15), z.literal(30), z.literal(60)])
+        .nullable()
+        .default(null),
+    })
+    .default({ frameRate: null }),
   audio: z.object({
     sampleRate: z.number().positive(),
     channels: z.number().int().positive(),
+    monitorDeviceId: z.string().max(512).optional(),
   }),
   output: z.object({
     profile: z.string().optional(),
+    destination: streamDestinationSchema.optional(),
+    video: streamVideoSchema.optional(),
+    audio: streamAudioSchema.optional(),
   }),
   preferences: z.object({
     defaultSceneName: z.string().optional(),
@@ -307,7 +342,7 @@ const assertGroupMembershipInvariant = (scene: z.infer<typeof sceneSchema>, ctx:
 
 export const projectFileSchema = z
   .object({
-    formatVersion: z.literal(2),
+    formatVersion: z.literal(4),
     project: persistableProjectSchema,
   })
   .superRefine((file, ctx) => {
@@ -375,11 +410,20 @@ export const projectFileSchema = z
       }
 
       for (const element of scene.elements) {
-        if (element.type !== 'overlay' && !sourceIds.has(element.sourceId)) {
+        if (element.type !== 'overlay' && element.type !== 'audioVisual' && !sourceIds.has(element.sourceId)) {
           ctx.addIssue({
             code: 'custom',
             message: `studio.validation.unknownSource:${element.sourceId}`,
           });
+        }
+        if (element.type === 'audioVisual') {
+          const channelIds = new Set(project.audioMixer.channels.map((channel) => channel.id));
+          if (!channelIds.has(element.channelId)) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `studio.validation.unknownChannel:${element.channelId}`,
+            });
+          }
         }
         if (element.type === 'overlay') {
           for (const anim of element.animations) {
@@ -439,12 +483,58 @@ export const projectFileSchema = z
       }
     }
 
-    for (const channel of project.audioMixer.channels) {
-      if (channel.sourceId && !sourceIds.has(channel.sourceId)) {
+    const assertUniqueEffectIds = (ids: string[], label: string) => {
+      assertUniqueIds(ids, label, ctx);
+    };
+    assertUniqueEffectIds(
+      project.audioMixer.master.effects.map((effect) => effect.id),
+      'master-effect',
+    );
+    assertUniqueEffectIds(
+      project.audioMixer.presets.map((preset) => preset.id),
+      'audio-preset',
+    );
+
+    const overlay = project.audioMixer.overlay;
+    assertUniqueEffectIds(
+      overlay.effects.map((effect) => effect.id),
+      'overlay-effect',
+    );
+    assertUniqueIds(
+      overlay.sounds.map((sound) => sound.id),
+      'overlay-sound',
+      ctx,
+    );
+    const assetTypes = new Map(project.assets.map((asset) => [asset.id, asset.type]));
+    for (const sound of overlay.sounds) {
+      if (assetTypes.get(sound.assetId) !== 'audio') {
         ctx.addIssue({
           code: 'custom',
-          message: `studio.validation.unknownSource:${channel.sourceId}`,
+          message: `studio.validation.unknownAsset:${sound.assetId}`,
         });
+      }
+    }
+
+    const claimedSources = new Set<string>();
+    for (const channel of project.audioMixer.channels) {
+      assertUniqueEffectIds(
+        channel.effects.map((effect) => effect.id),
+        `channel-effect:${channel.id}`,
+      );
+      for (const sourceId of channel.sourceIds) {
+        if (!sourceIds.has(sourceId)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `studio.validation.unknownSource:${sourceId}`,
+          });
+        }
+        if (claimedSources.has(sourceId)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `studio.validation.duplicateAudioSource:${sourceId}`,
+          });
+        }
+        claimedSources.add(sourceId);
       }
     }
   });

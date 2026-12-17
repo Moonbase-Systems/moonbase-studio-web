@@ -1,0 +1,8 @@
+{
+  "type": "error",
+  "id": "c-3",
+  "payload": {
+    "code": "revision_conflict",
+    "message": "baseRevision does not match the loaded project"
+  }
+}

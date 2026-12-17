@@ -48,6 +48,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Bridge contract types
+        run: pnpm bridge:types --check
       - name: Typecheck
         run: pnpm typecheck
 

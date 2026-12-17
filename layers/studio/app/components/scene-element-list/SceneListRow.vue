@@ -3,6 +3,7 @@ import { cn } from '~/utils/index';
 
 import type { SceneDropZone } from '../../composables/useSceneListInteraction';
 import { useShortcutStore } from '../../store/shortcut.store';
+import ChannelLevelBars from './ChannelLevelBars.vue';
 import type { SceneListRowIconKind } from './scene-element-type-icons';
 import SceneElementTypeIcon from './SceneElementTypeIcon.vue';
 
@@ -28,8 +29,8 @@ const props = withDefaults(
     showLayerControls?: boolean;
     visibilityLabel?: string;
     lockLabel?: string;
-    /** Input level in dB (−60…0) for an audio layer. */
-    levelDb?: number;
+    /** The mixer channel of an audio layer, whose level the row shows. */
+    levelChannelId?: string;
     /** Orbit tree depth: 1 = layer under scene, 2 = member in group. */
     treeDepth?: number;
   }>(),
@@ -49,7 +50,7 @@ const props = withDefaults(
     showLayerControls: false,
     visibilityLabel: '',
     lockLabel: '',
-    levelDb: undefined,
+    levelChannelId: undefined,
     treeDepth: 0,
   },
 );
@@ -144,23 +145,6 @@ const layerActionsPinned = computed(() => props.showLayerControls && (props.visi
 /** Group rows pin delete/toggle like Orbit `kind !== layer`. */
 const rowActionsPinned = computed(() => props.expandable || layerActionsPinned.value);
 
-const LEVEL_SEGMENTS = 20;
-
-const levelPercent = computed(() => {
-  if (props.levelDb === undefined) {
-    return 0;
-  }
-  const clamped = Math.min(0, Math.max(-60, props.levelDb));
-  return ((clamped + 60) / 60) * 100;
-});
-
-const levelSegments = computed(() => {
-  const lit = Math.round((levelPercent.value / 100) * LEVEL_SEGMENTS);
-  return Array.from({ length: LEVEL_SEGMENTS }, (_, index) =>
-    index < lit ? 'bg-accent' : 'bg-surface-container-high',
-  );
-});
-
 const rowActionBtnClass = 'inline-flex size-6 shrink-0 items-center justify-center p-0';
 
 function onCommit() {
@@ -252,17 +236,10 @@ function onRenameKeyDown(event: KeyboardEvent) {
       <span :class="labelClass">
         {{ label }}
       </span>
-      <span
-        v-if="levelDb !== undefined"
-        class="mt-x-tiny h-x-tiny pointer-events-none grid w-full grid-cols-[repeat(20,minmax(0,1fr))] gap-px"
-        aria-hidden="true"
-      >
-        <span
-          v-for="(segment, index) in levelSegments"
-          :key="index"
-          :class="segment"
-        />
-      </span>
+      <ChannelLevelBars
+        v-if="levelChannelId !== undefined"
+        :channel-id="levelChannelId"
+      />
     </div>
 
     <div

@@ -1,0 +1,9 @@
+{
+  "type": "error",
+  "id": "c-8",
+  "payload": {
+    "code": "recording_failed",
+    "message": "recording.start: settings.outputProfile.width must be a positive number",
+    "details": { "reason": "profile_invalid", "field": "settings.outputProfile.width" }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "media.state",
+  "payload": {
+    "films": [
+      { "sourceId": "src-intro", "state": "paused" },
+      { "sourceId": "src-outro", "state": "stopped" },
+      { "sourceId": "src-clip", "state": "ended" }
+    ]
+  }
+}

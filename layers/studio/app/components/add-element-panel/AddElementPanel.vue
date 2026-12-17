@@ -8,7 +8,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const coreOptions: AddElementPanelKey[] = ['screen', 'audio'];
+const coreOptions: AddElementPanelKey[] = ['screen', 'camera', 'audio'];
 const layoutOptions: AddElementPanelKey[] = ['text', 'shape', 'image'];
 const interactiveOptions: AddElementPanelKey[] = ['browser', 'animation'];
 

@@ -1,0 +1,14 @@
+{
+  "type": "benchmark.state",
+  "payload": {
+    "state": "running",
+    "progress": {
+      "index": 3,
+      "total": 6,
+      "kind": "encode",
+      "encoder": "h264_amf",
+      "width": 1920,
+      "height": 1080
+    }
+  }
+}

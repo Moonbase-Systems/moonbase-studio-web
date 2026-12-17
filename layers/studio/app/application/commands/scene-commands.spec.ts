@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import { createSessionWithProject } from '../../test-utils/studio-session-fixtures';
+import type { StudioSession } from '../session';
+import { addAsset } from './asset-commands';
 import { addLayer } from './layer-commands';
-import { createScene, deleteScene, duplicateScene, moveSceneRelative, renameScene } from './scene-commands';
+import {
+  createScene,
+  deleteScene,
+  duplicateScene,
+  moveSceneRelative,
+  renameScene,
+  sceneEntryTransition,
+  setSceneBackground,
+  setSceneEntryTransition,
+} from './scene-commands';
 import { selectLayer } from './session-commands';
 import { addSource } from './source-commands';
+import { addTransition } from './transition-commands';
 
 describe('scene commands', () => {
   it('creates, renames, duplicates, and deletes scenes', () => {
@@ -55,8 +67,15 @@ describe('scene commands', () => {
       expect(copiedElement?.type).not.toBe('overlay');
       expect(originalElement).toBeDefined();
       expect(copiedElement).toBeDefined();
-      if (originalElement!.type !== 'overlay' && copiedElement!.type !== 'overlay') {
-        expect(copiedElement!.sourceId).toBe(originalElement!.sourceId);
+      if (
+        originalElement &&
+        copiedElement &&
+        originalElement.type !== 'overlay' &&
+        copiedElement.type !== 'overlay' &&
+        originalElement.type !== 'audioVisual' &&
+        copiedElement.type !== 'audioVisual'
+      ) {
+        expect(copiedElement.sourceId).toBe(originalElement.sourceId);
       }
       expect(copy.elements[0]?.transform).not.toBe(session.project!.scenes[0]!.elements[0]?.transform);
       expect(session.editor.activeSceneId).toBe(copy.id);
@@ -147,5 +166,182 @@ describe('scene commands', () => {
     if (movedDown.ok) {
       expect(movedDown.value.project!.scenes.map((scene) => scene.id)).toEqual([firstId, secondId]);
     }
+  });
+
+  it('sets a color background and an image asset, and rejects a missing image', () => {
+    const { session, ctx } = createSessionWithProject();
+    const sceneId = session.editor.activeSceneId;
+    expect(sceneId).toBeTruthy();
+    if (!sceneId) {
+      return;
+    }
+
+    const colored = setSceneBackground(session, sceneId, { kind: 'color', color: '#ffffff' }, ctx);
+    expect(colored.ok).toBe(true);
+    if (colored.ok) {
+      expect(colored.value.project?.scenes.find((scene) => scene.id === sceneId)?.background).toEqual({
+        kind: 'color',
+        color: '#ffffff',
+      });
+    }
+
+    const missing = setSceneBackground(session, sceneId, { kind: 'image', assetId: 'missing-asset' }, ctx);
+    expect(missing.ok).toBe(false);
+
+    const added = addAsset(
+      session,
+      {
+        name: 'Plate',
+        type: 'image',
+        location: { kind: 'remoteUrl', url: 'https://example.com/plate.png' },
+        availability: 'available',
+      },
+      ctx,
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) {
+      return;
+    }
+    const assetId = added.value.project?.assets[0]?.id;
+    expect(assetId).toBeTruthy();
+    if (!assetId) {
+      return;
+    }
+    const imaged = setSceneBackground(added.value, sceneId, { kind: 'image', assetId }, ctx);
+    expect(imaged.ok).toBe(true);
+    if (imaged.ok) {
+      expect(imaged.value.project?.scenes.find((scene) => scene.id === sceneId)?.background).toEqual({
+        kind: 'image',
+        assetId,
+      });
+    }
+  });
+
+  describe('entry transition', () => {
+    const twoScenes = () => {
+      const { session, ctx } = createSessionWithProject(['p1', 's1', 's2', 't1', 't2', 't3']);
+      const second = createScene(session, 'Scene 2', ctx);
+      if (!second.ok) {
+        throw new Error('no second scene');
+      }
+      const [first, other] = second.value.project!.scenes;
+      return { session: second.value, ctx, first: first!.id, other: other!.id };
+    };
+    const fades = (session: StudioSession) =>
+      session.project!.transitions.filter((transition) => transition.type === 'fade');
+
+    it('adds a linear fade and points the scene at it', () => {
+      const { session, ctx, other } = twoScenes();
+      const set = setSceneEntryTransition(session, other, { kind: 'fade', durationMs: 500 }, ctx);
+      expect(set.ok).toBe(true);
+      if (!set.ok) {
+        return;
+      }
+      const project = set.value.project!;
+      expect(project.transitions).toHaveLength(1);
+      expect(project.transitions[0]).toMatchObject({
+        type: 'fade',
+        durationMs: 500,
+        easing: 'linear',
+        settings: { curve: 'linear' },
+      });
+      expect(project.scenes[1]!.settings.defaultTransitionId).toBe(project.transitions[0]!.id);
+      expect(sceneEntryTransition(project, other)).toEqual({ kind: 'fade', durationMs: 500 });
+      expect(sceneEntryTransition(project, project.scenes[0]!.id)).toEqual({ kind: 'cut' });
+    });
+
+    it('reuses a fade of the same length for another scene', () => {
+      const { session, ctx, first, other } = twoScenes();
+      const one = setSceneEntryTransition(session, other, { kind: 'fade', durationMs: 300 }, ctx);
+      expect(one.ok).toBe(true);
+      if (!one.ok) {
+        return;
+      }
+      const both = setSceneEntryTransition(one.value, first, { kind: 'fade', durationMs: 300 }, ctx);
+      expect(both.ok).toBe(true);
+      if (both.ok) {
+        const project = both.value.project!;
+        expect(project.transitions).toHaveLength(1);
+        expect(project.scenes[0]!.settings.defaultTransitionId).toBe(project.scenes[1]!.settings.defaultTransitionId);
+      }
+    });
+
+    it('removes a fade that no scene uses any more', () => {
+      const { session, ctx, first, other } = twoScenes();
+      const added = setSceneEntryTransition(session, other, { kind: 'fade', durationMs: 300 }, ctx);
+      expect(added.ok).toBe(true);
+      if (!added.ok) {
+        return;
+      }
+      // The same scene moves to a longer fade: the 300 ms fade is no longer used.
+      const longer = setSceneEntryTransition(added.value, other, { kind: 'fade', durationMs: 1000 }, ctx);
+      expect(longer.ok).toBe(true);
+      if (!longer.ok) {
+        return;
+      }
+      expect(fades(longer.value).map((fade) => fade.durationMs)).toEqual([1000]);
+      // A fade another scene still uses stays.
+      const shared = setSceneEntryTransition(longer.value, first, { kind: 'fade', durationMs: 1000 }, ctx);
+      expect(shared.ok).toBe(true);
+      if (!shared.ok) {
+        return;
+      }
+      const cut = setSceneEntryTransition(shared.value, other, { kind: 'cut' }, ctx);
+      expect(cut.ok).toBe(true);
+      if (!cut.ok) {
+        return;
+      }
+      expect(cut.value.project!.scenes[1]!.settings.defaultTransitionId).toBeNull();
+      expect(fades(cut.value)).toHaveLength(1);
+      const none = setSceneEntryTransition(cut.value, first, { kind: 'cut' }, ctx);
+      expect(none.ok && fades(none.value)).toHaveLength(0);
+    });
+
+    it('keeps transitions of other types', () => {
+      const { session, ctx, other } = twoScenes();
+      const slide = addTransition(
+        session,
+        { type: 'slide', durationMs: 400, easing: 'ease-out', settings: { direction: 'left' } },
+        ctx,
+      );
+      expect(slide.ok).toBe(true);
+      if (!slide.ok) {
+        return;
+      }
+      const set = setSceneEntryTransition(slide.value, other, { kind: 'fade', durationMs: 300 }, ctx);
+      expect(set.ok && set.value.project!.transitions.map((transition) => transition.type)).toEqual(['slide', 'fade']);
+    });
+
+    it('shows a transition the menu does not set as other', () => {
+      const { session, ctx, other } = twoScenes();
+      const slide = addTransition(
+        session,
+        { type: 'slide', durationMs: 400, easing: 'ease-out', settings: { direction: 'left' } },
+        ctx,
+      );
+      if (!slide.ok) {
+        throw new Error('no slide');
+      }
+      const id = slide.value.project!.transitions[0]!.id;
+      const assigned = structuredClone(slide.value.project!);
+      assigned.scenes[1]!.settings.defaultTransitionId = id;
+      expect(sceneEntryTransition(assigned, other)).toEqual({ kind: 'other', type: 'slide' });
+      assigned.scenes[1]!.settings.defaultTransitionId = 'gone';
+      expect(sceneEntryTransition(assigned, other)).toEqual({ kind: 'cut' });
+    });
+
+    it('refuses an unknown scene and a fade without a length', () => {
+      const { session, ctx, other } = twoScenes();
+      expect(setSceneEntryTransition(session, 'nope', { kind: 'cut' }, ctx)).toMatchObject({
+        ok: false,
+        error: { kind: 'scene-not-found' },
+      });
+      for (const durationMs of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(setSceneEntryTransition(session, other, { kind: 'fade', durationMs }, ctx)).toMatchObject({
+          ok: false,
+          error: { kind: 'invalid-argument' },
+        });
+      }
+    });
   });
 });
