@@ -133,6 +133,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   );
   /** Bridge records Program to a file in its own folder (`recording`, contract 1.9). */
   const canRecord = computed(() => connected.value?.hello.capabilities.features.includes('recording') ?? false);
+  /** Bridge opens its recording folder on this machine (`recording_open_folder`, contract 1.13). */
+  const canOpenRecordingFolder = computed(() => {
+    const features = connected.value?.hello.capabilities.features ?? [];
+    return features.includes('recording') && features.includes('recording_open_folder');
+  });
   /** Last `recording.state` Bridge sent, `null` before the first or without the feature. */
   const recording = computed(() => connected.value?.recording ?? null);
   /** Bridge measures the renderer and the encoders for the setup wizard (`benchmark`, contract 1.10). */
@@ -291,6 +296,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     playsMonitor,
     playsSystemAudio,
     canRecord,
+    canOpenRecordingFolder,
     recording,
     canBenchmark,
     benchmark,

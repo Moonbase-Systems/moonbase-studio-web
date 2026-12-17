@@ -40,6 +40,9 @@ describe('studio texts', () => {
       ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.bridgeRecording.readout.${key}`);
       }
+      for (const key of ['openFolder', 'openFolderFailed']) {
+        expect(keys, `${language} ${key}`).toContain(`studio.bridgeRecording.${key}`);
+      }
     }
   });
 

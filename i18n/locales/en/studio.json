@@ -308,6 +308,8 @@
       "hint": "Records what Bridge sends on air (Program) to a file in Bridge's folder. It does not record the scene you are editing. Recording goes on after you close this tab.",
       "lowDisk": "Low space",
       "lowDiskHint": "The disk is running low. Free some space: Bridge stops the recording before the disk is full.",
+      "openFolder": "Open folder",
+      "openFolderFailed": "The folder does not exist yet or the disk is disconnected. Bridge makes it with the first recording.",
       "readout": {
         "dropped": "Dropped sound",
         "file": "File",

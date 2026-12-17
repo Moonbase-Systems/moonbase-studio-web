@@ -153,6 +153,68 @@ describe('useBridgeRecording', () => {
     expect(recording?.notice.value).toMatchObject({ kind: 'error' });
   });
 
+  describe('opening the folder', () => {
+    const withFolder = ['recording', 'recording_open_folder'];
+
+    it('sends recording.openFolder with nothing in it, only with the flag', () => {
+      const { emit, send, scope } = setup();
+      emit(connected(idle, withFolder));
+      const recording = scope.run(() => useBridgeRecording());
+      expect(recording?.canOpenFolder.value).toBe(true);
+      void recording?.openFolder();
+      expect(send).toHaveBeenCalledWith('recording.openFolder', {});
+
+      const older = setup();
+      older.emit(connected(idle));
+      const without = older.scope.run(() => useBridgeRecording());
+      expect(without?.canOpenFolder.value).toBe(false);
+      void without?.openFolder();
+      expect(older.send).not.toHaveBeenCalled();
+    });
+
+    it('waits for the answer before sending again', async () => {
+      let finish: (value: Awaited<ReturnType<BridgeClient['send']>>) => void = () => undefined;
+      const { emit, send, scope } = setup(() => new Promise((resolve) => (finish = resolve)));
+      emit(connected(idle, withFolder));
+      const recording = scope.run(() => useBridgeRecording());
+      void recording?.openFolder();
+      void recording?.openFolder();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(recording?.openFolderPending.value).toBe(true);
+      finish(portOk(undefined));
+      await vi.waitFor(() => expect(recording?.openFolderPending.value).toBe(false));
+      expect(recording?.openFolderError.value).toBeNull();
+    });
+
+    it('keeps a refusal to itself: no notice, no Retry that would start a recording', async () => {
+      const refusal: BridgeCommandError = {
+        kind: 'rejected',
+        code: 'recording_failed',
+        message: 'x',
+        details: { reason: 'folder_unavailable' },
+      };
+      const { emit, scope } = setup(() => Promise.resolve(portErr(refusal)));
+      emit(connected(idle, withFolder));
+      const recording = scope.run(() => useBridgeRecording());
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      void recording?.openFolder();
+      await vi.waitFor(() => expect(recording?.openFolderError.value).toBe('missing'));
+      expect(recording?.notice.value).toBeNull();
+      // The next attempt clears the old error.
+      void recording?.openFolder();
+      expect(recording?.openFolderError.value).toBeNull();
+    });
+
+    it('tells apart a Bridge that did not answer', async () => {
+      const { emit, scope } = setup(() => Promise.resolve(portErr({ kind: 'not-connected' })));
+      emit(connected(idle, withFolder));
+      const recording = scope.run(() => useBridgeRecording());
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      void recording?.openFolder();
+      await vi.waitFor(() => expect(recording?.openFolderError.value).toBe('no_answer'));
+    });
+  });
+
   it('names the saved file only after this tab saw the recording end', async () => {
     const { emit, scope } = setup();
     // A fresh tab meets an idle Bridge that names last week's file, also when the snapshot

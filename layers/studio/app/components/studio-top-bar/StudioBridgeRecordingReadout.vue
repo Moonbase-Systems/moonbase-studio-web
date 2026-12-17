@@ -6,7 +6,7 @@ import {
 } from '../../application/recording-readout';
 import { useBridgeRecording } from '../../composables/useBridgeRecording';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
-import { optionGroupClass, optionReadoutRowClass } from './studio-option-classes';
+import { optionGroupClass, optionReadoutRowClass, optionTextActionClass } from './studio-option-classes';
 
 const { t, n } = useI18n();
 const bridge = useBridgeConnectionStore();
@@ -91,5 +91,31 @@ const levelClass = (level: RecordingReadoutLevel): string => {
         <dd :class="['text-body-sm font-sans tabular-nums', levelClass(row.level)]">{{ valueLabel(row) }}</dd>
       </div>
     </dl>
+    <div
+      v-if="bridge.canOpenRecordingFolder"
+      class="gap-xxx-sm flex flex-col items-start"
+    >
+      <button
+        type="button"
+        :class="optionTextActionClass"
+        :disabled="!recording.canOpenFolder.value"
+        data-bridge-recording-open-folder
+        @click="recording.openFolder()"
+      >
+        {{ t('studio.bridgeRecording.openFolder') }}
+      </button>
+      <p
+        v-if="recording.openFolderError.value"
+        class="text-body-x-sm text-error max-w-[56rem] font-sans"
+        role="alert"
+        data-bridge-recording-open-folder-error
+      >
+        {{
+          recording.openFolderError.value === 'missing'
+            ? t('studio.bridgeRecording.openFolderFailed')
+            : t('studio.bridgeRecording.error.no_answer')
+        }}
+      </p>
+    </div>
   </section>
 </template>
