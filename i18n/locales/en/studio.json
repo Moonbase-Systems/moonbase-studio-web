@@ -315,7 +315,7 @@
         "file": "File",
         "filled": "Added silence",
         "folder": "Folder",
-        "folderUnknown": "Not made yet",
+        "folderUnknown": "Shown once a recording starts",
         "fps": "Frames per second",
         "free": "Free space",
         "size": "Size",
