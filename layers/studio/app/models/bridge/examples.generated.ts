@@ -338,7 +338,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 12
+    "minor": 13
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -351,7 +351,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 12
+      "minor": 13
     },
     "client": {
       "name": "studio",
@@ -460,6 +460,12 @@ export const projectUpdate = {
       "formatVersion": 4
     }
   }
+} as const satisfies ClientFrame;
+
+export const recordingOpenFolder = {
+  "type": "recording.openFolder",
+  "id": "c-10",
+  "payload": {}
 } as const satisfies ClientFrame;
 
 export const recordingStart = {
@@ -581,6 +587,35 @@ export const runtimeStatsAudio = {
           "bufferMs": 30.2
         }
       ]
+    },
+    "recording": null
+  }
+} as const satisfies ServerFrame;
+
+export const runtimeStatsRecording = {
+  "type": "runtime.stats",
+  "payload": {
+    "at": "2026-12-17T10:00:00Z",
+    "fps": null,
+    "bitrateKbps": null,
+    "speed": null,
+    "droppedFrames": null,
+    "cpuPercent": 6.5,
+    "memoryBytes": 640000000,
+    "renderFps": 30,
+    "renderLateFrames": 0,
+    "encoderSkippedFrames": null,
+    "sources": [],
+    "previews": null,
+    "audio": null,
+    "recording": {
+      "bytes": 48234496,
+      "fps": 30,
+      "speed": 1,
+      "skippedFrames": 0,
+      "filledMs": 0,
+      "droppedMs": 0,
+      "freeBytes": 214748364800
     }
   }
 } as const satisfies ServerFrame;
@@ -600,7 +635,8 @@ export const runtimeStatsRender = {
     "encoderSkippedFrames": 0,
     "sources": [],
     "previews": null,
-    "audio": null
+    "audio": null,
+    "recording": null
   }
 } as const satisfies ServerFrame;
 
@@ -653,7 +689,8 @@ export const runtimeStatsSources = {
       "skippedReadbacks": 0,
       "previewHeight": null
     },
-    "audio": null
+    "audio": null,
+    "recording": null
   }
 } as const satisfies ServerFrame;
 
@@ -672,7 +709,8 @@ export const runtimeStats = {
     "encoderSkippedFrames": null,
     "sources": [],
     "previews": null,
-    "audio": null
+    "audio": null,
+    "recording": null
   }
 } as const satisfies ServerFrame;
 

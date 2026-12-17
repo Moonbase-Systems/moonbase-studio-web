@@ -317,9 +317,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.12",
+  "$id": "bridge-contract://client-frame/1.13",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.12.",
+  "description": "Commands Studio sends to Bridge. Contract 1.13.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -626,6 +626,27 @@
         },
         "type": {
           "const": "recording.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Open Bridge's recording folder in the file manager of the machine Bridge runs on. Carries\nnothing: Bridge opens its own folder and never one a client names. Added in 1.13.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "recording.openFolder",
           "type": "string"
         }
       },

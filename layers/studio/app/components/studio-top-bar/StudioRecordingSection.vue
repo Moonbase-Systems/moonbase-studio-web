@@ -4,6 +4,7 @@ import { videoBitrateForFrame, type VideoBitratePreset } from '../../infrastruct
 import { recordingNameFromPattern } from '../../infrastructure/recording/recording-filename';
 import { containerSupported, type RecordingContainer } from '../../infrastructure/recording/recording-mime';
 import { outputFrame } from '../../models/output-profile.domain';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import type { StudioOptionSelectChoice } from './studio-option-catalog';
 import {
@@ -14,12 +15,14 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
+import StudioBridgeRecordingReadout from './StudioBridgeRecordingReadout.vue';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
 const recording = useStudioRecording();
+const bridge = useBridgeConnectionStore();
 
 const presets: VideoBitratePreset[] = ['low', 'standard', 'high', 'veryHigh'];
 const containers: RecordingContainer[] = ['auto', 'webm', 'mp4'];
@@ -111,6 +114,7 @@ function containerEnabled(container: RecordingContainer): boolean {
 
 <template>
   <section class="gap-xxx-sm mb-md flex flex-col">
+    <StudioBridgeRecordingReadout v-if="bridge.canRecord" />
     <h2 :class="optionGroupClass">
       {{ t('studio.options.groups.recording') }}
     </h2>
@@ -172,6 +176,7 @@ function containerEnabled(container: RecordingContainer): boolean {
       {{ nextFileName }}
     </p>
     <StudioOptionField
+      v-if="!bridge.canRecord"
       :label="t('studio.options.fields.recordingPath')"
       :off="true"
       kind="text"

@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 12 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 13 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.12.
+ * Commands Studio sends to Bridge. Contract 1.13.
  */
 export type ClientFrame =
   | {
@@ -83,6 +83,11 @@ export type ClientFrame =
       id: RequestId;
       payload: Empty;
       type: "recording.stop";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "recording.openFolder";
     }
   | {
       id: RequestId;
@@ -306,7 +311,7 @@ export interface MediaControl {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.12.
+ * Frames Bridge sends to Studio. Contract 1.13.
  */
 export type ServerFrame =
   | {
@@ -732,6 +737,11 @@ export interface RuntimeStats {
    */
   previews?: PreviewStats | null;
   /**
+   * The recording to a file. `null` while no recording is starting, running, or ending.
+   * Absent before 1.13. Added in 1.13.
+   */
+  recording?: RecordingStats | null;
+  /**
    * Frames per second the Program Output drew. `null` while nothing renders. Added in 1.4.
    */
   renderFps?: number | null;
@@ -847,6 +857,41 @@ export interface PreviewStats {
    * New source sequences the preview noticed per open client, in the last second.
    */
   sourceFps?: number | null;
+}
+
+/**
+ * What the recorder's own `ffmpeg` reports, in `runtime.stats`. The counters start again with
+ * each file. Added in 1.13.
+ */
+export interface RecordingStats {
+  /**
+   * Size of the file so far, in bytes.
+   */
+  bytes: number | null;
+  /**
+   * Sound dropped from the file because the mix ran ahead.
+   */
+  droppedMs: number | null;
+  /**
+   * Silence the writer added to the file because the mix was late.
+   */
+  filledMs: number | null;
+  /**
+   * Frames per second the recorder's `ffmpeg` writes.
+   */
+  fps: number | null;
+  /**
+   * Free bytes on the disk of the recording folder, as read once a second.
+   */
+  freeBytes: number | null;
+  /**
+   * Ticks the frame writer skipped because `ffmpeg` did not take frames in time.
+   */
+  skippedFrames: number | null;
+  /**
+   * Speed of the recorder's `ffmpeg`: 1 is real time.
+   */
+  speed: number | null;
 }
 
 /**
@@ -1216,7 +1261,7 @@ export interface MediaFilm {
 }
 
 /**
- * Body of GET /health. Contract 1.12.
+ * Body of GET /health. Contract 1.13.
  */
 export interface HealthResponse {
   /**
@@ -1235,7 +1280,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.12.
+ * Body of POST /assets/missing, request and response. Contract 1.13.
  */
 export interface AssetList {
   /**
