@@ -22,6 +22,10 @@ export default defineNuxtConfig({
     typeCheck: true,
     strict: true,
   },
+  routeRules: {
+    // The workspace used to live at /app.
+    '/app': { redirect: { to: '/', statusCode: 301 } },
+  },
   nitro: {
     compressPublicAssets: {
       brotli: true,

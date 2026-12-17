@@ -1,6 +1,6 @@
 import type { BootStepI18nKey } from '../../application/studio-boot';
 
-/** Boot stages in the order the progress bar shows them; "opening" is the /app entry cover. */
+/** Boot stages in the order the progress bar shows them; "opening" is the time before the first step. */
 export const BOOT_STAGES = ['opening', 'session', 'project', 'engine'] as const;
 
 export type BootStage = (typeof BOOT_STAGES)[number];

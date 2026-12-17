@@ -25,7 +25,7 @@ import type { CompositionEngineError } from '../../ports/composition-engine';
 import type { PortResult } from '../../ports/result';
 
 definePageMeta({
-  title: 'nav.app',
+  title: 'nav.studio',
 });
 
 /*
@@ -146,7 +146,7 @@ const buildSceneA = (): Scene => {
       text(
         TITLE_ID,
         { x: 900, y: 180, width: 900, height: 140 },
-        { text: 'MoonBase × PixiJS', fontSize: 88, fontWeight: 700, color: '#f8fafc' },
+        { text: 'Moonbase × PixiJS', fontSize: 88, fontWeight: 700, color: '#f8fafc' },
       ),
       text(
         'a-subtitle',

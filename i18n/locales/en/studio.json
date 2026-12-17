@@ -375,7 +375,8 @@
       "saved": "Saved"
     },
     "exitConfirm": {
-      "message": "Are you sure you want to go to the home page?",
+      "message": "You are going to moonbasestudio.pl.",
+      "messageUnsaved": "You are going to moonbasestudio.pl. Unsaved changes in the project will be lost.",
       "no": "No",
       "title": "Leave studio?",
       "yes": "Yes"

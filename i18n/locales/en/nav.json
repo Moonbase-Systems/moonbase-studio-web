@@ -1,11 +1,6 @@
 {
   "nav": {
-    "about": "About",
-    "app": "App",
-    "contact": "Contact",
-    "faq": "FAQ",
-    "home": "Home",
-    "logo": "MoonBase",
-    "news": "News"
+    "logo": "Moonbase",
+    "studio": "Moonbase Studio"
   }
 }

@@ -2,9 +2,9 @@
 
 ## Overview
 
-`moonbase-studio-web` is the editor of a MoonBase project. It is a **Nuxt 4** SSR application written in **TypeScript**, using **Tailwind CSS** for styling and a custom **moonbase-core** Nuxt layer for shared UI components and design tokens.
+`moonbase-studio-web` is the editor of a Moonbase project. It is a **Nuxt 4** SSR application written in **TypeScript**, using **Tailwind CSS** for styling and a custom **moonbase-core** Nuxt layer for shared UI components and design tokens.
 
-The editor owns the document: scenes, sources, layers, and save/load. A separate app for Windows and Linux, MoonBase Bridge, renders Program Output and publishes RTMP. MoonBase AI only recommends a shot. Domain rules are in [architecture/decisions.md](./architecture/decisions.md) (ADR-010). Do not implement FFmpeg, device capture, or the director inside this repository.
+The editor owns the document: scenes, sources, layers, and save/load. A separate app for Windows and Linux, Moonbase Bridge, renders Program Output and publishes RTMP. Moonbase AI only recommends a shot. Domain rules are in [architecture/decisions.md](./architecture/decisions.md) (ADR-010). Do not implement FFmpeg, device capture, or the director inside this repository.
 
 The application is currently in early development (v0.1.0). The default locale is **Polish (pl)**, with English (en) support as well.
 
@@ -46,7 +46,10 @@ moonbase-studio-web/
 │   ├── constants/
 │   │   └── ssr-width.ts        # SSR width hint (1920px)
 │   ├── layouts/
-│   │   └── default.vue         # Wraps DefaultLayout
+│   │   ├── default.vue         # Wraps DefaultLayout (used by the dev pages)
+│   │   └── studio.vue          # Full-height shell of the editor
+│   ├── pages/
+│   │   └── index.vue           # Studio workspace; the old /app redirects here
 │   ├── utils/
 │   │   └── index.ts            # Re-exports cn() from core layer
 │   └── app.vue                 # Root component (provideSSRWidth)
@@ -76,7 +79,7 @@ moonbase-studio-web/
 │   └── core/                   # Application-level core layer
 │       ├── app/
 │       │   ├── composables/    # useApi.ts
-│       │   ├── constants/      # async-data-keys.ts, store-keys.ts
+│       │   ├── constants/      # async-data-keys.ts, public-site.ts, store-keys.ts
 │       │   ├── models/         # base-response.domain.ts
 │       │   ├── plugins/        # api.ts ($api plugin)
 │       │   └── utils/          # icons.ts (semantic icon mapping)

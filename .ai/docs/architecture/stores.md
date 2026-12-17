@@ -1,4 +1,4 @@
-# Stores — MoonBase Studio
+# Stores — Moonbase Studio
 
 Pinia setup stores only. Keys registered in `layers/core/app/constants/store-keys.ts`.
 

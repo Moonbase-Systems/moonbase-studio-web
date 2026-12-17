@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigger } from 'reka-ui';
 
+import { PUBLIC_SITE_URL } from '#layers/core/app/constants/public-site';
+
 import { type PendingStreamCommand, streamControls } from '../../application/stream-controls';
 import { rtmpFailure } from '../../application/stream-errors';
 import { streamSettingsIssue } from '../../application/stream-settings';
@@ -15,7 +17,6 @@ import ProjectDocumentActions from './ProjectDocumentActions.vue';
 import StudioBridgeRecording from './StudioBridgeRecording.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const recording = useStudioRecording();
 const bridgeRecording = useBridgeRecording();
 
@@ -295,8 +296,13 @@ function onTransportStop() {
   }
 }
 
-async function leaveToHome() {
-  await navigateTo(localePath('/'));
+/** The public site is another app: leaving drops the project held in memory. */
+const exitMessage = computed(() =>
+  studio.isDirty ? t('studio.exitConfirm.messageUnsaved') : t('studio.exitConfirm.message'),
+);
+
+async function leaveToPublicSite() {
+  await navigateTo(PUBLIC_SITE_URL, { external: true });
 }
 </script>
 
@@ -306,22 +312,22 @@ async function leaveToHome() {
       <AlertDialogTrigger as-child>
         <button
           type="button"
-          class="text-brand-logo text-accent hover:text-accent-dim focus-visible:ring-accent focus-visible:ring-offset-surface font-brand outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          class="text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-          MoonBase
+          <BrandLogo :label="t('nav.logo')" />
         </button>
       </AlertDialogTrigger>
 
       <StudioDialog
         :title="t('studio.exitConfirm.title')"
-        :description="t('studio.exitConfirm.message')"
+        :description="exitMessage"
       >
         <template #actions>
           <AlertDialogAction as-child>
             <BaseTextButton
               :text="t('studio.exitConfirm.yes')"
               class="text-accent"
-              @click="leaveToHome"
+              @click="leaveToPublicSite"
             />
           </AlertDialogAction>
           <AlertDialogCancel as-child>

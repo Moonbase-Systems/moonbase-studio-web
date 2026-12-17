@@ -45,7 +45,7 @@ export async function runStudioBoot(options: RunStudioBootOptions): Promise<{ ok
     await options.onStep('studio.boot.project');
     const restored = options.restoreProject ? await options.restoreProject() : false;
     if (!restored) {
-      const created = options.createProject({ name: 'MoonBase' });
+      const created = options.createProject({ name: 'Moonbase' });
       if (!created.ok) {
         return { ok: false };
       }

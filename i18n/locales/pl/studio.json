@@ -375,7 +375,8 @@
       "saved": "Zapisano"
     },
     "exitConfirm": {
-      "message": "Czy na pewno chcesz przejść na stronę główną?",
+      "message": "Przejdziesz na stronę moonbasestudio.pl.",
+      "messageUnsaved": "Przejdziesz na stronę moonbasestudio.pl. Niezapisane zmiany w projekcie przepadną.",
       "no": "Nie",
       "title": "Wyjść ze studia?",
       "yes": "Tak"

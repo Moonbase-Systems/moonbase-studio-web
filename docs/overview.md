@@ -1,6 +1,6 @@
-# Architektura Systemu MoonBase Studio
+# Architektura Systemu Moonbase Studio
 
-**MoonBase Studio** to webowa aplikacja przeznaczona do kompleksowego przygotowywania, zarządzania i realizowania transmisji audiowizualnych na żywo. System został zaprojektowany jako modularne środowisko pracy, łączące funkcjonalności klasycznych narzędzi do realizacji transmisji z mechanizmami automatyzacji oraz analizy obrazu i dźwięku z wykorzystaniem algorytmów sztucznej inteligencji.
+**Moonbase Studio** to webowa aplikacja przeznaczona do kompleksowego przygotowywania, zarządzania i realizowania transmisji audiowizualnych na żywo. System został zaprojektowany jako modularne środowisko pracy, łączące funkcjonalności klasycznych narzędzi do realizacji transmisji z mechanizmami automatyzacji oraz analizy obrazu i dźwięku z wykorzystaniem algorytmów sztucznej inteligencji.
 
 Głównym założeniem projektu jest stworzenie zintegrowanej przestrzeni roboczej, w której użytkownik może zarządzać źródłami multimedialnymi, budować kompozycje wizualne, konfigurować parametry dźwięku, przygotowywać wiele scen transmisyjnych oraz kontrolować przebieg transmisji z jednego interfejsu. System ma również umożliwiać automatyczne wspomaganie operatora w wyborze odpowiedniego ujęcia na podstawie analizy obrazu pochodzącego z podłączonych kamer.
 
@@ -8,7 +8,7 @@ Architektura aplikacji opiera się na rozdzieleniu warstwy prezentacji, logiki a
 
 ## 1. Główne moduły systemu
 
-System MoonBase Studio składa się z kilku współpracujących ze sobą modułów funkcjonalnych. Każdy z nich odpowiada za określony obszar działania aplikacji, a ich integracja umożliwia przygotowanie i realizację kompletnej transmisji.
+System Moonbase Studio składa się z kilku współpracujących ze sobą modułów funkcjonalnych. Każdy z nich odpowiada za określony obszar działania aplikacji, a ich integracja umożliwia przygotowanie i realizację kompletnej transmisji.
 
 ### 1.1. Interfejs użytkownika — `moonbase-studio-ui`
 
@@ -60,9 +60,9 @@ W jego skład wchodzą między innymi:
 
 Model projektu powinien być niezależny od bieżącego stanu wykonawczego aplikacji. Oznacza to, że przechowywane dane opisują konfigurację studia, natomiast obiekty wykorzystywane bezpośrednio do przechwytywania i renderowania mediów są zarządzane przez odpowiednie mechanizmy wykonawcze.
 
-### 1.4. Silnik wykonawczy — MoonBase Bridge
+### 1.4. Silnik wykonawczy — Moonbase Bridge
 
-MoonBase Bridge jest osobną aplikacją na Windows i Linux (x64 i arm64), którą operator pobiera i uruchamia. Na obu systemach ma ten sam zakres. Identyfikator urządzenia zależy od systemu, więc po przeniesieniu projektu między Windows a Linuxem kamery trzeba przypisać ponownie. Nie ma okna operatora. Realizuje konfigurację przygotowaną w edytorze oraz komunikuje się z urządzeniami i źródłami multimedialnymi. Jeden Program Output zasila klatkę programu w Studio i publikację RTMP.
+Moonbase Bridge jest osobną aplikacją na Windows i Linux (x64 i arm64), którą operator pobiera i uruchamia. Na obu systemach ma ten sam zakres. Identyfikator urządzenia zależy od systemu, więc po przeniesieniu projektu między Windows a Linuxem kamery trzeba przypisać ponownie. Nie ma okna operatora. Realizuje konfigurację przygotowaną w edytorze oraz komunikuje się z urządzeniami i źródłami multimedialnymi. Jeden Program Output zasila klatkę programu w Studio i publikację RTMP.
 
 Pakiet `moonbase-core` w tym repozytorium to wspólna warstwa UI Nuxt. Nie jest silnikiem mediów.
 
@@ -158,7 +158,7 @@ Dane prezentowane przez moduł powinny umożliwiać bieżącą ocenę wydajnośc
 
 ## 2. Architektura komunikacji pomiędzy modułami
 
-Architektura MoonBase Studio zakłada rozdzielenie odpowiedzialności pomiędzy poszczególne warstwy systemu. Interfejs użytkownika nie powinien bezpośrednio zarządzać mechanizmami przechwytywania, przetwarzania ani renderowania mediów. Operacje wykonywane przez użytkownika są najpierw przekazywane do warstwy logiki aplikacyjnej, która odpowiada za aktualizację modelu projektu oraz koordynację dalszych działań.
+Architektura Moonbase Studio zakłada rozdzielenie odpowiedzialności pomiędzy poszczególne warstwy systemu. Interfejs użytkownika nie powinien bezpośrednio zarządzać mechanizmami przechwytywania, przetwarzania ani renderowania mediów. Operacje wykonywane przez użytkownika są najpierw przekazywane do warstwy logiki aplikacyjnej, która odpowiada za aktualizację modelu projektu oraz koordynację dalszych działań.
 
 Ogólny przepływ komunikacji można przedstawić następująco:
 
@@ -166,7 +166,7 @@ Ogólny przepływ komunikacji można przedstawić następująco:
 2. **Logika aplikacyjna:** odpowiednia operacja zostaje obsłużona przez warstwę komend i usług aplikacyjnych.
 3. **Model projektu:** konfiguracja projektu zostaje zaktualizowana zgodnie z wykonaną operacją.
 4. **Warstwa integracyjna:** zmiana wymagająca aktualizacji stanu wykonawczego zostaje przekazana do odpowiedniego adaptera.
-5. **MoonBase Bridge:** silnik wykonawczy realizuje otrzymaną konfigurację, aktualizując stan źródeł, scen i renderowania. Utrata Studio nie gasi programu, który już działa. Utrata Bridge nie gasi edycji ani zapisu.
+5. **Moonbase Bridge:** silnik wykonawczy realizuje otrzymaną konfigurację, aktualizując stan źródeł, scen i renderowania. Utrata Studio nie gasi programu, który już działa. Utrata Bridge nie gasi edycji ani zapisu.
 
 W przypadku uruchamiania projektu lub ponownej synchronizacji silnika może zostać przekazana pełna konfiguracja projektu. Podczas normalnej pracy systemu aktualizacje mogą być przekazywane jako pojedyncze operacje zmieniające wybrane właściwości.
 
@@ -174,7 +174,7 @@ Moduły AI, audio, transmisji i monitorowania współpracują z pozostałymi cz�
 
 ## 3. Zarządzanie stanem projektu i stanem wykonawczym
 
-W systemie MoonBase Studio rozdzielono dwa podstawowe rodzaje danych: konfigurację projektu oraz bieżący stan wykonawczy aplikacji.
+W systemie Moonbase Studio rozdzielono dwa podstawowe rodzaje danych: konfigurację projektu oraz bieżący stan wykonawczy aplikacji.
 
 **Stan projektu** obejmuje informacje, które powinny zostać zachowane podczas zapisywania konfiguracji. Należą do nich między innymi:
 
@@ -198,8 +198,8 @@ Rozdzielenie tych obszarów pozwala uniknąć zapisywania w pliku projektu obiek
 
 ## 4. Rozszerzalność systemu
 
-MoonBase Studio został zaprojektowany z myślą o możliwości dalszego rozwijania funkcjonalności bez konieczności przebudowy całej architektury. Modularny podział odpowiedzialności umożliwia niezależne rozszerzanie poszczególnych obszarów aplikacji.
+Moonbase Studio został zaprojektowany z myślą o możliwości dalszego rozwijania funkcjonalności bez konieczności przebudowy całej architektury. Modularny podział odpowiedzialności umożliwia niezależne rozszerzanie poszczególnych obszarów aplikacji.
 
 W przyszłości system może zostać rozbudowany między innymi o dodatkowe mechanizmy analizy obrazu, kolejne formaty multimedialne, nowe efekty przetwarzania dźwięku, dodatkowe źródła wejściowe oraz integracje z zewnętrznymi urządzeniami sterującymi.
 
-Takie podejście pozwala traktować MoonBase Studio jako rozwijalne środowisko realizacji transmisji audiowizualnych, w którym kolejne funkcjonalności mogą być dodawane bez naruszania podstawowego podziału odpowiedzialności pomiędzy interfejsem, logiką aplikacyjną, modelem projektu i silnikiem wykonawczym.
+Takie podejście pozwala traktować Moonbase Studio jako rozwijalne środowisko realizacji transmisji audiowizualnych, w którym kolejne funkcjonalności mogą być dodawane bez naruszania podstawowego podziału odpowiedzialności pomiędzy interfejsem, logiką aplikacyjną, modelem projektu i silnikiem wykonawczym.

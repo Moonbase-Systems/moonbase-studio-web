@@ -1,4 +1,4 @@
-# Data Models — MoonBase Studio
+# Data Models — Moonbase Studio
 
 All models are TypeScript `type`s in `layers/studio/app/models/` and validated by Zod in `layers/studio/app/schemas/`. Domain code must remain free of Vue/Pinia/render/runtime objects.
 
