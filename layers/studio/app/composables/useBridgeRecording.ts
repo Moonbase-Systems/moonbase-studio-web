@@ -21,6 +21,11 @@ const commandFailure = ref<RecordingFailure | null>(null);
 /** `since` of the state whose notice the operator closed. A newer state brings its notice back. */
 const closedSince = ref<string | null>(null);
 
+/** Opening the folder has its own wait and its own error: the notice of a recording has a Retry. */
+const openFolderPending = ref(false);
+/** Why the last attempt to open the folder failed: Bridge refused (no folder yet), or did not answer. */
+const openFolderError = ref<'missing' | 'no_answer' | null>(null);
+
 /**
  * The file this tab saw close. Bridge names its last file for good (`file` after `stopping`), so a
  * fresh tab would show a recording from last week. Only a stop seen here is news.
@@ -127,6 +132,28 @@ export function useBridgeRecording() {
     }
   }
 
+  /** Bridge may be asked to open its folder: the flag, and no request still waiting. */
+  const canOpenFolder = computed(() => bridge.canOpenRecordingFolder && !openFolderPending.value);
+
+  /**
+   * Opens Bridge's recording folder on the machine Bridge runs on. The command carries nothing:
+   * Bridge opens its own folder. A refusal usually means the folder is not made yet (it is made by
+   * the first recording).
+   */
+  async function openFolder() {
+    if (!canOpenFolder.value) {
+      return;
+    }
+    openFolderPending.value = true;
+    openFolderError.value = null;
+    const result = await bridge.send('recording.openFolder', {});
+    openFolderPending.value = false;
+    if (!result.ok) {
+      console.warn('[bridge] recording.openFolder failed', result.error);
+      openFolderError.value = result.error.kind === 'rejected' ? 'missing' : 'no_answer';
+    }
+  }
+
   function start() {
     if (controls.value.canStart) {
       void send('start');
@@ -172,6 +199,10 @@ export function useBridgeRecording() {
     recordingSince,
     notice,
     pending,
+    canOpenFolder,
+    openFolder,
+    openFolderPending,
+    openFolderError,
     recordsProgram,
     recordDisabled,
     record,

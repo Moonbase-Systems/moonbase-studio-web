@@ -78,7 +78,8 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - While a file is open (`starting`, `recording`, `stopping`) Bridge refuses another `project.id`. `foreignProgram` treats it like a running program, and the tab waits. Bridge sends `session.state` again when the recording ends, which wakes the sync.
 - Runtime samples are not dropped while only a recording runs.
 - `application/recording-errors.ts` maps each `details.reason` to a text that says what to do. An unknown reason gets a general text. `profile_invalid` can also be the answer to `recording.start`.
-- Not in the contract yet: `recording.openFolder` and `runtime.stats.recording`.
+- `runtime.stats.recording` (1.13) holds the recorder's own numbers: `bytes`, `fps`, `speed`, `skippedFrames`, `filledMs`, `droppedMs`, `freeBytes`. `application/recording-readout.ts` turns the last sample into rows for the recording section. It returns nothing unless a recording is `starting`, `recording` or `stopping`, because a late sample can arrive after `idle`. A missing field (Bridge older than 1.13) gives no rows, and `null` gives rows with "—".
+- `recording_open_folder` in `capabilities.features` (with `recording`) means `recording.openFolder {}` opens Bridge's own folder on the machine Bridge runs on. It carries nothing and answers `ack`. A refusal is `recording_failed` with `folder_unavailable` (the folder is made by the first recording). `useBridgeRecording.openFolder` keeps its own pending flag and error, apart from `notice`: the notice has a Retry that starts a recording.
 
 ## Benchmark (contract 1.10)
 

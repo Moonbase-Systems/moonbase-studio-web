@@ -21,6 +21,31 @@ describe('studio texts', () => {
     expect(keysOf('pl')).toEqual(keysOf('en'));
   });
 
+  it('has the texts of the recording readout of Bridge in both', () => {
+    for (const language of ['en', 'pl']) {
+      const keys = keysOf(language);
+      for (const key of [
+        'title',
+        'state',
+        'folder',
+        'file',
+        'size',
+        'free',
+        'fps',
+        'speed',
+        'skipped',
+        'filled',
+        'dropped',
+        'folderUnknown',
+      ]) {
+        expect(keys, `${language} ${key}`).toContain(`studio.bridgeRecording.readout.${key}`);
+      }
+      for (const key of ['openFolder', 'openFolderFailed']) {
+        expect(keys, `${language} ${key}`).toContain(`studio.bridgeRecording.${key}`);
+      }
+    }
+  });
+
   it('has the monitor texts of Bridge in both', () => {
     for (const language of ['en', 'pl']) {
       const keys = keysOf(language);

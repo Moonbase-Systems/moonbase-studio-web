@@ -135,6 +135,35 @@ describe('useBridgeConnectionStore', () => {
     expect(store.recording?.file).toBe('Wywiad-20261216-143012.mkv');
   });
 
+  it('opens the recording folder only with its own flag next to recording', () => {
+    const store = useBridgeConnectionStore();
+    const { client, emit } = fakeClient();
+    store.connect(client);
+    const base = {
+      status: 'connected' as const,
+      session: null,
+      rtmp: null,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      monitor: null,
+      recording: null,
+      benchmark: null,
+      media: null,
+      windows: null,
+    };
+    const features = (list: string[]) => ({
+      ...base,
+      hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features: list } },
+    });
+    emit(features(['recording']));
+    expect(store.canOpenRecordingFolder).toBe(false);
+    emit(features(['recording', 'recording_open_folder']));
+    expect(store.canOpenRecordingFolder).toBe(true);
+    emit(features(['recording_open_folder']));
+    expect(store.canOpenRecordingFolder).toBe(false);
+  });
+
   it('reports an incompatible Bridge with its version', () => {
     const store = useBridgeConnectionStore();
     const { client, emit } = fakeClient();
