@@ -608,6 +608,79 @@
         }
       ]
     },
+    "DirectorModule": {
+      "description": "One downloadable analysis package.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when `failed`."
+        },
+        "id": {
+          "description": "Package id, for example `face`.",
+          "type": "string"
+        },
+        "progress": {
+          "description": "0..1 while `downloading`, otherwise absent.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "signals": {
+          "description": "`Signal.kind` values the package sends in this Bridge now. Empty until it runs.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sizeBytes": {
+          "description": "Bytes Bridge downloads for it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/ModuleState",
+          "description": "Where it is."
+        },
+        "version": {
+          "description": "Version of the package Bridge installs.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state",
+        "sizeBytes",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "DirectorModulesStatePayload": {
+      "description": "Body of `director.modules.state`. Added in 1.15.",
+      "properties": {
+        "modules": {
+          "description": "Every package this Bridge offers, in a fixed order.",
+          "items": {
+            "$ref": "#/$defs/DirectorModule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "modules"
+      ],
+      "type": "object"
+    },
     "DirectorStatePayload": {
       "description": "Body of `director.state`.",
       "properties": {
@@ -896,6 +969,49 @@
         "films"
       ],
       "type": "object"
+    },
+    "ModuleError": {
+      "description": "Why a package failed.",
+      "properties": {
+        "code": {
+          "description": "Stable string, see [`module_error`]. Studio builds the text.",
+          "type": "string"
+        },
+        "message": {
+          "description": "Log text. Not shown to the operator as-is.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "ModuleState": {
+      "description": "Where a package is.",
+      "oneOf": [
+        {
+          "const": "missing",
+          "description": "Not on this machine.",
+          "type": "string"
+        },
+        {
+          "const": "downloading",
+          "description": "Bridge downloads and checks it.",
+          "type": "string"
+        },
+        {
+          "const": "ready",
+          "description": "Installed and checked.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The last install, or loading it, failed. `error` says why.",
+          "type": "string"
+        }
+      ]
     },
     "MonitorState": {
       "description": "What the headphone monitor Bridge plays is doing.",
@@ -1979,9 +2095,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.14",
+  "$id": "bridge-contract://server-frame/1.15",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.14.",
+  "description": "Frames Bridge sends to Studio. Contract 1.15.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -2277,6 +2393,23 @@
         },
         "type": {
           "const": "director.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The director packages Bridge offers and where each is. Sent with `director_modules` only.\nAdded in 1.15.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/DirectorModulesStatePayload"
+        },
+        "type": {
+          "const": "director.modules.state",
           "type": "string"
         }
       },

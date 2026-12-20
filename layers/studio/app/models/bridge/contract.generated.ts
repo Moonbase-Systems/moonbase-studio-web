@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 14 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 15 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.14.
+ * Commands Studio sends to Bridge. Contract 1.15.
  */
 export type ClientFrame =
   | {
@@ -108,6 +108,11 @@ export type ClientFrame =
       id: RequestId;
       payload: DirectorSetMode;
       type: "director.setMode";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorModulesInstall;
+      type: "director.modules.install";
     };
 
 /**
@@ -328,7 +333,17 @@ export interface DirectorSetMode {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.14.
+ * Body of `director.modules.install`. Added in 1.15.
+ */
+export interface DirectorModulesInstall {
+  /**
+   * Package id, see [`director_module`].
+   */
+  id: string;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.15.
  */
 export type ServerFrame =
   | {
@@ -400,6 +415,10 @@ export type ServerFrame =
   | {
       payload: DirectorStatePayload;
       type: "director.state";
+    }
+  | {
+      payload: DirectorModulesStatePayload;
+      type: "director.modules.state";
     };
 
 /**
@@ -482,6 +501,11 @@ export type MediaFilmState = "paused" | "stopped" | "ended";
  * What a signal is about.
  */
 export type SignalSubjectType = "person" | "camera";
+
+/**
+ * Where a package is.
+ */
+export type ModuleState = "missing" | "downloading" | "ready" | "failed";
 
 /**
  * Body of an `error` frame.
@@ -1413,7 +1437,62 @@ export interface SignalSubject {
 }
 
 /**
- * Body of GET /health. Contract 1.14.
+ * Body of `director.modules.state`. Added in 1.15.
+ */
+export interface DirectorModulesStatePayload {
+  /**
+   * Every package this Bridge offers, in a fixed order.
+   */
+  modules: DirectorModule[];
+}
+
+/**
+ * One downloadable analysis package.
+ */
+export interface DirectorModule {
+  /**
+   * Set when `failed`.
+   */
+  error?: ModuleError | null;
+  /**
+   * Package id, for example `face`.
+   */
+  id: string;
+  /**
+   * 0..1 while `downloading`, otherwise absent.
+   */
+  progress?: number | null;
+  /**
+   * `Signal.kind` values the package sends in this Bridge now. Empty until it runs.
+   */
+  signals: string[];
+  /**
+   * Bytes Bridge downloads for it.
+   */
+  sizeBytes: number;
+  state: ModuleState;
+  /**
+   * Version of the package Bridge installs.
+   */
+  version: string;
+}
+
+/**
+ * Why a package failed.
+ */
+export interface ModuleError {
+  /**
+   * Stable string, see [`module_error`]. Studio builds the text.
+   */
+  code: string;
+  /**
+   * Log text. Not shown to the operator as-is.
+   */
+  message: string;
+}
+
+/**
+ * Body of GET /health. Contract 1.15.
  */
 export interface HealthResponse {
   /**
@@ -1432,7 +1511,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.14.
+ * Body of POST /assets/missing, request and response. Contract 1.15.
  */
 export interface AssetList {
   /**

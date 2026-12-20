@@ -281,6 +281,49 @@ export const devicesList = {
   }
 } as const satisfies ClientFrame;
 
+export const directorModulesInstall = {
+  "type": "director.modules.install",
+  "id": "c-1",
+  "payload": {
+    "id": "face"
+  }
+} as const satisfies ClientFrame;
+
+export const directorModulesStateFailed = {
+  "type": "director.modules.state",
+  "payload": {
+    "modules": [
+      {
+        "id": "face",
+        "version": "1.0.0",
+        "state": "failed",
+        "sizeBytes": 84000000,
+        "error": {
+          "code": "checksum_mismatch",
+          "message": "model: sha256 abc, expected def"
+        },
+        "signals": []
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const directorModulesState = {
+  "type": "director.modules.state",
+  "payload": {
+    "modules": [
+      {
+        "id": "face",
+        "version": "1.0.0",
+        "state": "downloading",
+        "progress": 0.42,
+        "sizeBytes": 84000000,
+        "signals": []
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const directorSetMode = {
   "type": "director.setMode",
   "id": "c-12",
@@ -474,7 +517,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 14
+    "minor": 15
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -487,7 +530,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 14
+      "minor": 15
     },
     "client": {
       "name": "studio",
