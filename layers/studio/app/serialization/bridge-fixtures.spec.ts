@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { sceneDirectorEnabled, scenePeople } from '../models/studio.domain';
 import { bridgeFixtures } from './bridge-fixtures';
 import { parseProjectFile } from './project-file';
 
@@ -21,6 +22,27 @@ describe('Bridge project fixtures', () => {
       throw new Error(JSON.stringify(parsed.error.issues, null, 2));
     }
     expect(parsed.conflicts).toEqual([]);
+  });
+
+  it('studio-room.json shows the same people per scene as Bridge expects', () => {
+    const parsed = parseProjectFile(JSON.stringify(fixtures['studio-room.json']));
+    if (!parsed.ok) {
+      throw new Error('studio-room.json does not open');
+    }
+    const { project } = parsed;
+    const shown = Object.fromEntries(
+      project.scenes.map((scene) => [scene.name, scenePeople(project, scene.id).map((person) => person.name)]),
+    );
+    expect(shown).toEqual({
+      Wide: ['Host', 'Guest'],
+      Host: ['Host'],
+      Guest: ['Guest'],
+      Board: [],
+      'Hidden camera': [],
+    });
+    const enabled = Object.fromEntries(project.scenes.map((scene) => [scene.name, sceneDirectorEnabled(scene)]));
+    expect(enabled).toEqual({ Wide: true, Host: true, Guest: true, Board: false, 'Hidden camera': true });
+    expect(project.settings.director?.minShotMs).toBe(4000);
   });
 
   it('is the same document on every run', () => {

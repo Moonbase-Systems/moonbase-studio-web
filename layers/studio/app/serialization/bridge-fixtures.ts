@@ -26,6 +26,17 @@ import {
 import { createScene, setSceneBackground, setSceneDefaultTransition } from '../application/commands/scene-commands';
 import { createProject, initializeSession } from '../application/commands/session-commands';
 import { addSource, type SourceDefinition } from '../application/commands/source-commands';
+import {
+  addStudioCamera,
+  addStudioMicrophone,
+  addStudioPerson,
+  setSceneDirectorEnabled,
+  type StudioCameraDraft,
+  type StudioMicrophoneDraft,
+  type StudioPersonDraft,
+  updateDirectorSettings,
+  updateStudioRoom,
+} from '../application/commands/studio-commands';
 import { addTransition, type TransitionDraft } from '../application/commands/transition-commands';
 import { turnOnVisualSound } from '../application/commands/visual-sound-commands';
 import type { CommandContext } from '../application/context';
@@ -47,6 +58,7 @@ import type { ProjectFile } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
 import { createDefaultElementTransform } from '../models/scene-elements/scene-element-base.domain';
 import { createDefaultAnimationSourceFields } from '../models/source.domain';
+import type { DirectorSettings, StudioRoom } from '../models/studio.domain';
 import { toProjectFile } from './project-file';
 
 /** Stand-in digest for a fixture file: the name's character codes in hex, padded to 64 digits. */
@@ -171,6 +183,33 @@ class Builder {
 
   monitorDevice(deviceId: string | null): void {
     this.session = must(setMonitorDevice(this.session, deviceId, this.ctx), 'setMonitorDevice');
+  }
+
+  studioRoom(room: Partial<StudioRoom>): void {
+    this.session = must(updateStudioRoom(this.session, room, this.ctx), 'updateStudioRoom');
+  }
+
+  studioPerson(draft: StudioPersonDraft): string {
+    this.session = must(addStudioPerson(this.session, draft, this.ctx), `addStudioPerson ${draft.name}`);
+    return this.project.studio!.people.at(-1)!.id;
+  }
+
+  studioCamera(draft: StudioCameraDraft): string {
+    this.session = must(addStudioCamera(this.session, draft, this.ctx), `addStudioCamera ${draft.name}`);
+    return this.project.studio!.cameras.at(-1)!.id;
+  }
+
+  studioMicrophone(draft: StudioMicrophoneDraft): string {
+    this.session = must(addStudioMicrophone(this.session, draft, this.ctx), `addStudioMicrophone ${draft.name}`);
+    return this.project.studio!.microphones.at(-1)!.id;
+  }
+
+  sceneDirector(sceneId: string, enabled: boolean): void {
+    this.session = must(setSceneDirectorEnabled(this.session, sceneId, enabled, this.ctx), 'setSceneDirectorEnabled');
+  }
+
+  director(changes: Partial<DirectorSettings>): void {
+    this.session = must(updateDirectorSettings(this.session, changes, this.ctx), 'updateDirectorSettings');
   }
 
   id(): string {
@@ -474,6 +513,89 @@ const outputRtmp = (): ProjectFile => {
   return b.file();
 };
 
+/**
+ * A two-person talk with three cameras: who each scene shows, for Studio and Bridge alike.
+ * The room is 6 x 4 m. (0, 0) is a corner, 0 degrees looks toward +x and 90 toward +z. The cameras
+ * stand at the z = 0.3 wall and look into the room, the people sit at z = 2.5 and face the wall.
+ */
+const studioRoom = (): ProjectFile => {
+  const b = new Builder('Studio room');
+  const wide = b.scene('Wide');
+  const host = b.scene('Host');
+  const guest = b.scene('Guest');
+  const board = b.scene('Board');
+  const hidden = b.scene('Hidden camera');
+  const wideCam = b.source({ type: 'camera', name: 'Camera wide', deviceId: 'camera-1' });
+  const hostCam = b.source({ type: 'camera', name: 'Camera host', deviceId: 'camera-2' });
+  const guestCam = b.source({ type: 'camera', name: 'Camera guest', deviceId: 'camera-3' });
+  b.layer(wide, wideCam, 'Wide');
+  b.layer(host, hostCam, 'Host');
+  b.layer(guest, guestCam, 'Guest');
+  b.layer(board, b.source({ type: 'text', name: 'Title', content: 'Break' }), 'Title');
+  const hiddenLayer = b.layer(hidden, hostCam, 'Host hidden');
+  b.update(hidden, hiddenLayer, { visibility: false });
+  // Two microphone channels, as in `audioMixer()`.
+  b.layer(wide, b.source({ type: 'audio', name: 'Host mic', deviceId: 'mic-1' }));
+  b.layer(wide, b.source({ type: 'audio', name: 'Guest mic', deviceId: 'mic-2' }));
+  const [hostChannel, guestChannel] = b.current.audioMixer.channels;
+  b.studioRoom({ width: 6, depth: 4 });
+  const hostPerson = b.studioPerson({ name: 'Host', position: { x: 2, z: 2.5 }, rotationDeg: 270 });
+  const guestPerson = b.studioPerson({ name: 'Guest', position: { x: 4, z: 2.5 }, rotationDeg: 270 });
+  b.studioCamera({
+    name: 'Wide',
+    sourceId: wideCam,
+    position: { x: 3, z: 0.3 },
+    height: 1.6,
+    rotationDeg: 90,
+    fovDeg: 70,
+    shot: 'wide',
+    priority: 3,
+    target: { mode: 'auto', personIds: [hostPerson, guestPerson] },
+  });
+  b.studioCamera({
+    name: 'Host close',
+    sourceId: hostCam,
+    position: { x: 2.5, z: 0.3 },
+    height: 1.4,
+    rotationDeg: 103,
+    fovDeg: 30,
+    shot: 'close',
+    priority: 4,
+    target: { mode: 'manual', personIds: [hostPerson] },
+  });
+  b.studioCamera({
+    name: 'Guest close',
+    sourceId: guestCam,
+    position: { x: 3.5, z: 0.3 },
+    height: 1.4,
+    rotationDeg: 77,
+    fovDeg: 30,
+    shot: 'close',
+    priority: 4,
+    target: { mode: 'manual', personIds: [guestPerson] },
+  });
+  b.studioMicrophone({
+    name: 'Host mic',
+    channelId: hostChannel!.id,
+    personId: hostPerson,
+    position: { x: 2, z: 2.2 },
+  });
+  b.studioMicrophone({
+    name: 'Guest mic',
+    channelId: guestChannel!.id,
+    personId: guestPerson,
+    position: { x: 4, z: 2.2 },
+  });
+  for (const scene of [wide, host, guest, hidden]) {
+    b.sceneDirector(scene, true);
+  }
+  b.director({
+    minShotMs: 4000,
+    analyses: { speaker: { enabled: true, weight: 1 }, occlusion: { enabled: false, weight: 0.5 } },
+  });
+  return b.file();
+};
+
 /** File name → document. The names are what Bridge tests open. */
 export const bridgeFixtures = (): Record<string, ProjectFile> => ({
   'empty.json': empty(),
@@ -488,4 +610,5 @@ export const bridgeFixtures = (): Record<string, ProjectFile> => ({
   'transitions.json': transitions(),
   'fractional-fps.json': fractionalFps(),
   'output-rtmp.json': outputRtmp(),
+  'studio-room.json': studioRoom(),
 });

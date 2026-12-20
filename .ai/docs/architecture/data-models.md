@@ -29,12 +29,13 @@ All models are TypeScript `type`s in `layers/studio/app/models/` and validated b
 | `assets`      | `Asset[]`         | yes      | may be empty                                        |
 | `audioMixer`  | `AudioMixer`      | yes      |                                                     |
 | `transitions` | `Transition[]`    | yes      | library of definitions                              |
+| `studio`      | `VirtualStudio`   | no       | format 5; see VirtualStudio                         |
 | `history`     | `ProjectHistory`  | yes      | _session_ — empty after load                        |
 | `metadata`    | `ProjectMetadata` | yes      | createdAt, updatedAt, schema hints                  |
 
 **Relations:** owns scenes, sources, assets, mixer, transitions, history.
 
-**Validation:** unique IDs within each collection; all `sourceId` / `assetId` references resolve inside the project.
+**Validation:** unique IDs within each collection; all `sourceId` / `assetId` references resolve inside the project. References from `studio` to sources, channels and people may dangle (ADR-013).
 
 ---
 
@@ -47,6 +48,7 @@ All models are TypeScript `type`s in `layers/studio/app/models/` and validated b
 | `audio`         | `ProjectAudioSettings`  | yes      | sampleRate, channels                    |
 | `output`        | `ProjectOutputSettings` | yes      | transmission slot; not the output frame |
 | `preferences`   | `ProjectPreferences`    | yes      | editor defaults for this project        |
+| `director`      | `DirectorSettings`      | no       | format 5; absent means the defaults     |
 
 Do not mix with editor state on `studioSession` (selection, open panels).
 
@@ -85,6 +87,7 @@ Do not mix with editor state on `studioSession` (selection, open panels).
 | --------------------- | ---------------------- | -------- | --------------------------------------------------------------------------- |
 | `defaultTransitionId` | `TransitionId \| null` | yes      | project transition library                                                  |
 | `active`              | `boolean`              | no       | optional hint; the editor tracks the active scene on `studioSession.editor` |
+| `director`            | `{ enabled: boolean }` | no       | format 5; absent means the director may not choose the scene                |
 
 ---
 
@@ -348,6 +351,27 @@ Deleting a sound does not delete its asset. Deleting an asset fails while a soun
 
 ---
 
+## VirtualStudio
+
+**Purpose:** The room, cameras, people and microphones of one project (format 5, ADR-013). Optional: absent means a project without a studio. Domain types are in `models/studio.domain.ts`.
+
+Axes: (0, 0) is a room corner, `x` grows to `room.width`, `z` to `room.depth`, all in metres. `rotationDeg` 0 looks toward +x and 90 toward +z.
+
+| Field         | Type                 | Notes                                             |
+| ------------- | -------------------- | ------------------------------------------------- |
+| `room`        | `{ width, depth }`   | metres, > 0 and at most 100                       |
+| `cameras`     | `StudioCamera[]`     | one camera per `sourceId`                         |
+| `people`      | `StudioPerson[]`     | `id`, `name`, `position`, `rotationDeg`           |
+| `microphones` | `StudioMicrophone[]` | `id`, `name`, `channelId`, `personId`, `position` |
+
+`StudioCamera`: `id`, `name`, `sourceId`, `position`, `height` (0–10 m), `rotationDeg`, `fovDeg` (10–150), `shot` (`close`, `medium`, `wide`), `priority` (1–5), `target` (`mode` `auto` or `manual`, `personIds`).
+
+`DirectorSettings` (`project.settings.director`): `minShotMs` (500–60000, default 3000), `switchMargin` (0–1, 0.15), `speakerHoldMs` (0–10000, 1000), `speechThresholdDb` (-90–0, -40), `analyses` (map of analysis id to `{ enabled, weight 0–5 }`, default empty).
+
+**Who a scene shows:** the people of `studio.people`, in that order, whose id is in `target.personIds` of a studio camera whose `sourceId` is drawn by a visible element of the scene. Elements without a `sourceId` (`overlay`, `audioVisual`) do not count. Ids without a person are skipped. Bridge computes the same on `Project::scene_people`; both are tested on `studio-room.json`.
+
+---
+
 ## ProjectHistory (_session_)
 
 | Field    | Type             | Required |
@@ -371,12 +395,12 @@ Deleting a sound does not delete its asset. Deleting an asset fails while a soun
 
 ```ts
 type ProjectFile = {
-  formatVersion: 4;
+  formatVersion: 5;
   project: Omit<Project, 'history'>;
 };
 ```
 
-On load: migrate `formatVersion: 1` to v2, v2 to v3 (project audio channels), then v3 to v4 (output profile). The v4 step copies `settings.video` width, height and frame rate into `settings.outputProfile` and assigns its id once. A later read of the saved v4 file keeps that id. A conflicting audio strip becomes a neutral channel and a session report; the file is not written until the user saves. Validate with Zod, attach empty `history: { past: [], future: [], limit }`. Unknown versions fail validation.
+On load: migrate `formatVersion: 1` to v2, v2 to v3 (project audio channels), then v3 to v4 (output profile), then v4 to v5 (virtual studio and director settings; only the number changes). The v4 step copies `settings.video` width, height and frame rate into `settings.outputProfile` and assigns its id once. A later read of the saved v4 file keeps that id. A conflicting audio strip becomes a neutral channel and a session report; the file is not written until the user saves. Validate with Zod, attach empty `history: { past: [], future: [], limit }`. Unknown versions fail validation.
 
 An `audioVisual` layer stores `channelId` and enables that project channel in the scene. The strip lives on the channel.
 
