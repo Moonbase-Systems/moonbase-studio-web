@@ -1,0 +1,9 @@
+{
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-browser",
+    "elementId": "el-browser",
+    "code": "page_failed",
+    "message": "the page did not finish loading within 20 s"
+  }
+}

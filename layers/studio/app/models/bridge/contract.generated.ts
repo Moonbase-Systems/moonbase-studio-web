@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 13 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 14 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.13.
+ * Commands Studio sends to Bridge. Contract 1.14.
  */
 export type ClientFrame =
   | {
@@ -311,7 +311,7 @@ export interface MediaControl {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.13.
+ * Frames Bridge sends to Studio. Contract 1.14.
  */
 export type ServerFrame =
   | {
@@ -1261,7 +1261,7 @@ export interface MediaFilm {
 }
 
 /**
- * Body of GET /health. Contract 1.13.
+ * Body of GET /health. Contract 1.14.
  */
 export interface HealthResponse {
   /**
@@ -1280,7 +1280,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.13.
+ * Body of POST /assets/missing, request and response. Contract 1.14.
  */
 export interface AssetList {
   /**

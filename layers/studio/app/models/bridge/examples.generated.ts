@@ -338,7 +338,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 13
+    "minor": 14
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -351,7 +351,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 13
+      "minor": 14
     },
     "client": {
       "name": "studio",
@@ -747,6 +747,16 @@ export const sourceErrorAssetMissing = {
   }
 } as const satisfies ServerFrame;
 
+export const sourceErrorBrowserCrashed = {
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-browser",
+    "elementId": "el-browser",
+    "code": "browser_crashed",
+    "message": "the page's process stopped"
+  }
+} as const satisfies ServerFrame;
+
 export const sourceErrorDeviceBusy = {
   "type": "source.error",
   "payload": {
@@ -754,6 +764,16 @@ export const sourceErrorDeviceBusy = {
     "elementId": "el-camera",
     "code": "device_busy",
     "message": "Logitech C922 Pro Stream Webcam is in use by another program"
+  }
+} as const satisfies ServerFrame;
+
+export const sourceErrorPageFailed = {
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-browser",
+    "elementId": "el-browser",
+    "code": "page_failed",
+    "message": "the page did not finish loading within 20 s"
   }
 } as const satisfies ServerFrame;
 
