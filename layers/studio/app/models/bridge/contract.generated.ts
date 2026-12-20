@@ -1360,11 +1360,12 @@ export interface SceneScore {
  */
 export interface RuleContribution {
   /**
-   * `speaker`, `shot`, `priority`.
+   * `speaker`, `shot`, `priority`, `occlusion`.
    */
   rule: string;
   /**
-   * Weighted share of the score. The contributions of a scene add up to its score.
+   * Weighted share of the score. The contributions of a scene add up to its score. Negative
+   * for `occlusion`, which is listed only when it lowers the score.
    */
   value: number;
 }
@@ -1382,7 +1383,7 @@ export interface Signal {
    */
   confidence: number;
   /**
-   * `speaking`, `audio_level`; later `occluded`, `face_visible`.
+   * `speaking`, `audio_level`, `occluded`; later `face_visible`.
    */
   kind: string;
   /**

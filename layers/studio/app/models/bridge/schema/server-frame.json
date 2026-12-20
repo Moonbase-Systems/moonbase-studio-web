@@ -1365,11 +1365,11 @@
       "description": "Share of one rule in a score.",
       "properties": {
         "rule": {
-          "description": "`speaker`, `shot`, `priority`.",
+          "description": "`speaker`, `shot`, `priority`, `occlusion`.",
           "type": "string"
         },
         "value": {
-          "description": "Weighted share of the score. The contributions of a scene add up to its score.",
+          "description": "Weighted share of the score. The contributions of a scene add up to its score. Negative\nfor `occlusion`, which is listed only when it lowers the score.",
           "format": "double",
           "type": "number"
         }
@@ -1659,7 +1659,7 @@
           "type": "number"
         },
         "kind": {
-          "description": "`speaking`, `audio_level`; later `occluded`, `face_visible`.",
+          "description": "`speaking`, `audio_level`, `occluded`; later `face_visible`.",
           "type": "string"
         },
         "source": {

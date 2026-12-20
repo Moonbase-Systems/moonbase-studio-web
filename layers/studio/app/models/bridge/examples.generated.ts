@@ -362,6 +362,18 @@ export const directorState = {
         "at": "2026-12-19T18:00:05.1Z",
         "ttlMs": 500,
         "source": "speaker"
+      },
+      {
+        "kind": "occluded",
+        "subject": {
+          "type": "camera",
+          "id": "camera-2"
+        },
+        "value": 0,
+        "confidence": 1,
+        "at": "2026-12-19T18:00:05.1Z",
+        "ttlMs": 1500,
+        "source": "occlusion"
       }
     ],
     "scores": [
