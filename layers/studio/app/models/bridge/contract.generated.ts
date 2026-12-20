@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 13 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 14 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.13.
+ * Commands Studio sends to Bridge. Contract 1.14.
  */
 export type ClientFrame =
   | {
@@ -103,6 +103,11 @@ export type ClientFrame =
       id: RequestId;
       payload: MediaControl;
       type: "media.control";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorSetMode;
+      type: "director.setMode";
     };
 
 /**
@@ -131,6 +136,11 @@ export type MediaAction = "play" | "pause" | "stop" | "restart";
  * Source id from the project document.
  */
 export type SourceId = string;
+
+/**
+ * Who picks the Program scene.
+ */
+export type DirectorMode = "auto" | "manual";
 
 /**
  * Body of the `hello` command.
@@ -311,7 +321,14 @@ export interface MediaControl {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.13.
+ * Body of `director.setMode`.
+ */
+export interface DirectorSetMode {
+  mode: DirectorMode;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.14.
  */
 export type ServerFrame =
   | {
@@ -379,6 +396,10 @@ export type ServerFrame =
   | {
       payload: MediaStatePayload;
       type: "media.state";
+    }
+  | {
+      payload: DirectorStatePayload;
+      type: "director.state";
     };
 
 /**
@@ -456,6 +477,11 @@ export type BenchmarkState = "idle" | "running" | "completed" | "cancelled" | "f
  * What a film is doing, when it does not simply play.
  */
 export type MediaFilmState = "paused" | "stopped" | "ended";
+
+/**
+ * What a signal is about.
+ */
+export type SignalSubjectType = "person" | "camera";
 
 /**
  * Body of an `error` frame.
@@ -1261,7 +1287,132 @@ export interface MediaFilm {
 }
 
 /**
- * Body of GET /health. Contract 1.13.
+ * Body of `director.state`.
+ */
+export interface DirectorStatePayload {
+  /**
+   * `null` when there is no Program scene.
+   */
+  decision?: DirectorDecision | null;
+  /**
+   * The director stopped after an internal failure. The mode is `manual` and stays so, and
+   * `decision` is `null`.
+   */
+  failed?: boolean;
+  mode: DirectorMode;
+  /**
+   * Scenes the director evaluates, in document order, in both modes.
+   */
+  scores: SceneScore[];
+  /**
+   * Signals that have not expired.
+   */
+  signals: Signal[];
+}
+
+/**
+ * The scene on Program and why it is there.
+ */
+export interface DirectorDecision {
+  /**
+   * RFC 3339: when it was chosen (or when manual mode began).
+   */
+  at: string;
+  reason: DecisionReason;
+  sceneId: SceneId;
+}
+
+/**
+ * Why the director chose a scene.
+ */
+export interface DecisionReason {
+  /**
+   * The camera that shows the speaker.
+   */
+  cameraId?: string | null;
+  /**
+   * Stable string, see [`director_reason`]. Studio builds the text.
+   */
+  code: string;
+  /**
+   * The speaker, when the scene shows exactly one.
+   */
+  personId?: string | null;
+}
+
+/**
+ * Score of one scene.
+ */
+export interface SceneScore {
+  /**
+   * Where the score comes from.
+   */
+  contributions: RuleContribution[];
+  sceneId: SceneId;
+  /**
+   * 0..1.
+   */
+  score: number;
+}
+
+/**
+ * Share of one rule in a score.
+ */
+export interface RuleContribution {
+  /**
+   * `speaker`, `shot`, `priority`.
+   */
+  rule: string;
+  /**
+   * Weighted share of the score. The contributions of a scene add up to its score.
+   */
+  value: number;
+}
+
+/**
+ * One observation of one analysis. The common format of every analysis.
+ */
+export interface Signal {
+  /**
+   * RFC 3339: the moment the signal describes.
+   */
+  at: string;
+  /**
+   * 0..1.
+   */
+  confidence: number;
+  /**
+   * `speaking`, `audio_level`; later `occluded`, `face_visible`.
+   */
+  kind: string;
+  /**
+   * Id of the analysis that made it, for example `speaker`.
+   */
+  source: string;
+  subject: SignalSubject;
+  /**
+   * How long after `at` the signal counts.
+   */
+  ttlMs: number;
+  /**
+   * 0..1.
+   */
+  value: number;
+}
+
+/**
+ * The thing a signal describes.
+ */
+export interface SignalSubject {
+  /**
+   * Person or studio camera id from the document.
+   */
+  id: string;
+  type: SignalSubjectType;
+}
+
+/**
+ * Body of GET /health. Contract 1.14.
  */
 export interface HealthResponse {
   /**
@@ -1280,7 +1431,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.13.
+ * Body of POST /assets/missing, request and response. Contract 1.14.
  */
 export interface AssetList {
   /**

@@ -77,6 +77,34 @@
       },
       "type": "object"
     },
+    "DirectorMode": {
+      "description": "Who picks the Program scene.",
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "The director picks the scene.",
+          "type": "string"
+        },
+        {
+          "const": "manual",
+          "description": "The operator picks the scene.",
+          "type": "string"
+        }
+      ]
+    },
+    "DirectorSetMode": {
+      "description": "Body of `director.setMode`.",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/DirectorMode",
+          "description": "The mode to switch to."
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    },
     "Empty": {
       "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
       "type": "object"
@@ -317,9 +345,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.13",
+  "$id": "bridge-contract://client-frame/1.14",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.13.",
+  "description": "Commands Studio sends to Bridge. Contract 1.14.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -710,6 +738,27 @@
         },
         "type": {
           "const": "media.control",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Switch the director between auto and manual. Added in 1.14.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/DirectorSetMode"
+        },
+        "type": {
+          "const": "director.setMode",
           "type": "string"
         }
       },
