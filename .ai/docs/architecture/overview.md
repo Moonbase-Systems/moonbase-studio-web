@@ -4,7 +4,7 @@
 
 Moonbase Studio is a video scene composition application. Users manage multiple projects, build scenes from elements and groups, reuse image/audio sources, configure an audio mixer, and define enter/exit media plus transitions between scenes.
 
-`moonbase-studio-web` edits that document. Moonbase Bridge renders Program Output and publishes RTMP. Moonbase AI scores cameras and does not write the project. See [ADR-010](./decisions.md).
+`moonbase-studio-web` edits that document. Moonbase Bridge renders Program Output and publishes RTMP. The director in Bridge picks scenes and does not write the project. See [ADR-010](./decisions.md) and ADR-013.
 
 This document describes the domain data architecture implemented in `layers/studio`. It does not describe the Bridge render or audio runtime.
 
