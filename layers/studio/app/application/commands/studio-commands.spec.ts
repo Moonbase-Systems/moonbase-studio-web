@@ -189,6 +189,16 @@ describe('studio commands', () => {
     expect(session.project!.settings.director).toBeUndefined();
   });
 
+  it('accepts the extremes the options can write', () => {
+    const { session, ctx } = setup();
+    for (const changes of [
+      { minShotMs: 500, switchMargin: 0, speakerHoldMs: 0, speechThresholdDb: -60 },
+      { minShotMs: 60000, switchMargin: 1, speakerHoldMs: 10000, speechThresholdDb: 0 },
+    ]) {
+      expect(updateDirectorSettings(session, changes, ctx).ok).toBe(true);
+    }
+  });
+
   it('survives a save and a load', () => {
     const { session, ctx, cameraSourceId } = setup();
     const added = addStudioCamera(session, cameraDraft(cameraSourceId), ctx);

@@ -551,6 +551,43 @@
         "transport_raw": "Raw RGBA"
       },
       "close": "Close",
+      "director": {
+        "analyses": {
+          "group": "Analyses and weights",
+          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing.",
+          "kind": {
+            "builtin": "Built in",
+            "package": "Package",
+            "rule": "Rule"
+          },
+          "off": "Off",
+          "on": "On",
+          "soon": "Soon",
+          "toggle": "{rule}: on",
+          "weight": "{value} / 5",
+          "weightSegment": "{rule}: weight {value} of 5"
+        },
+        "mode": {
+          "group": "Mode",
+          "hint": "Picking a scene by hand during a stream switches to manual takeover at once.",
+          "title": "Automatic scene choice"
+        },
+        "noProject": "Open a project to set up the director.",
+        "packages": {
+          "face": "Face detection",
+          "group": "Packages",
+          "hint": "Image analysis packages come in a later version. Until then the director scores scenes by sound.",
+          "soon": "Soon"
+        },
+        "switching": {
+          "group": "Switching",
+          "hint": "Values out of range are clamped: shot 0.5–60 s, lead 0–1, hold 0–10 s, speech threshold −60 to 0 dB.",
+          "hold": "Speaker hold",
+          "margin": "Score lead",
+          "minShot": "Shortest shot",
+          "threshold": "Speech threshold"
+        }
+      },
       "fields": {
         "audioBitrateKbps": "Audio bitrate, kb/s",
         "audioCodec": "Codec",
@@ -681,6 +718,7 @@
         "connection": "Connection",
         "control": "Control",
         "devices": "Devices",
+        "director": "Director",
         "picture": "Picture",
         "readout": "Readout",
         "recording": "Recording",

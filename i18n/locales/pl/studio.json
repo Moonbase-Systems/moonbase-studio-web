@@ -551,6 +551,43 @@
         "transport_raw": "Surowe RGBA"
       },
       "close": "Zamknij",
+      "director": {
+        "analyses": {
+          "group": "Analizy i wagi",
+          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi.",
+          "kind": {
+            "builtin": "Wbudowana",
+            "package": "Pakiet",
+            "rule": "Reguła"
+          },
+          "off": "Wyłączona",
+          "on": "Włączona",
+          "soon": "Wkrótce",
+          "toggle": "{rule}: włączona",
+          "weight": "{value} / 5",
+          "weightSegment": "{rule}: waga {value} z 5"
+        },
+        "mode": {
+          "group": "Tryb",
+          "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
+          "title": "Automatyczny wybór sceny"
+        },
+        "noProject": "Otwórz projekt, żeby ustawić realizatora.",
+        "packages": {
+          "face": "Wykrywanie twarzy",
+          "group": "Pakiety",
+          "hint": "Pakiety analiz obrazu przyjdą w kolejnej wersji. Do tego czasu realizator ocenia sceny po dźwięku.",
+          "soon": "Wkrótce"
+        },
+        "switching": {
+          "group": "Przełączanie",
+          "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
+          "hold": "Podtrzymanie mówcy",
+          "margin": "Próg poprawy oceny",
+          "minShot": "Minimalny czas ujęcia",
+          "threshold": "Próg mowy"
+        }
+      },
       "fields": {
         "audioBitrateKbps": "Bitrate dźwięku, kb/s",
         "audioCodec": "Kodek",
@@ -681,6 +718,7 @@
         "connection": "Połączenie",
         "control": "Sterowanie",
         "devices": "Urządzenia",
+        "director": "Realizator",
         "picture": "Obraz",
         "readout": "Odczyt",
         "recording": "Nagranie",

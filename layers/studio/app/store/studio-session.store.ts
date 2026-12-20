@@ -64,7 +64,7 @@ import type {
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
-import type { StudioRoom } from '../models/studio.domain';
+import type { DirectorSettings, StudioRoom } from '../models/studio.domain';
 import type { AudioMigrationConflict } from '../serialization/audio-migration';
 
 const deepFreeze = (value: unknown): void => {
@@ -172,6 +172,7 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       service.updateStudioMicrophone(microphoneId, changes),
     removeStudioMicrophone: (microphoneId: MicrophoneId) => service.removeStudioMicrophone(microphoneId),
     setSceneDirectorEnabled: (sceneId: SceneId, enabled: boolean) => service.setSceneDirectorEnabled(sceneId, enabled),
+    updateDirectorSettings: (changes: Partial<DirectorSettings>) => service.updateDirectorSettings(changes),
     selectLayer: (layerId: ElementId) => service.selectLayer(layerId),
     selectOverlaySound: (soundId: OverlaySoundId) => service.selectOverlaySound(soundId),
     selectGlobalChannel: (channelId: ChannelId) => service.selectGlobalChannel(channelId),
