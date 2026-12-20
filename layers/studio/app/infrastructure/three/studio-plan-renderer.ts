@@ -5,16 +5,25 @@ import {
   PerspectiveCamera,
   Raycaster,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 
-import { perspectivePose, topViewFrustum } from '../../application/studio-geometry';
+import {
+  clampToRoom,
+  floorPointFromRay,
+  headingDeg,
+  perspectivePose,
+  snapDeg,
+  topViewFrustum,
+} from '../../application/studio-geometry';
 import type { StudioPlanModel } from '../../application/studio-plan-model';
 import type { StudioItemRef } from '../../models/editor.domain';
-import { pickAt } from './studio-plan-pick';
+import type { FloorPoint } from '../../models/studio.domain';
+import { pickAt, type StudioPick } from './studio-plan-pick';
 import { createPlanScene } from './studio-plan-scene';
 import type { StudioPlanColors } from './three-colors';
 
@@ -22,6 +31,11 @@ export type StudioPlanView = 'perspective' | 'top';
 
 export type StudioPlanCallbacks = {
   select(ref: StudioItemRef | null): void;
+  /** A drag of an item, or of the rotation handle of a camera (`{ kind: 'camera', id }`), begins. */
+  dragStart(ref: StudioItemRef): void;
+  dragMove(ref: StudioItemRef, position: FloorPoint): void;
+  rotateMove(cameraId: string, rotationDeg: number): void;
+  dragEnd(cancelled: boolean): void;
 };
 
 /** Pointer travel (px) under which a press and release count as a click. */
@@ -88,40 +102,179 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
 
   const activeCamera = () => (view === 'perspective' ? perspective : top);
 
-  // The pointer listeners come first (capture phase), so gestures can later keep the controls out of the way.
+  // The pointer listeners come first (capture phase) so a press on an item can switch the controls off
+  // before they see it.
   const raycaster = new Raycaster();
-  let pressed: { x: number; y: number } | null = null;
+  const canvas = renderer.domElement;
+
+  type Press = {
+    pointerId: number;
+    x: number;
+    y: number;
+    hit: StudioPick;
+    /** Grab offset: item position minus the floor point under the pointer at the press. */
+    offset: FloorPoint;
+    started: boolean;
+    /** Value to go back to on Escape. */
+    original: { position: FloorPoint } | { rotationDeg: number } | null;
+  };
+  let press: Press | null = null;
 
   const ndcOf = (event: PointerEvent) => {
-    const box = renderer.domElement.getBoundingClientRect();
+    const box = canvas.getBoundingClientRect();
     return {
       x: ((event.clientX - box.left) / box.width) * 2 - 1,
       y: -(((event.clientY - box.top) / box.height) * 2 - 1),
     };
   };
 
+  /** The point of the floor under the pointer, or `null` when the ray does not reach it. */
+  const floorPointAt = (event: PointerEvent): FloorPoint | null => {
+    const ndc = ndcOf(event);
+    raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), activeCamera());
+    return floorPointFromRay(raycaster.ray.origin, raycaster.ray.direction);
+  };
+
+  const itemOf = (ref: StudioItemRef) => model?.items.find((item) => item.kind === ref.kind && item.id === ref.id);
+
+  const endPress = () => {
+    const finished = press;
+    press = null;
+    window.removeEventListener('keydown', onKeyDown);
+    controls.enabled = true;
+    canvas.style.cursor = '';
+    if (finished && canvas.hasPointerCapture(finished.pointerId)) {
+      canvas.releasePointerCapture(finished.pointerId);
+    }
+  };
+
+  /** Puts the value from before the drag back and ends the gesture as cancelled. */
+  function cancelPress() {
+    const current = press;
+    if (!current) {
+      return;
+    }
+    const { hit, original, started } = current;
+    if (started && original) {
+      if (hit?.kind === 'handle' && 'rotationDeg' in original) {
+        callbacks.rotateMove(hit.cameraId, original.rotationDeg);
+      } else if (hit?.kind === 'item' && 'position' in original) {
+        callbacks.dragMove(hit.ref, original.position);
+      }
+    }
+    endPress();
+    if (started) {
+      callbacks.dragEnd(true);
+    }
+  }
+
+  /** Escape during a drag cancels it. */
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !press?.started) {
+      return;
+    }
+    event.preventDefault();
+    cancelPress();
+  }
+
   const onPointerDown = (event: PointerEvent) => {
-    pressed = { x: event.clientX, y: event.clientY };
-  };
-  const onPointerCancel = () => {
-    pressed = null;
-  };
-  const onPointerUp = (event: PointerEvent) => {
-    const start = pressed;
-    pressed = null;
-    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= CLICK_SLOP_PX) {
+    if (press || event.button !== 0) {
       return;
     }
     const hit = pickAt(raycaster, activeCamera(), ndcOf(event), planScene.root);
-    if (hit?.kind === 'handle') {
-      return;
+    const floor = floorPointAt(event);
+    let offset: FloorPoint = { x: 0, z: 0 };
+    let original: Press['original'] = null;
+    if (hit?.kind === 'item') {
+      const item = itemOf(hit.ref);
+      if (item && floor) {
+        offset = { x: item.position.x - floor.x, z: item.position.z - floor.z };
+        original = { position: { ...item.position } };
+      }
+    } else if (hit?.kind === 'handle') {
+      const item = itemOf({ kind: 'camera', id: hit.cameraId });
+      if (item?.kind === 'camera') {
+        original = { rotationDeg: item.rotationDeg };
+      }
     }
-    callbacks.select(hit ? hit.ref : null);
+    press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, hit, offset, started: false, original };
+    if (hit && original) {
+      // The controls would turn the view. Keep the press for the item.
+      controls.enabled = false;
+      canvas.setPointerCapture(event.pointerId);
+    }
   };
 
-  renderer.domElement.addEventListener('pointerdown', onPointerDown, { capture: true });
-  renderer.domElement.addEventListener('pointerup', onPointerUp, { capture: true });
-  renderer.domElement.addEventListener('pointercancel', onPointerCancel, { capture: true });
+  const onPointerMove = (event: PointerEvent) => {
+    const current = press;
+    if (current && event.pointerId !== current.pointerId) {
+      return;
+    }
+    if (!current) {
+      const hover = pickAt(raycaster, activeCamera(), ndcOf(event), planScene.root);
+      canvas.style.cursor = hover ? 'grab' : '';
+      return;
+    }
+    if (!current.hit || !current.original) {
+      return;
+    }
+    if (!current.started) {
+      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < CLICK_SLOP_PX) {
+        return;
+      }
+      current.started = true;
+      canvas.style.cursor = 'grabbing';
+      window.addEventListener('keydown', onKeyDown);
+      const ref: StudioItemRef =
+        current.hit.kind === 'handle' ? { kind: 'camera', id: current.hit.cameraId } : current.hit.ref;
+      callbacks.select(ref);
+      callbacks.dragStart(ref);
+    }
+    const floor = floorPointAt(event);
+    if (!floor || !model) {
+      return;
+    }
+    if (current.hit.kind === 'handle') {
+      const camera = itemOf({ kind: 'camera', id: current.hit.cameraId });
+      if (camera) {
+        const heading = headingDeg(camera.position, floor);
+        callbacks.rotateMove(current.hit.cameraId, event.shiftKey ? snapDeg(heading, 15) : Math.round(heading));
+      }
+    } else {
+      const target = clampToRoom({ x: floor.x + current.offset.x, z: floor.z + current.offset.z }, model.room);
+      callbacks.dragMove(current.hit.ref, target);
+    }
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    const current = press;
+    if (!current || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const moved = Math.hypot(event.clientX - current.x, event.clientY - current.y) >= CLICK_SLOP_PX;
+    endPress();
+    if (current.started) {
+      callbacks.dragEnd(false);
+    } else if (!moved) {
+      // A click. A handle is not a selectable thing: the camera stays selected.
+      if (current.hit?.kind !== 'handle') {
+        callbacks.select(current.hit ? current.hit.ref : null);
+      }
+    }
+  };
+
+  /** A cancelled pointer, or one that lost its capture, ends the drag like Escape does. */
+  const onPointerCancel = (event: PointerEvent) => {
+    if (press && event.pointerId === press.pointerId) {
+      cancelPress();
+    }
+  };
+
+  canvas.addEventListener('pointerdown', onPointerDown, { capture: true });
+  canvas.addEventListener('pointermove', onPointerMove, { capture: true });
+  canvas.addEventListener('pointerup', onPointerUp, { capture: true });
+  canvas.addEventListener('pointercancel', onPointerCancel, { capture: true });
+  canvas.addEventListener('lostpointercapture', onPointerCancel, { capture: true });
 
   const controls: OrbitControls = new OrbitControls(perspective, renderer.domElement);
   controls.enableDamping = false;
@@ -242,9 +395,12 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     if (frame !== 0) {
       cancelAnimationFrame(frame);
     }
-    renderer.domElement.removeEventListener('pointerdown', onPointerDown, { capture: true });
-    renderer.domElement.removeEventListener('pointerup', onPointerUp, { capture: true });
-    renderer.domElement.removeEventListener('pointercancel', onPointerCancel, { capture: true });
+    window.removeEventListener('keydown', onKeyDown);
+    canvas.removeEventListener('pointerdown', onPointerDown, { capture: true });
+    canvas.removeEventListener('pointermove', onPointerMove, { capture: true });
+    canvas.removeEventListener('pointerup', onPointerUp, { capture: true });
+    canvas.removeEventListener('pointercancel', onPointerCancel, { capture: true });
+    canvas.removeEventListener('lostpointercapture', onPointerCancel, { capture: true });
     resizeObserver.disconnect();
     controls.dispose();
     planScene.dispose();

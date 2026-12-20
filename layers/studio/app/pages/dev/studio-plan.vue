@@ -107,6 +107,20 @@ onMounted(() => {
     store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
   }
   ready.value = true;
+
+  // ?cycle=20 closes and opens the view 20 times, to watch the WebGL contexts in the console.
+  const cycles = Number(route.query.cycle ?? 0);
+  if (cycles > 0) {
+    void (async () => {
+      for (let step = 0; step < cycles; step += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        ready.value = false;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        ready.value = true;
+      }
+      console.info('studio-plan cycles done');
+    })();
+  }
 });
 </script>
 

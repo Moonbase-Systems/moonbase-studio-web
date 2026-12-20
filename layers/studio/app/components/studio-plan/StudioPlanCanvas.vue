@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { toStudioPlanModel } from '../../application/studio-plan-model';
+import { roundMeters } from '../../application/studio-plan-view';
 import type { StudioPlanRenderer } from '../../infrastructure/three/studio-plan-renderer';
 import { rgbTripletToHex, type StudioPlanColors } from '../../infrastructure/three/three-colors';
+import type { StudioItemRef } from '../../models/editor.domain';
+import type { FloorPoint } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 
 const props = defineProps<{ view: 'perspective' | 'top'; showGrid: boolean; showCones: boolean }>();
@@ -39,6 +42,55 @@ function readColors(): StudioPlanColors | null {
   return colors as StudioPlanColors;
 }
 
+/**
+ * A drag writes through the store like a drag of a layer: the moves of one gesture are one undo
+ * step (beginGesture / endGesture), and at most one write goes out per animation frame.
+ */
+type PendingMove =
+  | { kind: 'position'; ref: StudioItemRef; position: FloorPoint }
+  | { kind: 'rotation'; cameraId: string; rotationDeg: number };
+let pending: PendingMove | null = null;
+let pendingFrame: number | null = null;
+let gestureOpen = false;
+
+function writePending() {
+  if (pendingFrame !== null) {
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = null;
+  }
+  const move = pending;
+  pending = null;
+  if (!move) {
+    return;
+  }
+  if (move.kind === 'rotation') {
+    store.updateStudioCamera(move.cameraId, { rotationDeg: move.rotationDeg });
+    return;
+  }
+  const position = { x: roundMeters(move.position.x), z: roundMeters(move.position.z) };
+  if (move.ref.kind === 'camera') {
+    store.updateStudioCamera(move.ref.id, { position });
+  } else if (move.ref.kind === 'person') {
+    store.updateStudioPerson(move.ref.id, { position });
+  } else {
+    store.updateStudioMicrophone(move.ref.id, { position });
+  }
+}
+
+function scheduleWrite(move: PendingMove) {
+  pending = move;
+  if (pendingFrame === null) {
+    pendingFrame = requestAnimationFrame(writePending);
+  }
+}
+
+function endGesture() {
+  if (gestureOpen) {
+    gestureOpen = false;
+    store.endGesture();
+  }
+}
+
 onMounted(async () => {
   const colors = readColors();
   if (!colors || !host.value) {
@@ -55,6 +107,16 @@ onMounted(async () => {
       labelClass,
       callbacks: {
         select: (ref) => store.selectStudioItem(ref),
+        dragStart: () => {
+          gestureOpen = true;
+          store.beginGesture();
+        },
+        dragMove: (ref, position) => scheduleWrite({ kind: 'position', ref, position }),
+        rotateMove: (cameraId, rotationDeg) => scheduleWrite({ kind: 'rotation', cameraId, rotationDeg }),
+        dragEnd: () => {
+          writePending();
+          endGesture();
+        },
       },
     });
   } catch (error) {
@@ -68,6 +130,9 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   disposed = true;
+  // A gesture cut short by leaving the view keeps what was done, as one step.
+  writePending();
+  endGesture();
   renderer?.dispose();
   renderer = null;
 });

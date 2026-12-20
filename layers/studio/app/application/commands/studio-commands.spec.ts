@@ -427,4 +427,37 @@ describe('studio commands through the service', () => {
     expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([]);
     expect(get().isDirty).toBe(false);
   });
+
+  it('records a drag of a person as one step, with the camera target that followed', () => {
+    const { service, get, first, camera } = withServiceStudio();
+    service.addStudioCamera(camera('K1', first, 'auto', []));
+    const annaId = get().project!.studio!.people[0]!.id;
+    const steps = get().project!.history.past.length;
+
+    service.beginGesture();
+    for (const x of [2, 3, 4, 5.5]) {
+      service.updateStudioPerson(annaId, { position: { x, z: 0.5 } });
+    }
+    service.endGesture();
+    expect(get().project!.history.past).toHaveLength(steps + 1);
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([]);
+
+    service.undo();
+    expect(get().project!.studio!.people[0]!.position).toEqual({ x: 1.6, z: 2 });
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([annaId]);
+  });
+
+  it('a drag put back before it ends leaves no step', () => {
+    const { service, get, first, camera } = withServiceStudio();
+    service.addStudioCamera(camera('K1', first, 'auto', []));
+    const annaId = get().project!.studio!.people[0]!.id;
+    const steps = get().project!.history.past.length;
+
+    service.beginGesture();
+    service.updateStudioPerson(annaId, { position: { x: 5.5, z: 0.5 } });
+    service.updateStudioPerson(annaId, { position: { x: 1.6, z: 2 } });
+    service.endGesture();
+    expect(get().project!.history.past).toHaveLength(steps);
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([annaId]);
+  });
 });

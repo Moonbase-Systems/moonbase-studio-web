@@ -11,7 +11,8 @@ const shortcuts = useShortcutStore();
 
 /** Delete removes the selected plan item. The canvas takes no focus, so the listener sits on the window. */
 function onKeyDown(event: KeyboardEvent) {
-  if (event.repeat || isEditableTarget(event.target) || isDialogTarget(event.target)) {
+  // A drag in progress owns the selected item.
+  if (store.gestureActive || event.repeat || isEditableTarget(event.target) || isDialogTarget(event.target)) {
     return;
   }
   if (!shortcuts.matchesKey(event, 'layer.delete')) {
