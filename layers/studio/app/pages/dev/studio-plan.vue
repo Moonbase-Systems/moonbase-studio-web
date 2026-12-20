@@ -33,6 +33,15 @@ function buildDirectorDemo(): DirectorStatePayload {
     ttlMs: 500,
     source: 'speaker',
   });
+  const cameraSignal = (cameraId: string, value: number): Signal => ({
+    kind: 'occluded',
+    subject: { type: 'camera', id: cameraId },
+    value,
+    confidence: 1,
+    at,
+    ttlMs: 1500,
+    source: 'occlusion',
+  });
   const [anna, marek] = studio.people;
   return {
     mode: 'auto',
@@ -47,6 +56,8 @@ function buildDirectorDemo(): DirectorStatePayload {
       signal(anna!.id, 'audio_level', 0.62),
       signal(marek!.id, 'speaking', 0),
       signal(marek!.id, 'audio_level', 0.1),
+      cameraSignal(studio.cameras[0]!.id, 0),
+      cameraSignal(studio.cameras[1]!.id, 1),
     ],
     scores: [
       {

@@ -45,6 +45,8 @@ export type DirectorPersonRow = {
   lit: number;
 };
 
+export type DirectorCameraRow = { cameraId: string; name: string; state: 'occluded' | 'clear' };
+
 export type DirectorScoreRow = {
   sceneId: string;
   name: string;
@@ -66,6 +68,7 @@ export type DirectorBarView = {
   } | null;
   reason: DirectorReason | null;
   people: DirectorPersonRow[];
+  cameras: DirectorCameraRow[];
   scores: DirectorScoreRow[];
   limits: { minShotMs: number; switchMargin: number };
 };
@@ -158,6 +161,31 @@ const peopleOf = (state: DirectorStatePayload, project: DirectorProject): Direct
   });
 };
 
+/** Studio cameras with an `occluded` signal, in plan order. Cameras without one are not listed (manual mode, no frames). */
+const camerasOf = (state: DirectorStatePayload, project: DirectorProject): DirectorCameraRow[] =>
+  (project.studio?.cameras ?? []).flatMap((camera) => {
+    const signal = state.signals.find(
+      (item) => item.kind === 'occluded' && item.subject.type === 'camera' && item.subject.id === camera.id,
+    );
+    return signal
+      ? [
+          {
+            cameraId: camera.id,
+            name: camera.name,
+            state: signal.value >= 0.5 ? ('occluded' as const) : ('clear' as const),
+          },
+        ]
+      : [];
+  });
+
+/** Ids of the cameras the director sees covered now. */
+export const occludedCameraIds = (state: DirectorStatePayload | null): Set<string> =>
+  new Set(
+    (state?.signals ?? [])
+      .filter((item) => item.kind === 'occluded' && item.subject.type === 'camera' && item.value >= 0.5)
+      .map((item) => item.subject.id),
+  );
+
 export const directorBarView = (input: {
   availability: DirectorAvailability;
   state: DirectorStatePayload | null;
@@ -226,6 +254,7 @@ export const directorBarView = (input: {
     program,
     reason: quiet ? null : reasonOf(state, project),
     people: quiet ? [] : peopleOf(state, project),
+    cameras: quiet ? [] : camerasOf(state, project),
     scores,
     limits,
   };

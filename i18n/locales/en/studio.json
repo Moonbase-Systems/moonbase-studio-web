@@ -416,9 +416,11 @@
         "title": "Scene scores"
       },
       "signals": {
+        "clear": "Clear",
         "noMicrophone": "No microphone",
         "noPeople": "The plan has no people.",
         "noSignal": "No signal",
+        "occluded": "Covered",
         "silent": "Silent",
         "speaking": "Speaking",
         "title": "Signals"

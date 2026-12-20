@@ -338,16 +338,17 @@ Puste `bindAddress` zostawia wybór interfejsu systemowi. Lista adresów przycho
 
 Sekcja lokalna, bez `Po Bridge`: ustawienia są w dokumencie (`project.settings.director`) i da się je zmieniać bez Bridge, z cofaniem. Tylko tryb realizatora wymaga Bridge z flagą `director` (kontrakt 1.14, Windows). Tryb i stan realizatora żyją w sesji Bridge, nie w dokumencie.
 
-| Pole                  | Typ        | Zakres                     | Domyślnie   | Dostęp    | Wdrożenie                                                             |
-| --------------------- | ---------- | -------------------------- | ----------- | --------- | --------------------------------------------------------------------- |
-| Tryb                  | wybór      | Automat / Ręczne przejęcie | ręcznie     | Po Bridge | Działa. Wysyła `director.setMode`, wynik wraca jako `director.state`. |
-| Mówca                 | waga       | 1–5, włączona / wyłączona  | 5, włączona | Od razu   | Działa. Bridge ocenia scenę po mówiącym.                              |
-| Typ ujęcia            | waga       | 1–5, włączona / wyłączona  | 3, włączona | Od razu   | Działa.                                                               |
-| Priorytet kamer       | waga       | 1–5, włączona / wyłączona  | 1, włączona | Od razu   | Działa.                                                               |
-| Zasłonięcie, Twarz    | —          | —                          | —           | —         | Wkrótce. Wiersze bez przycisków.                                      |
-| Minimalny czas ujęcia | liczba, s  | 0,5–60                     | 3,0         | Od razu   | Działa.                                                               |
-| Próg poprawy oceny    | liczba     | 0–1                        | 0,15        | Od razu   | Działa.                                                               |
-| Podtrzymanie mówcy    | liczba, s  | 0–10                       | 1,0         | Od razu   | Działa.                                                               |
-| Próg mowy             | liczba, dB | −60–0                      | −40         | Od razu   | Działa. Schemat dokumentu dopuszcza −90, Bridge przycina do −60.      |
+| Pole                  | Typ        | Zakres                     | Domyślnie   | Dostęp    | Wdrożenie                                                                               |
+| --------------------- | ---------- | -------------------------- | ----------- | --------- | --------------------------------------------------------------------------------------- |
+| Tryb                  | wybór      | Automat / Ręczne przejęcie | ręcznie     | Po Bridge | Działa. Wysyła `director.setMode`, wynik wraca jako `director.state`.                   |
+| Mówca                 | waga       | 1–5, włączona / wyłączona  | 5, włączona | Od razu   | Działa. Bridge ocenia scenę po mówiącym.                                                |
+| Typ ujęcia            | waga       | 1–5, włączona / wyłączona  | 3, włączona | Od razu   | Działa.                                                                                 |
+| Priorytet kamer       | waga       | 1–5, włączona / wyłączona  | 1, włączona | Od razu   | Działa.                                                                                 |
+| Zasłonięcie obiektywu | waga       | 1–5, włączona / wyłączona  | 5, włączona | Od razu   | Działa. Obniża ocenę sceny z zasłoniętą kamerą (waga 5 zeruje). Tylko w trybie Automat. |
+| Twarz                 | —          | —                          | —           | —         | Wkrótce. Wiersz bez przycisków.                                                         |
+| Minimalny czas ujęcia | liczba, s  | 0,5–60                     | 3,0         | Od razu   | Działa.                                                                                 |
+| Próg poprawy oceny    | liczba     | 0–1                        | 0,15        | Od razu   | Działa.                                                                                 |
+| Podtrzymanie mówcy    | liczba, s  | 0–10                       | 1,0         | Od razu   | Działa.                                                                                 |
+| Próg mowy             | liczba, dB | −60–0                      | −40         | Od razu   | Działa. Schemat dokumentu dopuszcza −90, Bridge przycina do −60.                        |
 
 Wartość spoza zakresu jest przycinana. Przecinek i kropka są równoważne. Pakiety analiz (wykrywanie twarzy) są widoczne jako „Wkrótce”, bez przycisku „Pobierz”.

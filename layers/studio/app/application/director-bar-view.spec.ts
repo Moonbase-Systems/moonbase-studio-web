@@ -10,6 +10,7 @@ import {
   directorBarView,
   evaluatedSceneIds,
   INITIAL_DIRECTOR_STATE,
+  occludedCameraIds,
   previewWithMode,
   sceneShot,
 } from './director-bar-view';
@@ -220,6 +221,39 @@ describe('directorBarView', () => {
       }),
     );
     expect(camerasOnly.people[0]).toMatchObject({ state: 'no-signal' });
+  });
+
+  const cameraSignal = (id: string, value: number) => ({
+    kind: 'occluded',
+    subject: { type: 'camera' as const, id },
+    value,
+    confidence: 1,
+    at: 't',
+    ttlMs: 1500,
+    source: 'occlusion',
+  });
+
+  it('lists cameras with an occluded signal, in plan order', () => {
+    const result = view(state({ signals: [cameraSignal('cam-2', 0), cameraSignal('cam-1', 1)] }));
+    expect(result.cameras).toEqual([
+      { cameraId: 'cam-1', name: 'Name cam-1', state: 'occluded' },
+      { cameraId: 'cam-2', name: 'Name cam-2', state: 'clear' },
+    ]);
+    expect(view(state()).cameras).toEqual([]);
+  });
+
+  it('shows no cameras when the director is unavailable or failed', () => {
+    const signals = [cameraSignal('cam-1', 1)];
+    expect(view(state({ signals }), { availability: 'offline' }).cameras).toEqual([]);
+    expect(view(state({ signals, failed: true })).cameras).toEqual([]);
+  });
+
+  it('knows the covered cameras', () => {
+    const covered = occludedCameraIds(
+      state({ signals: [cameraSignal('cam-1', 1), cameraSignal('cam-2', 0.4), cameraSignal('cam-3', 0.5)] }),
+    );
+    expect([...covered].sort()).toEqual(['cam-1', 'cam-3']);
+    expect(occludedCameraIds(null).size).toBe(0);
   });
 
   it('keeps the scores in order, drops foreign scenes and marks Program', () => {

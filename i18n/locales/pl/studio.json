@@ -416,9 +416,11 @@
         "title": "Oceny scen"
       },
       "signals": {
+        "clear": "Obraz OK",
         "noMicrophone": "Bez mikrofonu",
         "noPeople": "Plan nie ma osób.",
         "noSignal": "Brak sygnału",
+        "occluded": "Zasłonięta",
         "silent": "Cisza",
         "speaking": "Mówi",
         "title": "Sygnały"

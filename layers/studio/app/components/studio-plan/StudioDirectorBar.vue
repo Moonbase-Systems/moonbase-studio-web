@@ -241,6 +241,17 @@ const personWord = (state: string) =>
           {{ personWord(person.state) }}
         </span>
       </div>
+      <div
+        v-for="camera in view.cameras"
+        :key="camera.cameraId"
+        class="gap-x-sm text-body-sm flex min-h-[2.4rem] items-center"
+      >
+        <span class="w-[7.6rem] shrink-0 truncate">{{ camera.name }}</span>
+        <span class="flex-1" />
+        <span :class="cn(planLabelClass, camera.state === 'occluded' && 'text-warning')">
+          {{ t(`studio.director.signals.${camera.state}`) }}
+        </span>
+      </div>
     </BaseFrame>
 
     <BaseFrame
