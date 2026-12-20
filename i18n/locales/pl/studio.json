@@ -660,7 +660,107 @@
       }
     },
     "plan": {
-      "title": "Plan studia"
+      "add": {
+        "camera": "+ Kamera",
+        "microphone": "+ Mikrofon",
+        "needsChannel": "Najpierw dodaj kanał w mikserze.",
+        "needsSource": "Każda kamera planu potrzebuje własnego źródła kamery. Dodaj je w edytorze.",
+        "person": "+ Osoba"
+      },
+      "canvasLabel": "Rzut studia: kamery {cameras}, osoby {people}, mikrofony {microphones}",
+      "defaultName": {
+        "camera": "Kamera {n}",
+        "microphone": "Mikrofon {n}",
+        "person": "Osoba {n}"
+      },
+      "fields": {
+        "channel": "Kanał miksera",
+        "channelMissing": "Kanał usunięty",
+        "counts": "Kamery: {cameras}, osoby: {people}, mikrofony: {microphones}",
+        "depth": "Głębokość",
+        "fov": "Kąt widzenia",
+        "height": "Wysokość",
+        "microphone": "Mikrofon",
+        "microphoneHint": "Po poziomie tego mikrofonu realizator poznaje, że osoba mówi.",
+        "name": "Nazwa",
+        "noCamera": "Żadna kamera",
+        "noMicrophone": "Bez mikrofonu",
+        "noPerson": "Nikt",
+        "notUsed": "W żadnej scenie",
+        "person": "Osoba",
+        "priority": "Priorytet",
+        "priorityHint": "Rozstrzyga, gdy dwie sceny mają równą ocenę.",
+        "prioritySegment": "Priorytet {value} z 5",
+        "priorityValue": "{value} / 5",
+        "rotation": "Obrót",
+        "seenBy": "Widzą ją kamery",
+        "seenByItem": "{camera} ({shot})",
+        "shot": "Typ ujęcia",
+        "source": "Źródło kamery",
+        "sourceMissing": "Źródło usunięte",
+        "target": "Patrzy na",
+        "targetHint": "Wynika ze stożka widzenia. Możesz wskazać osobę ręcznie.",
+        "usedInScenes": "Używana w scenach",
+        "width": "Szerokość",
+        "x": "X",
+        "z": "Z"
+      },
+      "groups": {
+        "cameras": "Kamery",
+        "microphones": "Mikrofony",
+        "people": "Osoby",
+        "scenes": "Sceny dla realizatora"
+      },
+      "inspector": "Właściwości planu",
+      "kind": {
+        "camera": "Kamera",
+        "microphone": "Mikrofon",
+        "person": "Osoba",
+        "room": "Pomieszczenie"
+      },
+      "preview": {
+        "alt": "Miniatura obrazu z kamery",
+        "failed": "Brak obrazu.",
+        "label": "Obraz na żywo",
+        "noSource": "Kamera nie ma źródła.",
+        "offline": "Bridge nie jest połączony.",
+        "otherProject": "Bridge ma otwarty inny projekt.",
+        "retry": "Spróbuj ponownie",
+        "unsupported": "Ten Bridge nie wysyła podglądu źródeł."
+      },
+      "remove": "Usuń z planu",
+      "room": "Studio · {width} × {depth} m",
+      "scenes": {
+        "everyone": "Wszyscy",
+        "hint": "Kogo pokazuje scena, wynika z kamer, których używa. Scena bez kamer nie jest oceniana.",
+        "none": "Bez kamer",
+        "toggle": "Dostępna dla realizatora: {name}"
+      },
+      "sections": {
+        "position": "Położenie",
+        "room": "Wymiary",
+        "sourceAndShot": "Źródło i ujęcie"
+      },
+      "shot": {
+        "close": "Zbliżenie",
+        "medium": "Średnie",
+        "wide": "Ogólne"
+      },
+      "target": {
+        "auto": "Automatycznie",
+        "autoWith": "Automatycznie · {names}",
+        "everyone": "Wszyscy",
+        "nobody": "Nikt"
+      },
+      "title": "Plan studia",
+      "view": {
+        "cones": "Stożki",
+        "grid": "Siatka",
+        "group": "Widok makiety",
+        "perspective": "Perspektywa",
+        "top": "Z góry"
+      },
+      "webglMissing": "Ta przeglądarka nie rysuje grafiki 3D. Plan możesz edytować w polach."
     },
     "preview": {
       "clocks": "Kreator {creator} · podgląd źródeł {capture} · program {program}",

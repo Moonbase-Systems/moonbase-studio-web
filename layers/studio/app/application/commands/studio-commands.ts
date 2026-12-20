@@ -176,6 +176,10 @@ export const removeStudioPerson = (
     studio.people = studio.people.filter((item) => item.id !== personId);
     for (const camera of studio.cameras) {
       camera.target.personIds = camera.target.personIds.filter((id) => id !== personId);
+      if (camera.target.mode === 'manual' && camera.target.personIds.length === 0) {
+        // A manual target with nobody left would be stuck: back to automatic.
+        camera.target.mode = 'auto';
+      }
     }
     for (const microphone of studio.microphones) {
       if (microphone.personId === personId) {

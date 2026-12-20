@@ -142,7 +142,7 @@ describe('studio commands', () => {
     }
     const studio = removed.value.project!.studio!;
     expect(studio.people).toEqual([]);
-    expect(studio.cameras[0]!.target.personIds).toEqual([]);
+    expect(studio.cameras[0]!.target).toEqual({ mode: 'auto', personIds: [] });
     expect(studio.microphones[0]!.personId).toBeNull();
     expect(removeStudioPerson(removed.value, personId, ctx)).toMatchObject({
       ok: false,

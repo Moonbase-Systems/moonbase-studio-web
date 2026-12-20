@@ -25,6 +25,9 @@ export const MIC_HEIGHT_M = 0.8;
 /** Metres to 1 cm. Never returns `-0`. */
 export const roundMeters = (value: number): number => Math.round(value * 100) / 100 + 0;
 
+/** Whole degrees in [0, 360). */
+export const normalizeRotationDeg = (deg: number): number => ((Math.round(deg) % 360) + 360) % 360;
+
 const roomOf = (studio: VirtualStudio | null) => studio?.room ?? DEFAULT_STUDIO_ROOM;
 
 export type PeopleSummary = { kind: 'everyone' | 'nobody' | 'people'; names: string[] };

@@ -23,14 +23,14 @@ const NUDGE: { actionId: ShortcutActionId; x: number; y: number }[] = [
   { actionId: 'layer.nudgeDownCoarse', x: 0, y: 10 },
 ];
 
-function isEditableTarget(target: EventTarget | null): boolean {
+export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
   return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
 }
 
-function isDialogTarget(target: EventTarget | null): boolean {
+export function isDialogTarget(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('[role="dialog"]'));
 }
 

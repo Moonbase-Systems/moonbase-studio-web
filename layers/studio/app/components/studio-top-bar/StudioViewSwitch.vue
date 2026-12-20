@@ -128,7 +128,7 @@ const stateClass = (active: boolean) =>
           align="start"
           :side-offset="4"
           :aria-labelledby="titleId"
-          class="border-line bg-surface-container p-md gap-x-sm relative z-50 flex w-[36rem] flex-col border outline-none"
+          class="border-line bg-surface-container p-md gap-y-x-sm relative z-50 flex w-[36rem] flex-col border outline-none"
         >
           <BaseFrameBrackets
             corners="all"
@@ -149,7 +149,7 @@ const stateClass = (active: boolean) =>
           >
             {{ t(lockBodyKey, { version: bridge.bridgeVersion ?? '' }) }}
           </p>
-          <div class="border-line pt-x-sm gap-x-sm flex border-t">
+          <div class="border-line pt-x-sm gap-xxx-sm flex border-t">
             <a
               v-if="downloadHref"
               :href="downloadHref"

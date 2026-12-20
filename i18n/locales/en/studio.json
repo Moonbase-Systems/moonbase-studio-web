@@ -660,7 +660,107 @@
       }
     },
     "plan": {
-      "title": "Studio plan"
+      "add": {
+        "camera": "+ Camera",
+        "microphone": "+ Microphone",
+        "needsChannel": "Add a channel in the mixer first.",
+        "needsSource": "Every plan camera needs a camera source of its own. Add one in the editor.",
+        "person": "+ Person"
+      },
+      "canvasLabel": "Studio plan: {cameras} cameras, {people} people, {microphones} microphones",
+      "defaultName": {
+        "camera": "Camera {n}",
+        "microphone": "Microphone {n}",
+        "person": "Person {n}"
+      },
+      "fields": {
+        "channel": "Mixer channel",
+        "channelMissing": "Channel removed",
+        "counts": "Cameras: {cameras}, people: {people}, microphones: {microphones}",
+        "depth": "Depth",
+        "fov": "Field of view",
+        "height": "Height",
+        "microphone": "Microphone",
+        "microphoneHint": "The director hears that the person speaks from the level of this microphone.",
+        "name": "Name",
+        "noCamera": "No camera",
+        "noMicrophone": "No microphone",
+        "noPerson": "Nobody",
+        "notUsed": "In no scene",
+        "person": "Person",
+        "priority": "Priority",
+        "priorityHint": "Decides when two scenes score the same.",
+        "prioritySegment": "Priority {value} of 5",
+        "priorityValue": "{value} / 5",
+        "rotation": "Rotation",
+        "seenBy": "Cameras that see them",
+        "seenByItem": "{camera} ({shot})",
+        "shot": "Shot type",
+        "source": "Camera source",
+        "sourceMissing": "Source removed",
+        "target": "Looks at",
+        "targetHint": "Follows from the view cone. You can pick a person by hand.",
+        "usedInScenes": "Used in scenes",
+        "width": "Width",
+        "x": "X",
+        "z": "Z"
+      },
+      "groups": {
+        "cameras": "Cameras",
+        "microphones": "Microphones",
+        "people": "People",
+        "scenes": "Scenes for the director"
+      },
+      "inspector": "Plan properties",
+      "kind": {
+        "camera": "Camera",
+        "microphone": "Microphone",
+        "person": "Person",
+        "room": "Room"
+      },
+      "preview": {
+        "alt": "Thumbnail of the camera picture",
+        "failed": "No picture.",
+        "label": "Live picture",
+        "noSource": "The camera has no source.",
+        "offline": "Bridge is not connected.",
+        "otherProject": "Bridge has another project open.",
+        "retry": "Try again",
+        "unsupported": "This Bridge does not send source previews."
+      },
+      "remove": "Remove from plan",
+      "room": "Studio · {width} × {depth} m",
+      "scenes": {
+        "everyone": "Everyone",
+        "hint": "Who a scene shows follows from the cameras it uses. A scene without cameras is not scored.",
+        "none": "No cameras",
+        "toggle": "Available to the director: {name}"
+      },
+      "sections": {
+        "position": "Position",
+        "room": "Size",
+        "sourceAndShot": "Source and shot"
+      },
+      "shot": {
+        "close": "Close",
+        "medium": "Medium",
+        "wide": "Wide"
+      },
+      "target": {
+        "auto": "Automatic",
+        "autoWith": "Automatic · {names}",
+        "everyone": "Everyone",
+        "nobody": "Nobody"
+      },
+      "title": "Studio plan",
+      "view": {
+        "cones": "Cones",
+        "grid": "Grid",
+        "group": "Model view",
+        "perspective": "Perspective",
+        "top": "Top"
+      },
+      "webglMissing": "This browser cannot draw 3D graphics. You can still edit the plan in the fields."
     },
     "preview": {
       "clocks": "Creator {creator} · source preview {capture} · program {program}",
