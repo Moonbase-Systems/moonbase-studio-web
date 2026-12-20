@@ -11,6 +11,7 @@ import type { CameraPriority, CameraShot } from '../../models/studio.domain';
 import { DEFAULT_STUDIO_ROOM } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { planCaptionClass, planGroupClass, planLabelClass, planSegmentClass } from './studio-plan-classes';
+import StudioCameraPreview from './StudioCameraPreview.vue';
 import StudioPlanNumberField from './StudioPlanNumberField.vue';
 import StudioPlanSelectField from './StudioPlanSelectField.vue';
 import StudioPlanTextField from './StudioPlanTextField.vue';
@@ -82,6 +83,7 @@ function setZ(value: number) {
 
 <template>
   <template v-if="camera">
+    <StudioCameraPreview :source-id="camera.sourceId" />
     <BaseFrame
       :label="t('studio.plan.sections.sourceAndShot')"
       class="p-md"
