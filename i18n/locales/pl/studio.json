@@ -364,6 +364,76 @@
       "transitionOther": "{type}: Bridge gra je jako cięcie",
       "ungroup": "Wyciągnij z grupy"
     },
+    "director": {
+      "badge": {
+        "auto": "Automat",
+        "failed": "Awaria",
+        "manual": "Ręcznie",
+        "title": "Realizator: {mode}"
+      },
+      "mode": {
+        "auto": "Automat",
+        "failed": "Awaria",
+        "group": "Tryb realizatora",
+        "manual": "Ręczne przejęcie",
+        "unavailable": "Niedostępny"
+      },
+      "program": {
+        "minutes": "{m} min {s} s",
+        "none": "Brak sceny na Programie",
+        "onAir": "Na antenie",
+        "onProgram": "Na Programie",
+        "seconds": "{s} s",
+        "unknownScene": "Scena spoza projektu"
+      },
+      "reason": {
+        "cameraOccluded": "Powód: zasłonięty obiektyw, kamera: {camera}.",
+        "none": "Realizator czeka na scenę na Programie.",
+        "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
+        "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
+        "silenceWide": "Powód: nikt nie mówi, więc ujęcie ogólne.",
+        "speaker": "Powód: mówi {person}.",
+        "speakerCamera": "Powód: mówi {person}, kamera: {camera}.",
+        "speakerMany": "Powód: scena pokazuje mówiących.",
+        "unknown": "Powód: ocena realizatora."
+      },
+      "ruleShort": {
+        "priority": "priorytet",
+        "shot": "ujęcie",
+        "speaker": "mówca"
+      },
+      "rules": {
+        "face": "Twarz w kadrze",
+        "occlusion": "Zasłonięcie obiektywu",
+        "priority": "Priorytet kamer",
+        "shot": "Typ ujęcia",
+        "speaker": "Mówca"
+      },
+      "scores": {
+        "empty": "Realizator nie ocenił jeszcze żadnej sceny.",
+        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}.",
+        "title": "Oceny scen"
+      },
+      "signals": {
+        "noMicrophone": "Bez mikrofonu",
+        "noPeople": "Plan nie ma osób.",
+        "noSignal": "Brak sygnału",
+        "silent": "Cisza",
+        "speaking": "Mówi",
+        "title": "Sygnały"
+      },
+      "status": {
+        "failed": "Realizator zatrzymał się po błędzie. Scenę wybiera operator, transmisja i nagranie trwają. Uruchom Bridge ponownie, żeby włączyć automat.",
+        "incompatible": "Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge.",
+        "modeFailed": "Bridge nie zmienił trybu. Spróbuj ponownie.",
+        "noDirector": "Ten Bridge nie ma realizatora. Realizator działa w Bridge 1.14 na Windows, z miksem dźwięku.",
+        "noScenes": "Żadna scena z kamerami nie jest dostępna dla realizatora. Zaznacz sceny w „Sceny dla realizatora”.",
+        "notLoaded": "Bridge nie ma jeszcze projektu. Realizator ruszy, gdy Bridge wczyta ten projekt.",
+        "offline": "Bridge nie jest połączony. Plan możesz edytować, realizator ruszy po połączeniu.",
+        "otherProject": "Bridge ma otwarty inny projekt. Realizator ocenia sceny tamtego projektu."
+      },
+      "title": "Realizator"
+    },
     "document": {
       "cancel": "Anuluj",
       "createFailed": "Nie udało się utworzyć projektu.",

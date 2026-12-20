@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { INITIAL_DIRECTOR_STATE } from '../../application/director-bar-view';
 import StudioPlanView from '../../components/studio-plan/StudioPlanView.vue';
+import { DIRECTOR_PREVIEW_KEY } from '../../composables/useDirector';
+import type { DirectorStatePayload, Signal } from '../../models/bridge/contract.generated';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 
 definePageMeta({
@@ -9,6 +12,81 @@ definePageMeta({
 const store = useStudioSessionStore();
 const ready = ref(false);
 const route = useRoute();
+
+/** ?director=demo shows the director bar without Bridge, for screenshots (the director runs on Windows only). */
+const directorPreview = ref<DirectorStatePayload>(structuredClone(INITIAL_DIRECTOR_STATE));
+if (route.query.director === 'demo') {
+  provide(DIRECTOR_PREVIEW_KEY, directorPreview);
+}
+
+function buildDirectorDemo(): DirectorStatePayload {
+  const project = store.project!;
+  const studio = store.studio!;
+  const at = new Date().toISOString();
+  const sceneId = (name: string) => project.scenes.find((scene) => scene.name === name)!.id;
+  const signal = (personId: string, kind: string, value: number): Signal => ({
+    kind,
+    subject: { type: 'person', id: personId },
+    value,
+    confidence: 1,
+    at,
+    ttlMs: 500,
+    source: 'speaker',
+  });
+  const [anna, marek] = studio.people;
+  return {
+    mode: 'auto',
+    failed: false,
+    decision: {
+      sceneId: sceneId('Anna'),
+      at: new Date(Date.now() - 12_000).toISOString(),
+      reason: { code: 'speaker', personId: anna!.id, cameraId: studio.cameras[0]!.id },
+    },
+    signals: [
+      signal(anna!.id, 'speaking', 1),
+      signal(anna!.id, 'audio_level', 0.62),
+      signal(marek!.id, 'speaking', 0),
+      signal(marek!.id, 'audio_level', 0.1),
+    ],
+    scores: [
+      {
+        sceneId: sceneId('Anna'),
+        score: 0.86,
+        contributions: [
+          { rule: 'speaker', value: 0.56 },
+          { rule: 'shot', value: 0.22 },
+          { rule: 'priority', value: 0.08 },
+        ],
+      },
+      {
+        sceneId: sceneId('Marek'),
+        score: 0.1,
+        contributions: [
+          { rule: 'shot', value: 0.07 },
+          { rule: 'priority', value: 0.03 },
+        ],
+      },
+      {
+        sceneId: sceneId('Oboje'),
+        score: 0.54,
+        contributions: [
+          { rule: 'speaker', value: 0.4 },
+          { rule: 'shot', value: 0.1 },
+          { rule: 'priority', value: 0.04 },
+        ],
+      },
+      {
+        sceneId: sceneId('Ogólne'),
+        score: 0.41,
+        contributions: [
+          { rule: 'speaker', value: 0.3 },
+          { rule: 'shot', value: 0.08 },
+          { rule: 'priority', value: 0.03 },
+        ],
+      },
+    ],
+  };
+}
 
 /** The studio of the mockup (plans-stage11/makieta/Main.png), built through the real commands. */
 function buildMockupStudio() {
@@ -95,6 +173,9 @@ onMounted(() => {
   }
   store.createProject({ name: 'Studio plan preview' });
   buildMockupStudio();
+  if (route.query.director === 'demo') {
+    directorPreview.value = buildDirectorDemo();
+  }
   store.setWorkspaceView('studio');
   // ?select=camera|person|microphone opens the first item of that kind, for screenshots.
   const kind = route.query.select;

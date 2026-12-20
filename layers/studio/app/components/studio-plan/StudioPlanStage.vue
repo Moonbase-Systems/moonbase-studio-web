@@ -2,6 +2,7 @@
 import { DEFAULT_STUDIO_ROOM } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { planLabelClass } from './studio-plan-classes';
+import StudioDirectorPanel from './StudioDirectorPanel.vue';
 import StudioPlanCanvas from './StudioPlanCanvas.vue';
 
 const { t, locale } = useI18n();
@@ -110,5 +111,6 @@ const switchClass = (active: boolean) =>
         :show-cones="showCones"
       />
     </BaseFrame>
+    <StudioDirectorPanel />
   </section>
 </template>

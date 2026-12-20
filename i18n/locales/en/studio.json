@@ -364,6 +364,76 @@
       "transitionOther": "{type}: Bridge plays it as a cut",
       "ungroup": "Remove from group"
     },
+    "director": {
+      "badge": {
+        "auto": "Auto",
+        "failed": "Failed",
+        "manual": "Manual",
+        "title": "Director: {mode}"
+      },
+      "mode": {
+        "auto": "Auto",
+        "failed": "Failed",
+        "group": "Director mode",
+        "manual": "Manual takeover",
+        "unavailable": "Unavailable"
+      },
+      "program": {
+        "minutes": "{m} min {s} s",
+        "none": "No scene on Program",
+        "onAir": "On air",
+        "onProgram": "On Program",
+        "seconds": "{s} s",
+        "unknownScene": "Scene from another project"
+      },
+      "reason": {
+        "cameraOccluded": "Reason: lens covered, camera: {camera}.",
+        "none": "The director waits for a scene on Program.",
+        "operator": "The operator picks the scene. The director keeps scoring.",
+        "score": "Reason: no scene shows the speaker, the highest score won.",
+        "silenceWide": "Reason: nobody speaks, so a wide shot.",
+        "speaker": "Reason: {person} is speaking.",
+        "speakerCamera": "Reason: {person} is speaking, camera: {camera}.",
+        "speakerMany": "Reason: the scene shows the speakers.",
+        "unknown": "Reason: director score."
+      },
+      "ruleShort": {
+        "priority": "priority",
+        "shot": "shot",
+        "speaker": "speaker"
+      },
+      "rules": {
+        "face": "Face in frame",
+        "occlusion": "Lens covered",
+        "priority": "Camera priority",
+        "shot": "Shot type",
+        "speaker": "Speaker"
+      },
+      "scores": {
+        "empty": "The director has not scored any scene yet.",
+        "limits": "Switches after {seconds} s on a shot and with a score higher by {margin}.",
+        "title": "Scene scores"
+      },
+      "signals": {
+        "noMicrophone": "No microphone",
+        "noPeople": "The plan has no people.",
+        "noSignal": "No signal",
+        "silent": "Silent",
+        "speaking": "Speaking",
+        "title": "Signals"
+      },
+      "status": {
+        "failed": "The director stopped after an error. The operator picks the scene; the stream and the recording go on. Restart Bridge to turn auto back on.",
+        "incompatible": "Bridge {version} does not match this Studio. Update Bridge.",
+        "modeFailed": "Bridge did not change the mode. Try again.",
+        "noDirector": "This Bridge has no director. The director runs in Bridge 1.14 on Windows, with the audio mix.",
+        "noScenes": "No scene with cameras is available to the director. Tick scenes under “Scenes for the director”.",
+        "notLoaded": "Bridge has no project yet. The director starts once Bridge loads this project.",
+        "offline": "Bridge is not connected. You can edit the plan; the director starts once Bridge connects.",
+        "otherProject": "Bridge has another project open. The director scores that project's scenes."
+      },
+      "title": "Director"
+    },
     "document": {
       "cancel": "Cancel",
       "createFailed": "Could not create a project.",
