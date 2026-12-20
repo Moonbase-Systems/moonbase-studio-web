@@ -86,7 +86,10 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     const element = document.createElement('div');
     element.className = labelClass;
     element.textContent = text;
-    return new CSS2DObject(element);
+    const label = new CSS2DObject(element);
+    // The bottom edge of the text sits on the anchor point, so a label stands above its item.
+    label.center.set(0.5, 1);
+    return label;
   };
 
   const scene = new Scene();

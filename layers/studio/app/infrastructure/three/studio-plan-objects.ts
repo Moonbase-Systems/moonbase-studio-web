@@ -24,6 +24,8 @@ import type { StudioPlanColors } from './three-colors';
 export const ROOM_HEIGHT_M = 2.6;
 const SELECTION_RING_RADIUS_M = 0.5;
 const HANDLE_DISTANCE_M = 0.8;
+/** Space between the top of an item and the bottom of its label, metres. */
+const LABEL_GAP_M = 0.06;
 
 /** Turns the plan angle (0 toward +x, 90 toward +z) into a rotation about the up axis of Three.js. */
 export const yawFromRotationDeg = (deg: number): number => (-deg * Math.PI) / 180;
@@ -90,7 +92,7 @@ export const createItemObject = (item: StudioPlanItem, colors: StudioPlanColors,
         item.selected ? colors.accent : colors.onSurfaceDim,
       ),
     );
-    group.add(place(createLabel(item.label), 0, item.height + 0.35, 0));
+    group.add(place(createLabel(item.label), 0, item.height + 0.1 + LABEL_GAP_M, 0));
     if (item.selected) {
       group.add(ring(colors.accent));
       const handle = solidBox(0.12, 0.12, 0.12, colors, colors.accent);
@@ -110,7 +112,7 @@ export const createItemObject = (item: StudioPlanItem, colors: StudioPlanColors,
         colors.onSurfaceDim,
       ),
     );
-    group.add(place(createLabel(item.label), 0, 1.75, 0));
+    group.add(place(createLabel(item.label), 0, 1.48 + LABEL_GAP_M, 0));
     if (item.selected) {
       group.add(ring(colors.accent));
     }
@@ -125,7 +127,7 @@ export const createItemObject = (item: StudioPlanItem, colors: StudioPlanColors,
         colors.onSurfaceDim,
       ),
     );
-    group.add(place(createLabel(item.label), 0, MIC_HEIGHT_M + 0.2, 0));
+    group.add(place(createLabel(item.label), 0, MIC_HEIGHT_M + 0.05 + LABEL_GAP_M, 0));
     if (item.selected) {
       group.add(ring(colors.accent));
     }

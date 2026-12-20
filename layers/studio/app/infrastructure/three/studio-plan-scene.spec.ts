@@ -28,7 +28,11 @@ const studio = (cameras = [camera('a', 1), camera('b', 4)]): VirtualStudio => ({
 });
 
 const options = { showGrid: true, showCones: true };
-const newLabel = () => new Object3D();
+const newLabel = (text = '') => {
+  const label = new Object3D();
+  label.userData.label = text;
+  return label;
+};
 
 const build = () => createPlanScene(colors, newLabel);
 const withRef = (root: Object3D, kind: string) =>
@@ -41,6 +45,17 @@ describe('createPlanScene', () => {
     const scene = build();
     scene.sync(toStudioPlanModel(studio(), null, options));
     expect(withRef(scene.root, 'camera')).toHaveLength(2);
+  });
+
+  it('stands each label just above the top of its item', () => {
+    const scene = build();
+    scene.sync(toStudioPlanModel(studio(), null, options));
+    const labelOf = (kind: string) =>
+      withRef(scene.root, kind)[0]!.children.find(
+        (child) => typeof child.userData.label === 'string' && child.userData.label !== '',
+      );
+    expect(labelOf('camera')!.position.y).toBeCloseTo(1.56, 5);
+    expect(labelOf('person')!.position.y).toBeCloseTo(1.54, 5);
   });
 
   it('keeps the same objects when nothing changed', () => {

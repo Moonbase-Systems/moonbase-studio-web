@@ -18,7 +18,7 @@ let renderer: StudioPlanRenderer | null = null;
 let disposed = false;
 
 /** Written here, in a `.vue` file, so that Tailwind finds the classes. */
-const labelClass = 'text-label font-mono uppercase text-on-surface-dim whitespace-nowrap';
+const labelClass = 'text-label font-mono uppercase text-on-surface-dim whitespace-nowrap bg-surface px-tiny';
 
 const model = computed(() =>
   toStudioPlanModel(store.studio, store.studioSelection, { showGrid: props.showGrid, showCones: props.showCones }),
