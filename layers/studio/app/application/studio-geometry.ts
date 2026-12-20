@@ -122,11 +122,14 @@ export const topViewFrustum = (
   return { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight };
 };
 
+/** The plan's 0.6 / 0.75 / 1.0 offsets frame the room too tightly: it is looked at from 1.4 times as far. */
+const PERSPECTIVE_DISTANCE_FACTOR = 1.4;
+
 /** Start pose of the perspective view: from the front left, above, looking at the room centre. */
 export const perspectivePose = (
   room: StudioRoom,
 ): { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } } => {
-  const size = Math.max(room.width, room.depth);
+  const size = Math.max(room.width, room.depth) * PERSPECTIVE_DISTANCE_FACTOR;
   const target = { x: room.width / 2, y: 0, z: room.depth / 2 };
   return {
     position: { x: target.x - 0.6 * size, y: 0.75 * size, z: target.z + 1.0 * size },

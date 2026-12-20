@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import StudioPlanView from '../../components/studio-plan/StudioPlanView.vue';
+import { useStudioSessionStore } from '../../store/studio-session.store';
+
+definePageMeta({
+  title: 'nav.studio',
+});
+
+const store = useStudioSessionStore();
+const ready = ref(false);
+const route = useRoute();
+
+/** The studio of the mockup (plans-stage11/makieta/Main.png), built through the real commands. */
+function buildMockupStudio() {
+  const sourceIds: string[] = [];
+  for (const name of ['Kamera USB 1', 'Kamera USB 2', 'Kamera USB 3']) {
+    store.addSource({ type: 'camera', name, deviceId: `dev-${name}` });
+    sourceIds.push(store.project!.sources.at(-1)!.id);
+  }
+  const channelIds: string[] = [];
+  for (const name of ['Mikrofon 1', 'Mikrofon 2']) {
+    store.addAudioChannel({ name });
+    channelIds.push(store.project!.audioMixer.channels.at(-1)!.id);
+  }
+
+  store.updateStudioRoom({ width: 6, depth: 4 });
+  const personIds: string[] = [];
+  for (const [name, x, rotationDeg] of [
+    ['Anna', 1.6, 90],
+    ['Marek', 4.4, 270],
+  ] as const) {
+    store.addStudioPerson({ name, position: { x, z: 2 }, rotationDeg });
+    personIds.push(store.studio!.people.at(-1)!.id);
+  }
+  store.addStudioMicrophone({
+    name: 'Mikrofon 1',
+    channelId: channelIds[0]!,
+    personId: personIds[0]!,
+    position: { x: 2.4, z: 2 },
+  });
+  store.addStudioMicrophone({
+    name: 'Mikrofon 2',
+    channelId: channelIds[1]!,
+    personId: personIds[1]!,
+    position: { x: 3.7, z: 2 },
+  });
+  const cameras = [
+    { name: 'Kamera 1', x: 4.9, z: 3.6, rotationDeg: 206, fovDeg: 52, shot: 'close', priority: 4 },
+    { name: 'Kamera 2', x: 0.8, z: 3.4, rotationDeg: 339, fovDeg: 52, shot: 'close', priority: 3 },
+    { name: 'Kamera 3', x: 3.0, z: 3.8, rotationDeg: 270, fovDeg: 96, shot: 'wide', priority: 2 },
+  ] as const;
+  cameras.forEach((camera, index) => {
+    store.addStudioCamera({
+      name: camera.name,
+      sourceId: sourceIds[index]!,
+      position: { x: camera.x, z: camera.z },
+      height: 1.4,
+      rotationDeg: camera.rotationDeg,
+      fovDeg: camera.fovDeg,
+      shot: camera.shot,
+      priority: camera.priority,
+      target: { mode: 'auto', personIds: [] },
+    });
+  });
+
+  const scenes: [string, number[]][] = [
+    ['Anna', [0]],
+    ['Marek', [1]],
+    ['Oboje', [0, 1]],
+    ['Ogólne', [2]],
+    ['Przerwa', []],
+  ];
+  for (const [name, cameraIndexes] of scenes) {
+    store.createScene(name);
+    const sceneId = store.project!.scenes.at(-1)!.id;
+    for (const index of cameraIndexes) {
+      store.addLayer(sceneId, sourceIds[index]!);
+    }
+    if (cameraIndexes.length > 0) {
+      store.setSceneDirectorEnabled(sceneId, true);
+    }
+  }
+}
+
+onMounted(() => {
+  // ?view=top&grid=off&cones=off preset the model switches, for screenshots.
+  for (const key of ['view', 'grid', 'cones'] as const) {
+    const value = route.query[key];
+    if (typeof value === 'string') {
+      localStorage.setItem(`moonbase.studioPlan.${key}`, value);
+    }
+  }
+  if (!store.isInitialized) {
+    store.initialize();
+  }
+  store.createProject({ name: 'Studio plan preview' });
+  buildMockupStudio();
+  store.setWorkspaceView('studio');
+  // ?select=camera|person|microphone opens the first item of that kind, for screenshots.
+  const kind = route.query.select;
+  const studio = store.studio!;
+  if (kind === 'camera') {
+    store.selectStudioItem({ kind: 'camera', id: studio.cameras[0]!.id });
+  } else if (kind === 'person') {
+    store.selectStudioItem({ kind: 'person', id: studio.people[0]!.id });
+  } else if (kind === 'microphone') {
+    store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
+  }
+  ready.value = true;
+});
+</script>
+
+<template>
+  <div class="bg-surface text-on-surface flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden font-sans">
+    <StudioPlanView
+      v-if="ready"
+      class="min-h-0 flex-1"
+    />
+  </div>
+</template>

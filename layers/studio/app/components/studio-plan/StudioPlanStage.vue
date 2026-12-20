@@ -2,6 +2,7 @@
 import { DEFAULT_STUDIO_ROOM } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { planLabelClass } from './studio-plan-classes';
+import StudioPlanCanvas from './StudioPlanCanvas.vue';
 
 const { t, locale } = useI18n();
 const store = useStudioSessionStore();
@@ -102,6 +103,12 @@ const switchClass = (active: boolean) =>
       corners="all"
       class="min-h-0 flex-1"
       data-studio-plan-stage
-    />
+    >
+      <StudioPlanCanvas
+        :view="view"
+        :show-grid="showGrid"
+        :show-cones="showCones"
+      />
+    </BaseFrame>
   </section>
 </template>

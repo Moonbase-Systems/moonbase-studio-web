@@ -30,6 +30,11 @@ describe('three.js import boundary', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('the renderer is found by the scan pattern', () => {
+    const renderer = readFileSync(join(threeDir, 'studio-plan-renderer.ts'), 'utf8');
+    expect(renderer).toMatch(THREE_IMPORT);
+  });
+
   it('the scan pattern finds static, dynamic and add-on imports', () => {
     expect("import { Vector3 } from 'three';").toMatch(THREE_IMPORT);
     expect("const three = await import('three');").toMatch(THREE_IMPORT);

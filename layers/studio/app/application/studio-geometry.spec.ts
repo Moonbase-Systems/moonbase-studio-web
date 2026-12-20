@@ -169,8 +169,9 @@ describe('views', () => {
   it('starts the perspective view in front of the room, looking at its centre', () => {
     const pose = perspectivePose(room);
     expect(pose.target).toEqual({ x: 3, y: 0, z: 2 });
-    expect(pose.position.x).toBeCloseTo(3 - 3.6, 6);
-    expect(pose.position.y).toBeCloseTo(4.5, 6);
-    expect(pose.position.z).toBeCloseTo(2 + 6, 6);
+    // Offsets (-0.6, 0.75, 1.0) times the room size 6, seen from 1.4 times as far.
+    expect(pose.position.x).toBeCloseTo(3 - 0.6 * 6 * 1.4, 6);
+    expect(pose.position.y).toBeCloseTo(0.75 * 6 * 1.4, 6);
+    expect(pose.position.z).toBeCloseTo(2 + 6 * 1.4, 6);
   });
 });
