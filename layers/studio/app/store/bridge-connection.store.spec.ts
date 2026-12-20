@@ -371,6 +371,23 @@ describe('useBridgeConnectionStore', () => {
       expect(store.playsTransitions).toBe(false);
     });
 
+    it('reports whether Bridge draws web pages and plays their sound', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(connectedWith(['audio_mix'], 'ready'));
+      expect(store.drawsBrowserSources).toBe(false);
+      expect(store.playsBrowserAudio).toBe(false);
+      emit(connectedWith(['browser_source'], 'ready'));
+      expect(store.drawsBrowserSources).toBe(true);
+      expect(store.playsBrowserAudio).toBe(false);
+      emit(connectedWith(['browser_source', 'browser_audio'], 'ready'));
+      expect(store.playsBrowserAudio).toBe(true);
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.drawsBrowserSources).toBe(false);
+      expect(store.playsBrowserAudio).toBe(false);
+    });
+
     it('reports the monitor, system audio and the last monitor.state', () => {
       const store = useBridgeConnectionStore();
       const { client, emit } = fakeClient();

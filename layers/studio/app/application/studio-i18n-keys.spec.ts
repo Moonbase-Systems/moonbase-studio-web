@@ -75,6 +75,15 @@ describe('studio texts', () => {
     }
   });
 
+  it('has the browser source notes in both', () => {
+    for (const language of ['en', 'pl']) {
+      const keys = keysOf(language);
+      for (const key of ['noFeature', 'pageFailed', 'crashed', 'noAudio']) {
+        expect(keys, `${language} ${key}`).toContain(`studio.properties.browserNotes.${key}`);
+      }
+    }
+  });
+
   it('has the automatic setup texts in both', () => {
     for (const language of ['en', 'pl']) {
       const keys = keysOf(language);
