@@ -2,11 +2,17 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BridgeConnectionState } from '../application/bridge-connection';
-import type { AudioLevels, BenchmarkStatePayload, OverlayVoiceEnded } from '../models/bridge/contract.generated';
+import type {
+  AudioLevels,
+  BenchmarkStatePayload,
+  DirectorStatePayload,
+  OverlayVoiceEnded,
+} from '../models/bridge/contract.generated';
 import {
   audioLevels,
   bridgeHello,
   devicesChanged,
+  directorState,
   monitorState,
   overlayVoiceEnded,
   recordingState,
@@ -23,6 +29,7 @@ const fakeClient = () => {
   const listeners = new Set<(next: BridgeConnectionState) => void>();
   const levelListeners = new Set<(levels: AudioLevels) => void>();
   const endedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
+  const directorListeners = new Set<(director: DirectorStatePayload) => void>();
   const client: BridgeClient = {
     start: vi.fn(() => emit({ status: 'offline', attempt: 0 })),
     stop: vi.fn(() => emit({ status: 'stopped' })),
@@ -38,6 +45,10 @@ const fakeClient = () => {
     subscribeVoiceEnded: (listener) => {
       endedListeners.add(listener);
       return () => endedListeners.delete(listener);
+    },
+    subscribeDirectorState: (listener) => {
+      directorListeners.add(listener);
+      return () => directorListeners.delete(listener);
     },
     send: vi.fn(() => Promise.resolve(portOk(undefined))),
   };
@@ -57,7 +68,22 @@ const fakeClient = () => {
       listener(value);
     }
   };
-  return { client, emit, listeners, levelListeners, levels, endedListeners, voiceEnded };
+  const emitDirector = (value: DirectorStatePayload) => {
+    for (const listener of directorListeners) {
+      listener(value);
+    }
+  };
+  return {
+    client,
+    emit,
+    listeners,
+    levelListeners,
+    levels,
+    endedListeners,
+    voiceEnded,
+    directorListeners,
+    directorState: emitDirector,
+  };
 };
 
 describe('useBridgeConnectionStore', () => {
@@ -96,6 +122,61 @@ describe('useBridgeConnectionStore', () => {
     expect(store.canPreviewProgram).toBe(true);
     expect(store.rtmpState).toBe(rtmpState.payload.state);
     expect(store.devices).toEqual(devicesChanged.payload.devices);
+  });
+
+  describe('director', () => {
+    const connectedState = (features: string[]): BridgeConnectionState => ({
+      status: 'connected',
+      hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features } },
+      session: sessionState.payload,
+      rtmp: null,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      monitor: null,
+      recording: null,
+      benchmark: null,
+      media: null,
+      windows: null,
+    });
+
+    it('keeps the last director.state and forgets it when the connection goes', () => {
+      const store = useBridgeConnectionStore();
+      const fake = fakeClient();
+      store.connect(fake.client);
+      expect(store.director).toBeNull();
+
+      fake.emit(connectedState(['director']));
+      fake.directorState(directorState.payload);
+      expect(store.director).toEqual(directorState.payload);
+
+      fake.emit({ status: 'offline', attempt: 1 });
+      expect(store.director).toBeNull();
+
+      fake.emit(connectedState(['director']));
+      fake.directorState(directorState.payload);
+      store.disconnect();
+      expect(store.director).toBeNull();
+      expect(fake.directorListeners.size).toBe(0);
+    });
+
+    it('has a director only with its flag', () => {
+      const store = useBridgeConnectionStore();
+      const fake = fakeClient();
+      store.connect(fake.client);
+      fake.emit(connectedState([]));
+      expect(store.hasDirector).toBe(false);
+      fake.emit(connectedState(['director']));
+      expect(store.hasDirector).toBe(true);
+    });
+
+    it('asks for a mode with director.setMode', async () => {
+      const store = useBridgeConnectionStore();
+      const fake = fakeClient();
+      store.connect(fake.client);
+      await store.setDirectorMode('auto');
+      expect(fake.client.send).toHaveBeenCalledWith('director.setMode', { mode: 'auto' });
+    });
   });
 
   it('knows whether Bridge records and what the recording does', () => {

@@ -70,6 +70,7 @@ const setup = (
     },
     subscribeAudioLevels: () => () => undefined,
     subscribeVoiceEnded: () => () => undefined,
+    subscribeDirectorState: () => () => undefined,
     start: () => undefined,
     stop: () => undefined,
     send,

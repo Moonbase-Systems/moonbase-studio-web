@@ -45,6 +45,7 @@ describe('useBridgeMonitor', () => {
       },
       subscribeAudioLevels: () => () => undefined,
       subscribeVoiceEnded: () => () => undefined,
+      subscribeDirectorState: () => () => undefined,
       start: () => undefined,
       stop: () => undefined,
       send: async () => ({ ok: true }),
