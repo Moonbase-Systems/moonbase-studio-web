@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { peopleInView } from '../application/studio-geometry';
 import { sceneDirectorEnabled, scenePeople } from '../models/studio.domain';
 import { bridgeFixtures } from './bridge-fixtures';
 import { parseProjectFile } from './project-file';
@@ -43,6 +44,19 @@ describe('Bridge project fixtures', () => {
     const enabled = Object.fromEntries(project.scenes.map((scene) => [scene.name, sceneDirectorEnabled(scene)]));
     expect(enabled).toEqual({ Wide: true, Host: true, Guest: true, Board: false, 'Hidden camera': true });
     expect(project.settings.director?.minShotMs).toBe(4000);
+  });
+
+  it('studio-room.json: the automatic cameras list the people their cones see', () => {
+    const parsed = parseProjectFile(JSON.stringify(fixtures['studio-room.json']));
+    if (!parsed.ok) {
+      throw new Error('studio-room.json does not open');
+    }
+    const studio = parsed.project.studio!;
+    const automatic = studio.cameras.filter((camera) => camera.target.mode === 'auto');
+    expect(automatic.length).toBeGreaterThan(0);
+    for (const camera of automatic) {
+      expect(camera.target.personIds).toEqual(peopleInView(camera, studio.people));
+    }
   });
 
   it('is the same document on every run', () => {

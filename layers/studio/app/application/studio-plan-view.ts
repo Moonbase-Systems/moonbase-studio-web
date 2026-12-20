@@ -10,6 +10,7 @@ import {
   type VirtualStudio,
 } from '../models/studio.domain';
 import type { StudioCameraDraft, StudioMicrophoneDraft, StudioPersonDraft } from './commands/studio-commands';
+import { normalizeDeg } from './studio-geometry';
 
 /** Narrower than the project file schema, which stays the only hard limit. */
 export const STUDIO_LIMITS = {
@@ -26,7 +27,7 @@ export const MIC_HEIGHT_M = 0.8;
 export const roundMeters = (value: number): number => Math.round(value * 100) / 100 + 0;
 
 /** Whole degrees in [0, 360). */
-export const normalizeRotationDeg = (deg: number): number => ((Math.round(deg) % 360) + 360) % 360;
+export const normalizeRotationDeg = (deg: number): number => normalizeDeg(Math.round(deg));
 
 const roomOf = (studio: VirtualStudio | null) => studio?.room ?? DEFAULT_STUDIO_ROOM;
 

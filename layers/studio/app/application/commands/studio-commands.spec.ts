@@ -356,4 +356,75 @@ describe('studio commands through the service', () => {
     service.redo();
     expect(session.project!.studio!.people).toHaveLength(1);
   });
+
+  const withServiceStudio = () => {
+    let session = createEmptyStudioSession();
+    const service = createStudioService({
+      state: {
+        get: () => session,
+        set: (next) => {
+          session = next;
+        },
+      },
+      context: createTestContext(ids()),
+    });
+    service.initialize();
+    service.createProject({ name: 'Studio' });
+    service.addSource({ type: 'camera', name: 'Cam 1', deviceId: 'd1' });
+    service.addSource({ type: 'camera', name: 'Cam 2', deviceId: 'd2' });
+    const [first, second] = session.project!.sources.map((source) => source.id);
+    service.addStudioPerson({ name: 'Anna', position: { x: 1.6, z: 2 }, rotationDeg: 90 });
+    const camera = (name: string, sourceId: string, mode: 'auto' | 'manual', personIds: string[]) => ({
+      ...cameraDraft(sourceId),
+      name,
+      position: { x: 4.9, z: 3.6 },
+      rotationDeg: 206,
+      fovDeg: 52,
+      target: { mode, personIds },
+    });
+    return { service, get: () => session, first: first!, second: second!, camera };
+  };
+
+  it('works out the target of an automatic camera and keeps it in the same history step', () => {
+    const { service, get, first, camera } = withServiceStudio();
+    service.addStudioCamera(camera('K1', first, 'auto', []));
+    const annaId = get().project!.studio!.people[0]!.id;
+    const cameraId = get().project!.studio!.cameras[0]!.id;
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([annaId]);
+
+    const steps = get().project!.history.past.length;
+    service.updateStudioPerson(annaId, { position: { x: 5.5, z: 0.5 } });
+    expect(get().project!.history.past).toHaveLength(steps + 1);
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([]);
+
+    service.undo();
+    expect(get().project!.studio!.people[0]!.position).toEqual({ x: 1.6, z: 2 });
+    expect(get().project!.studio!.cameras.find((item) => item.id === cameraId)!.target.personIds).toEqual([annaId]);
+  });
+
+  it('leaves a manual camera alone', () => {
+    const { service, get, first, camera } = withServiceStudio();
+    service.addStudioCamera(camera('K1', first, 'manual', []));
+    const annaId = get().project!.studio!.people[0]!.id;
+    service.updateStudioPerson(annaId, { position: { x: 1.7, z: 2 } });
+    expect(get().project!.studio!.cameras[0]!.target).toEqual({ mode: 'manual', personIds: [] });
+  });
+
+  it('works out the target when a camera goes back to automatic', () => {
+    const { service, get, first, camera } = withServiceStudio();
+    service.addStudioCamera(camera('K1', first, 'manual', []));
+    const cameraId = get().project!.studio!.cameras[0]!.id;
+    service.updateStudioCamera(cameraId, { target: { mode: 'auto', personIds: [] } });
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([get().project!.studio!.people[0]!.id]);
+  });
+
+  it('does not touch a loaded document', () => {
+    const { service, get, first, camera } = withServiceStudio();
+    service.addStudioCamera(camera('K1', first, 'auto', []));
+    const loaded = structuredClone(get().project!);
+    loaded.studio!.cameras[0]!.target.personIds = [];
+    expect(service.openProject(loaded).ok).toBe(true);
+    expect(get().project!.studio!.cameras[0]!.target.personIds).toEqual([]);
+    expect(get().isDirty).toBe(false);
+  });
 });

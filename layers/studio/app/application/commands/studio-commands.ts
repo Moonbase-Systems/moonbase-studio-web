@@ -15,6 +15,7 @@ import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
 import type { StudioError, StudioResult } from '../errors';
 import { findSceneInProject, type StudioSession } from '../session';
+import { refreshAutoTargets } from '../studio-geometry';
 
 export type StudioCameraDraft = Omit<StudioCamera, 'id'>;
 export type StudioCameraChanges = Partial<Omit<StudioCamera, 'id'>>;
@@ -40,6 +41,14 @@ const ready = (session: StudioSession): StudioResult<Project> => {
     return portErr({ kind: 'no-project' });
   }
   return portOk(session.project);
+};
+
+/**
+ * Cameras and people decide who each `auto` camera sees. Working it out inside the command keeps
+ * the result and its cause in one history step. Loading a document never calls this.
+ */
+const refreshTargets = (project: Project) => {
+  project.studio = refreshAutoTargets(project.studio!);
 };
 
 const run = (
@@ -120,6 +129,7 @@ export const addStudioCamera = (
   return run(session, ctx, [cameraSourceCheck(draft.sourceId)], (project) => {
     const camera: StudioCamera = { ...structuredClone(draft), id: ctx.generateId() };
     ensureStudio(project).cameras.push(camera);
+    refreshTargets(project);
   });
 };
 
@@ -132,6 +142,7 @@ export const updateStudioCamera = (
   run(session, ctx, [itemCheck('camera', cameraId), cameraSourceCheck(changes.sourceId)], (project) => {
     const camera = project.studio!.cameras.find((item) => item.id === cameraId)!;
     Object.assign(camera, structuredClone(changes));
+    refreshTargets(project);
   });
 
 export const removeStudioCamera = (
@@ -141,6 +152,7 @@ export const removeStudioCamera = (
 ): StudioResult<StudioSession> =>
   run(session, ctx, [itemCheck('camera', cameraId)], (project) => {
     project.studio!.cameras = project.studio!.cameras.filter((item) => item.id !== cameraId);
+    refreshTargets(project);
   });
 
 export const addStudioPerson = (
@@ -151,6 +163,7 @@ export const addStudioPerson = (
   return run(session, ctx, [], (project) => {
     const person: StudioPerson = { ...structuredClone(draft), id: ctx.generateId() };
     ensureStudio(project).people.push(person);
+    refreshTargets(project);
   });
 };
 
@@ -163,6 +176,7 @@ export const updateStudioPerson = (
   run(session, ctx, [itemCheck('person', personId)], (project) => {
     const person = project.studio!.people.find((item) => item.id === personId)!;
     Object.assign(person, structuredClone(changes));
+    refreshTargets(project);
   });
 
 /** Also clears the references to the person, so the studio never points at a person that is gone. */
@@ -186,6 +200,7 @@ export const removeStudioPerson = (
         microphone.personId = null;
       }
     }
+    refreshTargets(project);
   });
 
 export const addStudioMicrophone = (
