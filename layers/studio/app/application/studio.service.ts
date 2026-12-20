@@ -1,5 +1,6 @@
 import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
 import type { AudioEffectType } from '../models/audio-effect.domain';
+import type { StudioItemRef, WorkspaceView } from '../models/editor.domain';
 import type { HistoryEntry } from '../models/history.domain';
 import type {
   AssetId,
@@ -88,6 +89,7 @@ import {
   selectGlobalChannel,
   selectLayer,
   selectOverlaySound,
+  selectStudioItem,
   setActiveScene,
   setAudioEffectEnabled,
   setBrowserPageAudio,
@@ -100,6 +102,7 @@ import {
   setSceneEntryTransition,
   setSelectedLayers,
   settleVisualSoundAfterFile,
+  setWorkspaceView,
   turnOffVisualSound,
   turnOnVisualSound,
   undo,
@@ -309,6 +312,10 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     selectOverlaySound: (soundId: OverlaySoundId) =>
       run((session) => selectOverlaySound(session, soundId), { recordHistory: false }),
 
+    setWorkspaceView: (view: WorkspaceView) =>
+      run((session) => setWorkspaceView(session, view), { recordHistory: false }),
+    selectStudioItem: (ref: StudioItemRef | null) =>
+      run((session) => selectStudioItem(session, ref), { recordHistory: false }),
     selectGlobalChannel: (channelId: ChannelId) =>
       run((session) => selectGlobalChannel(session, channelId), { recordHistory: false }),
 

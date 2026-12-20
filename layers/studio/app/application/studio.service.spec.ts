@@ -315,4 +315,63 @@ describe('createStudioService', () => {
     expect(session.project!.transitions).toHaveLength(1);
     expect(session.project!.scenes[0]!.settings.defaultTransitionId).toBe(session.project!.transitions[0]!.id);
   });
+
+  it('drops the studio selection when undo removes the selected camera', () => {
+    let session = createEmptyStudioSession();
+    const ctx = createTestContext(['p1', 's1', 'src', 'cam', 'h1', 'h2', 'h3', 'h4']);
+    const service = createStudioService({
+      state: {
+        get: () => session,
+        set: (next) => {
+          session = next;
+        },
+      },
+      context: ctx,
+    });
+    service.initialize();
+    service.createProject({ name: 'Demo' });
+    service.addSource({ type: 'camera', name: 'Cam', deviceId: 'd' });
+    const sourceId = session.project!.sources[0]!.id;
+    const before = session.project!.history.past.length;
+    service.addStudioCamera({
+      name: 'K1',
+      sourceId,
+      position: { x: 1, z: 1 },
+      height: 1.4,
+      rotationDeg: 0,
+      fovDeg: 60,
+      shot: 'medium',
+      priority: 3,
+      target: { mode: 'auto', personIds: [] },
+    });
+    const id = session.project!.studio!.cameras[0]!.id;
+    const afterAdd = session.project!.history.past.length;
+    expect(afterAdd).toBe(before + 1);
+
+    service.selectStudioItem({ kind: 'camera', id });
+    expect(session.editor.studioSelection).toEqual({ kind: 'camera', id });
+    expect(session.project!.history.past).toHaveLength(afterAdd);
+
+    service.undo();
+    expect(session.project!.studio?.cameras ?? []).toHaveLength(0);
+    expect(session.editor.studioSelection).toBeNull();
+  });
+
+  it('keeps the workspace view when a project is created', () => {
+    let session = createEmptyStudioSession();
+    const service = createStudioService({
+      state: {
+        get: () => session,
+        set: (next) => {
+          session = next;
+        },
+      },
+      context: createTestContext(['p1']),
+    });
+    service.initialize();
+    service.setWorkspaceView('studio');
+    expect(session.editor.workspaceView).toBe('studio');
+    service.createProject({ name: 'Demo' });
+    expect(session.editor.workspaceView).toBe('studio');
+  });
 });

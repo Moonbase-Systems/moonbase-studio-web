@@ -80,6 +80,17 @@ export const directorSettingsOf = (project: { settings: { director?: DirectorSet
 export const sceneDirectorEnabled = (scene: { settings: { director?: SceneDirectorSettings } }): boolean =>
   scene.settings.director?.enabled ?? false;
 
+/** Sources a scene draws: visible elements, without overlays and audio visuals. Same rule as Bridge. */
+export const sceneDrawnSourceIds = (scene: { elements: SceneElement[] }): Set<SourceId> => {
+  const drawn = new Set<SourceId>();
+  for (const element of scene.elements) {
+    if (element.visibility && element.type !== 'overlay' && element.type !== 'audioVisual') {
+      drawn.add(element.sourceId);
+    }
+  }
+  return drawn;
+};
+
 /** People a scene shows, in `studio.people` order. Same rule as Bridge's `Project::scene_people`. */
 export const scenePeople = (
   project: { studio?: VirtualStudio; scenes: { id: SceneId; elements: SceneElement[] }[] },
@@ -90,12 +101,7 @@ export const scenePeople = (
   if (!studio || !scene) {
     return [];
   }
-  const drawn = new Set<string>();
-  for (const element of scene.elements) {
-    if (element.visibility && element.type !== 'overlay' && element.type !== 'audioVisual') {
-      drawn.add(element.sourceId);
-    }
-  }
+  const drawn = sceneDrawnSourceIds(scene);
   const shown = new Set(
     studio.cameras.filter((camera) => drawn.has(camera.sourceId)).flatMap((camera) => camera.target.personIds),
   );
