@@ -26,6 +26,9 @@ import { StudioTopBar } from '../studio-top-bar';
 import AudioMigrationReport from './AudioMigrationReport.vue';
 import ScenePreviewFrame from './ScenePreviewFrame.vue';
 
+const StudioPlanView = defineAsyncComponent(() => import('../studio-plan/StudioPlanView.vue'));
+
+const store = useStudioSessionStore();
 useHistoryShortcuts();
 useLayerStackShortcuts();
 useBridgeConnection();
@@ -114,6 +117,7 @@ function onResizePointerUp(event: PointerEvent) {
     <StudioTopBar />
 
     <div
+      v-show="store.workspaceView === 'editor'"
       class="flex min-h-0 flex-1 overflow-hidden"
       data-workspace-row
     >
@@ -185,6 +189,11 @@ function onResizePointerUp(event: PointerEvent) {
         <PropertiesInspector />
       </aside>
     </div>
+
+    <StudioPlanView
+      v-if="store.workspaceView === 'studio'"
+      class="min-h-0 flex-1"
+    />
   </div>
 </template>
 

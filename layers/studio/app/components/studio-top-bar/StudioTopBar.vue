@@ -15,6 +15,7 @@ import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 import StudioBridgeRecording from './StudioBridgeRecording.vue';
+import StudioViewSwitch from './StudioViewSwitch.vue';
 
 const { t } = useI18n();
 const recording = useStudioRecording();
@@ -338,6 +339,9 @@ async function leaveToPublicSite() {
     </AlertDialogRoot>
 
     <ProjectDocumentActions>
+      <template #leading>
+        <StudioViewSwitch />
+      </template>
       <template #trailing>
         <BaseTransportControl
           :state="transportState"

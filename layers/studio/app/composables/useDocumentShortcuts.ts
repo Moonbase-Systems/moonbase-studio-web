@@ -164,6 +164,11 @@ export function useDocumentShortcuts(actions: {
       return;
     }
 
+    // The studio plan hides the layers: the layer shortcuts below must not touch them.
+    if (store.workspaceView === 'studio') {
+      return;
+    }
+
     const scene = store.activeScene;
     const sceneId = store.activeSceneId;
     if (!scene || !sceneId) {

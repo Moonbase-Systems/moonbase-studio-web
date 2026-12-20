@@ -336,6 +336,8 @@ const menuItemClass =
       </p>
     </div>
 
+    <slot name="leading" />
+
     <span
       v-if="statusMessage"
       class="text-label text-on-surface-dim truncate font-mono uppercase"
