@@ -13,7 +13,7 @@ export const INITIAL_DIRECTOR_STATE: DirectorStatePayload = {
 };
 
 /** Rules Bridge scores with today, in the order the options list them. */
-export const DIRECTOR_RULES = ['speaker', 'shot', 'priority'] as const;
+export const DIRECTOR_RULES = ['speaker', 'shot', 'occlusion', 'priority'] as const;
 export type DirectorRuleId = (typeof DIRECTOR_RULES)[number];
 
 export type DirectorAvailability =

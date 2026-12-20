@@ -5,6 +5,7 @@ import type { DirectorRuleId } from './director-bar-view';
 export const DEFAULT_RULE_SETTINGS: Record<DirectorRuleId, DirectorAnalysisSetting> = {
   speaker: { enabled: true, weight: 5 },
   shot: { enabled: true, weight: 3 },
+  occlusion: { enabled: true, weight: 5 },
   priority: { enabled: true, weight: 1 },
 };
 

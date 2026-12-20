@@ -398,6 +398,7 @@
         "unknown": "Powód: ocena realizatora."
       },
       "ruleShort": {
+        "occlusion": "zasłonięcie",
         "priority": "priorytet",
         "shot": "ujęcie",
         "speaker": "mówca"
@@ -554,7 +555,7 @@
       "director": {
         "analyses": {
           "group": "Analizy i wagi",
-          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi.",
+          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat.",
           "kind": {
             "builtin": "Wbudowana",
             "package": "Pakiet",
@@ -576,7 +577,7 @@
         "packages": {
           "face": "Wykrywanie twarzy",
           "group": "Pakiety",
-          "hint": "Pakiety analiz obrazu przyjdą w kolejnej wersji. Do tego czasu realizator ocenia sceny po dźwięku.",
+          "hint": "Pakiety analiz obrazu przyjdą w kolejnej wersji. Do tego czasu realizator ocenia sceny po dźwięku i po tym, czy obiektyw kamery nie jest zasłonięty.",
           "soon": "Wkrótce"
         },
         "switching": {

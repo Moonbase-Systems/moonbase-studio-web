@@ -28,6 +28,14 @@ describe('ruleSetting and withRule', () => {
     expect(ruleSetting(settings(), 'speaker')).toEqual({ enabled: true, weight: 5 });
     expect(ruleSetting(settings(), 'shot')).toEqual({ enabled: true, weight: 3 });
     expect(ruleSetting(settings(), 'priority')).toEqual({ enabled: true, weight: 1 });
+    expect(ruleSetting(settings(), 'occlusion')).toEqual({ enabled: true, weight: 5 });
+  });
+
+  it('turns the lens check off without touching the other keys', () => {
+    expect(withRule(settings({ shot: { enabled: true, weight: 2 } }), 'occlusion', { enabled: false })).toEqual({
+      shot: { enabled: true, weight: 2 },
+      occlusion: { enabled: false, weight: 5 },
+    });
   });
 
   it('keeps the other keys and fills in the rest of the rule', () => {

@@ -80,11 +80,11 @@ const chooseMode = (mode: 'auto' | 'manual') => {
 
 type AnalysisRow =
   | { kind: 'rule'; id: DirectorRuleId; typeKey: 'builtin' | 'rule' }
-  | { kind: 'soon'; id: 'occlusion' | 'face'; typeKey: 'builtin' | 'package' };
+  | { kind: 'soon'; id: 'face'; typeKey: 'builtin' | 'package' };
 const ROWS: AnalysisRow[] = [
   { kind: 'rule', id: 'speaker', typeKey: 'builtin' },
   { kind: 'rule', id: 'shot', typeKey: 'rule' },
-  { kind: 'soon', id: 'occlusion', typeKey: 'builtin' },
+  { kind: 'rule', id: 'occlusion', typeKey: 'builtin' },
   { kind: 'soon', id: 'face', typeKey: 'package' },
   { kind: 'rule', id: 'priority', typeKey: 'rule' },
 ];

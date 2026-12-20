@@ -398,6 +398,7 @@
         "unknown": "Reason: director score."
       },
       "ruleShort": {
+        "occlusion": "lens",
         "priority": "priority",
         "shot": "shot",
         "speaker": "speaker"
@@ -554,7 +555,7 @@
       "director": {
         "analyses": {
           "group": "Analyses and weights",
-          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing.",
+          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto.",
           "kind": {
             "builtin": "Built in",
             "package": "Package",
@@ -576,7 +577,7 @@
         "packages": {
           "face": "Face detection",
           "group": "Packages",
-          "hint": "Image analysis packages come in a later version. Until then the director scores scenes by sound.",
+          "hint": "Image analysis packages come in a later version. Until then the director scores scenes by sound and by whether a camera lens is covered.",
           "soon": "Soon"
         },
         "switching": {
