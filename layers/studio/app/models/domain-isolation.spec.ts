@@ -11,6 +11,7 @@ const FORBIDDEN_IMPORT_PATTERNS = [
   /(?:^|\n)\s*import\s+.*from\s+['"]pinia['"]/,
   /(?:^|\n)\s*import\s+.*from\s+['"]pixi\.js['"]/,
   /(?:^|\n)\s*import\s+.*from\s+['"]@pixi\//,
+  /(?:^|\n)\s*import\s+.*from\s+['"]three(?:\/[^'"]*)?['"]/,
   /(?:^|\n)\s*import\s+.*from\s+['"]#layers\/moonbase-core/,
   /(?:^|\n)\s*(?:const|let|var|function|class|type|interface).*\bdocument\b/,
   /(?:^|\n)\s*(?:const|let|var|function|class|type|interface).*\bwindow\b/,

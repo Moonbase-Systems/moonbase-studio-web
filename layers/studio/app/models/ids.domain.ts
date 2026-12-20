@@ -10,3 +10,6 @@ export type EffectId = string;
 export type OverlaySoundId = string;
 export type AnimationId = string;
 export type HistoryEntryId = string;
+export type StudioCameraId = string;
+export type PersonId = string;
+export type MicrophoneId = string;

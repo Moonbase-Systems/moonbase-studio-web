@@ -140,7 +140,7 @@ describe('migrateProjectFileV2ToV3', () => {
     }
     expect(parsed.conflicts).toHaveLength(1);
     expect(parsed.project.audioMixer.channels[0]?.monitoring).toBe('off');
-    expect(parsed.file.formatVersion).toBe(4);
+    expect(parsed.file.formatVersion).toBe(5);
   });
 
   it('ignores a factory mixer channel when scene layers already describe the strip', () => {
