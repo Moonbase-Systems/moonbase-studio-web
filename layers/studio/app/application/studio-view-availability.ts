@@ -1,8 +1,9 @@
 import type { BridgeConnectionState } from './bridge-connection';
 
 /**
- * Whether the studio view also needs the `director` feature of Bridge. Part F may turn this on:
- * an older Bridge would then lock the plan editor too, although editing needs no Bridge.
+ * Whether the studio view also needs the `director` feature of Bridge. It stays off (stage 11,
+ * part F): editing the plan needs no director, and Bridge advertises `director` only on Windows.
+ * Without it the director bar explains why.
  */
 export const STUDIO_VIEW_REQUIRES_DIRECTOR = false;
 
