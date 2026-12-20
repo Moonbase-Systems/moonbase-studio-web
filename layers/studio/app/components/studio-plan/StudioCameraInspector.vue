@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { occludedCameraIds } from '../../application/director-bar-view';
 import {
   cameraSourceChoices,
   cameraTargetSummary,
@@ -7,6 +8,7 @@ import {
   scenesUsingCamera,
   STUDIO_LIMITS,
 } from '../../application/studio-plan-view';
+import { useDirector } from '../../composables/useDirector';
 import type { CameraPriority, CameraShot } from '../../models/studio.domain';
 import { DEFAULT_STUDIO_ROOM } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -20,6 +22,10 @@ const props = defineProps<{ cameraId: string }>();
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const { availability, state } = useDirector();
+
+/** The director sees the lens of this camera covered (only in Auto, from the signal `occluded`). */
+const covered = computed(() => availability.value === 'ready' && occludedCameraIds(state.value).has(props.cameraId));
 
 /** Stand-ins: the select needs a non-empty value for "automatic". */
 const AUTO = '__auto__';
@@ -84,6 +90,13 @@ function setZ(value: number) {
 <template>
   <template v-if="camera">
     <StudioCameraPreview :source-id="camera.sourceId" />
+    <p
+      v-if="covered"
+      role="status"
+      class="text-body-sm text-warning"
+    >
+      {{ t('studio.plan.cameraCovered') }}
+    </p>
     <BaseFrame
       :label="t('studio.plan.sections.sourceAndShot')"
       class="p-md"

@@ -778,6 +778,7 @@
         "needsSource": "Każda kamera planu potrzebuje własnego źródła kamery. Dodaj je w edytorze.",
         "person": "+ Osoba"
       },
+      "cameraCovered": "Realizator widzi zasłonięty obiektyw tej kamery.",
       "canvasLabel": "Rzut studia: kamery {cameras}, osoby {people}, mikrofony {microphones}",
       "defaultName": {
         "camera": "Kamera {n}",

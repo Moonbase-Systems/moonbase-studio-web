@@ -778,6 +778,7 @@
         "needsSource": "Every plan camera needs a camera source of its own. Add one in the editor.",
         "person": "+ Person"
       },
+      "cameraCovered": "The director sees the lens of this camera covered.",
       "canvasLabel": "Studio plan: {cameras} cameras, {people} people, {microphones} microphones",
       "defaultName": {
         "camera": "Camera {n}",
