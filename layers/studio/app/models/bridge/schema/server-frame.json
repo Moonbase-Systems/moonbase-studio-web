@@ -901,6 +901,96 @@
       ],
       "type": "object"
     },
+    "HotkeyBindingState": {
+      "description": "One stored hotkey and whether the system holds it for Bridge.",
+      "properties": {
+        "action": {
+          "description": "`scene.1`…`scene.9` or `orbit.1`…`orbit.9`.",
+          "type": "string"
+        },
+        "keys": {
+          "$ref": "#/$defs/HotkeyKeys",
+          "description": "The keys."
+        },
+        "registered": {
+          "description": "`false` while `enabled` is off, and when another program holds the keys.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "action",
+        "keys",
+        "registered"
+      ],
+      "type": "object"
+    },
+    "HotkeyKeys": {
+      "description": "The keys of a global hotkey: modifiers and one physical key.",
+      "properties": {
+        "code": {
+          "description": "Physical key, named as `KeyboardEvent.code`: `Digit0`…`Digit9`, `KeyA`…`KeyZ`,\n`F1`…`F24`, `Numpad0`…`Numpad9`.",
+          "type": "string"
+        },
+        "modifiers": {
+          "description": "Order does not matter. A repeated modifier counts once.",
+          "items": {
+            "$ref": "#/$defs/HotkeyModifier"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "modifiers",
+        "code"
+      ],
+      "type": "object"
+    },
+    "HotkeyModifier": {
+      "description": "A modifier of a global hotkey.",
+      "oneOf": [
+        {
+          "const": "ctrl",
+          "description": "Ctrl.",
+          "type": "string"
+        },
+        {
+          "const": "alt",
+          "description": "Alt. `AltGr` counts as Ctrl and Alt.",
+          "type": "string"
+        },
+        {
+          "const": "shift",
+          "description": "Shift.",
+          "type": "string"
+        },
+        {
+          "const": "win",
+          "description": "The Windows key.",
+          "type": "string"
+        }
+      ]
+    },
+    "HotkeysStatePayload": {
+      "description": "Body of `hotkeys.state`. Added in 1.19.",
+      "properties": {
+        "bindings": {
+          "description": "The stored hotkeys, in the order of the last `hotkeys.set`.",
+          "items": {
+            "$ref": "#/$defs/HotkeyBindingState"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "description": "Whether the hotkeys are on.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "bindings"
+      ],
+      "type": "object"
+    },
     "LevelReading": {
       "description": "One meter reading in dB, floored at −60. Added in 1.6.",
       "properties": {
@@ -2100,9 +2190,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.18",
+  "$id": "bridge-contract://server-frame/1.19",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.18.",
+  "description": "Frames Bridge sends to Studio. Contract 1.19.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -2415,6 +2505,23 @@
         },
         "type": {
           "const": "director.modules.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The global hotkeys Bridge holds. Sent with `global_hotkeys` only. Added in 1.19.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/HotkeysStatePayload"
+        },
+        "type": {
+          "const": "hotkeys.state",
           "type": "string"
         }
       },

@@ -554,7 +554,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 18
+    "minor": 19
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -567,7 +567,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 18
+      "minor": 19
     },
     "client": {
       "name": "studio",
@@ -575,6 +575,277 @@ export const hello = {
     }
   }
 } as const satisfies ClientFrame;
+
+export const hotkeysSet = {
+  "type": "hotkeys.set",
+  "id": "c-14",
+  "payload": {
+    "enabled": true,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        }
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [],
+          "code": "F13"
+        }
+      }
+    ]
+  }
+} as const satisfies ClientFrame;
+
+export const hotkeysStateDefault = {
+  "type": "hotkeys.state",
+  "payload": {
+    "enabled": false,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.2",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit2"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.3",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit3"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.4",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit4"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.5",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit5"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.6",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit6"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.7",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit7"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.8",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit8"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.9",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit9"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit1"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.2",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit2"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.3",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit3"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.4",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit4"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.5",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit5"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.6",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit6"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.7",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit7"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.8",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit8"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.9",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit9"
+        },
+        "registered": false
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const hotkeysState = {
+  "type": "hotkeys.state",
+  "payload": {
+    "enabled": true,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        },
+        "registered": true
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [],
+          "code": "F13"
+        },
+        "registered": false
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
 
 export const mediaControl = {
   "type": "media.control",

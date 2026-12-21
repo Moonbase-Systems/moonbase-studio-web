@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 18 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 19 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.18.
+ * Commands Studio sends to Bridge. Contract 1.19.
  */
 export type ClientFrame =
   | {
@@ -118,6 +118,11 @@ export type ClientFrame =
       id: RequestId;
       payload: DirectorModulesInstall;
       type: "director.modules.install";
+    }
+  | {
+      id: RequestId;
+      payload: HotkeysSet;
+      type: "hotkeys.set";
     };
 
 /**
@@ -151,6 +156,11 @@ export type SourceId = string;
  * Who picks the Program scene.
  */
 export type DirectorMode = "auto" | "manual";
+
+/**
+ * A modifier of a global hotkey.
+ */
+export type HotkeyModifier = "ctrl" | "alt" | "shift" | "win";
 
 /**
  * Body of the `hello` command.
@@ -354,7 +364,47 @@ export interface DirectorModulesInstall {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.18.
+ * Body of `hotkeys.set`. The list replaces the stored one. Added in 1.19.
+ */
+export interface HotkeysSet {
+  /**
+   * At most one entry per action. An action that is absent has no hotkey.
+   */
+  bindings: HotkeyBinding[];
+  /**
+   * Whether the hotkeys are registered with the system.
+   */
+  enabled: boolean;
+}
+
+/**
+ * The hotkey of one action.
+ */
+export interface HotkeyBinding {
+  /**
+   * `scene.1`…`scene.9` or `orbit.1`…`orbit.9`.
+   */
+  action: string;
+  keys: HotkeyKeys;
+}
+
+/**
+ * The keys of a global hotkey: modifiers and one physical key.
+ */
+export interface HotkeyKeys {
+  /**
+   * Physical key, named as `KeyboardEvent.code`: `Digit0`…`Digit9`, `KeyA`…`KeyZ`,
+   * `F1`…`F24`, `Numpad0`…`Numpad9`.
+   */
+  code: string;
+  /**
+   * Order does not matter. A repeated modifier counts once.
+   */
+  modifiers: HotkeyModifier[];
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.19.
  */
 export type ServerFrame =
   | {
@@ -430,6 +480,10 @@ export type ServerFrame =
   | {
       payload: DirectorModulesStatePayload;
       type: "director.modules.state";
+    }
+  | {
+      payload: HotkeysStatePayload;
+      type: "hotkeys.state";
     };
 
 /**
@@ -1509,7 +1563,36 @@ export interface ModuleError {
 }
 
 /**
- * Body of GET /health. Contract 1.18.
+ * Body of `hotkeys.state`. Added in 1.19.
+ */
+export interface HotkeysStatePayload {
+  /**
+   * The stored hotkeys, in the order of the last `hotkeys.set`.
+   */
+  bindings: HotkeyBindingState[];
+  /**
+   * Whether the hotkeys are on.
+   */
+  enabled: boolean;
+}
+
+/**
+ * One stored hotkey and whether the system holds it for Bridge.
+ */
+export interface HotkeyBindingState {
+  /**
+   * `scene.1`…`scene.9` or `orbit.1`…`orbit.9`.
+   */
+  action: string;
+  keys: HotkeyKeys;
+  /**
+   * `false` while `enabled` is off, and when another program holds the keys.
+   */
+  registered: boolean;
+}
+
+/**
+ * Body of GET /health. Contract 1.19.
  */
 export interface HealthResponse {
   /**
@@ -1528,7 +1611,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.18.
+ * Body of POST /assets/missing, request and response. Contract 1.19.
  */
 export interface AssetList {
   /**
