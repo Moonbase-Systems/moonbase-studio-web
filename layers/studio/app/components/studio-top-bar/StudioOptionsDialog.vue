@@ -24,6 +24,7 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
+import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
 import StudioDirectorSection from './StudioDirectorSection.vue';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
@@ -607,6 +608,7 @@ function onAssetChange(assetId: string) {
                       : t('studio.options.bridge.offline')
                   }}
                 </p>
+                <StudioBridgeDownloadLink variant="download" />
               </div>
 
               <div
