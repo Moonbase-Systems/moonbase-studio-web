@@ -27,6 +27,13 @@ const V011 = release('v0.1.1', [
   'moonbase-bridge-0.1.1-windows-x64.zip.sha256',
 ]);
 
+const V030 = release('v0.3.0', [
+  'moonbase-bridge-0.3.0-windows-x64-setup.exe',
+  'moonbase-bridge-0.3.0-windows-x64-setup.exe.sha256',
+  'moonbase-bridge-0.3.0-windows-x64.zip',
+  'moonbase-bridge-0.3.0-windows-x64.zip.sha256',
+]);
+
 const summary = (payload: unknown) =>
   parseBridgeRelease(payload)?.assets.map(({ os, arch, kind }) => `${os}-${arch}-${kind}`);
 
@@ -36,8 +43,13 @@ describe('parseBridgeRelease', () => {
     expect(summary(V010)).toEqual(['windows-x64-archive']);
   });
 
-  it('reads v0.1.1 into the same value as the fallback', () => {
-    expect(parseBridgeRelease(V011)).toEqual(BRIDGE_RELEASE_FALLBACK);
+  it('reads v0.1.1, which added the installer', () => {
+    expect(parseBridgeRelease(V011)).toMatchObject({ version: '0.1.1', tag: 'v0.1.1' });
+    expect(summary(V011)).toEqual(['windows-x64-installer', 'windows-x64-archive']);
+  });
+
+  it('reads v0.3.0 into the same value as the fallback', () => {
+    expect(parseBridgeRelease(V030)).toEqual(BRIDGE_RELEASE_FALLBACK);
   });
 
   it('picks up new systems and orders them, installers first', () => {
