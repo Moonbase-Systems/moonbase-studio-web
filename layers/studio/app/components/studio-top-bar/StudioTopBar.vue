@@ -3,10 +3,13 @@ import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigg
 
 import { PUBLIC_SITE_URL } from '#layers/core/app/constants/public-site';
 
+import { bridgeNeedsUpdate as bridgeUpdateOffered } from '../../application/bridge-download';
+import { isBridgeOutdated } from '../../application/bridge-version';
 import { type PendingStreamCommand, streamControls } from '../../application/stream-controls';
 import { rtmpFailure } from '../../application/stream-errors';
 import { streamSettingsIssue } from '../../application/stream-settings';
 import { useBridgeRecording } from '../../composables/useBridgeRecording';
+import { useBridgeRelease } from '../../composables/useBridgeRelease';
 import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -14,6 +17,7 @@ import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
+import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
 import StudioBridgeRecording from './StudioBridgeRecording.vue';
 import StudioDirectorBadge from './StudioDirectorBadge.vue';
 import StudioViewSwitch from './StudioViewSwitch.vue';
@@ -115,6 +119,34 @@ const bridgeBadgeState = computed(() => {
   }
 });
 
+const { release: bridgeRelease, load: loadBridgeRelease } = useBridgeRelease();
+onMounted(() => {
+  void loadBridgeRelease();
+});
+
+/** The Bridge that runs (or answered) is older than the newest release. */
+const bridgeOutdated = computed(
+  () =>
+    (bridge.status === 'connected' || bridge.status === 'incompatible') &&
+    isBridgeOutdated(bridge.bridgeVersion, bridgeRelease.value?.version ?? null),
+);
+
+const bridgeNeedsUpdate = computed(() =>
+  bridgeUpdateOffered({
+    status: bridge.status,
+    contractMajor: bridge.state.status === 'incompatible' ? bridge.state.contract.major : null,
+    studioMajor: BRIDGE_CONTRACT.major,
+    outdated: bridgeOutdated.value,
+    refusedFormat: projectSync.state.refused?.kind === 'unsupported_format',
+  }),
+);
+
+const newerBridgeText = computed(() =>
+  bridgeOutdated.value && bridgeRelease.value
+    ? t('studio.bridgeDownload.newer', { version: bridgeRelease.value.version })
+    : null,
+);
+
 const bridgeBadgeTitle = computed(() => {
   const state = bridge.state;
   switch (state.status) {
@@ -124,18 +156,25 @@ const bridgeBadgeTitle = computed(() => {
         os: state.hello.os,
         arch: state.hello.arch,
       });
-      const parts = [identity, syncText.value, streamHint.value].filter(Boolean);
-      return parts.join('. ');
+      const parts = [identity, syncText.value, streamHint.value, newerBridgeText.value]
+        .filter((part): part is string => Boolean(part))
+        .map((part) => part.replace(/\.$/, ''));
+      return `${parts.join('. ')}${newerBridgeText.value ? '.' : ''}`;
     }
     case 'connecting':
     case 'handshaking':
       return t('studio.transport.bridgeStatus.connecting');
     case 'incompatible':
-      return t('studio.transport.bridgeStatus.incompatible', {
-        version: state.bridgeVersion,
-        bridgeMajor: state.contract.major,
-        studioMajor: BRIDGE_CONTRACT.major,
-      });
+      return [
+        t('studio.transport.bridgeStatus.incompatible', {
+          version: state.bridgeVersion,
+          bridgeMajor: state.contract.major,
+          studioMajor: BRIDGE_CONTRACT.major,
+        }),
+        newerBridgeText.value,
+      ]
+        .filter(Boolean)
+        .join(' ');
     case 'offline':
       return t('studio.transport.bridgeStatus.offline');
     default:
@@ -371,6 +410,10 @@ async function leaveToPublicSite() {
             :title="bridgeBadgeTitle"
             :aria-description="bridgeBadgeTitle"
             live
+          />
+          <StudioBridgeDownloadLink
+            v-if="bridgeNeedsUpdate"
+            variant="update"
           />
           <StudioDirectorBadge />
           <BaseStatusBadge

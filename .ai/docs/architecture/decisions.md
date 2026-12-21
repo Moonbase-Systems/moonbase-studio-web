@@ -127,3 +127,21 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 - A reference from the studio to a missing source, channel or person is not a validation error. Removing a source, a channel or a person never fails because the studio uses it.
 
 **Why:** The operator has to describe who sits where and which microphone is whose before a program can switch by itself. A plan in 3D is quicker to check than a form. Bridge already owns the frames, the levels and the Program switch, so a director there needs no second process and no second copy of the project. This reverses the part of ADR-010 that kept Three.js out of this repository.
+
+---
+
+## ADR-014: Bridge download from GitHub Releases
+
+**Decision:** "Download Bridge" links to the installer of the newest Bridge release on GitHub. The browser asks only Studio's own server: `GET /bridge-release.json` (a Nitro route in `layers/studio/server/routes`). The server asks `https://api.github.com/repos/Moonbase-Systems/moonbase-bridge/releases/latest` and answers `{ "release": { version, pageUrl, installerUrl } }` or `{ "release": null }`. It always answers `200`.
+
+- The server keeps a good answer for 1 hour. After the hour it hands out the old answer at once and refreshes it in the background. After a failure it waits 5 minutes before asking again. One request is in flight at a time. The request has a 3 s timeout, no token, no cookies, no forwarded headers and a generic `User-Agent`. A failure logs one warning and no data from the answer.
+- The answer is untrusted. The version comes only from a tag `vX.Y.Z` (no prerelease, no draft). `pageUrl` and `installerUrl` are built from the version. The installer counts only when GitHub names an asset `moonbase-bridge-<version>-windows-x64-setup.exe` with exactly the address Studio builds for it. Nothing else from GitHub reaches a link. The browser checks the server's answer again before it uses it.
+- Without an answer the button links to `https://github.com/Moonbase-Systems/moonbase-bridge/releases/latest`. The button never waits for GitHub (only the first request after a server start can take up to 3 s) and nothing shows an error. `PUBLIC_BRIDGE_DOWNLOAD_URL` (https only) overrides the link in every state; empty means GitHub.
+- Windows x64 gets the installer. Every other system gets the release page and the sentence that Bridge is Windows x64 only. The platform comes from Bridge's `hello` when connected, from the user agent otherwise. Windows ARM gets the x64 installer when only the user agent is known (it cannot tell ARM; a connected x64 Bridge reports `x86_64`). That it runs under emulation is assumed, not checked.
+- A Bridge older than the newest release (or on an older contract, or too old for the project format) gets an "Update to X" link next to the Bridge badge. Versions are compared as `major.minor.patch`; a suffix is ignored.
+- The release must keep the asset name above and the tag `vX.Y.Z`: Studio depends on them.
+- Studio never starts a download. The link is a plain `<a>` in a new tab with `rel="noopener noreferrer"`.
+
+**Rejected:** (a) a fixed `/releases/latest` link only: it knows no version and no installer. (b) `/releases/latest/download/<fixed name>`: needs a second, unversioned copy of the installer on every release. (c) the browser asking `api.github.com`: every visitor's IP goes to GitHub on page load, and a shared network shares the 60 requests per hour.
+
+**Why:** The server asks GitHub about 24 times a day from one address, far below the limit of 60 per hour without a token. The visitor's browser talks to GitHub only after a click. The CSP stays as it is. The composable uses plain `$fetch`, not `useApi`: this is not the backend API, and the `$api` plugin would send it through the `/api` proxy and turn a 5xx into an error page.
