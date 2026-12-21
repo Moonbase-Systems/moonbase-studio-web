@@ -1277,6 +1277,9 @@
       "onAir": "Na antenie",
       "pgm": "PGM",
       "program": "Program",
+      "toProgram": "Na program: {name}",
+      "toProgramBlocked": "Program przełączysz, gdy Bridge wczyta ten projekt.",
+      "toProgramHint": "Na program. Można też kliknąć dwa razy nazwę sceny albo nacisnąć Ctrl+Enter.",
       "toggleGroup": "Rozwiń lub zwiń grupę"
     },
     "sceneList": {

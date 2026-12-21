@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SceneProgramAction } from '../../application/program-view';
 import { buildSceneListRootsForDisplay, groupMemberIdsForDisplay } from '../../application/scene-list-tree';
 import { useSceneElementActions } from '../../composables/useSceneElementActions';
 import { type SceneDropTarget, useSceneListInteraction } from '../../composables/useSceneListInteraction';
@@ -23,6 +24,7 @@ const props = defineProps<{
   renameError?: string | null;
   /** Bridge reports this scene on Program (`program`), and RTMP is live (`on_air`). */
   program?: 'program' | 'on_air' | null;
+  programAction?: SceneProgramAction;
 }>();
 
 const emit = defineEmits<{
@@ -34,6 +36,7 @@ const emit = defineEmits<{
   'update:renameDraft': [value: string];
   renameCommit: [];
   renameCancel: [];
+  setProgram: [];
 }>();
 
 const store = useStudioSessionStore();
@@ -187,6 +190,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
     :rename-draft="renameDraft"
     :rename-error="renameError"
     :program="program"
+    :program-action="programAction"
     @update:open="emit('update:open', $event)"
     @select="emit('selectScene')"
     @deselect="emit('deselect')"
@@ -194,6 +198,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
     @update:rename-draft="emit('update:renameDraft', $event)"
     @rename-commit="emit('renameCommit')"
     @rename-cancel="emit('renameCancel')"
+    @set-program="emit('setProgram')"
   >
     <div
       ref="listRef"

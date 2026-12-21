@@ -1277,6 +1277,9 @@
       "onAir": "On air",
       "pgm": "PGM",
       "program": "Program",
+      "toProgram": "To Program: {name}",
+      "toProgramBlocked": "You can switch Program once Bridge has loaded this project.",
+      "toProgramHint": "To Program. You can also double-click the scene name or press Ctrl+Enter.",
       "toggleGroup": "Expand or collapse group"
     },
     "sceneList": {

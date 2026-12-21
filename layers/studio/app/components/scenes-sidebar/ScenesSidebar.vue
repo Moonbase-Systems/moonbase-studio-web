@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sceneEntryTransition } from '../../application/commands/scene-commands';
-import { programView } from '../../application/program-view';
+import { programView, sceneProgramAction } from '../../application/program-view';
 import type { SceneId } from '../../models/ids.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -29,6 +29,13 @@ function programMarker(sceneId: SceneId): 'program' | 'on_air' | null {
 const canSetProgram = computed(
   () => projectSync.inSync && (bridge.sessionState === 'ready' || bridge.sessionState === 'running'),
 );
+
+function programActionFor(sceneId: SceneId) {
+  return sceneProgramAction(
+    { connected: bridgeConnected.value, canSetProgram: canSetProgram.value, programSceneId: bridge.programSceneId },
+    sceneId,
+  );
+}
 
 async function setProgram(sceneId: SceneId) {
   const result = await bridge.send('program.setScene', { sceneId });
@@ -204,6 +211,7 @@ function handleKeyDown(event: KeyboardEvent) {
             :rename-draft="renameValue"
             :rename-error="renameId === scene.id ? renameError : null"
             :program="programMarker(scene.id)"
+            :program-action="programActionFor(scene.id)"
             @update:open="openBySceneId[scene.id] = $event"
             @update:add-panel-open="addPanelOpenBySceneId[scene.id] = $event"
             @select-scene="onSelect(scene.id)"
@@ -212,6 +220,7 @@ function handleKeyDown(event: KeyboardEvent) {
             @update:rename-draft="renameValue = $event"
             @rename-commit="commitRename"
             @rename-cancel="cancelRename"
+            @set-program="setProgram(scene.id)"
           />
         </div>
       </SceneContextMenu>
