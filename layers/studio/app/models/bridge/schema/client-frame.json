@@ -1,0 +1,725 @@
+{
+  "$defs": {
+    "ClientHello": {
+      "description": "Body of the `hello` command.",
+      "properties": {
+        "client": {
+          "$ref": "#/$defs/ClientInfo",
+          "description": "Who is connecting."
+        },
+        "contract": {
+          "$ref": "#/$defs/Version",
+          "description": "Contract version Studio speaks."
+        }
+      },
+      "required": [
+        "contract",
+        "client"
+      ],
+      "type": "object"
+    },
+    "ClientInfo": {
+      "description": "Studio, as it introduces itself in `hello`.",
+      "properties": {
+        "name": {
+          "description": "Client name. Studio sends `studio`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Client package version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "DeviceKind": {
+      "description": "Kind of a capture or playback device.",
+      "oneOf": [
+        {
+          "const": "camera",
+          "description": "Camera.",
+          "type": "string"
+        },
+        {
+          "const": "audio_input",
+          "description": "Microphone or other audio input.",
+          "type": "string"
+        },
+        {
+          "const": "audio_output",
+          "description": "Speaker or other audio output.",
+          "type": "string"
+        },
+        {
+          "const": "display",
+          "description": "A display that can be captured.",
+          "type": "string"
+        }
+      ]
+    },
+    "DevicesList": {
+      "description": "Body of `devices.list`.",
+      "properties": {
+        "kinds": {
+          "description": "Kinds to include. Omitted means every kind.",
+          "items": {
+            "$ref": "#/$defs/DeviceKind"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Empty": {
+      "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
+      "type": "object"
+    },
+    "MediaAction": {
+      "description": "What `media.control` does to a film.",
+      "oneOf": [
+        {
+          "const": "play",
+          "description": "Let the film run. After a stop or a pause it goes on, and an ended film starts again.",
+          "type": "string"
+        },
+        {
+          "const": "pause",
+          "description": "Freeze the picture and the sound where they are.",
+          "type": "string"
+        },
+        {
+          "const": "stop",
+          "description": "Go back to the first frame and hold there.",
+          "type": "string"
+        },
+        {
+          "const": "restart",
+          "description": "Start from the beginning and play.",
+          "type": "string"
+        }
+      ]
+    },
+    "MediaControl": {
+      "description": "Body of `media.control`. Added in 1.12.\n\nActs on an `animation` source whose `mediaKind` is `video` and that has a file digest. Any other\nsource is `invalid_payload`. Play, pause and stop are idempotent. Each `restart` starts again.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/MediaAction",
+          "description": "What to do."
+        },
+        "sourceId": {
+          "$ref": "#/$defs/SourceId",
+          "description": "Source to act on. It need not be in Program: the hold is stored and applied when the film opens."
+        }
+      },
+      "required": [
+        "sourceId",
+        "action"
+      ],
+      "type": "object"
+    },
+    "OverlayVoiceGain": {
+      "description": "Body of `overlay.voice.gain`. Added in 1.6.",
+      "properties": {
+        "instanceId": {
+          "description": "Voice to change.",
+          "type": "string"
+        },
+        "muted": {
+          "description": "Silences the voice without stopping it.",
+          "type": "boolean"
+        },
+        "volumeDb": {
+          "description": "Gain in dB, −24…12.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "instanceId",
+        "volumeDb",
+        "muted"
+      ],
+      "type": "object"
+    },
+    "OverlayVoiceStart": {
+      "description": "Body of `overlay.voice.start`. Added in 1.6.",
+      "properties": {
+        "assetId": {
+          "description": "Asset id from the loaded document (an audio asset with `sha256`).",
+          "type": "string"
+        },
+        "endTimeSec": {
+          "description": "Where in the file the voice ends, in seconds. Absent plays to the end of the file.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "instanceId": {
+          "description": "Studio's id for this voice, unique while it plays.",
+          "type": "string"
+        },
+        "loop": {
+          "description": "Play again from `startTimeSec` when the end is reached.",
+          "type": "boolean"
+        },
+        "muted": {
+          "description": "Silences the voice without stopping it.",
+          "type": "boolean"
+        },
+        "playbackRate": {
+          "description": "Playback speed, 0.25…4.",
+          "format": "double",
+          "type": "number"
+        },
+        "startTimeSec": {
+          "description": "Where in the file the voice starts, in seconds.",
+          "format": "double",
+          "type": "number"
+        },
+        "volumeDb": {
+          "description": "Gain in dB, −24…12.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "instanceId",
+        "assetId",
+        "volumeDb",
+        "muted",
+        "loop",
+        "playbackRate",
+        "startTimeSec"
+      ],
+      "type": "object"
+    },
+    "OverlayVoiceStop": {
+      "description": "Body of `overlay.voice.stop`. Added in 1.6.",
+      "properties": {
+        "instanceId": {
+          "description": "Voice to stop.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instanceId"
+      ],
+      "type": "object"
+    },
+    "ProgramSetScene": {
+      "description": "Body of `program.setScene`.",
+      "properties": {
+        "sceneId": {
+          "$ref": "#/$defs/SceneId",
+          "description": "Scene that becomes Program."
+        }
+      },
+      "required": [
+        "sceneId"
+      ],
+      "type": "object"
+    },
+    "ProjectBlob": {
+      "additionalProperties": true,
+      "description": "Project document as JSON.\n\nThe schema does not describe the document. Studio owns that type, and Bridge parses it\nwith `bridge-project`.",
+      "type": "object"
+    },
+    "ProjectUpdate": {
+      "description": "Body of `project.update`.\n\nCarries the whole document after a committed edit. Undo does not travel.",
+      "properties": {
+        "baseRevision": {
+          "description": "Revision Bridge must already have loaded. A mismatch is `revision_conflict`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "project": {
+          "$ref": "#/$defs/ProjectBlob",
+          "description": "Whole project file after the edit."
+        },
+        "revision": {
+          "description": "Revision of `project`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "baseRevision",
+        "project"
+      ],
+      "type": "object"
+    },
+    "RequestId": {
+      "description": "Id Studio assigns to a command, for example `c-42`.\n\nBridge copies it onto the single `ack` or `error` that answers the command.",
+      "type": "string"
+    },
+    "SceneId": {
+      "description": "Scene id from the project document.",
+      "type": "string"
+    },
+    "SessionLoad": {
+      "description": "Body of `session.load`.",
+      "properties": {
+        "project": {
+          "$ref": "#/$defs/ProjectBlob",
+          "description": "Whole project file."
+        },
+        "revision": {
+          "description": "Revision Studio assigns to this document.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "project"
+      ],
+      "type": "object"
+    },
+    "SourceId": {
+      "description": "Source id from the project document.",
+      "type": "string"
+    },
+    "Version": {
+      "description": "Version of the Studio ↔ Bridge contract.\n\nA different major means the two sides cannot talk. Minor grows when a release\nadds an optional field, an event, or a command.",
+      "properties": {
+        "major": {
+          "description": "Incremented on a breaking change.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minor": {
+          "description": "Incremented on a backwards-compatible addition.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "major",
+        "minor"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "bridge-contract://client-frame/1.14",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Commands Studio sends to Bridge. Contract 1.14.",
+  "oneOf": [
+    {
+      "description": "Studio introduces itself. Required before any other command.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ClientHello"
+        },
+        "type": {
+          "const": "hello",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Replace the loaded project.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/SessionLoad"
+        },
+        "type": {
+          "const": "session.load",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Replace the loaded project after an edit. `baseRevision` must match.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProjectUpdate"
+        },
+        "type": {
+          "const": "project.update",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Switch Program to another scene without dropping RTMP.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProgramSetScene"
+        },
+        "type": {
+          "const": "program.setScene",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Start the program and the publication. Settings come from the loaded document.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Stop the program. The loaded project stays.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Disconnect RTMP. The process and the project stay.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.pause",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Publish again after `stream.pause`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "stream.resume",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Ask for a device list. The list arrives as `devices.changed`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/DevicesList"
+        },
+        "type": {
+          "const": "devices.list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Ask for the windows that can be captured. The list arrives as `windows.listed`. Added in 1.5.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "windows.list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Play an overlay sound on the overlay bus. Added in 1.6.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceStart"
+        },
+        "type": {
+          "const": "overlay.voice.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Stop an overlay voice. Added in 1.6.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceStop"
+        },
+        "type": {
+          "const": "overlay.voice.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Change the gain of an overlay voice. Added in 1.6.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/OverlayVoiceGain"
+        },
+        "type": {
+          "const": "overlay.voice.gain",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Record Program and the mix to a file in Bridge's folder. Added in 1.9.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "recording.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Finish the recording. Added in 1.9.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "recording.stop",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Open Bridge's recording folder in the file manager of the machine Bridge runs on. Carries\nnothing: Bridge opens its own folder and never one a client names. Added in 1.13.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "recording.openFolder",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Measure the renderer and each encoder. Carries no numbers: Bridge decides what to measure.\nAdded in 1.10.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "benchmark.start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "End a running benchmark. `ack` when none runs. Added in 1.10.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "benchmark.cancel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Play, pause, stop or restart the film of one `animation` source. Sent with `media_control`\nonly. Added in 1.12.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/MediaControl"
+        },
+        "type": {
+          "const": "media.control",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ClientFrame"
+}

@@ -1,0 +1,35 @@
+{
+  "type": "benchmark.state",
+  "payload": {
+    "state": "completed",
+    "result": {
+      "measuredAt": "2026-12-16T15:20:41Z",
+      "adapter": "AMD Radeon RX 9070 XT",
+      "render": [
+        { "width": 1920, "height": 1080, "fps": 412.5 },
+        { "width": 2560, "height": 1440, "fps": 251.3 }
+      ],
+      "encoders": [
+        {
+          "id": "h264_amf",
+          "samples": [
+            { "width": 1920, "height": 1080, "fps": 188.2 },
+            { "width": 2560, "height": 1440, "fps": 96.4 }
+          ]
+        },
+        {
+          "id": "libx264",
+          "samples": [
+            { "width": 1920, "height": 1080, "fps": 71.6 },
+            { "width": 1280, "height": 720, "fps": 160.9 }
+          ]
+        },
+        {
+          "id": "h264_nvenc",
+          "samples": [],
+          "error": "[h264_nvenc @ 0x1] Cannot load nvcuda.dll"
+        }
+      ]
+    }
+  }
+}

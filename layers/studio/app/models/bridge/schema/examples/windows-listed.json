@@ -1,0 +1,21 @@
+{
+  "type": "windows.listed",
+  "payload": {
+    "windows": [
+      {
+        "id": "window:chrome.exe:Chrome_WidgetWin_1:0x1A2B3C",
+        "title": "Moonbase Studio - Google Chrome",
+        "app": "chrome.exe",
+        "width": 1920,
+        "height": 1040
+      },
+      {
+        "id": "window:notepad.exe:Notepad:0x2B3C4D",
+        "title": "Notes",
+        "app": "notepad.exe",
+        "width": 900,
+        "height": 600
+      }
+    ]
+  }
+}

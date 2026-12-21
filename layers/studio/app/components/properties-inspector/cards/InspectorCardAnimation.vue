@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { applyAnimationFile } from '../../../application/animation-file';
+import { bridgeLacksVisualAudio, soundRowState } from '../../../application/visual-sound';
+import { useFilmControl } from '../../../composables/useFilmControl';
+import { assetAudioTrack, rememberAssetAudioTrack } from '../../../infrastructure/assets/asset-audio-track';
+import { sha256Hex } from '../../../infrastructure/assets/asset-digest';
+import { holdAssetBlob } from '../../../infrastructure/assets/asset-session';
+import { type AudioTrackPresence, FADER_DB_MAX, FADER_DB_MIN } from '../../../models/audio.domain';
 import type { SceneId } from '../../../models/ids.domain';
 import type { AnimationElement } from '../../../models/scene-elements';
 import type { AnimationEndBehavior, AnimationPlaybackTrigger } from '../../../models/source.domain';
 import { capabilitiesForMediaKind } from '../../../playback/animation-player';
 import { peekAnimationControls } from '../../../playback/animation-player-registry';
-import { holdAnimationPreviewUrl } from '../../../playback/animation-preview-url';
 import { detectAnimationFile } from '../../../playback/detect-animation-file';
+import { detectAudioTrack } from '../../../playback/detect-audio-track';
+import { type FilmAction, filmTransport } from '../../../playback/film-transport';
 import { readMediaPixelSize } from '../../../playback/read-media-pixel-size';
+import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
+import AudioVolumeSlider from '../AudioVolumeSlider.vue';
 import {
   inspectorControlTextClass,
   inspectorFieldShellClass,
@@ -27,6 +37,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const bridge = useBridgeConnectionStore();
 
 const textControlClass = inspectorControlTextClass;
 const labelClass = inspectorLabelClass;
@@ -47,6 +58,57 @@ const source = computed(() => {
   const linked = store.project?.sources.find((item) => item.id === props.element.sourceId);
   return linked?.type === 'animation' ? linked : null;
 });
+
+const channel = computed(() =>
+  source.value
+    ? store.project?.audioMixer.channels.find((item) => item.sourceIds.includes(source.value!.id))
+    : undefined,
+);
+
+/** Whether the file has a sound track, worked out from the bytes this session holds. */
+const track = ref<AudioTrackPresence>('unknown');
+watch(
+  () => source.value?.assetId,
+  async (assetId) => {
+    track.value = 'unknown';
+    if (assetId) {
+      const found = await assetAudioTrack(assetId);
+      if (source.value?.assetId === assetId) {
+        track.value = found;
+      }
+    }
+  },
+  { immediate: true },
+);
+
+const soundState = computed(() =>
+  soundRowState({
+    isVideo: source.value?.mediaKind === 'video',
+    hasFile: Boolean(source.value?.assetId),
+    hasChannel: channel.value !== undefined,
+    track: track.value,
+  }),
+);
+const oldBridge = computed(() =>
+  bridgeLacksVisualAudio({ online: bridge.isOnline, playsVisualAudio: bridge.playsVisualAudio }),
+);
+
+function patchChannel(changes: Parameters<typeof store.updateAudioChannel>[1]) {
+  if (channel.value) {
+    store.updateAudioChannel(channel.value.id, changes);
+  }
+}
+
+function commitVolume(raw: string) {
+  const value = Number(raw);
+  if (Number.isFinite(value)) {
+    patchChannel({ faderDb: Math.min(FADER_DB_MAX, Math.max(FADER_DB_MIN, value)) });
+  }
+}
+
+function toggleMonitor() {
+  patchChannel({ monitoring: channel.value?.monitoring === 'off' ? 'monitor-and-output' : 'off' });
+}
 
 const capabilities = computed(() => capabilitiesForMediaKind(source.value?.mediaKind ?? 'gif'));
 
@@ -109,49 +171,43 @@ async function onFile(event: Event) {
     return;
   }
   fileError.value = null;
-  const url = URL.createObjectURL(file);
-  const size = await readMediaPixelSize(url, detected.mediaKind);
-  const assetIdsBefore = new Set(store.project?.assets.map((asset) => asset.id) ?? []);
-  const result = store.runTransaction(() => {
-    const added = store.addAsset({
-      name: file.name.slice(0, 256),
-      type: detected.mediaKind === 'video' ? 'video' : 'gif',
-      location: { kind: 'storageKey', key: `local/${crypto.randomUUID()}` },
-      availability: 'available',
-      metadata: {
-        mimeType: file.type || undefined,
-        byteSize: file.size,
-        width: size.width,
-        height: size.height,
-      },
-    });
-    if (!added.ok) {
-      return added;
-    }
-    const asset = store.project?.assets.find((item) => !assetIdsBefore.has(item.id));
-    if (!asset) {
-      return { ok: false as const, error: { kind: 'invalid-state' as const, reason: 'Asset was not created' } };
-    }
-    holdAnimationPreviewUrl(asset.id, url);
-    const updated = store.updateAnimationSource(current.id, {
-      assetId: asset.id,
+  const preview = URL.createObjectURL(file);
+  const size = await readMediaPixelSize(preview, detected.mediaKind);
+  URL.revokeObjectURL(preview);
+  const oldTrack = current.assetId ? await assetAudioTrack(current.assetId) : 'unknown';
+  const newTrack = await detectAudioTrack(file);
+  // A file too large to read at once has no digest: it plays in the browser only.
+  const sha256 = await sha256Hex(file).catch(() => undefined);
+  const createdAssetId = applyAnimationFile(
+    {
+      runTransaction: store.runTransaction,
+      addAsset: store.addAsset,
+      updateAnimationSource: store.updateAnimationSource,
+      renameSource: store.renameSource,
+      settleVisualSoundAfterFile: store.settleVisualSoundAfterFile,
+      updateLayer: store.updateLayer,
+      getProject: () => store.project,
+    },
+    { sceneId: props.sceneId, layerId: props.element.id, sourceId: current.id },
+    {
+      name: file.name,
+      sourceName: sourceNameFromFile(file),
+      mimeType: file.type,
+      byteSize: file.size,
+      width: size.width,
+      height: size.height,
+      sha256,
       mediaKind: detected.mediaKind,
       format: detected.format,
-    });
-    if (!updated.ok) {
-      return updated;
-    }
-    const renamed = store.renameSource(current.id, sourceNameFromFile(file));
-    if (!renamed.ok || !size.width || !size.height) {
-      return renamed;
-    }
-    return store.updateLayer(props.sceneId, props.element.id, {
-      transform: { width: size.width, height: size.height },
-    });
-  });
-  if (!result.ok) {
-    URL.revokeObjectURL(url);
+      oldTrack,
+      newTrack,
+    },
+  );
+  if (!createdAssetId) {
+    return;
   }
+  rememberAssetAudioTrack(createdAssetId, newTrack);
+  holdAssetBlob(createdAssetId, file, file.type);
 }
 
 function commitNumber(
@@ -187,9 +243,28 @@ function pickEnd(endBehavior: AnimationEndBehavior) {
   menu.value = null;
 }
 
-function control(action: 'play' | 'pause' | 'stop' | 'restart') {
+/**
+ * One click acts on the film in the canvas (picture and the browser's sound) and on the small
+ * preview together. Nothing is written to the document.
+ */
+function control(action: FilmAction) {
   peekAnimationControls(props.element.id)?.[action]();
+  if (source.value) {
+    film.control(source.value.id, action);
+  }
 }
+
+const film = useFilmControl();
+/** Pause and Stop are off while Bridge plays the film and cannot follow them. */
+const pauseStopOff = computed(() => (source.value ? film.pauseStopDisabled(source.value.id) : false));
+/** Why the stream does not follow the buttons, if it does not. */
+const streamNotice = computed(() => (source.value && isFilm.value ? film.notice(source.value.id) : null));
+
+/** The state of the canvas film, or null while no scene draws it. */
+const filmState = computed(() => (source.value ? (filmTransport.states[source.value.id] ?? null) : null));
+
+/** Only an MP4 or WebM is a film. A GIF, WebP or APNG shows its first frame in the scene and on Program. */
+const isFilm = computed(() => source.value?.mediaKind === 'video');
 
 function toggleClass(active: boolean, disabled = false) {
   return inspectorToggleClass(active, disabled);
@@ -229,6 +304,79 @@ function toggleClass(active: boolean, disabled = false) {
     >
       {{ t(`studio.properties.animation.${fileError}`) }}
     </p>
+    <template v-if="soundState !== 'hidden'">
+      <div :class="rowClass">
+        <span :class="labelClass">{{ t('studio.properties.animation.sound.label') }}</span>
+        <span
+          v-if="soundState === 'none'"
+          :class="labelClass"
+          >{{ t('studio.properties.animation.sound.none') }}</span
+        >
+        <button
+          v-else-if="soundState === 'off'"
+          type="button"
+          :class="toggleClass(false)"
+          @click="source && store.turnOnVisualSound(source.id)"
+        >
+          {{ t('studio.properties.animation.sound.turnOn') }}
+        </button>
+        <template v-else>
+          <BaseScrubField
+            compact
+            label=" "
+            field-suffix="horizontal"
+            suffix="dB"
+            field-class="w-[72px]"
+            :model-value="channel?.faderDb ?? 0"
+            :min="FADER_DB_MIN"
+            :max="FADER_DB_MAX"
+            :step="0.5"
+            @change="commitVolume"
+          />
+          <AudioVolumeSlider
+            :model-value="channel?.faderDb ?? 0"
+            @change="patchChannel({ faderDb: $event })"
+          />
+        </template>
+      </div>
+      <div
+        v-if="soundState === 'on'"
+        :class="rowClass"
+      >
+        <button
+          type="button"
+          :class="toggleClass(channel?.muted === true)"
+          :aria-pressed="channel?.muted === true"
+          @click="patchChannel({ muted: !(channel?.muted ?? false) })"
+        >
+          {{ t('studio.properties.labels.mute') }}
+        </button>
+        <button
+          type="button"
+          :class="toggleClass(channel?.monitoring !== 'off')"
+          :aria-pressed="channel?.monitoring !== 'off'"
+          @click="toggleMonitor"
+        >
+          {{ t('studio.properties.labels.monitor') }}
+        </button>
+        <button
+          type="button"
+          :class="toggleClass(false)"
+          @click="source && store.turnOffVisualSound(source.id)"
+        >
+          {{ t('studio.properties.animation.sound.turnOff') }}
+        </button>
+      </div>
+      <p
+        v-if="soundState === 'on' && oldBridge"
+        role="status"
+        aria-atomic="true"
+        class="text-body-sm text-on-surface font-sans"
+      >
+        {{ t('studio.audio.bridge.visual') }}
+      </p>
+    </template>
+
     <div :class="rowClass">
       <span :class="labelClass">{{ t('studio.properties.animation.playback') }}</span>
       <button
@@ -250,7 +398,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         v-if="source.playbackMode === 'once'"
         compact
-        :disabled="!capabilities.loopCount"
+        disabled
         :label="t('studio.properties.animation.repeats')"
         field-suffix="horizontal"
         field-class="w-[64px]"
@@ -260,7 +408,7 @@ function toggleClass(active: boolean, disabled = false) {
       />
       <BaseScrubField
         compact
-        :disabled="!capabilities.rate"
+        disabled
         :label="t('studio.properties.animation.speed')"
         field-suffix="horizontal"
         suffix="x"
@@ -283,7 +431,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         compact
         label=""
-        :disabled="!capabilities.seek"
+        disabled
         field-suffix="horizontal"
         suffix="ms"
         field-class="w-[72px]"
@@ -298,7 +446,8 @@ function toggleClass(active: boolean, disabled = false) {
       <button
         ref="triggerRef"
         type="button"
-        :class="fieldShellClass"
+        :class="cn(fieldShellClass, 'text-on-surface-dim cursor-not-allowed border-dashed')"
+        disabled
         @click="toggleMenu('trigger')"
       >
         {{ t(`studio.properties.animation.triggers.${shownTrigger}`) }}
@@ -312,6 +461,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         compact
         label=""
+        disabled
         field-suffix="horizontal"
         suffix="ms"
         field-class="w-[72px]"
@@ -322,6 +472,7 @@ function toggleClass(active: boolean, disabled = false) {
       <BaseScrubField
         v-if="source.trigger === 'interval'"
         compact
+        disabled
         :label="t('studio.properties.animation.interval')"
         field-suffix="horizontal"
         suffix="ms"
@@ -345,53 +496,83 @@ function toggleClass(active: boolean, disabled = false) {
       </button>
       <button
         type="button"
-        :class="toggleClass(source.pauseOnHide, !capabilities.pause)"
-        :disabled="!capabilities.pause"
-        @click="patch({ pauseOnHide: !source.pauseOnHide })"
+        :class="toggleClass(source.pauseOnHide, true)"
+        disabled
+        :aria-pressed="source.pauseOnHide"
       >
         {{ t('studio.properties.animation.pauseOnHide') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(source.resetOnSceneStart)"
-        @click="patch({ resetOnSceneStart: !source.resetOnSceneStart })"
+        :class="toggleClass(source.resetOnSceneStart, true)"
+        disabled
+        :aria-pressed="source.resetOnSceneStart"
       >
         {{ t('studio.properties.animation.resetOnScene') }}
       </button>
     </div>
 
+    <p
+      :class="cn(textControlClass, 'text-on-surface-dim')"
+      data-testid="animation-thumbnail-only"
+    >
+      {{ t('studio.properties.animation.thumbnailOnly') }}
+    </p>
+    <p
+      v-if="!isFilm"
+      :class="cn(textControlClass, 'text-on-surface-dim')"
+      data-testid="animation-first-frame-only"
+    >
+      {{ t('studio.properties.animation.firstFrameOnly') }}
+    </p>
+
     <div :class="rowClass">
       <button
         type="button"
-        :class="toggleClass(false)"
+        :class="toggleClass(filmState === 'playing', !isFilm)"
+        :disabled="!isFilm"
+        :aria-pressed="filmState === 'playing'"
         @click="control('play')"
       >
         {{ t('studio.properties.animation.play') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false, !capabilities.pause)"
-        :disabled="!capabilities.pause"
+        :class="toggleClass(filmState === 'paused', !isFilm || filmState === 'ended' || pauseStopOff)"
+        :disabled="!isFilm || filmState === 'ended' || pauseStopOff"
+        :aria-pressed="filmState === 'paused'"
         @click="control('pause')"
       >
         {{ t('studio.properties.animation.pause') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false, !capabilities.pause)"
-        :disabled="!capabilities.pause"
+        :class="toggleClass(filmState === 'stopped', !isFilm || pauseStopOff)"
+        :disabled="!isFilm || pauseStopOff"
+        :aria-pressed="filmState === 'stopped'"
         @click="control('stop')"
       >
         {{ t('studio.properties.animation.stop') }}
       </button>
       <button
         type="button"
-        :class="toggleClass(false)"
+        :class="toggleClass(false, !isFilm)"
+        :disabled="!isFilm"
         @click="control('restart')"
       >
         {{ t('studio.properties.animation.restart') }}
       </button>
     </div>
+
+    <p
+      v-if="streamNotice"
+      role="status"
+      aria-atomic="true"
+      :class="cn(textControlClass, 'text-on-surface-dim')"
+      data-testid="animation-stream-notice"
+    >
+      {{ t(`studio.properties.animation.stream.${streamNotice}`) }}
+    </p>
 
     <Teleport to="body">
       <button
@@ -425,7 +606,13 @@ function toggleClass(active: boolean, disabled = false) {
           v-for="end in endOptions"
           :key="end"
           type="button"
-          :class="inspectorMenuItemClass(source.endBehavior === end)"
+          :class="
+            cn(
+              inspectorMenuItemClass(source.endBehavior === end),
+              end !== 'hold' && 'text-on-surface-dim cursor-not-allowed',
+            )
+          "
+          :disabled="end !== 'hold'"
           @click="pickEnd(end)"
         >
           {{ t(`studio.properties.animation.ends.${end}`) }}

@@ -1,0 +1,9 @@
+{
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-browser",
+    "elementId": "el-browser",
+    "code": "browser_crashed",
+    "message": "the page's process stopped"
+  }
+}

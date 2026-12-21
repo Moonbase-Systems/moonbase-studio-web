@@ -1,0 +1,9 @@
+{
+  "type": "source.error",
+  "payload": {
+    "sourceId": "src-camera",
+    "elementId": "el-camera",
+    "code": "device_busy",
+    "message": "Logitech C922 Pro Stream Webcam is in use by another program"
+  }
+}

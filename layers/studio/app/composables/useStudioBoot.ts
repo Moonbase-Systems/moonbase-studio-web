@@ -7,6 +7,7 @@ import {
 } from '../components/app-boot/studio-boot-chrome';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useStudioCompositionEngine } from './useCompositionEngine';
+import { restoreWorkingCopy } from './useWorkingCopy';
 
 export type StudioBootStepHooks = {
   beforeStepLabel?: () => void | Promise<void>;
@@ -77,6 +78,7 @@ export function useStudioBoot(hooks?: StudioBootStepHooks) {
         isInitialized: () => store.isInitialized,
         hasProject: () => store.project != null,
         initialize: () => logStepFailure('session', store.initialize()),
+        restoreProject: restoreWorkingCopy,
         createProject: (input) => logStepFailure('project', store.createProject(input)),
         isEngineReady: () => compositionEngine.isReady.value,
         // Engine failures are already logged by useCompositionEngine.

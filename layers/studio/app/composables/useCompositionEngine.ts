@@ -1,13 +1,30 @@
 import type { InjectionKey, Ref } from 'vue';
 
-import { peekImagePreviewUrl } from '../components/properties-inspector/image-preview-url';
+import { bridgePreviewCaptionKey } from '../application/bridge-preview-retry';
+import { bridgeScreenPick } from '../application/bridge-source-preview';
+import { windowSourceProblem } from '../application/bridge-window';
+import { cameraIssueKey, cameraSourceIssue } from '../application/camera-source-status';
+import { peekCameraPreviewStream } from '../components/properties-inspector/camera-preview-stream';
 import { peekScreenPreviewStream } from '../components/properties-inspector/screen-preview-stream';
+import { sessionUrlForAsset } from '../infrastructure/assets/asset-session';
+import { peekBridgePreview } from '../infrastructure/bridge/bridge-preview-feed';
 import type { PixiCompositionEngineOptions } from '../infrastructure/pixi/pixi-composition-engine';
 import type { ElementId } from '../models/ids.domain';
+import { outputFrame } from '../models/output-profile.domain';
+import { sourceCaptureFrameRate } from '../models/project-frame-rates';
 import type { Scene } from '../models/scene.domain';
-import type { CompositionEngine, CompositionEngineError } from '../ports/composition-engine';
+import { filmTransport } from '../playback/film-transport';
+import type {
+  CompositionEngine,
+  CompositionEngineError,
+  CreatorPace,
+  FrameDelivery,
+} from '../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../ports/result';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
+import { cameraMatchIssues } from './useCameraDeviceMatching';
+import { useFrameClocks } from './useFrameClocks';
 import { useScreenCaptureQuality } from './useScreenCaptureQuality';
 import { useScreenLayerFraming } from './useScreenLayerFraming';
 
@@ -27,6 +44,10 @@ export type CompositionEngineHandle = {
   render(scene: Scene): Promise<EngineResult>;
   /** Faintly shows the cropped-away picture of one element while its crop is dragged; null hides it. */
   previewCrop(elementId: ElementId | null): void;
+  getOutputCanvas(): HTMLCanvasElement | null;
+  setOutputCaptureActive(active: boolean): void;
+  readFrameDelivery(): FrameDelivery;
+  readCreatorPace(): CreatorPace;
   dispose(): Promise<EngineResult>;
 };
 
@@ -108,6 +129,30 @@ export function useCompositionEngine(environment: CompositionEngineEnvironment):
     engine?.previewCrop?.(elementId);
   }
 
+  function getOutputCanvas(): HTMLCanvasElement | null {
+    return engine?.getOutputCanvas() ?? null;
+  }
+
+  function setOutputCaptureActive(active: boolean): void {
+    engine?.setOutputCaptureActive(active);
+  }
+
+  function readFrameDelivery(): FrameDelivery {
+    return (
+      engine?.readFrameDelivery() ?? {
+        deliveredFrames: 0,
+        firstDeliveredAt: null,
+        lastDeliveredAt: null,
+        width: 0,
+        height: 0,
+      }
+    );
+  }
+
+  function readCreatorPace(): CreatorPace {
+    return engine?.readCreatorPace() ?? { cap: 60, achievedFps: null };
+  }
+
   async function dispose(): Promise<EngineResult> {
     generation += 1;
     isReady.value = false;
@@ -133,6 +178,10 @@ export function useCompositionEngine(environment: CompositionEngineEnvironment):
     initialize,
     render,
     previewCrop,
+    getOutputCanvas,
+    setOutputCaptureActive,
+    readFrameDelivery,
+    readCreatorPace,
     dispose,
   };
 }
@@ -140,13 +189,19 @@ export function useCompositionEngine(environment: CompositionEngineEnvironment):
 const STUDIO_COMPOSITION_ENGINE: InjectionKey<CompositionEngineHandle> = Symbol('studio-composition-engine');
 
 /** Studio-wide engine: the boot loader initializes it, ScenePreviewFrame hosts and renders it. */
-export function provideStudioCompositionEngine(): CompositionEngineHandle {
+export function provideStudioCompositionEngine(audio?: {
+  readProgramFrequency: (bins: Uint8Array) => boolean;
+  setVideoElement?: (sourceId: string, element: HTMLVideoElement | null) => void;
+}): CompositionEngineHandle {
   const store = useStudioSessionStore();
+  const bridge = useBridgeConnectionStore();
+  const { t } = useI18n();
   const captureQuality = useScreenCaptureQuality();
+  const clocks = useFrameClocks();
   const { fitLayersToPicture } = useScreenLayerFraming();
 
   const handle = useCompositionEngine({
-    getCompositionSize: () => store.project?.settings.video ?? { width: 1920, height: 1080 },
+    getCompositionSize: () => outputFrame(store.project),
     getRetainedSceneIds: () => store.project?.scenes.map((scene) => scene.id) ?? [],
     resolveSourceAssetId: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
@@ -157,10 +212,102 @@ export function provideStudioCompositionEngine(): CompositionEngineHandle {
       if (!asset) {
         return null;
       }
-      return asset.location.kind === 'remoteUrl' ? asset.location.url : (peekImagePreviewUrl(asset.id) ?? null);
+      return sessionUrlForAsset(asset);
+    },
+    missingScreenCaption: (sourceId) => {
+      const source = store.project?.sources.find((item) => item.id === sourceId);
+      if (
+        source?.type === 'screen' &&
+        bridge.isSessionUsable &&
+        source.settings?.captureTarget !== 'window' &&
+        bridgeScreenPick(source, bridge.devices) === 'missing'
+      ) {
+        return t('studio.properties.screen.displayMissing', { name: source.name });
+      }
+      if (source?.type === 'screen' && source.width && source.height) {
+        return t('studio.properties.screen.notLoaded');
+      }
+      return t('studio.properties.screen.choose');
     },
     resolveScreenStream: (sourceId) => peekScreenPreviewStream(sourceId) ?? null,
+    resolveSourceFeed: (sourceId) => peekBridgePreview(sourceId),
+    bridgePreviewCaption: (sourceId, status) => {
+      // A window Bridge cannot find says why instead of "waiting".
+      const source = store.project?.sources.find((item) => item.id === sourceId);
+      const problem = source?.type === 'screen' ? windowSourceProblem(source, bridge.sourceErrors) : null;
+      if (problem && source) {
+        const key = problem === 'ambiguous' ? 'windowAmbiguous' : 'windowMissing';
+        return t(`studio.properties.screen.${key}`, { name: source.name });
+      }
+      return t(bridgePreviewCaptionKey(status));
+    },
+    resolveCameraStream: (sourceId) => peekCameraPreviewStream(sourceId) ?? null,
+    cameraIssue: (sourceId) => {
+      const source = store.project?.sources.find((item) => item.id === sourceId);
+      const camera = source?.type === 'camera' ? source : null;
+      const issue = cameraSourceIssue({
+        source: camera,
+        bridgeOwnsCameras: bridge.isSessionUsable && bridge.canCaptureCameras,
+        devices: bridge.devices,
+        error: bridge.sourceErrors[sourceId],
+        matchIssue: cameraMatchIssues.value.get(sourceId),
+      });
+      if (!issue) {
+        return null;
+      }
+      return { token: issue, caption: t(cameraIssueKey(issue), { name: camera?.name ?? '' }) };
+    },
+    onVideoSound: (sourceId, element) => {
+      filmTransport.attach(sourceId, element);
+      audio?.setVideoElement?.(sourceId, element);
+    },
+    isFilmHeld: (sourceId) => filmTransport.isHeld(sourceId),
+    onFilmLoopChange: (sourceId) => filmTransport.noteRunChange(sourceId),
+    resolveVideoFile: (sourceId) => {
+      const source = store.project?.sources.find((item) => item.id === sourceId);
+      if (!source) {
+        return null;
+      }
+      const assetUrl = (assetId: string | undefined): string | null => {
+        if (!assetId) {
+          return null;
+        }
+        const asset = store.project?.assets.find((item) => item.id === assetId);
+        if (!asset) {
+          return null;
+        }
+        return sessionUrlForAsset(asset);
+      };
+      if (source.type === 'video') {
+        return { url: assetUrl(source.assetId), mediaKind: 'video', loop: source.loop ?? false };
+      }
+      if (source.type === 'animation') {
+        return {
+          url: assetUrl(source.assetId),
+          mediaKind: source.mediaKind === 'video' ? 'video' : 'image',
+          loop: source.playbackMode === 'loop',
+        };
+      }
+      return null;
+    },
+    readProgramSpectrum: (bins) => audio?.readProgramFrequency(bins) ?? false,
+    resolveSceneTransition: (sceneId) => {
+      const scene = store.project?.scenes.find((item) => item.id === sceneId);
+      const transitionId = scene?.settings.defaultTransitionId;
+      const transition = store.project?.transitions.find((item) => item.id === transitionId);
+      if (!transition) {
+        return null;
+      }
+      return {
+        type: transition.type,
+        durationMs: transition.durationMs,
+        curve: transition.type === 'fade' ? (transition.settings.curve ?? 'linear') : undefined,
+      };
+    },
     getCapturePreviewFrameRate: () => captureQuality.previewFrameRateCap.value,
+    getCaptureFrameRate: () => sourceCaptureFrameRate(store.project),
+    getCreatorFrameRate: () => clocks.effective.value,
+    getProgramFrameRate: () => outputFrame(store.project).frameRate,
     onCapturePicture: (sourceId, picture, change) =>
       fitLayersToPicture(sourceId, picture, change === 'shown' ? 'contain' : 'keep-longest'),
   });

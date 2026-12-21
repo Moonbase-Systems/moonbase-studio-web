@@ -65,9 +65,8 @@ export function useAnimationPlayback(
       active.stop();
       return;
     }
-    if (current.endBehavior === 'hide') {
-      store.updateLayer(sceneId, element().id, { visibility: false });
-    }
+    // "Hide" is not carried out: the thumbnail must never write into the document (it would hide the
+    // layer on air and add an undo step). The thumbnail holds its last frame instead.
   }
 
   function bindEnded() {

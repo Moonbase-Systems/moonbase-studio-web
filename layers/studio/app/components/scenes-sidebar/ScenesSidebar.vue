@@ -1,12 +1,41 @@
 <script setup lang="ts">
+import { sceneEntryTransition } from '../../application/commands/scene-commands';
+import { programView } from '../../application/program-view';
 import type { SceneId } from '../../models/ids.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
+import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
 import { useShortcutStore } from '../../store/shortcut.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { SceneElementListScene } from '../scene-element-list';
+import OverlaySoundList from './OverlaySoundList.vue';
 import SceneContextMenu from './SceneContextMenu.vue';
 
 const store = useStudioSessionStore();
+const bridge = useBridgeConnectionStore();
+const projectSync = useBridgeProjectSyncStore();
+
+const program = computed(() => programView(bridge.state, scenes.value, store.activeSceneId));
+
+function programMarker(sceneId: SceneId): 'program' | 'on_air' | null {
+  const view = program.value;
+  if (view.kind !== 'scene' || view.sceneId !== sceneId) {
+    return null;
+  }
+  return view.onAir ? 'on_air' : 'program';
+}
+
+/** Program can switch once Bridge runs this tab's document. */
+const canSetProgram = computed(
+  () => projectSync.inSync && (bridge.sessionState === 'ready' || bridge.sessionState === 'running'),
+);
+
+async function setProgram(sceneId: SceneId) {
+  const result = await bridge.send('program.setScene', { sceneId });
+  if (!result.ok) {
+    console.warn('[bridge] program.setScene failed', result.error);
+  }
+}
 const shortcuts = useShortcutStore();
 const { t } = useI18n();
 
@@ -18,6 +47,10 @@ const renameValue = ref('');
 const renameError = ref<string | null>(null);
 
 const scenes = computed(() => store.project?.scenes ?? []);
+function entryTransition(sceneId: SceneId) {
+  return store.project ? sceneEntryTransition(store.project, sceneId) : ({ kind: 'cut' } as const);
+}
+const bridgeConnected = computed(() => bridge.state.status === 'connected');
 const canDeleteScene = computed(() => scenes.value.length > 1);
 
 watch(
@@ -152,6 +185,11 @@ function handleKeyDown(event: KeyboardEvent) {
         :can-rename="true"
         :can-move-up="index > 0"
         :can-move-down="index < scenes.length - 1"
+        :can-set-program="canSetProgram && bridge.programSceneId !== scene.id"
+        :entry-transition="entryTransition(scene.id)"
+        :bridge-cuts="bridgeConnected && !bridge.playsTransitions"
+        @set-program="setProgram(scene.id)"
+        @set-transition="store.setSceneEntryTransition(scene.id, $event)"
         @delete="onDelete(scene.id)"
         @rename="beginRename(scene.id)"
         @move-up="moveScene(scene.id, 'up')"
@@ -165,6 +203,7 @@ function handleKeyDown(event: KeyboardEvent) {
             :renaming="renameId === scene.id"
             :rename-draft="renameValue"
             :rename-error="renameId === scene.id ? renameError : null"
+            :program="programMarker(scene.id)"
             @update:open="openBySceneId[scene.id] = $event"
             @update:add-panel-open="addPanelOpenBySceneId[scene.id] = $event"
             @select-scene="onSelect(scene.id)"
@@ -177,5 +216,6 @@ function handleKeyDown(event: KeyboardEvent) {
         </div>
       </SceneContextMenu>
     </div>
+    <OverlaySoundList />
   </aside>
 </template>

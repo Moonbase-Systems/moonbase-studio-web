@@ -1,0 +1,4 @@
+{
+  "type": "overlay.voice.ended",
+  "payload": { "instanceId": "voice-1", "reason": "failed", "code": "asset_missing" }
+}

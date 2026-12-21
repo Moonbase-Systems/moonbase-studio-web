@@ -28,6 +28,23 @@ describe('isStudioBootSatisfied', () => {
 });
 
 describe('runStudioBoot', () => {
+  it('opens the working copy instead of a new project when there is one', async () => {
+    const createProject = vi.fn(() => ({ ok: true }));
+    const result = await runStudioBoot(
+      bootOptions({ hasProject: () => false, restoreProject: () => Promise.resolve(true), createProject }),
+    );
+    expect(result.ok).toBe(true);
+    expect(createProject).not.toHaveBeenCalled();
+  });
+
+  it('creates a new project when there is no working copy', async () => {
+    const createProject = vi.fn(() => ({ ok: true }));
+    await runStudioBoot(
+      bootOptions({ hasProject: () => false, restoreProject: () => Promise.resolve(false), createProject }),
+    );
+    expect(createProject).toHaveBeenCalledOnce();
+  });
+
   it('runs session, project, then engine in order', async () => {
     const steps: string[] = [];
     let initialized = false;
