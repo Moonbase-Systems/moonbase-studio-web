@@ -23,6 +23,7 @@ const pointerBinding = (actionId: string): ShortcutPointerBinding => {
 const keyboardEvent = (init: KeyboardEventInit): KeyboardEvent =>
   ({
     key: init.key ?? '',
+    code: init.code ?? '',
     ctrlKey: init.ctrlKey ?? false,
     metaKey: init.metaKey ?? false,
     shiftKey: init.shiftKey ?? false,
@@ -87,6 +88,22 @@ describe('shortcut-match', () => {
     expect(matchesShortcutKey(keyboardEvent({ key: 'Home', shiftKey: true }), binding)).toBe(false);
     expect(matchesShortcutKey(keyboardEvent({ key: 'Home', ctrlKey: true }), binding)).toBe(false);
     expect(matchesShortcutKey(keyboardEvent({ key: 'Home', altKey: true }), binding)).toBe(false);
+  });
+
+  it('matches a physical key, and only with the exact modifiers', () => {
+    expect(matchesShortcutKey(keyboardEvent({ code: 'Digit1', key: '1' }), { code: 'Digit1' })).toBe(true);
+    expect(matchesShortcutKey(keyboardEvent({ code: 'Digit1', key: '!', shiftKey: true }), { code: 'Digit1' })).toBe(
+      false,
+    );
+  });
+
+  it('matches shift with a digit although the typed character differs', () => {
+    const event = keyboardEvent({ code: 'Digit1', key: '!', shiftKey: true });
+    expect(matchesShortcutKey(event, { code: 'Digit1', modifiers: ['shift'] })).toBe(true);
+  });
+
+  it('keeps the numeric keypad apart from the digit row', () => {
+    expect(matchesShortcutKey(keyboardEvent({ code: 'Numpad1', key: '1' }), { code: 'Digit1' })).toBe(false);
   });
 
   it('keeps each key chord on one binding', () => {

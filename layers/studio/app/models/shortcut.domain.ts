@@ -1,5 +1,10 @@
-/** Stable action ids — referenced by UI and keyboard-shortcuts config. */
-export type ShortcutActionId =
+type SceneKeyNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+
+/** Scene keys of the Studio view: the director's scenes (rockets) and the orbit. Editable in the options. */
+export type SceneShortcutActionId = `director.scene.${SceneKeyNumber}` | `director.orbit.${SceneKeyNumber}`;
+
+/** Actions with a fixed binding. */
+export type FixedShortcutActionId =
   | 'history.undo'
   | 'history.redo'
   | 'rename'
@@ -37,12 +42,18 @@ export type ShortcutActionId =
   | 'layer.ungroup'
   | 'plan.resetView';
 
+/** Stable action ids — referenced by UI and keyboard-shortcuts config. */
+export type ShortcutActionId = FixedShortcutActionId | SceneShortcutActionId;
+
 export type ShortcutModifier = 'mod' | 'shift' | 'alt' | 'ctrl' | 'meta';
 
-export type ShortcutKeyBinding = {
-  key: string;
-  modifiers?: ShortcutModifier[];
-};
+/**
+ * `key` is matched against `KeyboardEvent.key`, `code` against `KeyboardEvent.code` (the physical key, so
+ * Shift and the keyboard layout do not change it). A binding has exactly one of the two.
+ */
+export type ShortcutKeyBinding =
+  | { key: string; code?: undefined; modifiers?: ShortcutModifier[] }
+  | { code: string; key?: undefined; modifiers?: ShortcutModifier[] };
 
 export type ShortcutPointerBinding = {
   modifiers: ShortcutModifier[];

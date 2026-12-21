@@ -40,7 +40,8 @@ const allModifiersSatisfied = (
 };
 
 export const matchesShortcutKey = (event: KeyboardEvent, binding: ShortcutKeyBinding): boolean => {
-  if (event.key !== binding.key) {
+  const pressed = binding.code === undefined ? event.key === binding.key : event.code === binding.code;
+  if (!pressed) {
     return false;
   }
   return allModifiersSatisfied(event, binding.modifiers);

@@ -12,7 +12,7 @@ import {
 import { bridgeAudioPick } from '../../application/bridge-audio';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
-import type { ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
+import type { FixedShortcutActionId, ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { BRIDGE_SECTIONS, bridgeSectionAvailability } from './bridge-section-availability';
@@ -55,7 +55,7 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number];
 
-const ACTION_LABEL: Record<ShortcutActionId, string> = {
+const ACTION_LABEL: Record<FixedShortcutActionId, string> = {
   'history.undo': 'studio.options.actions.undo',
   'history.redo': 'studio.options.actions.redo',
   rename: 'studio.options.actions.rename',
@@ -114,7 +114,8 @@ const shortcutRows = computed(() => {
   }
   return [...grouped].map(([actionId, keys]) => ({
     actionId,
-    label: t(ACTION_LABEL[actionId]),
+    // The fixed list holds no scene action.
+    label: t(ACTION_LABEL[actionId as FixedShortcutActionId]),
     keys: keys.join(', '),
     hold: actionId === 'audio.pushToTalk' || actionId === 'audio.pushToMute',
   }));
@@ -271,7 +272,7 @@ function formatBinding(binding: ShortcutBinding): string {
   if (mods.includes('alt')) {
     parts.push('Alt');
   }
-  parts.push(arrowLabel(binding.binding.key));
+  parts.push(arrowLabel(binding.binding.key ?? binding.binding.code));
   return parts.join('+');
 }
 
