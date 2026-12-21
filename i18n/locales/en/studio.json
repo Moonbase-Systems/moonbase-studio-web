@@ -882,7 +882,39 @@
       },
       "panel": {
         "director": {
-          "empty": "Director tuning is in Options → Director for now."
+          "analyses": {
+            "download": "Download",
+            "downloadLabel": "Download the package for “{rule}” in the Packages tab",
+            "downloading": "Downloading the package {percent}%",
+            "group": "Analyses and weights",
+            "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto. Face in shot lowers the score of a scene whose close or medium camera sees no face of the person it aims at (weight 3 by default). It works once the package is downloaded.",
+            "kind": {
+              "builtin": "Built in",
+              "package": "Package",
+              "rule": "Rule"
+            },
+            "needsPackage": "Needs the package",
+            "off": "Off",
+            "on": "On",
+            "openPackages": "Packages",
+            "openPackagesLabel": "Packages: state of the package for “{rule}”",
+            "packageLater": "Analysis is not running yet",
+            "toggle": "{rule}: on",
+            "weight": "{value} / 5",
+            "weightGroup": "{rule}: weight",
+            "weightSegment": "{rule}: weight {value} of 5"
+          },
+          "intro": "The settings are saved in the project and work at once, also without Bridge.",
+          "noProject": "Open a project to set up the director.",
+          "switching": {
+            "group": "Switching",
+            "hint": "Values out of range are clamped: shot 0.5–60 s, lead 0–1, hold 0–10 s, speech threshold −60 to 0 dB.",
+            "hold": "Speaker hold",
+            "margin": "Score lead",
+            "minShot": "Shortest shot",
+            "threshold": "Speech threshold"
+          },
+          "title": "Director tuning"
         },
         "label": "Side panel",
         "packages": {

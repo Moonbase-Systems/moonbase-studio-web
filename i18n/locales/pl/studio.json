@@ -882,7 +882,39 @@
       },
       "panel": {
         "director": {
-          "empty": "Strojenie realizatora jest na razie w Opcje → Realizator."
+          "analyses": {
+            "download": "Pobierz",
+            "downloadLabel": "Pobierz pakiet dla „{rule}” w zakładce Pakiety",
+            "downloading": "Pobieranie pakietu {percent}%",
+            "group": "Analizy i wagi",
+            "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
+            "kind": {
+              "builtin": "Wbudowana",
+              "package": "Pakiet",
+              "rule": "Reguła"
+            },
+            "needsPackage": "Wymaga pakietu",
+            "off": "Wyłączona",
+            "on": "Włączona",
+            "openPackages": "Pakiety",
+            "openPackagesLabel": "Pakiety: stan pakietu dla „{rule}”",
+            "packageLater": "Analiza jeszcze nie działa",
+            "toggle": "{rule}: włączona",
+            "weight": "{value} / 5",
+            "weightGroup": "{rule}: waga",
+            "weightSegment": "{rule}: waga {value} z 5"
+          },
+          "intro": "Ustawienia są w projekcie i działają od razu, także bez Bridge.",
+          "noProject": "Otwórz projekt, żeby ustawić realizatora.",
+          "switching": {
+            "group": "Przełączanie",
+            "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
+            "hold": "Podtrzymanie mówcy",
+            "margin": "Próg poprawy oceny",
+            "minShot": "Minimalny czas ujęcia",
+            "threshold": "Próg mowy"
+          },
+          "title": "Strojenie realizatora"
         },
         "label": "Panel boczny",
         "packages": {
