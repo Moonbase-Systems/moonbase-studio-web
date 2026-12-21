@@ -65,7 +65,7 @@ export type BridgeConnectionState =
       media: MediaFilm[] | null;
       /**
        * The downloadable director packages, from the last `director.modules.state` (contract
-       * 1.15). `null` until Bridge sent one (it repeats the newest after the snapshot, so a Bridge
+       * 1.16). `null` until Bridge sent one (it repeats the newest after the snapshot, so a Bridge
        * without `director_modules` keeps `null`). A new handshake clears it.
        */
       modules: DirectorModule[] | null;

@@ -356,9 +356,10 @@ describe('pickKeepsAuto', () => {
       hello: { ...bridgeHello.payload, contract: { major: 1, minor } },
     }) as unknown as BridgeConnectionState;
 
-  it('is true from contract 1.16 on', () => {
+  it('is true from contract 1.17 on', () => {
     expect(pickKeepsAuto(withContract(15))).toBe(false);
-    expect(pickKeepsAuto(withContract(16))).toBe(true);
+    expect(pickKeepsAuto(withContract(16))).toBe(false);
+    expect(pickKeepsAuto(withContract(17))).toBe(true);
     expect(pickKeepsAuto({ status: 'stopped' })).toBe(false);
   });
 });

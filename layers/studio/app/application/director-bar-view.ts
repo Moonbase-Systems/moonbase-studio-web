@@ -298,6 +298,6 @@ export const previewWithMode = (state: DirectorStatePayload, mode: DirectorMode)
   decision: mode === 'manual' && state.decision ? { ...state.decision, reason: { code: 'operator' } } : state.decision,
 });
 
-/** Bridge keeps the director in `auto` for a picked scene (contract 1.16 and later). */
+/** Bridge keeps the director in `auto` for a picked scene (contract 1.17 and later). */
 export const pickKeepsAuto = (bridge: BridgeConnectionState): boolean =>
-  bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 16;
+  bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 17;

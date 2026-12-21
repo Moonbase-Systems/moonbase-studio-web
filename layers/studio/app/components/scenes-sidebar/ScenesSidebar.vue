@@ -38,7 +38,7 @@ function programActionFor(sceneId: SceneId) {
 }
 
 async function setProgram(sceneId: SceneId) {
-  // Keeps the director in auto (1.16); an older Bridge ignores the field and turns to manual.
+  // Keeps the director in auto (1.17); an older Bridge ignores the field and turns to manual.
   const result = await bridge.send('program.setScene', { sceneId, keepAuto: true });
   if (!result.ok) {
     console.warn('[bridge] program.setScene failed', result.error);

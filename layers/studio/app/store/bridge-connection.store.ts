@@ -36,7 +36,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   /** Listeners of `overlay.voice.ended`. They stay when the client changes. */
   const voiceEndedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
   let unsubscribeDirector: (() => void) | null = null;
-  /** Last `director.state` (contract 1.14). `null` while not connected or before the first one. Session state, never in the document. */
+  /** Last `director.state` (contract 1.15). `null` while not connected or before the first one. Session state, never in the document. */
   const director = shallowRef<DirectorStatePayload | null>(null);
 
   const status = computed(() => state.value.status);
@@ -60,13 +60,13 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   });
 
   const connected = computed(() => (state.value.status === 'connected' ? state.value : null));
-  /** Bridge downloads director packages (`director_modules`, contract 1.15). */
+  /** Bridge downloads director packages (`director_modules`, contract 1.16). */
   const hasDirectorModules = computed(
     () => connected.value?.hello.capabilities.features.includes('director_modules') ?? false,
   );
   /** The packages and where each is, `null` before the first `director.modules.state`. */
   const directorModules = computed(() => connected.value?.modules ?? null);
-  /** Bridge runs the automatic director (`director`, contract 1.14). */
+  /** Bridge runs the automatic director (`director`, contract 1.15). */
   const hasDirector = computed(() => connected.value?.hello.capabilities.features.includes('director') ?? false);
   const sessionState = computed(() => connected.value?.session?.state ?? null);
   const rtmpState = computed(() => connected.value?.rtmp?.state ?? null);

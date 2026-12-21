@@ -440,7 +440,7 @@
         "failed": "The director stopped after an error. The operator picks the scene; the stream and the recording go on. Restart Bridge to turn auto back on.",
         "incompatible": "Bridge {version} does not match this Studio. Update Bridge.",
         "modeFailed": "Bridge did not change the mode. Try again.",
-        "noDirector": "This Bridge has no director. The director runs in Bridge 1.14 on Windows, with the audio mix.",
+        "noDirector": "This Bridge has no director. The director runs in Bridge 0.2.0 or later on Windows, with the audio mix.",
         "noScenes": "No scene with cameras is available to the director. Tick scenes under “Scenes for the director”.",
         "notLoaded": "Bridge has no project yet. The director starts once Bridge loads this project.",
         "offline": "Bridge is not connected. You can edit the plan; the director starts once Bridge connects.",

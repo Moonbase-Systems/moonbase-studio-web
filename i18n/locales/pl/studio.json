@@ -440,7 +440,7 @@
         "failed": "Realizator zatrzymał się po błędzie. Scenę wybiera operator, transmisja i nagranie trwają. Uruchom Bridge ponownie, żeby włączyć automat.",
         "incompatible": "Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge.",
         "modeFailed": "Bridge nie zmienił trybu. Spróbuj ponownie.",
-        "noDirector": "Ten Bridge nie ma realizatora. Realizator działa w Bridge 1.14 na Windows, z miksem dźwięku.",
+        "noDirector": "Ten Bridge nie ma realizatora. Realizator działa w Bridge 0.2.0 lub nowszym na Windows, z miksem dźwięku.",
         "noScenes": "Żadna scena z kamerami nie jest dostępna dla realizatora. Zaznacz sceny w „Sceny dla realizatora”.",
         "notLoaded": "Bridge nie ma jeszcze projektu. Realizator ruszy, gdy Bridge wczyta ten projekt.",
         "offline": "Bridge nie jest połączony. Plan możesz edytować, realizator ruszy po połączeniu.",
