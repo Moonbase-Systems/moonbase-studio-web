@@ -30,71 +30,91 @@ const lockSeconds = computed(() =>
 </script>
 
 <template>
-  <div class="gap-xx-lg flex flex-wrap">
-    <div class="gap-tiny flex min-w-0 flex-[1_1_18rem] flex-col">
-      <span :class="planLabelClass">{{ t('studio.director.program.onProgram') }}</span>
-      <span class="text-title truncate font-light">{{ deckSceneTitle(t, bar) }}</span>
-      <span
-        v-if="bar.program"
-        :class="planLabelClass"
-      >
-        {{ deckProgramCaption(t, bar) }}
-      </span>
-      <p class="text-body-sm text-on-surface">{{ deckReasonLine(t, locale, bar) }}</p>
-    </div>
-
-    <div class="gap-tiny flex min-w-0 flex-[1_1_18rem] flex-col">
-      <span :class="planLabelClass">{{ t('studio.director.deck.next') }}</span>
-      <span class="text-title text-on-surface-dim truncate font-light">{{ deck.next?.name ?? '—' }}</span>
-      <p :class="planCaptionClass">{{ deckNoteText(t, locale, deck) }}</p>
-      <button
-        type="button"
-        :class="[deckActionClass(cutEnabled), 'mt-tiny self-start']"
-        :aria-disabled="!cutEnabled"
-        data-director-cut
-        @click="cut"
-      >
-        <svg
-          aria-hidden="true"
-          width="14"
-          height="12"
-          viewBox="0 0 14 12"
-          fill="currentColor"
-        >
-          <path d="M1 1l6 5-6 5zM7 1l6 5-6 5z" />
-        </svg>
-        {{ deckCutLabel(t, deck) }}
-      </button>
-    </div>
-
-    <div class="gap-tiny flex min-w-0 flex-[1_1_18rem] flex-col">
-      <span :class="planLabelClass">{{ t('studio.director.deck.countdown') }}</span>
-      <span class="text-numeric-lg font-light tabular-nums">
-        {{ deckCountdownText(locale, deck.countdownMs) }}
+  <div class="[container-type:inline-size]">
+    <div class="gap-md [@container(min-width:110rem)]:gap-xx-lg grid grid-cols-3">
+      <div class="gap-tiny flex min-w-0 flex-col">
+        <span :class="planLabelClass">{{ t('studio.director.program.onProgram') }}</span>
         <span
-          v-if="deck.countdownMs !== null"
-          class="text-title text-on-surface-dim"
+          class="text-numeric-md [@container(min-width:110rem)]:text-title truncate font-light"
+          :title="deckSceneTitle(t, bar)"
         >
-          {{ t('studio.director.deck.secondsUnit') }}
+          {{ deckSceneTitle(t, bar) }}
         </span>
-      </span>
-      <span
-        v-if="deck.lock"
-        class="gap-x-sm flex items-center"
-      >
-        <StudioDirectorSegments
-          class="w-[16rem] flex-none"
-          :lit="deck.lock.lit"
-          :tone="deck.lock.lit === 10 ? 'dim' : 'warning'"
-        />
-        <span :class="planLabelClass">
-          {{
-            deck.lock.remainingMs > 0
-              ? t('studio.director.deck.lock.held', { seconds: lockSeconds })
-              : t('studio.director.deck.lock.free')
-          }}
+        <span
+          v-if="bar.program"
+          :class="planLabelClass"
+        >
+          {{ deckProgramCaption(t, bar) }}
         </span>
-      </span>
+        <p
+          class="text-body-sm text-on-surface line-clamp-2"
+          :title="deckReasonLine(t, locale, bar)"
+        >
+          {{ deckReasonLine(t, locale, bar) }}
+        </p>
+      </div>
+
+      <div class="gap-tiny flex min-w-0 flex-col">
+        <span :class="planLabelClass">{{ t('studio.director.deck.next') }}</span>
+        <span
+          class="text-numeric-md [@container(min-width:110rem)]:text-title text-on-surface-dim truncate font-light"
+          :title="deck.next?.name ?? undefined"
+        >
+          {{ deck.next?.name ?? '—' }}
+        </span>
+        <p :class="planCaptionClass">{{ deckNoteText(t, locale, deck) }}</p>
+        <button
+          type="button"
+          :class="[deckActionClass(cutEnabled), 'mt-tiny min-w-0 max-w-full self-start']"
+          :aria-disabled="!cutEnabled"
+          :title="deckCutLabel(t, deck)"
+          :aria-label="deckCutLabel(t, deck)"
+          data-director-cut
+          @click="cut"
+        >
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="12"
+            viewBox="0 0 14 12"
+            class="flex-none"
+            fill="currentColor"
+          >
+            <path d="M1 1l6 5-6 5zM7 1l6 5-6 5z" />
+          </svg>
+          <span class="truncate">{{ deckCutLabel(t, deck) }}</span>
+        </button>
+      </div>
+
+      <div class="gap-tiny flex min-w-0 flex-col">
+        <span :class="planLabelClass">{{ t('studio.director.deck.countdown') }}</span>
+        <span class="text-numeric-md [@container(min-width:110rem)]:text-numeric-lg font-light tabular-nums">
+          {{ deckCountdownText(locale, deck.countdownMs) }}
+          <span
+            v-if="deck.countdownMs !== null"
+            class="text-body-sm [@container(min-width:110rem)]:text-title text-on-surface-dim"
+          >
+            {{ t('studio.director.deck.secondsUnit') }}
+          </span>
+        </span>
+        <span
+          v-if="deck.lock"
+          class="gap-xxx-sm [@container(min-width:110rem)]:gap-x-sm flex flex-col [@container(min-width:110rem)]:flex-row [@container(min-width:110rem)]:items-center"
+        >
+          <StudioDirectorSegments
+            class="w-full [@container(min-width:110rem)]:w-[16rem] [@container(min-width:110rem)]:flex-none"
+            :lit="deck.lock.lit"
+            :tone="deck.lock.lit === 10 ? 'dim' : 'warning'"
+          />
+          <span :class="planLabelClass">
+            {{
+              deck.lock.remainingMs > 0
+                ? t('studio.director.deck.lock.held', { seconds: lockSeconds })
+                : t('studio.director.deck.lock.free')
+            }}
+          </span>
+        </span>
+      </div>
     </div>
   </div>
 </template>
