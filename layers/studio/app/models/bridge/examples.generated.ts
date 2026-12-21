@@ -324,6 +324,12 @@ export const directorModulesState = {
   }
 } as const satisfies ServerFrame;
 
+export const directorPause = {
+  "type": "director.pause",
+  "id": "c-13",
+  "payload": {}
+} as const satisfies ClientFrame;
+
 export const directorSetMode = {
   "type": "director.setMode",
   "id": "c-12",
@@ -548,7 +554,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 17
+    "minor": 18
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -561,7 +567,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 17
+      "minor": 18
     },
     "client": {
       "name": "studio",
