@@ -18,6 +18,7 @@ layers/core            → app infrastructure ($api, STORE_KEYS)
 layers/auth            → authentication
 layers/studio          → studio domain models, schemas, commands, session store
 app/                   → global shell
+landing/               → public site (separate Nuxt root, static, extends only moonbase-core)
 ```
 
 Domain models live under `layers/studio/app/models/`. Zod validation under `layers/studio/app/schemas/`. The open document and editor state live in `useStudioSessionStore`. Bridge frame types are generated into `layers/studio/app/models/bridge/` (`pnpm bridge:types`). The Bridge connection lives in its own store, `useBridgeConnectionStore`, outside the document (see [bridge-contract.md](./bridge-contract.md)). Documentation under `.ai/docs/architecture/` and `.ai/docs/requirements/`.

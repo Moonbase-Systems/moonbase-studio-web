@@ -127,3 +127,11 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 - A reference from the studio to a missing source, channel or person is not a validation error. Removing a source, a channel or a person never fails because the studio uses it.
 
 **Why:** The operator has to describe who sits where and which microphone is whose before a program can switch by itself. A plan in 3D is quicker to check than a form. Bridge already owns the frames, the levels and the Program switch, so a director there needs no second process and no second copy of the project. This reverses the part of ADR-010 that kept Three.js out of this repository.
+
+---
+
+## ADR-014: The public site is a second Nuxt root
+
+**Decision:** The public site lives in `landing/`, in the root of the repository, as a second Nuxt root. It is built with `nuxt generate landing` (preset `static`) and extends only `moonbase-core`. It does not extend `layers/core`, `layers/auth` or `layers/studio`. Its texts are in `landing/i18n/locales/{pl,en}/`, not in the main `i18n/locales`. Studio is built as before, from the repository root. The two sides do not import from each other: `landing/app/landing-isolation.spec.ts` checks it. The only shared files are `config/` (build helpers and header settings), the lint, the tests and the CI.
+
+**Why:** Nuxt adds every `layers/*` directory to every build from that root, and `nuxt.config.ts` cannot turn this off. A site in `layers/landing` would land in Studio, and `layers/studio` would land in the site, whatever an environment variable says. `layers/core` also needs `layers/auth` (`plugins/api.ts` imports its store), and the site has no use for the API client. A separate root keeps the routes, layouts, middleware, typed routes and the Studio bundle exactly as they were.
