@@ -362,9 +362,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.17",
+  "$id": "bridge-contract://client-frame/1.18",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.17.",
+  "description": "Commands Studio sends to Bridge. Contract 1.18.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -776,6 +776,27 @@
         },
         "type": {
           "const": "director.setMode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Pause the director in `auto`: Program stays and the director does not switch\n(`director.state.paused`). `director.setMode { auto }` resumes it. Added in 1.18.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "director.pause",
           "type": "string"
         }
       },

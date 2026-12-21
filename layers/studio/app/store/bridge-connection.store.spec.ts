@@ -179,6 +179,14 @@ describe('useBridgeConnectionStore', () => {
       await store.setDirectorMode('auto');
       expect(fake.client.send).toHaveBeenCalledWith('director.setMode', { mode: 'auto' });
     });
+
+    it('asks for a pause with director.pause', async () => {
+      const store = useBridgeConnectionStore();
+      const fake = fakeClient();
+      store.connect(fake.client);
+      await store.pauseDirector();
+      expect(fake.client.send).toHaveBeenCalledWith('director.pause', {});
+    });
   });
 
   it('knows whether Bridge records and what the recording does', () => {

@@ -245,6 +245,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('director.setMode', { mode });
   }
 
+  /** Asks Bridge to pause the director. The pause comes back as `director.state`, never from the `ack`. */
+  function pauseDirector(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.pause', {});
+  }
+
   /** Asks Bridge to download a package. The state comes back as `director.modules.state`, never from the `ack`. */
   function installDirectorModule(id: string): Promise<PortResult<void, BridgeCommandError>> {
     return send('director.modules.install', { id });
@@ -354,6 +359,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     directorModules,
     installDirectorModule,
     setDirectorMode,
+    pauseDirector,
     controlsMedia,
     mediaFilms,
     mediaRefusal,

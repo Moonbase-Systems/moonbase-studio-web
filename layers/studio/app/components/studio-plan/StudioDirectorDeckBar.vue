@@ -24,6 +24,7 @@ const {
   pickFailed,
   pickScene,
   pauseSupported,
+  pauseFailed,
   pause,
 } = useDirectorDeck();
 
@@ -201,6 +202,13 @@ const cut = () => {
       class="text-body-x-sm text-error basis-full"
     >
       {{ t('studio.director.deck.pickFailed') }}
+    </p>
+    <p
+      v-if="pauseFailed"
+      role="alert"
+      class="text-body-x-sm text-error basis-full"
+    >
+      {{ t('studio.director.deck.pauseFailed') }}
     </p>
   </BaseFrame>
 </template>

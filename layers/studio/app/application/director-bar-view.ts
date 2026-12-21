@@ -319,7 +319,7 @@ export const previewWithPick = (
 });
 
 /**
- * The demo of `director.pause` (part K6): auto waits and the shot stays. **ASSUMPTION**: Bridge keeps `decision.at`.
+ * The demo of `director.pause` (part K6): auto waits and the shot stays. Bridge keeps `decision.at` (contract 1.18).
  * Only in `auto` without `failed`; otherwise the state is unchanged.
  */
 export const previewWithPause = (state: DirectorStatePayload): DirectorStatePayload =>
@@ -334,3 +334,7 @@ export const previewWithPause = (state: DirectorStatePayload): DirectorStatePayl
 /** Bridge keeps the director in `auto` for a picked scene (contract 1.17 and later). */
 export const pickKeepsAuto = (bridge: BridgeConnectionState): boolean =>
   bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 17;
+
+/** Bridge pauses the director on `director.pause` (contract 1.18 and later). */
+export const bridgePausesDirector = (bridge: BridgeConnectionState): boolean =>
+  bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 18;
