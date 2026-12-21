@@ -48,3 +48,10 @@ export const planSwitchClass = (active: boolean) =>
  * token is this tall, like the column widths of the view.
  */
 export const planLiveHeightClass = 'h-[30rem]';
+
+/** A tab of the side panel. reka-ui marks the open tab with `data-state="active"`. */
+export const planTabClass = cn(
+  'font-mono text-label uppercase h-control flex-1 border-b border-transparent text-on-surface-dim transition-colors duration-short hover:text-accent',
+  'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+  'data-[state=active]:border-accent data-[state=active]:text-accent',
+);

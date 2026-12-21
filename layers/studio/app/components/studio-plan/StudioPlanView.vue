@@ -2,8 +2,8 @@
 import { isDialogTarget, isEditableTarget } from '../../composables/useDocumentShortcuts';
 import { useShortcutStore } from '../../store/shortcut.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
-import StudioPlanInspector from './StudioPlanInspector.vue';
 import StudioPlanSidebar from './StudioPlanSidebar.vue';
+import StudioPlanSidePanel from './StudioPlanSidePanel.vue';
 import StudioPlanStage from './StudioPlanStage.vue';
 
 const store = useStudioSessionStore();
@@ -44,6 +44,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
   >
     <StudioPlanSidebar class="border-line border-r" />
     <StudioPlanStage />
-    <StudioPlanInspector class="border-line border-l" />
+    <StudioPlanSidePanel class="border-line border-l" />
   </div>
 </template>

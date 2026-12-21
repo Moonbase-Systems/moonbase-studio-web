@@ -864,7 +864,6 @@
         "people": "Osoby",
         "scenes": "Sceny dla realizatora"
       },
-      "inspector": "Właściwości planu",
       "kind": {
         "camera": "Kamera",
         "microphone": "Mikrofon",
@@ -880,6 +879,20 @@
         "label": "Monitory",
         "next": "Następna",
         "program": "Program"
+      },
+      "panel": {
+        "director": {
+          "empty": "Strojenie realizatora jest na razie w Opcje → Realizator."
+        },
+        "label": "Panel boczny",
+        "packages": {
+          "empty": "Pakiety realizatora są na razie w Opcje → Realizator."
+        },
+        "tabs": {
+          "director": "Realizator",
+          "element": "Element",
+          "packages": "Pakiety"
+        }
       },
       "preview": {
         "alt": "Miniatura obrazu z kamery",

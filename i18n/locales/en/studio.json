@@ -864,7 +864,6 @@
         "people": "People",
         "scenes": "Scenes for the director"
       },
-      "inspector": "Plan properties",
       "kind": {
         "camera": "Camera",
         "microphone": "Microphone",
@@ -880,6 +879,20 @@
         "label": "Monitors",
         "next": "Next",
         "program": "Program"
+      },
+      "panel": {
+        "director": {
+          "empty": "Director tuning is in Options → Director for now."
+        },
+        "label": "Side panel",
+        "packages": {
+          "empty": "Director packages are in Options → Director for now."
+        },
+        "tabs": {
+          "director": "Director",
+          "element": "Item",
+          "packages": "Packages"
+        }
       },
       "preview": {
         "alt": "Thumbnail of the camera picture",
