@@ -876,6 +876,25 @@
         "needsSource": "Every plan camera needs a camera source of its own. Add one in the editor.",
         "person": "+ Person"
       },
+      "broadcast": {
+        "bitrate": "Bitrate",
+        "bitrateUnit": "Mb/s",
+        "fps": "Frames",
+        "label": "Stream",
+        "link": "Link",
+        "linkState": {
+          "connecting": "connecting",
+          "idle": "not streaming",
+          "lost": "lost",
+          "offline": "no Bridge",
+          "paused": "paused",
+          "simulated": "simulated",
+          "stable": "stable",
+          "unstable": "unstable"
+        },
+        "lost": "Dropped",
+        "lostUnit": "%"
+      },
       "cameraCovered": "The director sees the lens of this camera covered.",
       "canvasLabel": "Studio plan: {cameras} cameras, {people} people, {microphones} microphones",
       "defaultName": {
@@ -932,10 +951,53 @@
         "live": "Live",
         "plan": "Plan layout"
       },
+      "log": {
+        "empty": "No changes since the Studio view opened.",
+        "label": "Change log",
+        "reason": {
+          "cameraOccluded": "lens covered: {camera}",
+          "faceMissing": "no face: {camera}",
+          "operator": "operator's pick",
+          "score": "highest score",
+          "silenceWide": "silence, wide shot",
+          "speaker": "{person} speaks",
+          "speakerCamera": "{person} speaks, camera: {camera}",
+          "speakerMany": "several people speak",
+          "unknown": "director's score"
+        },
+        "unavailable": "The log records the director's changes from Bridge.",
+        "unknownScene": "Scene not in this project"
+      },
       "monitors": {
+        "caption": {
+          "minutes": "{m} min {s} s",
+          "noNext": "No next scene",
+          "noScene": "Program has no scene",
+          "outsideDirector": "Outside the director",
+          "seconds": "{s} s",
+          "short": "{missing} score short",
+          "switchIn": "on air in {seconds} s",
+          "unknownScene": "Scene not in this project",
+          "waitsForResume": "waits for Resume"
+        },
         "label": "Monitors",
         "next": "Next",
-        "program": "Program"
+        "nextNote": {
+          "needsBridge": "The preview needs a newer Bridge",
+          "offline": "Bridge is not connected"
+        },
+        "program": "Program",
+        "programNote": {
+          "no-preview": "This Bridge does not send the Program picture",
+          "not-loaded": "Bridge has no project",
+          "offline": "Bridge is not connected"
+        },
+        "state": {
+          "noPicture": "No picture",
+          "offAir": "Off air",
+          "onAir": "On air",
+          "preview": "Preview"
+        }
       },
       "panel": {
         "director": {

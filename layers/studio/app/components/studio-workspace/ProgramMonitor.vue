@@ -7,8 +7,10 @@ const props = withDefaults(
     size?: 'main' | 'inset';
     /** Width over height of the Program frame. */
     aspect?: number;
+    /** Red border while on air. The Studio desk draws its own on-air frame and turns it off. */
+    tally?: boolean;
   }>(),
-  { size: 'main', aspect: 16 / 9 },
+  { size: 'main', aspect: 16 / 9, tally: true },
 );
 
 const { t } = useI18n();
@@ -71,7 +73,7 @@ onBeforeUnmount(() => {
     ref="root"
     :class="[
       size === 'inset' ? 'absolute inset-0' : 'relative max-h-full max-w-full',
-      live ? 'border-error' : 'border-line',
+      live && tally ? 'border-error' : 'border-line',
     ]"
     class="m-0 box-border border bg-black"
     :style="frameStyle"
