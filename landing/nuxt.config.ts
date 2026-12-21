@@ -29,6 +29,12 @@ export default defineNuxtConfig({
       ],
     },
   },
+  hooks: {
+    // GSAP and Three.js load on demand; a prefetch would send them to visitors who never use them.
+    'build:manifest': (manifest) => {
+      for (const item of Object.values(manifest)) item.prefetch = false;
+    },
+  },
   nitro: {
     preset: 'static',
     compressPublicAssets: { brotli: true },

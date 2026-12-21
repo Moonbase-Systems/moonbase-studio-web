@@ -50,6 +50,7 @@
     "@vueuse/nuxt": "^14.2.1",
     "change-case": "^5.4.4",
     "class-variance-authority": "^0.7.1",
+    "gsap": "3.15.0",
     "http-status-codes": "^2.3.0",
     "nuxt": "^4.3.1",
     "nuxt-security": "2.4.0",

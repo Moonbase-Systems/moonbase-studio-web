@@ -24,3 +24,5 @@ live-css/**
 .npmrc
 .nvmrc
 *.sh
+*.mp4
+*.bin
