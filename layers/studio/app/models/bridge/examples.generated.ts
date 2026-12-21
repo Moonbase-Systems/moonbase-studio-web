@@ -337,9 +337,39 @@ export const directorStateFailed = {
   "payload": {
     "mode": "manual",
     "failed": true,
+    "paused": false,
     "decision": null,
     "signals": [],
     "scores": []
+  }
+} as const satisfies ServerFrame;
+
+export const directorStatePaused = {
+  "type": "director.state",
+  "payload": {
+    "mode": "auto",
+    "failed": false,
+    "paused": true,
+    "decision": {
+      "sceneId": "scene-board",
+      "at": "2026-12-21T18:00:03.2Z",
+      "reason": {
+        "code": "operator"
+      }
+    },
+    "signals": [],
+    "scores": [
+      {
+        "sceneId": "scene-anna",
+        "score": 0.97,
+        "contributions": [
+          {
+            "rule": "speaker",
+            "value": 0.56
+          }
+        ]
+      }
+    ]
   }
 } as const satisfies ServerFrame;
 
@@ -348,6 +378,7 @@ export const directorState = {
   "payload": {
     "mode": "auto",
     "failed": false,
+    "paused": false,
     "decision": {
       "sceneId": "scene-anna",
       "at": "2026-12-19T18:00:03.2Z",
@@ -517,7 +548,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 15
+    "minor": 16
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -530,7 +561,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 15
+      "minor": 16
     },
     "client": {
       "name": "studio",
@@ -618,6 +649,15 @@ export const overlayVoiceStop = {
   "id": "c-21",
   "payload": {
     "instanceId": "voice-1"
+  }
+} as const satisfies ClientFrame;
+
+export const programSetSceneKeepAuto = {
+  "type": "program.setScene",
+  "id": "c-5",
+  "payload": {
+    "sceneId": "scene-2",
+    "keepAuto": true
   }
 } as const satisfies ClientFrame;
 

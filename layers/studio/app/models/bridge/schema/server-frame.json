@@ -704,6 +704,11 @@
           "$ref": "#/$defs/DirectorMode",
           "description": "Who picks the Program scene."
         },
+        "paused": {
+          "default": false,
+          "description": "`auto`, but the director does not switch: the operator put a scene on Program that the\ndirector does not evaluate. `director.setMode { auto }` resumes it. `false` in `manual`.\nAdded in 1.16.",
+          "type": "boolean"
+        },
         "scores": {
           "description": "Scenes the director evaluates, in document order, in both modes.",
           "items": {
@@ -2095,9 +2100,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.15",
+  "$id": "bridge-contract://server-frame/1.16",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.15.",
+  "description": "Frames Bridge sends to Studio. Contract 1.16.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",

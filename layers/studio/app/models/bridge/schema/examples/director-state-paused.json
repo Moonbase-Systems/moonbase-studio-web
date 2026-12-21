@@ -1,0 +1,17 @@
+{
+  "type": "director.state",
+  "payload": {
+    "mode": "auto",
+    "failed": false,
+    "paused": true,
+    "decision": {
+      "sceneId": "scene-board",
+      "at": "2026-12-21T18:00:03.2Z",
+      "reason": { "code": "operator" }
+    },
+    "signals": [],
+    "scores": [
+      { "sceneId": "scene-anna", "score": 0.97, "contributions": [ { "rule": "speaker", "value": 0.56 } ] }
+    ]
+  }
+}

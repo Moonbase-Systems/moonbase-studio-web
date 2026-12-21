@@ -259,6 +259,10 @@
     "ProgramSetScene": {
       "description": "Body of `program.setScene`.",
       "properties": {
+        "keepAuto": {
+          "description": "Keep the director in `auto`. A scene the director evaluates becomes Program as a new shot of\nthe director; any other scene pauses it (`director.state.paused`). Absent or `false`: an\naccepted command turns the director to `manual`. Added in 1.16.",
+          "type": "boolean"
+        },
         "sceneId": {
           "$ref": "#/$defs/SceneId",
           "description": "Scene that becomes Program."
@@ -358,9 +362,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.15",
+  "$id": "bridge-contract://client-frame/1.16",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.15.",
+  "description": "Commands Studio sends to Bridge. Contract 1.16.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",

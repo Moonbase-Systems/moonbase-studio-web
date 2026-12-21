@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 15 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 16 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.15.
+ * Commands Studio sends to Bridge. Contract 1.16.
  */
 export type ClientFrame =
   | {
@@ -228,6 +228,12 @@ export interface ProjectUpdate {
  * Body of `program.setScene`.
  */
 export interface ProgramSetScene {
+  /**
+   * Keep the director in `auto`. A scene the director evaluates becomes Program as a new shot of
+   * the director; any other scene pauses it (`director.state.paused`). Absent or `false`: an
+   * accepted command turns the director to `manual`. Added in 1.16.
+   */
+  keepAuto?: boolean;
   sceneId: SceneId;
 }
 
@@ -343,7 +349,7 @@ export interface DirectorModulesInstall {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.15.
+ * Frames Bridge sends to Studio. Contract 1.16.
  */
 export type ServerFrame =
   | {
@@ -1325,6 +1331,12 @@ export interface DirectorStatePayload {
   failed?: boolean;
   mode: DirectorMode;
   /**
+   * `auto`, but the director does not switch: the operator put a scene on Program that the
+   * director does not evaluate. `director.setMode { auto }` resumes it. `false` in `manual`.
+   * Added in 1.16.
+   */
+  paused?: boolean;
+  /**
    * Scenes the director evaluates, in document order, in both modes.
    */
   scores: SceneScore[];
@@ -1492,7 +1504,7 @@ export interface ModuleError {
 }
 
 /**
- * Body of GET /health. Contract 1.15.
+ * Body of GET /health. Contract 1.16.
  */
 export interface HealthResponse {
   /**
@@ -1511,7 +1523,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.15.
+ * Body of POST /assets/missing, request and response. Contract 1.16.
  */
 export interface AssetList {
   /**

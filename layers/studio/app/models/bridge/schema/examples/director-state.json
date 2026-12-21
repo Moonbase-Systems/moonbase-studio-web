@@ -3,6 +3,7 @@
   "payload": {
     "mode": "auto",
     "failed": false,
+    "paused": false,
     "decision": {
       "sceneId": "scene-anna",
       "at": "2026-12-19T18:00:03.2Z",
