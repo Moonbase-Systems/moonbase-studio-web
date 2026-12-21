@@ -116,6 +116,10 @@ jobs:
           grep -q 'lang="pl-PL"' landing/.output/public/index.html
           grep -q 'lang="en-US"' landing/.output/public/en/index.html
           grep -q 'http-equiv="Content-Security-Policy"' landing/.output/public/index.html
+          test "$(grep -o '<h1' landing/.output/public/index.html | wc -l)" = 1
+          grep -q 'id="download"' landing/.output/public/index.html
+          grep -q 'not affiliated with or endorsed by NASA' landing/.output/public/en/index.html
+          test -f landing/.output/public/posters/landing.jpg
 
   # Nuxt's native build tools (oxc, rolldown, esbuild) hit SIGILL under QEMU,
   # so each platform is built on a native runner and then combined into one manifest.
