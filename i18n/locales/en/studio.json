@@ -763,6 +763,17 @@
       },
       "shortcuts": {
         "click": "click",
+        "global": {
+          "description": "They work in every program, also while Studio is closed. They take these keys away from other programs. On a Polish keyboard the right Alt is Ctrl+Alt.",
+          "enable": "Global hotkeys",
+          "failed": "Bridge did not save the hotkeys",
+          "needsModifier": "Add Ctrl, Alt or Win",
+          "offline": "Connect to Bridge to set the global hotkeys.",
+          "taken": "Taken by another program",
+          "title": "Global hotkeys (Bridge)",
+          "unknownKey": "This key is not supported",
+          "unsupported": "This Bridge has no global hotkeys. They work in a Bridge on Windows from the version with contract 1.19."
+        },
         "hold": "hold",
         "pause": "Pause or resume",
         "record": "Start or stop recording",

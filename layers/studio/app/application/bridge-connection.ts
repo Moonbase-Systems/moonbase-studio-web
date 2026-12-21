@@ -4,6 +4,7 @@ import type {
   Device,
   DirectorModule,
   HealthResponse,
+  HotkeysStatePayload,
   MediaFilm,
   MonitorStatePayload,
   RecordingStatePayload,
@@ -69,6 +70,12 @@ export type BridgeConnectionState =
        * without `director_modules` keeps `null`). A new handshake clears it.
        */
       modules: DirectorModule[] | null;
+      /**
+       * The global hotkeys Bridge keeps, from the last `hotkeys.state` (contract 1.19). `null`
+       * until Bridge sent one (it repeats the newest after the snapshot, so a Bridge without
+       * `global_hotkeys` keeps `null`). A new handshake clears it.
+       */
+      hotkeys: HotkeysStatePayload | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -202,6 +209,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, media: frame.payload.films });
     case 'director.modules.state':
       return stay({ ...state, modules: frame.payload.modules });
+    case 'hotkeys.state':
+      return stay({ ...state, hotkeys: frame.payload });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     case 'windows.listed':
@@ -280,6 +289,7 @@ export const reduceBridgeConnection = (
         benchmark: null,
         media: null,
         modules: null,
+        hotkeys: null,
       });
 
     case 'hello_rejected': {

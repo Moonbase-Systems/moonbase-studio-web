@@ -83,6 +83,7 @@ const connected = (features: string[], session: object | null = sessionState.pay
     benchmark: null,
     media: null,
     modules: null,
+    hotkeys: null,
     windows: null,
   }) as unknown as BridgeConnectionState;
 

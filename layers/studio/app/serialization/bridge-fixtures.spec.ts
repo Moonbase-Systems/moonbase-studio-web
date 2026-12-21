@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { deckSceneOrder } from '../application/director-deck-view';
 import { peopleInView } from '../application/studio-geometry';
 import { sceneDirectorEnabled, scenePeople } from '../models/studio.domain';
 import { bridgeFixtures } from './bridge-fixtures';
@@ -23,6 +24,16 @@ describe('Bridge project fixtures', () => {
       throw new Error(JSON.stringify(parsed.error.issues, null, 2));
     }
     expect(parsed.conflicts).toEqual([]);
+  });
+
+  // The same ids as `scene_keys_of_studio_room_match_studio` in Bridge (`bridge-director/src/stage.rs`).
+  it('studio-room.json numbers the scenes for the scene keys as Bridge does', () => {
+    const parsed = parseProjectFile(JSON.stringify(fixtures['studio-room.json']));
+    if (!parsed.ok) {
+      throw new Error('studio-room.json does not open');
+    }
+    const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+    expect(deckSceneOrder(parsed.project)).toEqual({ lanes: [2, 3, 4].map(id), orbit: [5, 6].map(id) });
   });
 
   it('studio-room.json shows the same people per scene as Bridge expects', () => {

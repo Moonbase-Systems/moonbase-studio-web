@@ -9,6 +9,8 @@ import {
   directorStateFailed,
   errorInvalidFrame,
   health,
+  hotkeysState,
+  hotkeysStateDefault,
   sessionState,
 } from '../../models/bridge/examples.generated';
 import { parseHealthResponse, parseServerFrame } from './server-frame';
@@ -23,6 +25,8 @@ describe('parseServerFrame', () => {
       directorState,
       directorStateFailed,
       errorInvalidFrame,
+      hotkeysState,
+      hotkeysStateDefault,
       sessionState,
     ]) {
       expect(parseServerFrame(JSON.stringify(frame))).toEqual(frame);
@@ -32,6 +36,20 @@ describe('parseServerFrame', () => {
   it('refuses a director.modules.state that is not a list of packages', () => {
     for (const payload of [{}, { modules: 1 }, { modules: [{ id: 'face', state: 'ready' }] }, { modules: [1] }]) {
       expect(parseServerFrame(JSON.stringify({ type: 'director.modules.state', payload }))).toBeNull();
+    }
+  });
+
+  it('refuses a hotkeys.state that is not a switch and a list of keys', () => {
+    const keys = { modifiers: ['ctrl'], code: 'Digit1' };
+    for (const payload of [
+      {},
+      { enabled: 'yes', bindings: [] },
+      { enabled: true, bindings: [1] },
+      { enabled: true, bindings: [{ action: 'scene.1', keys }] },
+      { enabled: true, bindings: [{ action: 'scene.1', keys: { modifiers: [1], code: 'Digit1' }, registered: true }] },
+      { enabled: true, bindings: [{ action: 'scene.1', keys: { modifiers: [] }, registered: true }] },
+    ]) {
+      expect(parseServerFrame(JSON.stringify({ type: 'hotkeys.state', payload }))).toBeNull();
     }
   });
 

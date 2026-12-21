@@ -13,6 +13,7 @@ import type {
   AudioLevels,
   DirectorMode,
   DirectorStatePayload,
+  HotkeyBinding,
   MediaAction,
   OverlayVoiceEnded,
 } from '../models/bridge/contract.generated';
@@ -66,6 +67,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   );
   /** The packages and where each is, `null` before the first `director.modules.state`. */
   const directorModules = computed(() => connected.value?.modules ?? null);
+  /** Bridge switches Program on a key pressed in any program (`global_hotkeys`, contract 1.19). */
+  const hasGlobalHotkeys = computed(
+    () => connected.value?.hello.capabilities.features.includes('global_hotkeys') ?? false,
+  );
+  /** The global hotkeys Bridge keeps, `null` before the first `hotkeys.state`. */
+  const hotkeys = computed(() => connected.value?.hotkeys ?? null);
   /** Bridge runs the automatic director (`director`, contract 1.15). */
   const hasDirector = computed(() => connected.value?.hello.capabilities.features.includes('director') ?? false);
   const sessionState = computed(() => connected.value?.session?.state ?? null);
@@ -250,6 +257,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('director.pause', {});
   }
 
+  /** Replaces the global hotkeys in Bridge. The list comes back as `hotkeys.state`, never from the `ack`. */
+  function setHotkeys(enabled: boolean, bindings: HotkeyBinding[]): Promise<PortResult<void, BridgeCommandError>> {
+    return send('hotkeys.set', { enabled, bindings });
+  }
+
   /** Asks Bridge to download a package. The state comes back as `director.modules.state`, never from the `ack`. */
   function installDirectorModule(id: string): Promise<PortResult<void, BridgeCommandError>> {
     return send('director.modules.install', { id });
@@ -358,6 +370,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     hasDirectorModules,
     directorModules,
     installDirectorModule,
+    hasGlobalHotkeys,
+    hotkeys,
+    setHotkeys,
     setDirectorMode,
     pauseDirector,
     controlsMedia,

@@ -25,6 +25,7 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
+import StudioGlobalHotkeys from './StudioGlobalHotkeys.vue';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
@@ -536,6 +537,7 @@ function onAssetChange(assetId: string) {
                   </li>
                 </ul>
                 <StudioSceneShortcuts />
+                <StudioGlobalHotkeys />
                 <div class="gap-xxx-sm flex flex-col">
                   <span class="text-label text-warning font-mono uppercase">
                     {{ t('studio.options.rebuild.bridge') }}

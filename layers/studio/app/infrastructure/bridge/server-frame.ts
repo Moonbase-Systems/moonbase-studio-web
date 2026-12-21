@@ -25,6 +25,21 @@ const isModulesState = (payload: Record<string, unknown>): boolean =>
       (module.error === undefined || module.error === null || (isRecord(module.error) && isText(module.error.code))),
   );
 
+/** `hotkeys.state` as the shortcut options read it: a switch and the keys of each action. */
+const isHotkeysState = (payload: Record<string, unknown>): boolean =>
+  typeof payload.enabled === 'boolean' &&
+  Array.isArray(payload.bindings) &&
+  payload.bindings.every(
+    (binding) =>
+      isRecord(binding) &&
+      isText(binding.action) &&
+      isRecord(binding.keys) &&
+      Array.isArray(binding.keys.modifiers) &&
+      binding.keys.modifiers.every(isText) &&
+      isText(binding.keys.code) &&
+      typeof binding.registered === 'boolean',
+  );
+
 /** The parts of `director.state` the director bar reads. Anything else in the payload is trusted. */
 const isDirectorState = (payload: Record<string, unknown>): boolean => {
   if (payload.mode !== 'auto' && payload.mode !== 'manual') {
@@ -113,6 +128,11 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
       break;
     case 'director.modules.state':
       if (!isModulesState(payload)) {
+        return null;
+      }
+      break;
+    case 'hotkeys.state':
+      if (!isHotkeysState(payload)) {
         return null;
       }
       break;

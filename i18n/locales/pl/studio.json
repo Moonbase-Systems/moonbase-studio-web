@@ -763,6 +763,17 @@
       },
       "shortcuts": {
         "click": "klik",
+        "global": {
+          "description": "Działają w każdym programie, także gdy Studio jest zamknięte. Zabierają te klawisze innym programom. Na polskiej klawiaturze prawy Alt to Ctrl+Alt.",
+          "enable": "Skróty globalne",
+          "failed": "Bridge nie zapisał skrótów",
+          "needsModifier": "Dodaj Ctrl, Alt albo Win",
+          "offline": "Połącz z Bridge, żeby ustawić skróty globalne.",
+          "taken": "Zajęty przez inny program",
+          "title": "Skróty globalne (Bridge)",
+          "unknownKey": "Ten klawisz nie jest obsługiwany",
+          "unsupported": "Ten Bridge nie ma skrótów globalnych. Działają w Bridge na Windows od wersji z kontraktem 1.19."
+        },
         "hold": "przytrzymanie",
         "pause": "Pauza lub wznowienie",
         "record": "Start lub stop nagrania",

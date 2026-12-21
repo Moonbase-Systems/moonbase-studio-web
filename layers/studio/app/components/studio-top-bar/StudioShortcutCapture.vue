@@ -5,7 +5,14 @@ import { bindingFromEvent, keyBindingParts } from '../../application/shortcut-bi
 import type { ShortcutKeyBinding } from '../../models/shortcut.domain';
 import { inspectorFocusRingClass } from '../properties-inspector/inspector-control-classes';
 
-const props = defineProps<{ binding: ShortcutKeyBinding | null; label: string }>();
+const props = defineProps<{
+  label: string;
+  binding?: ShortcutKeyBinding | null;
+  /** The keys spelled by the parent, instead of `binding`. */
+  keysText?: string;
+  /** Inactive for a moment. The button stays focusable, so the focus is not lost. */
+  disabled?: boolean;
+}>();
 const emit = defineEmits<{ capture: [binding: ShortcutKeyBinding | null] }>();
 
 const { t } = useI18n();
@@ -15,11 +22,16 @@ const capturing = ref(false);
 /** A captured Space must not click the button again on release. */
 let swallowKeyUp = false;
 
-const keys = computed(() =>
-  props.binding ? keyBindingParts(props.binding).join('+') : t('studio.options.shortcuts.scenes.none'),
+const keys = computed(
+  () =>
+    props.keysText ??
+    (props.binding ? keyBindingParts(props.binding).join('+') : t('studio.options.shortcuts.scenes.none')),
 );
 
 function start() {
+  if (props.disabled) {
+    return;
+  }
   capturing.value = true;
   // Not every browser focuses a button on click, and the keys go to the focused element.
   button.value?.focus();
@@ -79,9 +91,11 @@ function onKeyUp(event: KeyboardEvent) {
         'text-label px-xxx-sm py-tiny min-w-[10rem] shrink-0 border font-mono uppercase',
         'duration-short transition-colors',
         capturing ? 'border-accent text-on-surface' : 'border-line text-on-surface hover:border-on-surface-dim',
+        'aria-disabled:cursor-not-allowed',
         inspectorFocusRingClass,
       )
     "
+    :aria-disabled="disabled || undefined"
     :aria-label="capturing ? undefined : t('studio.options.shortcuts.scenes.change', { action: label, keys })"
     aria-live="polite"
     @click="start"
