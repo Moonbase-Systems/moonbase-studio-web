@@ -374,6 +374,12 @@
         "title": "Director: {mode}"
       },
       "deck": {
+        "autoOn": "Turn auto on",
+        "bar": {
+          "in": "goes on in {seconds} s",
+          "short": "{gap} short",
+          "waits": "waits for auto"
+        },
         "countdown": "Until the change",
         "cutNow": "Cut now",
         "cutTo": "Cut now to: {scene}",
