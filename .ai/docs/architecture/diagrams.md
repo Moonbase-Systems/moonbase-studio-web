@@ -29,7 +29,8 @@ erDiagram
 
   AudioMixer ||--|| AudioMaster : master
   AudioMixer ||--o{ AudioChannel : channels
-  AudioChannel }o--o| Source : sourceId
+  AudioChannel }o--o{ Source : sourceIds
+  SceneElement }o--o| AudioChannel : channelId
   AudioChannel ||--o{ AudioFilter : filters
   AudioChannel ||--o{ AudioEffect : effects
 ```
@@ -72,7 +73,7 @@ flowchart LR
   UI["UI components"] --> Session["studioSession store"]
   Session -->|"actions"| Service["createStudioService"]
   Service -->|"commands"| Project["Project + EditorState"]
-  Service -->|"toProjectFile"| ProjectFile["ProjectFile formatVersion 2"]
+  Service -->|"toProjectFile"| ProjectFile["ProjectFile formatVersion 4"]
   ProjectFile -->|"parseProjectFile"| Service
   ProjectFile --> Repository["SceneRepository"]
 ```
@@ -133,3 +134,40 @@ flowchart LR
 ```
 
 History is session-scoped on `Project.history` and omitted from `ProjectFile`.
+
+## 6. Hand play to the one graph
+
+```mermaid
+sequenceDiagram
+  participant Op as Operator
+  participant Insp as Sound inspector
+  participant Play as Overlay playback
+  participant Bridge as Bridge (when it plays overlay sounds)
+  participant Graph as AudioContext
+
+  Op->>Insp: Play
+  Insp->>Play: play(sound)
+  Play->>Graph: buffer source into the overlay sum
+  Play->>Bridge: overlay.voice.start, when Bridge plays this sound
+  Bridge-->>Play: ended
+  Play->>Play: drop the voice
+```
+
+The browser voice keeps playing for the local recording. Stop and Stop all end the voices in both places. A cross-origin iframe has no part in this path. Registration of a global channel is separate from `getDisplayMedia`: the document can name the tab source while the stream is still closed.
+
+## 7. Browser page on the canvas
+
+```mermaid
+flowchart TD
+  source[BrowserSource url width height audio]
+  source --> external{Address set and still 500 by 500?}
+  external -->|yes| frame[Project video size]
+  external -->|no| stored[Stored width and height]
+  frame --> iframe[Iframe clipped to the layer]
+  stored --> iframe
+  source --> flag{audio true?}
+  flag -->|yes| channel[One global channel deviceId moonbase:browser-tab]
+  flag -->|no| silent[Page stays in the frame]
+  channel --> gesture[getDisplayMedia from the switch or Connect]
+  gesture --> graph[Same AudioContext as the mixer]
+```

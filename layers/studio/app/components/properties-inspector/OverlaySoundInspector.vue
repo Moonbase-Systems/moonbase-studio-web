@@ -1,0 +1,252 @@
+<script setup lang="ts">
+import { useStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
+import {
+  OVERLAY_FADER_DB_MAX,
+  OVERLAY_FADER_DB_MIN,
+  OVERLAY_PLAYBACK_RATE_MAX,
+  OVERLAY_PLAYBACK_RATE_MIN,
+  OVERLAY_VOLUME_DB_MAX,
+  OVERLAY_VOLUME_DB_MIN,
+  type OverlayMonitoringMode,
+  type OverlayRestartPolicy,
+  type OverlaySceneChangePolicy,
+  type OverlaySound,
+} from '../../models/overlay-sound.domain';
+import { useStudioSessionStore } from '../../store/studio-session.store';
+import InspectorAudioChain from './cards/InspectorAudioChain.vue';
+import { inspectorLabelClass, inspectorRowClass, inspectorToggleClass } from './inspector-control-classes';
+
+const props = defineProps<{
+  sound: OverlaySound;
+}>();
+
+const store = useStudioSessionStore();
+const playback = useStudioOverlayPlayback();
+const { t } = useI18n();
+
+const bus = computed(() => store.project?.audioMixer.overlay ?? null);
+const audioAssets = computed(() => store.project?.assets.filter((asset) => asset.type === 'audio') ?? []);
+const instances = computed(() => playback.instances.value.filter((instance) => instance.soundId === props.sound.id));
+const errorText = computed(() => {
+  const code = playback.error.value;
+  if (code === 'missing-bytes') {
+    return t('studio.audio.overlay.missingBytes');
+  }
+  if (code === 'decode-failed') {
+    return t('studio.audio.overlay.decodeFailed');
+  }
+  return null;
+});
+
+function numberFrom(raw: string) {
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function monitorLabel(mode: OverlayMonitoringMode) {
+  if (mode === 'monitor') {
+    return t('studio.audio.overlay.monitorOnly');
+  }
+  if (mode === 'monitor-and-output') {
+    return t('studio.audio.overlay.monitorBoth');
+  }
+  return t('studio.audio.overlay.monitorOff');
+}
+
+function cycleMonitor() {
+  if (!bus.value) {
+    return;
+  }
+  const order: OverlayMonitoringMode[] = ['off', 'monitor', 'monitor-and-output'];
+  const next = order[(order.indexOf(bus.value.monitoring) + 1) % order.length] ?? 'off';
+  store.updateOverlayBus({ monitoring: next });
+}
+
+function cycleScenePolicy() {
+  if (!bus.value) {
+    return;
+  }
+  const order: OverlaySceneChangePolicy[] = ['continue', 'stop-all-overlay-sounds'];
+  const next = order[(order.indexOf(bus.value.sceneChangePolicy) + 1) % order.length] ?? 'continue';
+  store.updateOverlayBus({ sceneChangePolicy: next });
+}
+
+function cycleSoundPolicy() {
+  const order: OverlayRestartPolicy[] = ['allow', 'restart'];
+  const next = order[(order.indexOf(props.sound.restartPolicy) + 1) % order.length] ?? 'allow';
+  store.updateOverlaySound(props.sound.id, { restartPolicy: next });
+}
+
+function stopSound() {
+  for (const instance of instances.value) {
+    playback.stop(instance.id);
+  }
+}
+</script>
+
+<template>
+  <div
+    v-if="bus"
+    class="gap-md flex flex-col"
+  >
+    <h2 class="text-title text-on-surface font-sans font-light">
+      {{ sound.name }}
+    </h2>
+
+    <p
+      v-if="errorText"
+      class="text-body-sm text-accent font-sans"
+      role="status"
+    >
+      {{ errorText }}
+    </p>
+
+    <section class="gap-xxx-sm flex flex-col">
+      <h3 :class="inspectorLabelClass">
+        {{ t('studio.audio.overlay.title') }}
+      </h3>
+      <div :class="inspectorRowClass">
+        <span :class="inspectorLabelClass">{{ t('studio.audio.overlay.fader') }}</span>
+        <BaseScrubField
+          compact
+          label=" "
+          field-suffix="horizontal"
+          suffix="dB"
+          field-class="w-[72px]"
+          :model-value="bus.faderDb"
+          :min="OVERLAY_FADER_DB_MIN"
+          :max="OVERLAY_FADER_DB_MAX"
+          :step="0.5"
+          @change="store.updateOverlayBus({ faderDb: numberFrom($event) })"
+        />
+        <button
+          type="button"
+          :class="inspectorToggleClass(bus.muted)"
+          :aria-pressed="bus.muted"
+          @click="store.updateOverlayBus({ muted: !bus.muted })"
+        >
+          {{ t('studio.audio.overlay.mute') }}
+        </button>
+        <button
+          type="button"
+          :class="inspectorToggleClass(bus.solo)"
+          :aria-pressed="bus.solo"
+          @click="store.updateOverlayBus({ solo: !bus.solo })"
+        >
+          {{ t('studio.audio.overlay.solo') }}
+        </button>
+        <button
+          type="button"
+          :class="inspectorToggleClass(bus.monitoring !== 'off')"
+          :aria-pressed="bus.monitoring !== 'off'"
+          @click="cycleMonitor"
+        >
+          {{ monitorLabel(bus.monitoring) }}
+        </button>
+      </div>
+      <div :class="inspectorRowClass">
+        <span :class="inspectorLabelClass">{{ t('studio.audio.overlay.scenePolicy') }}</span>
+        <button
+          type="button"
+          :class="inspectorToggleClass(false)"
+          @click="cycleScenePolicy"
+        >
+          {{ t(`studio.audio.overlay.scenePolicies.${bus.sceneChangePolicy}`) }}
+        </button>
+      </div>
+      <InspectorAudioChain
+        :location="{ scope: 'overlay' }"
+        :effects="bus.effects"
+        :heading="t('studio.audio.overlay.effects')"
+      />
+    </section>
+
+    <section class="gap-xxx-sm flex flex-col">
+      <h3 :class="inspectorLabelClass">
+        {{ t('studio.audio.overlay.sounds') }}
+      </h3>
+      <div :class="inspectorRowClass">
+        <button
+          type="button"
+          :class="inspectorToggleClass(false)"
+          @click="playback.play(sound.id)"
+        >
+          {{ t('studio.audio.overlay.play') }}
+        </button>
+        <button
+          type="button"
+          :disabled="instances.length === 0"
+          :class="inspectorToggleClass(false, instances.length === 0)"
+          @click="stopSound"
+        >
+          {{ t('studio.audio.overlay.stop') }}
+        </button>
+        <button
+          type="button"
+          :disabled="playback.instances.value.length === 0"
+          :class="inspectorToggleClass(false, playback.instances.value.length === 0)"
+          @click="playback.stopAll()"
+        >
+          {{ t('studio.audio.overlay.stopAll') }}
+        </button>
+        <button
+          type="button"
+          :class="inspectorToggleClass(sound.loop)"
+          :aria-pressed="sound.loop"
+          @click="store.updateOverlaySound(sound.id, { loop: !sound.loop })"
+        >
+          {{ t('studio.audio.overlay.loop') }}
+        </button>
+      </div>
+      <div :class="inspectorRowClass">
+        <span :class="inspectorLabelClass">{{ t('studio.audio.overlay.volume') }}</span>
+        <BaseScrubField
+          compact
+          label=" "
+          field-suffix="horizontal"
+          suffix="dB"
+          field-class="w-[72px]"
+          :model-value="sound.volumeDb"
+          :min="OVERLAY_VOLUME_DB_MIN"
+          :max="OVERLAY_VOLUME_DB_MAX"
+          :step="0.5"
+          @change="store.updateOverlaySound(sound.id, { volumeDb: numberFrom($event) })"
+        />
+        <span :class="inspectorLabelClass">{{ t('studio.audio.overlay.playbackRate') }}</span>
+        <BaseScrubField
+          compact
+          label=" "
+          field-suffix="horizontal"
+          :model-value="sound.playbackRate"
+          :min="OVERLAY_PLAYBACK_RATE_MIN"
+          :max="OVERLAY_PLAYBACK_RATE_MAX"
+          :step="0.05"
+          @change="store.updateOverlaySound(sound.id, { playbackRate: numberFrom($event) })"
+        />
+      </div>
+      <div :class="inspectorRowClass">
+        <span :class="inspectorLabelClass">{{ t('studio.audio.overlay.restartPolicy') }}</span>
+        <button
+          type="button"
+          :class="inspectorToggleClass(false)"
+          @click="cycleSoundPolicy"
+        >
+          {{ t(`studio.audio.overlay.policies.${sound.restartPolicy}`) }}
+        </button>
+      </div>
+      <div :class="inspectorRowClass">
+        <span :class="inspectorLabelClass">{{ t('studio.audio.overlay.asset') }}</span>
+        <button
+          v-for="asset in audioAssets"
+          :key="asset.id"
+          type="button"
+          :class="inspectorToggleClass(asset.id === sound.assetId)"
+          :aria-pressed="asset.id === sound.assetId"
+          @click="store.updateOverlaySound(sound.id, { assetId: asset.id })"
+        >
+          {{ asset.name }}
+        </button>
+      </div>
+    </section>
+  </div>
+</template>

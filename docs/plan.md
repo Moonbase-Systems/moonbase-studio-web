@@ -25,7 +25,7 @@ Testy: 78/78. Typecheck i build przechodzą. Stylelint: pusta linia przed reguł
 - [ ] Magazyn bajtów pod `storageKey`, żeby zapisany projekt otwierał obraz, wideo i animację (domknięcie FR-18).
 - [ ] Import i eksport pliku projektu. `serializeProjectFile` już zwraca JSON, UI nie pobiera ani nie wczytuje pliku (FR-19).
 - [~] Odtwarzacz animacji poza inspektorem: GIF, WebP, APNG, WebM i MP4 są rozpoznawane, konfiguracja once/loop, tempo, trigger i koniec jest w źródle i w pliku. Odtwarzacz obrazu nie pauzuje, nie zmienia tempa i nie zgłasza końca. Odtwarzacz wideo ma tempo, seek i koniec, głośność jest wyzerowana. Sterowanie działa, gdy otwarty jest podgląd inspektora.
-- [~] Overlay, tekst, licznik, alert (FR-20). Tekst, kształt i obraz dodają się z panelu. `OverlayElement` (`lower-third`, `alert`, `counter`) jest w modelu i w schemacie, panel go nie tworzy i nie ma komend treści. Rysunek na Programie robi Bridge.
+- [~] Overlay, tekst, licznik (FR-20). Tekst, kształt i obraz dodają się z panelu. `OverlayElement` (`lower-third`, `counter`) jest w modelu i w schemacie, panel go nie tworzy i nie ma komend treści. Rysunek na Programie robi Bridge.
 - [ ] Schemat studia: pozycje kamer w projekcie, potem `deviceId` urządzenia z Bridge (FR-07, FR-08).
 - [ ] Panel dźwięku: głośność, mute, balans, equalizer, kompresor, limiter, bramka (FR-16). Przetworzenie robi miks Bridge.
 - [ ] Stylelint i Prettier z listy wyżej. Nie ruszają modelu.

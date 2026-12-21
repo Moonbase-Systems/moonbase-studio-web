@@ -1,0 +1,10 @@
+{
+  "type": "session.state",
+  "payload": {
+    "state": "ready",
+    "revision": 3,
+    "programSceneId": "scene-1",
+    "projectId": "project-1",
+    "projectName": "Podcast #12"
+  }
+}

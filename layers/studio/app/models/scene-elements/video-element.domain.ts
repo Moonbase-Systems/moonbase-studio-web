@@ -7,7 +7,9 @@ export type VideoElementSettings = VisualFitSettings & {
   autoplay: boolean;
   restartOnSceneActivate: boolean;
   playbackRate: number;
+  /** Not read by Bridge or by Studio's sound. The sound of a video is a mixer channel (`isVisualSoundSource`). */
   muted: boolean;
+  /** Not read by Bridge or by Studio's sound. Use the fader of the layer's channel. */
   volume: number;
   startTime: number;
   endTime: number | null;

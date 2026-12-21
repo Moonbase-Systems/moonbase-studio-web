@@ -1,0 +1,8 @@
+{
+  "type": "session.load",
+  "id": "c-2",
+  "payload": {
+    "revision": 3,
+    "project": { "formatVersion": 4 }
+  }
+}

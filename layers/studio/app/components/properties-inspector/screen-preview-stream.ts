@@ -1,5 +1,20 @@
+import { ref } from 'vue';
+
 const streams = new Map<string, MediaStream>();
 let activeConstraints: MediaTrackConstraints | null = null;
+let heldFrameRate = 30;
+
+/** The capture clock new streams ask for. The project sets this; it is not the program rate. */
+export function noteScreenCaptureFrameRate(rate: number): void {
+  if (rate > 0) {
+    heldFrameRate = rate;
+  }
+}
+export const screenStreamRevision = ref(0);
+
+const touchStreams = (): void => {
+  screenStreamRevision.value += 1;
+};
 
 const applyToStream = async (stream: MediaStream, constraints: MediaTrackConstraints): Promise<void> => {
   await Promise.all(
@@ -18,16 +33,41 @@ export function holdScreenPreviewStream(sourceId: string, stream: MediaStream) {
     }
   }
   streams.set(sourceId, stream);
+  touchStreams();
+  for (const track of stream.getVideoTracks()) {
+    track.addEventListener('ended', () => {
+      if (streams.get(sourceId) !== stream) {
+        return;
+      }
+      streams.delete(sourceId);
+      touchStreams();
+    });
+  }
   // Prefer a steady frame rate so Chromium's WGC 0 Hz path does not leave the track silent after a
   // minimise/restore. `getDisplayMedia` itself rejects `min`/`exact`; `applyConstraints` accepts ideal.
   void Promise.all(
     stream
       .getVideoTracks()
-      .map((track) => track.applyConstraints({ frameRate: { ideal: 30, max: 60 } }).catch(() => undefined)),
+      .map((track) =>
+        track.applyConstraints({ frameRate: { ideal: heldFrameRate, max: heldFrameRate } }).catch(() => undefined),
+      ),
   );
   if (activeConstraints) {
     void applyToStream(stream, activeConstraints);
   }
+}
+
+/** Stops and forgets the capture held for `sourceId`. */
+export function releaseScreenPreviewStream(sourceId: string): void {
+  const stream = streams.get(sourceId);
+  if (!stream) {
+    return;
+  }
+  streams.delete(sourceId);
+  for (const track of stream.getTracks()) {
+    track.stop();
+  }
+  touchStreams();
 }
 
 export function peekScreenPreviewStream(sourceId: string) {

@@ -255,6 +255,46 @@ Priorities: **Must** / **Should** / **Could**.
 **Priority:** Must  
 **Depends on:** US-SRC-001, US-ELEM-001
 
+### US-SRC-004 — Frame a browser page on the canvas
+
+**Jako** użytkownik **chcę** oglądać stronę w kadrze warstwy i przycinać ją tak jak obraz, **aby** overlay z zewnętrznego adresu trafiał w kompozycję.
+
+**Acceptance**
+
+- Given źródło `browser` z adresem `http` lub `https` i rozmiarem wciąż 500×500
+- When podgląd ma dodatni rozmiar wideo projektu
+- Then iframe używa tego rozmiaru
+- Given warstwa przeglądarki
+- When trzymam Alt przy krawędzi albo rogu
+- Then krawędź przycina, a róg obraca, tak jak przy obrazie
+
+**Models:** `BrowserSource`, `SceneElement`  
+**Priority:** Must  
+**Depends on:** US-SRC-002
+
+### US-SRC-005 — Hear the browser page on one global channel
+
+**Jako** użytkownik **chcę** włączyć dźwięk warstwy przeglądarki, **aby** miks tej karty wszedł na jeden globalny kanał.
+
+**Acceptance**
+
+- Given źródło `browser`
+- When włączam dźwięk i udostępniam kartę z torem audio
+- Then `audio` jest true, istnieje jedno źródło `deviceId` `moonbase:browser-tab` i jeden kanał `global`
+- When druga warstwa przeglądarki też chce dźwięk
+- Then korzysta z tego samego kanału i tego samego przechwycenia
+- When wyłączam dźwięk na ostatniej takiej warstwie i żadna scena nie używa kanału
+- Then kanał i źródło znikają
+- When anuluję udostępnianie
+- Then flaga zostaje false
+- Given projekt wczytany z `audio: true`
+- When nikt nie kliknął podłączenia
+- Then przeglądarka nie woła `getDisplayMedia`
+
+**Models:** `BrowserSource`, `AudioChannel`, `Source`  
+**Priority:** Must  
+**Depends on:** US-SRC-002, US-AUD-003
+
 ---
 
 ## Audio mixer
@@ -267,7 +307,7 @@ Priorities: **Must** / **Should** / **Could**.
 
 - Given projekt z `audioMixer`
 - When zmieniam master lub kanał
-- Then wartości są w modelu; kanał może mieć `sourceId` lub null
+- Then wartości są w modelu; kanał ma `sourceIds`, `trimDb`, `faderDb`, `pan`, `muted`, `solo` i `monitoring`
 
 **Models:** `AudioMixer`, `AudioChannel`  
 **Priority:** Must  
@@ -286,6 +326,48 @@ Priorities: **Must** / **Should** / **Could**.
 **Models:** `AudioFilter`, `AudioEffect`  
 **Priority:** Should  
 **Depends on:** US-AUD-001
+
+### US-AUD-003 — Hear an input on every scene
+
+**Jako** użytkownik **chcę** dodać mikrofon albo dźwięk systemu jako dźwięk globalny, **aby** był słyszalny niezależnie od aktywnej sceny.
+
+**Acceptance**
+
+- Given projekt
+- When dodaję takie wejście z listy dźwięków globalnych
+- Then kanał ma `global: true` i jest włączony na każdej scenie
+- When ta sama scena ma warstwę `audioVisual` tego kanału
+- Then jest jeden pasek i jedno przechwycenie, bez podwójnego głosu
+- When zdejmuję kanał z listy globalnej, a scena nadal go wskazuje
+- Then zostaje `global: false` i przechwycenie trwa
+
+**Models:** `AudioChannel`  
+**Priority:** Must  
+**Depends on:** US-AUD-001
+
+### US-AUD-004 — Mix overlay sounds on one bus
+
+**Jako** użytkownik **chcę** trzymać dźwięki nakładek w projekcie i mieszać je jedną szyną, **aby** dźwięki grane ręcznie nie zakładały drugiego miksera.
+
+**Acceptance**
+
+- Given projekt
+- When dodaję dźwięk z assetu audio
+- Then `audioMixer.overlay` ma dźwięk, tłumik, mute, solo, monitoring, efekty i politykę zmiany sceny
+- Then plik nie zapisuje głosów ani buforów
+- When naciskam Play, Stop albo Stop all
+- Then dźwięk gra na szynie nakładek, a Stop jest wyłączony, gdy nic nie gra
+- When asset jest użyty przez dźwięk i próbuję go usunąć
+- Then komenda odrzuca usunięcie, a sam dźwięk nie kasuje assetu
+- When zmieniam scenę
+- Then polityka `continue` nic nie gasi, a `stop-all-overlay-sounds` gasi wszystko
+- Given plik zapisany ze starymi ustawieniami (limity, cooldown, `enabled`, `ignore`, `queue`, `stop-scene-sounds`, `triggers`)
+- When go otwieram
+- Then plik się otwiera, `ignore` i limit jednego głosu dają `restart`, `queue` daje `allow`, `stop-scene-sounds` daje `continue`, a reszta znika przy następnym zapisie
+
+**Models:** `OverlayBus`, `OverlaySound`  
+**Priority:** Must  
+**Depends on:** US-AUD-001, US-ASSET-001
 
 ---
 
@@ -415,7 +497,7 @@ Priorities: **Must** / **Should** / **Could**.
 
 - Given aktywny projekt (nawet z historią sesji)
 - When serializuję
-- Then powstaje `ProjectFile` z `formatVersion: 2` i projektem **bez** `history`
+- Then powstaje `ProjectFile` z `formatVersion: 4` i projektem **bez** `history`
 
 **Models:** `ProjectFile`, `Project`  
 **Priority:** Must  
@@ -454,18 +536,18 @@ Priorities: **Must** / **Should** / **Could**.
 
 ## Coverage map
 
-| Area        | Story IDs        |
-| ----------- | ---------------- |
-| Projects    | US-PROJ-001…003  |
-| Scenes      | US-SCENE-001…003 |
-| Elements    | US-ELEM-001…003  |
-| Groups      | US-GRP-001…002   |
-| Overlays    | US-OVL-001…002   |
-| Sources     | US-SRC-001…003   |
-| Browser     | US-SRC-002       |
-| Audio       | US-AUD-001…002   |
-| Animations  | US-ANIM-001      |
-| Transitions | US-TRANS-001…002 |
-| Assets      | US-ASSET-001…002 |
-| History     | US-HIST-001…002  |
-| Save/Load   | US-SAVE-001…003  |
+| Area        | Story IDs                          |
+| ----------- | ---------------------------------- |
+| Projects    | US-PROJ-001…003                    |
+| Scenes      | US-SCENE-001…003                   |
+| Elements    | US-ELEM-001…003                    |
+| Groups      | US-GRP-001…002                     |
+| Overlays    | US-OVL-001…002                     |
+| Sources     | US-SRC-001…005                     |
+| Browser     | US-SRC-002, US-SRC-004, US-SRC-005 |
+| Audio       | US-AUD-001…004                     |
+| Animations  | US-ANIM-001                        |
+| Transitions | US-TRANS-001…002                   |
+| Assets      | US-ASSET-001…002                   |
+| History     | US-HIST-001…002                    |
+| Save/Load   | US-SAVE-001…003                    |

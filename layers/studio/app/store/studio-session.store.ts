@@ -1,14 +1,31 @@
 import { defineStore } from 'pinia';
-import { computed, shallowRef } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import type { AssetChanges, AssetDraft } from '../application/commands/asset-commands';
+import type { AudioEffectLocation } from '../application/commands/audio-effect-commands';
 import type { LayerUpdateChanges } from '../application/commands/layer-commands';
 import type { AudioChannelChanges, AudioChannelDraft } from '../application/commands/mixer-commands';
-import type { ProjectChanges } from '../application/commands/project-commands';
+import type {
+  OverlayBusChanges,
+  OverlaySoundChanges,
+  OverlaySoundDraft,
+} from '../application/commands/overlay-sound-commands';
+import type {
+  AutoSetupChanges,
+  OutputProfileChanges,
+  ProjectChanges,
+  StreamOutputChanges,
+} from '../application/commands/project-commands';
+import type { SceneEntryTransition } from '../application/commands/scene-commands';
 import type {
   AnimationSourceChanges,
+  AudioDeviceReplacementChange,
   BrowserSourceChanges,
+  CameraDeviceChoice,
+  CameraDeviceReplacementChange,
+  ScreenDisplayChoice,
+  ScreenSourceChanges,
   SourceDefinition,
 } from '../application/commands/source-commands';
 import type { TransitionChanges, TransitionDraft } from '../application/commands/transition-commands';
@@ -20,9 +37,22 @@ import {
   type StudioSession,
 } from '../application/session';
 import { createStudioService } from '../application/studio.service';
-import type { AudioMaster } from '../models/audio.domain';
-import type { AssetId, ChannelId, ElementId, GroupId, SceneId, SourceId, TransitionId } from '../models/ids.domain';
+import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
+import type { AudioEffectType } from '../models/audio-effect.domain';
+import type {
+  AssetId,
+  ChannelId,
+  EffectId,
+  ElementId,
+  GroupId,
+  OverlaySoundId,
+  SceneId,
+  SourceId,
+  TransitionId,
+} from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
+import type { SceneBackground } from '../models/scene.domain';
+import type { AudioMigrationConflict } from '../serialization/audio-migration';
 
 const deepFreeze = (value: unknown): void => {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
@@ -36,6 +66,9 @@ const deepFreeze = (value: unknown): void => {
 
 export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () => {
   const sessionRef = shallowRef(createEmptyStudioSession());
+  const audioMigrationConflicts = ref<AudioMigrationConflict[]>([]);
+  /** A pointer gesture is in progress. Its edits are not committed until it ends. */
+  const gestureActive = ref(false);
 
   const service = createStudioService({
     state: {
@@ -52,6 +85,8 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
   const activeScene = computed(() => getActiveScene(sessionRef.value));
   const selectedLayerId = computed(() => getSelectedLayerId(sessionRef.value));
   const selectedLayerIds = computed(() => sessionRef.value.editor.selectedElementIds);
+  const selectedOverlaySoundId = computed(() => sessionRef.value.editor.selectedOverlaySoundId);
+  const selectedGlobalChannelId = computed(() => sessionRef.value.editor.selectedGlobalChannelId);
   const isDirty = computed(() => sessionRef.value.isDirty);
   const isInitialized = computed(() => sessionRef.value.isInitialized);
   const canUndo = computed(() => (sessionRef.value.project?.history.past.length ?? 0) > 0);
@@ -63,23 +98,48 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     activeScene,
     selectedLayerId,
     selectedLayerIds,
+    selectedOverlaySoundId,
+    selectedGlobalChannelId,
     isDirty,
     isInitialized,
     canUndo,
     canRedo,
+    audioMigrationConflicts,
     initialize: () => service.initialize(),
     undo: () => service.undo(),
     redo: () => service.redo(),
     runTransaction: (fn: () => StudioResult<StudioSession> | undefined) => service.runTransaction(fn),
     /** Edits between begin and end (a drag on the preview) undo as one step. */
-    beginGesture: () => service.beginGesture(),
-    endGesture: () => service.endGesture(),
-    createProject: (input?: { name?: string; type?: ProjectType }) => service.createProject(input),
+    beginGesture: () => {
+      gestureActive.value = true;
+      service.beginGesture();
+    },
+    endGesture: () => {
+      gestureActive.value = false;
+      service.endGesture();
+    },
+    gestureActive,
+    createProject: (input?: { name?: string; type?: ProjectType }) => {
+      audioMigrationConflicts.value = [];
+      return service.createProject(input);
+    },
     openProject: (project: Project) => service.openProject(project),
-    closeProject: () => service.closeProject(),
+    setAudioMigrationConflicts: (conflicts: AudioMigrationConflict[]) => {
+      audioMigrationConflicts.value = conflicts;
+    },
+    dismissAudioMigrationConflicts: () => {
+      audioMigrationConflicts.value = [];
+    },
+    closeProject: () => {
+      audioMigrationConflicts.value = [];
+      return service.closeProject();
+    },
     markSaved: () => service.markSaved(),
+    restoreProject: (project: Project, dirty: boolean) => service.restoreProject(project, dirty),
     setActiveScene: (sceneId: SceneId) => service.setActiveScene(sceneId),
     selectLayer: (layerId: ElementId) => service.selectLayer(layerId),
+    selectOverlaySound: (soundId: OverlaySoundId) => service.selectOverlaySound(soundId),
+    selectGlobalChannel: (channelId: ChannelId) => service.selectGlobalChannel(channelId),
     setSelectedLayers: (layerIds: ElementId[]) => service.setSelectedLayers(layerIds),
     clearSelection: () => service.clearSelection(),
     createScene: (name?: string) => service.createScene(name),
@@ -130,25 +190,86 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       service.setLayerVisibility(sceneId, layerId, visible),
     setLayerLocked: (sceneId: SceneId, layerId: ElementId, locked: boolean) =>
       service.setLayerLocked(sceneId, layerId, locked),
+    setSceneBackground: (sceneId: SceneId, background: SceneBackground) =>
+      service.setSceneBackground(sceneId, background),
     setSceneDefaultTransition: (sceneId: SceneId, transitionId: TransitionId | null) =>
       service.setSceneDefaultTransition(sceneId, transitionId),
+    setSceneEntryTransition: (sceneId: SceneId, choice: SceneEntryTransition) =>
+      service.setSceneEntryTransition(sceneId, choice),
     addSource: (definition: SourceDefinition) => service.addSource(definition),
     renameSource: (sourceId: SourceId, name: string) => service.renameSource(sourceId, name),
     updateBrowserSource: (sourceId: SourceId, changes: BrowserSourceChanges) =>
       service.updateBrowserSource(sourceId, changes),
+    setBrowserPageAudio: (sourceId: SourceId, enabled: boolean) => service.setBrowserPageAudio(sourceId, enabled),
+    updateScreenSource: (sourceId: SourceId, changes: ScreenSourceChanges) =>
+      service.updateScreenSource(sourceId, changes),
+    assignScreenDisplay: (sceneId: SceneId, elementId: ElementId, choice: ScreenDisplayChoice) =>
+      service.assignScreenDisplay(sceneId, elementId, choice),
+    assignCameraDevice: (sceneId: SceneId, elementId: ElementId, choice: CameraDeviceChoice) =>
+      service.assignCameraDevice(sceneId, elementId, choice),
+    replaceCameraDevices: (replacements: readonly CameraDeviceReplacementChange[]) =>
+      service.replaceCameraDevices(replacements),
+    replaceAudioDevices: (replacements: readonly AudioDeviceReplacementChange[]) =>
+      service.replaceAudioDevices(replacements),
+
     updateAnimationSource: (sourceId: SourceId, changes: AnimationSourceChanges) =>
       service.updateAnimationSource(sourceId, changes),
     findSource: (sourceId: SourceId) => service.findSource(sourceId),
     removeSource: (sourceId: SourceId) => service.removeSource(sourceId),
     updateProject: (changes: ProjectChanges) => service.updateProject(changes),
+    updateOutputProfile: (changes: OutputProfileChanges) => service.updateOutputProfile(changes),
+    updateOutputProfileName: (name: string) => service.updateOutputProfileName(name),
+    applyOutputPreset: (presetId: string) => service.applyOutputPreset(presetId),
+    updateCaptureFrameRate: (frameRate: 15 | 30 | 60) => service.updateCaptureFrameRate(frameRate),
+    updatePreviewFrameRate: (frameRate: 15 | 30 | 60 | null) => service.updatePreviewFrameRate(frameRate),
+    setMonitorDevice: (deviceId: string | null) => service.setMonitorDevice(deviceId),
+    updateStreamOutput: (changes: StreamOutputChanges) => service.updateStreamOutput(changes),
+    applyAutoSetup: (changes: AutoSetupChanges) => service.applyAutoSetup(changes),
     addAsset: (draft: AssetDraft) => service.addAsset(draft),
     updateAsset: (assetId: AssetId, changes: AssetChanges) => service.updateAsset(assetId, changes),
     removeAsset: (assetId: AssetId) => service.removeAsset(assetId),
     updateAudioMaster: (changes: Partial<AudioMaster>) => service.updateAudioMaster(changes),
+    updateOverlayBus: (changes: OverlayBusChanges) => service.updateOverlayBus(changes),
+    addOverlaySound: (draft: OverlaySoundDraft) => service.addOverlaySound(draft),
+    updateOverlaySound: (soundId: OverlaySoundId, changes: OverlaySoundChanges) =>
+      service.updateOverlaySound(soundId, changes),
+    removeOverlaySound: (soundId: OverlaySoundId) => service.removeOverlaySound(soundId),
     addAudioChannel: (draft: AudioChannelDraft) => service.addAudioChannel(draft),
     updateAudioChannel: (channelId: ChannelId, changes: AudioChannelChanges) =>
       service.updateAudioChannel(channelId, changes),
+    assignAudioSource: (channelId: ChannelId, sourceId: SourceId) => service.assignAudioSource(channelId, sourceId),
+    removeAudioSource: (channelId: ChannelId, sourceId: SourceId) => service.removeAudioSource(channelId, sourceId),
     removeAudioChannel: (channelId: ChannelId) => service.removeAudioChannel(channelId),
+    turnOnVisualSound: (sourceId: SourceId) => service.turnOnVisualSound(sourceId),
+    turnOffVisualSound: (sourceId: SourceId) => service.turnOffVisualSound(sourceId),
+    settleVisualSoundAfterFile: (
+      sourceId: SourceId,
+      input: { hadFile: boolean; oldTrack: AudioTrackPresence; newTrack: AudioTrackPresence },
+    ) => service.settleVisualSoundAfterFile(sourceId, input),
+    addAudioEffect: (location: AudioEffectLocation, type: AudioEffectType, name?: string) =>
+      service.addAudioEffect(location, type, name),
+    removeAudioEffect: (location: AudioEffectLocation, effectId: EffectId) =>
+      service.removeAudioEffect(location, effectId),
+    setAudioEffectEnabled: (location: AudioEffectLocation, effectId: EffectId, enabled: boolean) =>
+      service.setAudioEffectEnabled(location, effectId, enabled),
+    updateAudioEffectParameters: (location: AudioEffectLocation, effectId: EffectId, parameters: unknown) =>
+      service.updateAudioEffectParameters(location, effectId, parameters),
+    renameAudioEffect: (location: AudioEffectLocation, effectId: EffectId, name: string) =>
+      service.renameAudioEffect(location, effectId, name),
+    reorderAudioEffect: (location: AudioEffectLocation, effectId: EffectId, toIndex: number) =>
+      service.reorderAudioEffect(location, effectId, toIndex),
+    copyAudioEffect: (from: AudioEffectLocation, effectId: EffectId, to: AudioEffectLocation) =>
+      service.copyAudioEffect(from, effectId, to),
+    resetAudioEffect: (location: AudioEffectLocation, effectId: EffectId) =>
+      service.resetAudioEffect(location, effectId),
+    saveAudioChannelPreset: (channelId: ChannelId, name: string) => service.saveAudioChannelPreset(channelId, name),
+    saveAudioEffectPreset: (location: AudioEffectLocation, effectId: EffectId, name: string) =>
+      service.saveAudioEffectPreset(location, effectId, name),
+    removeAudioPreset: (presetId: string) => service.removeAudioPreset(presetId),
+    applyAudioChannelPreset: (channelId: ChannelId, presetId: string) =>
+      service.applyAudioChannelPreset(channelId, presetId),
+    applyAudioEffectPreset: (location: AudioEffectLocation, effectId: EffectId, presetId: string) =>
+      service.applyAudioEffectPreset(location, effectId, presetId),
     addTransition: (draft: TransitionDraft) => service.addTransition(draft),
     updateTransition: (transitionId: TransitionId, changes: TransitionChanges) =>
       service.updateTransition(transitionId, changes),

@@ -1,29 +1,40 @@
 import type { Asset } from './asset.domain';
 import type { AudioMixer } from './audio.domain';
 import { createDefaultAudioMixer } from './audio.domain';
+import { type CaptureSettings, DEFAULT_CAPTURE_FRAME_RATE } from './capture-rate.domain';
 import type { ProjectHistory } from './history.domain';
 import { createEmptyHistory } from './history.domain';
 import type { ProjectId } from './ids.domain';
+import { createDefaultOutputProfile, type OutputProfile } from './output-profile.domain';
+import type { PreviewFrameRateSetting } from './preview-rate.domain';
 import { createEmptyScene, type Scene } from './scene.domain';
 import type { Source } from './source.domain';
+import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from './stream-output.domain';
 import type { Transition } from './transition.domain';
 
 export type ProjectType = 'podcast' | 'gaming' | 'broadcast' | 'general';
 
+/** Color metadata for the frame. Width, height and frame rate live on `OutputProfile`. */
 export type ProjectVideoSettings = {
-  width: number;
-  height: number;
-  frameRate: number;
   colorSpace?: string;
 };
 
 export type ProjectAudioSettings = {
   sampleRate: number;
   channels: number;
+  /** Bridge `audio_output` id for the monitor. Absent means the system output. */
+  monitorDeviceId?: string;
 };
 
+/** Where and how Bridge publishes the program (FR-02). Not the output frame. */
 export type ProjectOutputSettings = {
   profile?: string;
+  /** RTMP target. Absent until the operator sets one. */
+  destination?: StreamDestination;
+  /** Absent means `DEFAULT_STREAM_VIDEO`. */
+  video?: StreamVideoSettings;
+  /** Absent means `DEFAULT_STREAM_AUDIO`. */
+  audio?: StreamAudioSettings;
 };
 
 export type ProjectPreferences = {
@@ -32,6 +43,12 @@ export type ProjectPreferences = {
 
 export type ProjectSettings = {
   video: ProjectVideoSettings;
+  /** The project's single output frame. */
+  outputProfile: OutputProfile;
+  /** How fast cameras and screens are asked to capture. Not the program frame rate. */
+  capture: CaptureSettings;
+  /** Bridge editor preview. `null` follows the program and stays at most 30. */
+  preview: { frameRate: PreviewFrameRateSetting };
   audio: ProjectAudioSettings;
   output: ProjectOutputSettings;
   preferences: ProjectPreferences;
@@ -67,12 +84,15 @@ export type ProjectMeta = {
 
 /** Persistable document — history always stripped. */
 export type ProjectFile = {
-  formatVersion: 2;
+  formatVersion: 4;
   project: Omit<Project, 'history'>;
 };
 
 export const createDefaultProjectSettings = (): ProjectSettings => ({
-  video: { width: 1920, height: 1080, frameRate: 30 },
+  video: {},
+  outputProfile: createDefaultOutputProfile(crypto.randomUUID()),
+  capture: { frameRate: DEFAULT_CAPTURE_FRAME_RATE },
+  preview: { frameRate: null },
   audio: { sampleRate: 48000, channels: 2 },
   output: {},
   preferences: {},

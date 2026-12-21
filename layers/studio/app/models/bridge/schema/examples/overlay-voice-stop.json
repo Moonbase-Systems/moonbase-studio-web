@@ -1,0 +1,5 @@
+{
+  "type": "overlay.voice.stop",
+  "id": "c-21",
+  "payload": { "instanceId": "voice-1" }
+}

@@ -5,6 +5,8 @@ export interface SceneViewProps {
   renaming?: boolean;
   renameDraft?: string;
   renameError?: string | null;
+  /** Bridge reports this scene on Program (`program`), and RTMP is live (`on_air`). */
+  program?: 'program' | 'on_air' | null;
 }
 
 export { default as SceneView } from './SceneView.vue';

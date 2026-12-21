@@ -1,0 +1,19 @@
+{
+  "type": "recording.state",
+  "payload": {
+    "state": "error",
+    "since": "2026-12-16T14:40:00Z",
+    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "file": "Wywiad-20261216-143012.mkv",
+    "lowDisk": false,
+    "error": {
+      "code": "recording_failed",
+      "message": "the disk is nearly full; the recording was stopped and the file is complete",
+      "details": {
+        "reason": "disk_low",
+        "freeBytes": 805306368,
+        "encoder": "libx264"
+      }
+    }
+  }
+}

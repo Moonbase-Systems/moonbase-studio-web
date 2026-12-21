@@ -1,0 +1,7 @@
+{
+  "type": "benchmark.state",
+  "payload": {
+    "state": "failed",
+    "reason": "timed_out"
+  }
+}
