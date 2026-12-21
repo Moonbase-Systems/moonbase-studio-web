@@ -1,0 +1,5 @@
+{
+  "type": "program.setScene",
+  "id": "c-5",
+  "payload": { "sceneId": "scene-2", "keepAuto": true }
+}

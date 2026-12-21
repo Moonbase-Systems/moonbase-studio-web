@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { createDefaultAudioChannel } from '../models/audio.domain';
+import type { ProjectFile } from '../models/project.domain';
+import { parseProjectFile } from '../serialization/project-file';
 import { createProjectFileWithSources, createValidProjectFile } from '../test-utils/project-fixtures';
 import { projectFileSchema } from './project-file.schema';
 
@@ -267,5 +270,112 @@ describe('projectFileSchema', () => {
     file.project.settings.audio.monitorDeviceId = '{out}';
     const result = projectFileSchema.safeParse(file);
     expect(result.success && result.data.project.settings.audio.monitorDeviceId).toBe('{out}');
+  });
+});
+
+describe('virtual studio', () => {
+  const withStudio = (): ProjectFile => {
+    const file = createProjectFileWithSources();
+    const sourceId = file.project.sources[0]!.id;
+    file.project.audioMixer.channels.push(createDefaultAudioChannel({ id: 'channel-1', name: 'Host mic' }));
+    file.project.studio = {
+      room: { width: 6, depth: 4 },
+      cameras: [
+        {
+          id: 'cam-1',
+          name: 'Wide',
+          sourceId,
+          position: { x: 3, z: 0.3 },
+          height: 1.5,
+          rotationDeg: 90,
+          fovDeg: 70,
+          shot: 'wide',
+          priority: 3,
+          target: { mode: 'auto', personIds: ['p-1'] },
+        },
+      ],
+      people: [{ id: 'p-1', name: 'Host', position: { x: 3, z: 2.5 }, rotationDeg: 270 }],
+      microphones: [
+        { id: 'm-1', name: 'Host mic', channelId: 'channel-1', personId: 'p-1', position: { x: 3, z: 2.2 } },
+      ],
+    };
+    file.project.settings.director = {
+      minShotMs: 4000,
+      switchMargin: 0.2,
+      speakerHoldMs: 500,
+      speechThresholdDb: -35,
+      analyses: { speaker: { enabled: true, weight: 1.5 } },
+    };
+    file.project.scenes[0]!.settings.director = { enabled: true };
+    return file;
+  };
+
+  const fails = (mutate: (file: ProjectFile) => void, fragment?: string) => {
+    const file = withStudio();
+    mutate(file);
+    const result = projectFileSchema.safeParse(file);
+    expect(result.success).toBe(false);
+    if (!result.success && fragment) {
+      expect(result.error.issues.some((issue) => issue.message.includes(fragment))).toBe(true);
+    }
+    return result;
+  };
+
+  it('accepts a valid studio and keeps every field', () => {
+    const file = withStudio();
+    expect(projectFileSchema.safeParse(file).success).toBe(true);
+    const parsed = parseProjectFile(file);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.project.studio).toEqual(file.project.studio);
+      expect(parsed.project.settings.director).toEqual(file.project.settings.director);
+      expect(parsed.project.scenes[0]!.settings.director).toEqual({ enabled: true });
+    }
+  });
+
+  it('rejects values out of range, each on its own path', () => {
+    const cases: [string, (file: ProjectFile) => void][] = [
+      ['priority', (f) => ((f.project.studio!.cameras[0] as { priority: number }).priority = 6)],
+      ['shot', (f) => ((f.project.studio!.cameras[0] as { shot: string }).shot = 'dolly')],
+      ['width', (f) => (f.project.studio!.room.width = 0)],
+      ['fovDeg', (f) => (f.project.studio!.cameras[0]!.fovDeg = 5)],
+      ['weight', (f) => (f.project.settings.director!.analyses.speaker!.weight = -1)],
+      ['minShotMs', (f) => (f.project.settings.director!.minShotMs = 100)],
+    ];
+    for (const [path, mutate] of cases) {
+      const result = fails(mutate);
+      if (!result.success) {
+        expect(
+          result.error.issues.some((issue) => issue.path.includes(path)),
+          path,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('rejects duplicate studio ids', () => {
+    fails((f) => f.project.studio!.cameras.push({ ...f.project.studio!.cameras[0]! }), 'duplicateId:studio-camera');
+  });
+
+  it('rejects two studio cameras on one source', () => {
+    fails(
+      (f) => f.project.studio!.cameras.push({ ...f.project.studio!.cameras[0]!, id: 'cam-2' }),
+      'duplicateStudioCameraSource',
+    );
+  });
+
+  it('does not reject references to a source, channel or person that is gone', () => {
+    const file = withStudio();
+    file.project.studio!.cameras[0]!.sourceId = 'gone';
+    file.project.studio!.cameras[0]!.target.personIds = ['nobody'];
+    file.project.studio!.microphones[0]!.channelId = 'gone';
+    file.project.studio!.microphones[0]!.personId = 'nobody';
+    expect(projectFileSchema.safeParse(file).success).toBe(true);
+  });
+
+  it('knows only format 5; older files go through the migration', () => {
+    const file = withStudio() as unknown as { formatVersion: number };
+    file.formatVersion = 4;
+    expect(projectFileSchema.safeParse(file).success).toBe(false);
   });
 });

@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 14 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 17 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.14.
+ * Commands Studio sends to Bridge. Contract 1.17.
  */
 export type ClientFrame =
   | {
@@ -103,6 +103,16 @@ export type ClientFrame =
       id: RequestId;
       payload: MediaControl;
       type: "media.control";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorSetMode;
+      type: "director.setMode";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorModulesInstall;
+      type: "director.modules.install";
     };
 
 /**
@@ -131,6 +141,11 @@ export type MediaAction = "play" | "pause" | "stop" | "restart";
  * Source id from the project document.
  */
 export type SourceId = string;
+
+/**
+ * Who picks the Program scene.
+ */
+export type DirectorMode = "auto" | "manual";
 
 /**
  * Body of the `hello` command.
@@ -213,6 +228,12 @@ export interface ProjectUpdate {
  * Body of `program.setScene`.
  */
 export interface ProgramSetScene {
+  /**
+   * Keep the director in `auto`. A scene the director evaluates becomes Program as a new shot of
+   * the director; any other scene pauses it (`director.state.paused`). Absent or `false`: an
+   * accepted command turns the director to `manual`. Added in 1.17.
+   */
+  keepAuto?: boolean;
   sceneId: SceneId;
 }
 
@@ -311,7 +332,24 @@ export interface MediaControl {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.14.
+ * Body of `director.setMode`.
+ */
+export interface DirectorSetMode {
+  mode: DirectorMode;
+}
+
+/**
+ * Body of `director.modules.install`. Added in 1.16.
+ */
+export interface DirectorModulesInstall {
+  /**
+   * Package id, see [`director_module`].
+   */
+  id: string;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.17.
  */
 export type ServerFrame =
   | {
@@ -379,6 +417,14 @@ export type ServerFrame =
   | {
       payload: MediaStatePayload;
       type: "media.state";
+    }
+  | {
+      payload: DirectorStatePayload;
+      type: "director.state";
+    }
+  | {
+      payload: DirectorModulesStatePayload;
+      type: "director.modules.state";
     };
 
 /**
@@ -456,6 +502,16 @@ export type BenchmarkState = "idle" | "running" | "completed" | "cancelled" | "f
  * What a film is doing, when it does not simply play.
  */
 export type MediaFilmState = "paused" | "stopped" | "ended";
+
+/**
+ * What a signal is about.
+ */
+export type SignalSubjectType = "person" | "camera";
+
+/**
+ * Where a package is.
+ */
+export type ModuleState = "missing" | "downloading" | "ready" | "failed";
 
 /**
  * Body of an `error` frame.
@@ -1261,7 +1317,194 @@ export interface MediaFilm {
 }
 
 /**
- * Body of GET /health. Contract 1.14.
+ * Body of `director.state`.
+ */
+export interface DirectorStatePayload {
+  /**
+   * `null` when there is no Program scene.
+   */
+  decision?: DirectorDecision | null;
+  /**
+   * The director stopped after an internal failure. The mode is `manual` and stays so, and
+   * `decision` is `null`.
+   */
+  failed?: boolean;
+  mode: DirectorMode;
+  /**
+   * `auto`, but the director does not switch: the operator put a scene on Program that the
+   * director does not evaluate. `director.setMode { auto }` resumes it. `false` in `manual`.
+   * Added in 1.17.
+   */
+  paused?: boolean;
+  /**
+   * Scenes the director evaluates, in document order, in both modes.
+   */
+  scores: SceneScore[];
+  /**
+   * Signals that have not expired.
+   */
+  signals: Signal[];
+}
+
+/**
+ * The scene on Program and why it is there.
+ */
+export interface DirectorDecision {
+  /**
+   * RFC 3339: when it was chosen (or when manual mode began).
+   */
+  at: string;
+  reason: DecisionReason;
+  sceneId: SceneId;
+}
+
+/**
+ * Why the director chose a scene.
+ */
+export interface DecisionReason {
+  /**
+   * The camera that shows the speaker.
+   */
+  cameraId?: string | null;
+  /**
+   * Stable string, see [`director_reason`]. Studio builds the text.
+   */
+  code: string;
+  /**
+   * The speaker, when the scene shows exactly one.
+   */
+  personId?: string | null;
+}
+
+/**
+ * Score of one scene.
+ */
+export interface SceneScore {
+  /**
+   * Where the score comes from.
+   */
+  contributions: RuleContribution[];
+  sceneId: SceneId;
+  /**
+   * 0..1.
+   */
+  score: number;
+}
+
+/**
+ * Share of one rule in a score.
+ */
+export interface RuleContribution {
+  /**
+   * `speaker`, `shot`, `priority`, `occlusion`, `face`.
+   */
+  rule: string;
+  /**
+   * Weighted share of the score. The contributions of a scene add up to its score. Negative
+   * for `occlusion` and `face`, which are listed only when they lower the score.
+   */
+  value: number;
+}
+
+/**
+ * One observation of one analysis. The common format of every analysis.
+ */
+export interface Signal {
+  /**
+   * RFC 3339: the moment the signal describes.
+   */
+  at: string;
+  /**
+   * 0..1.
+   */
+  confidence: number;
+  /**
+   * `speaking`, `audio_level`, `occluded`, `face_visible`.
+   */
+  kind: string;
+  /**
+   * Id of the analysis that made it, for example `speaker`.
+   */
+  source: string;
+  subject: SignalSubject;
+  /**
+   * How long after `at` the signal counts.
+   */
+  ttlMs: number;
+  /**
+   * 0..1.
+   */
+  value: number;
+}
+
+/**
+ * The thing a signal describes.
+ */
+export interface SignalSubject {
+  /**
+   * Person or studio camera id from the document.
+   */
+  id: string;
+  type: SignalSubjectType;
+}
+
+/**
+ * Body of `director.modules.state`. Added in 1.16.
+ */
+export interface DirectorModulesStatePayload {
+  /**
+   * Every package this Bridge offers, in a fixed order.
+   */
+  modules: DirectorModule[];
+}
+
+/**
+ * One downloadable analysis package.
+ */
+export interface DirectorModule {
+  /**
+   * Set when `failed`.
+   */
+  error?: ModuleError | null;
+  /**
+   * Package id, for example `face`.
+   */
+  id: string;
+  /**
+   * 0..1 while `downloading`, otherwise absent.
+   */
+  progress?: number | null;
+  /**
+   * `Signal.kind` values the package sends in this Bridge now. Empty until it runs.
+   */
+  signals: string[];
+  /**
+   * Bytes Bridge downloads for it.
+   */
+  sizeBytes: number;
+  state: ModuleState;
+  /**
+   * Version of the package Bridge installs.
+   */
+  version: string;
+}
+
+/**
+ * Why a package failed.
+ */
+export interface ModuleError {
+  /**
+   * Stable string, see [`module_error`]. Studio builds the text.
+   */
+  code: string;
+  /**
+   * Log text. Not shown to the operator as-is.
+   */
+  message: string;
+}
+
+/**
+ * Body of GET /health. Contract 1.17.
  */
 export interface HealthResponse {
   /**
@@ -1280,7 +1523,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.14.
+ * Body of POST /assets/missing, request and response. Contract 1.17.
  */
 export interface AssetList {
   /**

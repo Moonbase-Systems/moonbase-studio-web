@@ -1,4 +1,4 @@
-import { createEmptyEditorState } from '../../models/editor.domain';
+import { createEmptyEditorState, type StudioItemRef, type WorkspaceView } from '../../models/editor.domain';
 import { createEmptyHistory } from '../../models/history.domain';
 import type { ChannelId, ElementId, OverlaySoundId, SceneId } from '../../models/ids.domain';
 import { createEmptyProject, type Project, type ProjectType } from '../../models/project.domain';
@@ -36,7 +36,10 @@ export const createProject = (
 
   return portOk({
     project: validated.value,
-    editor: normalizeEditor({ ...createEmptyEditorState(), activeSceneId }, validated.value),
+    editor: normalizeEditor(
+      { ...createEmptyEditorState(), activeSceneId, workspaceView: session.editor.workspaceView },
+      validated.value,
+    ),
     isDirty: false,
     isInitialized: true,
   });
@@ -61,7 +64,10 @@ export const openProject = (
 
   return portOk({
     project: validated.value,
-    editor: normalizeEditor({ ...createEmptyEditorState(), activeSceneId }, validated.value),
+    editor: normalizeEditor(
+      { ...createEmptyEditorState(), activeSceneId, workspaceView: session.editor.workspaceView },
+      validated.value,
+    ),
     isDirty: false,
     isInitialized: true,
   });
@@ -250,4 +256,33 @@ export const selectGlobalChannel = (session: StudioSession, channelId: ChannelId
   };
 
   return portOk(sessionWithoutDirty(session, editor));
+};
+
+/** Which workspace is on screen. Not part of the project, so it never touches history or the dirty flag. */
+export const setWorkspaceView = (session: StudioSession, view: WorkspaceView): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  return portOk({ ...session, editor: { ...session.editor, workspaceView: view } });
+};
+
+/** Opens one studio plan item in the inspector. `null` shows the room. */
+export const selectStudioItem = (session: StudioSession, ref: StudioItemRef | null): StudioResult<StudioSession> => {
+  const ready = assertInitialized(session);
+  if (!ready.ok) {
+    return ready;
+  }
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  if (ref) {
+    const studio = session.project.studio;
+    const items: { id: string }[] =
+      (ref.kind === 'camera' ? studio?.cameras : ref.kind === 'person' ? studio?.people : studio?.microphones) ?? [];
+    if (!items.some((item) => item.id === ref.id)) {
+      return portErr({ kind: 'studio-item-not-found', item: ref.kind, id: ref.id });
+    }
+  }
+  return portOk(sessionWithoutDirty(session, { ...session.editor, studioSelection: ref }));
 };

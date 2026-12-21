@@ -9,6 +9,7 @@ import {
   type AudioLevels,
   BRIDGE_CONTRACT,
   type ClientFrame,
+  type DirectorStatePayload,
   type ErrorPayload,
   type OverlayVoiceEnded,
 } from '../../models/bridge/contract.generated';
@@ -81,6 +82,7 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
   const listeners = new Set<(next: BridgeConnectionState) => void>();
   const levelListeners = new Set<(levels: AudioLevels) => void>();
   const voiceEndedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
+  const directorListeners = new Set<(director: DirectorStatePayload) => void>();
   const pending = new Map<string, Pending>();
   let socket: BridgeSocket | null = null;
   let probeTimer: unknown = null;
@@ -229,6 +231,15 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       }
       return;
     }
+    if (frame.type === 'director.state') {
+      // Up to 5 a second and not a connection state: it must not wake the subscribers of the state.
+      if (state.status === 'connected') {
+        for (const listener of directorListeners) {
+          listener(frame.payload);
+        }
+      }
+      return;
+    }
     dispatch({ kind: 'frame', frame });
   };
 
@@ -334,6 +345,12 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       voiceEndedListeners.add(listener);
       return () => {
         voiceEndedListeners.delete(listener);
+      };
+    },
+    subscribeDirectorState(listener) {
+      directorListeners.add(listener);
+      return () => {
+        directorListeners.delete(listener);
       };
     },
     async send(type, payload): Promise<PortResult<void, BridgeCommandError>> {

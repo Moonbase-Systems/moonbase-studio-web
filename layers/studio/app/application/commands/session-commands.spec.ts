@@ -16,9 +16,12 @@ import {
   initializeSession,
   openProject,
   selectLayer,
+  selectStudioItem,
   setActiveScene,
+  setWorkspaceView,
 } from './session-commands';
 import { addSource } from './source-commands';
+import { addStudioCamera, addStudioPerson, removeStudioCamera } from './studio-commands';
 
 describe('session commands', () => {
   it('requires initialization before project operations', () => {
@@ -147,5 +150,88 @@ describe('initializeSession', () => {
     if (result.ok) {
       expect(result.value.isInitialized).toBe(true);
     }
+  });
+
+  describe('studio view', () => {
+    const withCamera = () => {
+      const { session, ctx } = createSessionWithProject(['p', 's', 's2', 'src', 'cam', 'per', 'x1', 'x2', 'x3']);
+      const source = addSource(session, { type: 'camera', name: 'Cam', deviceId: 'd' }, ctx);
+      if (!source.ok) {
+        throw new Error('fixture');
+      }
+      const sourceId = source.value.project!.sources[0]!.id;
+      const added = addStudioCamera(
+        source.value,
+        {
+          name: 'Kamera 1',
+          sourceId,
+          position: { x: 1, z: 1 },
+          height: 1.4,
+          rotationDeg: 0,
+          fovDeg: 60,
+          shot: 'medium',
+          priority: 3,
+          target: { mode: 'auto', personIds: [] },
+        },
+        ctx,
+      );
+      if (!added.ok) {
+        throw new Error('fixture');
+      }
+      return { session: added.value, ctx, cameraId: added.value.project!.studio!.cameras[0]!.id };
+    };
+
+    it('switches the workspace view without history or a dirty flag', () => {
+      const { session } = createSessionWithProject();
+      const before = session.project!.history;
+      const result = setWorkspaceView(session, 'studio');
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.editor.workspaceView).toBe('studio');
+        expect(result.value.project!.history).toEqual(before);
+        expect(result.value.isDirty).toBe(session.isDirty);
+      }
+    });
+
+    it('rejects an unknown studio item', () => {
+      const { session } = withCamera();
+      const result = selectStudioItem(session, { kind: 'camera', id: 'nope' });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('studio-item-not-found');
+      }
+    });
+
+    it('clears the selection when the selected camera is removed', () => {
+      const { session, ctx, cameraId } = withCamera();
+      const selected = selectStudioItem(session, { kind: 'camera', id: cameraId });
+      expect(selected.ok && selected.value.editor.studioSelection).toEqual({ kind: 'camera', id: cameraId });
+      if (!selected.ok) {
+        return;
+      }
+      const removed = removeStudioCamera(selected.value, cameraId, ctx);
+      expect(removed.ok && removed.value.editor.studioSelection).toBeNull();
+    });
+
+    it('opening a project keeps the workspace view', () => {
+      const { session } = createSessionWithProject();
+      const studio = setWorkspaceView(session, 'studio');
+      if (!studio.ok) {
+        throw new Error('fixture');
+      }
+      const opened = openProject(studio.value, createValidProject(), createTestContext([]));
+      expect(opened.ok && opened.value.editor.workspaceView).toBe('studio');
+    });
+
+    it('selects a person', () => {
+      const { session, ctx } = withCamera();
+      const added = addStudioPerson(session, { name: 'Anna', position: { x: 1, z: 1 }, rotationDeg: 90 }, ctx);
+      if (!added.ok) {
+        throw new Error('fixture');
+      }
+      const id = added.value.project!.studio!.people[0]!.id;
+      const result = selectStudioItem(added.value, { kind: 'person', id });
+      expect(result.ok && result.value.editor.studioSelection).toEqual({ kind: 'person', id });
+    });
   });
 });

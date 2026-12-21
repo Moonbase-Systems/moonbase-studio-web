@@ -14,6 +14,7 @@ const props = withDefaults(defineProps<SceneViewProps>(), {
   renameDraft: '',
   renameError: null,
   program: null,
+  programAction: null,
 });
 
 const emit = defineEmits<{
@@ -24,6 +25,7 @@ const emit = defineEmits<{
   'update:renameDraft': [value: string];
   renameCommit: [];
   renameCancel: [];
+  setProgram: [];
 }>();
 
 const inputRef = ref<HTMLInputElement | null>(null);
@@ -82,6 +84,12 @@ function onToggleOpen(event: MouseEvent) {
 
 function onSelect() {
   emit('select');
+}
+
+function toProgram() {
+  if (props.programAction === 'ready') {
+    emit('setProgram');
+  }
 }
 
 function onRenameCommit() {
@@ -168,8 +176,30 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
               )
             "
             @click="onSelect"
+            @dblclick="toProgram"
           >
             {{ name }}
+          </button>
+
+          <button
+            v-if="!program && programAction && !renaming"
+            type="button"
+            :class="
+              cn(
+                'mr-xxx-sm px-tiny py-x-tiny text-label tracking-label inline-flex shrink-0 items-center whitespace-nowrap border font-mono uppercase leading-none',
+                'focus-visible:ring-accent focus-visible:ring-offset-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                programAction === 'ready'
+                  ? 'border-line text-on-surface-dim hover:border-error hover:text-error'
+                  : 'border-line text-on-surface-dim cursor-not-allowed border-dashed',
+              )
+            "
+            :aria-disabled="programAction !== 'ready'"
+            :aria-label="t('studio.scene.toProgram', { name })"
+            :title="programAction === 'ready' ? t('studio.scene.toProgramHint') : t('studio.scene.toProgramBlocked')"
+            data-scene-to-program
+            @click.stop="toProgram"
+          >
+            {{ t('studio.scene.pgm') }}
           </button>
 
           <ProgramTally

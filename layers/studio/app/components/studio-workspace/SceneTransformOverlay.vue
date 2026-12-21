@@ -23,6 +23,7 @@ import {
   hitTestScene,
   hitTestSceneExcluding,
   keepsAspectRatio,
+  mirrorsPicture,
   moveElement,
   parentAffine,
   pickCorner,
@@ -173,6 +174,8 @@ type Gesture = {
   parent: Affine;
   handle: Handle | null;
   keepAspect: boolean;
+  /** The picture is flipped after the crop (camera with `mirror`). */
+  mirrored: boolean;
   startPointer: Point;
   startClient: Point;
   pointer: Point;
@@ -283,6 +286,7 @@ function applyGesture(): void {
       active.startPointer,
       active.pointer,
       snap,
+      active.mirrored,
     );
     result = cropped;
     crop = cropped.crop;
@@ -414,6 +418,7 @@ function onPointerDown(event: PointerEvent): void {
     parent: parentAffine(current, target),
     handle: zone.handle,
     keepAspect: keepsAspectRatio(target),
+    mirrored: mirrorsPicture(target),
     startPointer: point,
     startClient: { x: event.clientX, y: event.clientY },
     pointer: point,
