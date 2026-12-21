@@ -29,3 +29,16 @@ export const planRowClass = (selected: boolean) =>
     'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
     selected ? 'bg-surface-container-high text-accent' : 'text-on-surface hover:bg-surface-container-high',
   );
+
+const planToggleBaseClass = cn(
+  'font-mono text-label uppercase h-control px-x-sm border transition-colors duration-short',
+  inspectorFocusRingClass,
+);
+
+/** One of a group of exclusive choices (projection, layout): the accent marks the chosen one. */
+export const planChoiceClass = (active: boolean) =>
+  cn(planToggleBaseClass, active ? 'border-accent text-accent' : 'border-line text-on-surface-dim hover:text-accent');
+
+/** An on/off switch of the plan (grid, cones): white when on. */
+export const planSwitchClass = (active: boolean) =>
+  cn(planToggleBaseClass, 'border-line hover:text-accent', active ? 'text-on-surface' : 'text-on-surface-dim');

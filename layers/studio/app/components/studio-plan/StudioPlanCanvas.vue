@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { StudioPlanProjection } from '../../application/studio-plan-layout';
 import { toStudioPlanModel } from '../../application/studio-plan-model';
 import { roundMeters } from '../../application/studio-plan-view';
 import type { StudioPlanRenderer } from '../../infrastructure/three/studio-plan-renderer';
@@ -6,8 +7,10 @@ import { rgbTripletToHex, type StudioPlanColors } from '../../infrastructure/thr
 import type { StudioItemRef } from '../../models/editor.domain';
 import type { FloorPoint } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import StudioPlanNavigator from './StudioPlanNavigator.vue';
 
-const props = defineProps<{ view: 'perspective' | 'top'; showGrid: boolean; showCones: boolean }>();
+const props = defineProps<{ view: StudioPlanProjection; showGrid: boolean; showCones: boolean }>();
+const emit = defineEmits<{ 'update:view': [view: StudioPlanProjection] }>();
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
@@ -145,23 +148,31 @@ watch(
 </script>
 
 <template>
-  <div
-    ref="host"
-    class="relative size-full overflow-hidden"
-    role="img"
-    :aria-label="
-      t('studio.plan.canvasLabel', {
-        cameras: store.studio?.cameras.length ?? 0,
-        people: store.studio?.people.length ?? 0,
-        microphones: store.studio?.microphones.length ?? 0,
-      })
-    "
-  >
-    <p
-      v-if="webglMissing"
-      class="text-body-sm text-on-surface-dim p-md"
+  <div class="relative size-full">
+    <div
+      ref="host"
+      class="absolute inset-0 overflow-hidden"
+      role="img"
+      :aria-label="
+        t('studio.plan.canvasLabel', {
+          cameras: store.studio?.cameras.length ?? 0,
+          people: store.studio?.people.length ?? 0,
+          microphones: store.studio?.microphones.length ?? 0,
+        })
+      "
     >
-      {{ t('studio.plan.webglMissing') }}
-    </p>
+      <p
+        v-if="webglMissing"
+        class="text-body-sm text-on-surface-dim p-md"
+      >
+        {{ t('studio.plan.webglMissing') }}
+      </p>
+    </div>
+    <!-- A sibling of the image, not a child: the children of an image are not interactive for a screen reader. -->
+    <StudioPlanNavigator
+      :view="view"
+      class="right-x-sm top-x-sm absolute"
+      @update:view="emit('update:view', $event)"
+    />
   </div>
 </template>
