@@ -886,7 +886,8 @@
       "layout": {
         "group": "Układ widoku Studio",
         "live": "Na żywo",
-        "plan": "Układ planu"
+        "plan": "Układ planu",
+        "planHidden": "Plan studia jest w układzie planu"
       },
       "log": {
         "empty": "Brak zmian od otwarcia widoku Studio.",

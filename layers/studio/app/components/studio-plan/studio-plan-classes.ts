@@ -43,11 +43,11 @@ export const planChoiceClass = (active: boolean) =>
 export const planSwitchClass = (active: boolean) =>
   cn(planToggleBaseClass, 'border-line hover:text-accent', active ? 'text-on-surface' : 'text-on-surface-dim');
 
-/**
- * Height of the plan and of the monitors in the "Live" layout (300 px, as in the mock-up; on a short window and below 1780 px it shrinks to 180 px). No size
- * token is this tall, like the column widths of the view.
- */
-export const planLiveHeightClass = 'h-[clamp(18rem,calc(100vh_-_62rem),30rem)] min-[1780px]:h-[30rem]';
+/** Height of the plan and of the monitors in the "Live" layout (300 px, as in the mock-up). No size token is this tall, like the column widths of the view. */
+export const planLiveHeightClass = 'h-[30rem]';
+
+/** Window under 1780 px wide (monitors under the plan) and under 920 px tall: the plan hides in the "Live" layout (classes `max-[1779px]:[@media(max-height:919px)]:…`) and the hints give way. */
+export const shortLiveScreenQuery = '(max-width: 1779px) and (max-height: 919px)';
 
 /** A tab of the side panel. reka-ui marks the open tab with `data-state="active"`. */
 export const planTabClass = cn(

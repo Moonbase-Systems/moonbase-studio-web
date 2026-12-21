@@ -886,7 +886,8 @@
       "layout": {
         "group": "Studio view layout",
         "live": "Live",
-        "plan": "Plan layout"
+        "plan": "Plan layout",
+        "planHidden": "The studio plan is in the plan layout"
       },
       "log": {
         "empty": "No changes since the Studio view opened.",

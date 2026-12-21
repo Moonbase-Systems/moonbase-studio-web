@@ -13,7 +13,7 @@ import {
 import { useStoredChoice } from '../../composables/useStoredChoice';
 import { DEFAULT_STUDIO_ROOM } from '../../models/studio.domain';
 import { useStudioSessionStore } from '../../store/studio-session.store';
-import { planChoiceClass, planLabelClass, planLiveHeightClass } from './studio-plan-classes';
+import { planChoiceClass, planLabelClass, planLiveHeightClass, shortLiveScreenQuery } from './studio-plan-classes';
 import StudioBroadcastStrip from './StudioBroadcastStrip.vue';
 import StudioDirectorDeck from './StudioDirectorDeck.vue';
 import StudioDirectorDeckBar from './StudioDirectorDeckBar.vue';
@@ -41,6 +41,8 @@ const showCones = computed({
 });
 
 const layout = useStoredChoice(STUDIO_PLAN_STORAGE.layout, parseStudioLayout);
+/** True on a short window: the plan is hidden in the "Live" layout (CSS), so the button of the plan layout says where it is. */
+const shortScreen = useMediaQuery(shortLiveScreenQuery);
 const liveButton = ref<HTMLButtonElement | null>(null);
 
 /** "Show the desk" in the collapsed bar: the bar disappears with the layout, so focus goes to "Live". */
@@ -85,6 +87,7 @@ const roomLabel = computed(() =>
           type="button"
           :class="planChoiceClass(layout === 'plan')"
           :aria-pressed="layout === 'plan'"
+          :title="layout === 'live' && shortScreen ? t('studio.plan.layout.planHidden') : undefined"
           @click="layout = 'plan'"
         >
           {{ t('studio.plan.layout.plan') }}
@@ -98,7 +101,11 @@ const roomLabel = computed(() =>
         active
         corners="all"
         data-studio-plan-stage
-        :class="layout === 'live' ? [planLiveHeightClass, 'min-w-0 grow basis-[42rem]'] : 'min-h-[30rem] flex-1'"
+        :class="
+          layout === 'live'
+            ? [planLiveHeightClass, 'min-w-0 grow basis-[42rem] max-[1779px]:[@media(max-height:919px)]:hidden']
+            : 'min-h-[30rem] flex-1'
+        "
       >
         <StudioPlanCanvas
           v-model:view="view"
