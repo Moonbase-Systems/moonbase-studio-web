@@ -66,3 +66,25 @@ export const faceRowView = (face: FacePackageView, analysisReady: boolean): Face
     action: face.canInstall ? 'download' : 'openPackages',
   };
 };
+
+export type PackageStateView = {
+  /** Key of `studio.plan.panel.packages.state`; `null` when failed (the error line says it). */
+  key: 'offline' | 'unavailable' | 'waiting' | 'missing' | 'downloading' | 'ready' | 'readyNoAnalysis' | null;
+  /** A whole sentence (body text) rather than a short mono label. */
+  sentence: boolean;
+};
+
+export const packageStateView = (face: FacePackageView): PackageStateView => {
+  switch (face.status) {
+    case 'failed':
+      return { key: null, sentence: false };
+    case 'ready-no-analysis':
+      return { key: 'readyNoAnalysis', sentence: true };
+    case 'offline':
+    case 'unavailable':
+    case 'waiting':
+      return { key: face.status, sentence: true };
+    default:
+      return { key: face.status, sentence: false };
+  }
+};

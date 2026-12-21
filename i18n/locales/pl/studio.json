@@ -918,7 +918,35 @@
         },
         "label": "Panel boczny",
         "packages": {
-          "empty": "Pakiety realizatora są na razie w Opcje → Realizator."
+          "download": "Pobierz",
+          "errors": {
+            "archive": "w archiwum brakuje pliku",
+            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
+            "disk": "nie da się zapisać plików na dysku",
+            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
+            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
+            "network": "brak połączenia z serwerem pobierania",
+            "unknown": "nieznany błąd"
+          },
+          "face": "Wykrywanie twarzy",
+          "faceAbout": "Obniża ocenę zbliżenia albo planu średniego, którego kamera nie widzi twarzy osoby.",
+          "failed": "Błąd: {error}.",
+          "intro": "Dodatkowe analizy realizatora. Bridge pobiera je z internetu, sprawdza sumę kontrolną każdego pliku i trzyma je w swoim folderze danych. Pobieraj przed transmisją.",
+          "licence": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT, razem około {size} MB.",
+          "licenceNoSize": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT.",
+          "progressLabel": "Pobieranie pakietu {name}",
+          "refused": "Bridge nie przyjął polecenia.",
+          "retry": "Pobierz ponownie",
+          "state": {
+            "downloading": "Pobieranie {percent}%",
+            "missing": "Nie pobrano",
+            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
+            "ready": "Zainstalowany",
+            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
+            "unavailable": "Ten Bridge nie pobiera pakietów.",
+            "waiting": "Bridge sprawdza pakiet…"
+          },
+          "title": "Pakiety"
         },
         "tabs": {
           "director": "Realizator",

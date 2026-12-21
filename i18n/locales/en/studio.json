@@ -918,7 +918,35 @@
         },
         "label": "Side panel",
         "packages": {
-          "empty": "Director packages are in Options → Director for now."
+          "download": "Download",
+          "errors": {
+            "archive": "a file is missing from the archive",
+            "checksumMismatch": "a downloaded file does not match its checksum",
+            "disk": "the files cannot be written to disk",
+            "loadFailed": "the library or the model does not load (on Windows check the Microsoft Visual C++ Redistributable)",
+            "modelFailed": "the model stopped working; restart Bridge",
+            "network": "cannot reach the download server",
+            "unknown": "unknown error"
+          },
+          "face": "Face detection",
+          "faceAbout": "Lowers the score of a close or medium shot whose camera sees no face of its person.",
+          "failed": "Failed: {error}.",
+          "intro": "Extra analyses for the director. Bridge downloads them, checks the checksum of every file and keeps them in its data folder. Download them before you go live.",
+          "licence": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence, about {size} MB together.",
+          "licenceNoSize": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence.",
+          "progressLabel": "Downloading the {name} package",
+          "refused": "Bridge refused the command.",
+          "retry": "Download again",
+          "state": {
+            "downloading": "Downloading {percent}%",
+            "missing": "Not downloaded",
+            "offline": "Connect to Bridge to download the package.",
+            "ready": "Installed",
+            "readyNoAnalysis": "Downloaded. The face analysis is loading, or this Bridge does not run it.",
+            "unavailable": "This Bridge does not download packages.",
+            "waiting": "Bridge checks the package…"
+          },
+          "title": "Packages"
         },
         "tabs": {
           "director": "Director",

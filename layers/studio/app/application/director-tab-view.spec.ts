@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DirectorModule } from '../models/bridge/contract.generated';
 import { DIRECTOR_RULES, type DirectorStatus } from './director-bar-view';
 import { facePackageView } from './director-modules-view';
-import { DIRECTOR_TAB_ROWS, directorNoticeKey, faceRowView } from './director-tab-view';
+import { DIRECTOR_TAB_ROWS, directorNoticeKey, faceRowView, packageStateView } from './director-tab-view';
 
 const face = (patch: Partial<DirectorModule> = {}): DirectorModule => ({
   id: 'face',
@@ -96,5 +96,24 @@ describe('faceRowView', () => {
         action: 'openPackages',
       });
     }
+  });
+});
+
+describe('packageStateView', () => {
+  it('has no state text when failed: the error line says it', () => {
+    expect(packageStateView(views.failed)).toEqual({ key: null, sentence: false });
+  });
+
+  it('uses a sentence where there is no short label', () => {
+    expect(packageStateView(views.offline)).toEqual({ key: 'offline', sentence: true });
+    expect(packageStateView(views.unavailable)).toEqual({ key: 'unavailable', sentence: true });
+    expect(packageStateView(views.waiting)).toEqual({ key: 'waiting', sentence: true });
+    expect(packageStateView(views['ready-no-analysis'])).toEqual({ key: 'readyNoAnalysis', sentence: true });
+  });
+
+  it('uses a short label for missing, downloading and ready', () => {
+    expect(packageStateView(views.missing)).toEqual({ key: 'missing', sentence: false });
+    expect(packageStateView(views.downloading)).toEqual({ key: 'downloading', sentence: false });
+    expect(packageStateView(views.ready)).toEqual({ key: 'ready', sentence: false });
   });
 });
