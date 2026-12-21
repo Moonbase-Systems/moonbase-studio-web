@@ -626,69 +626,6 @@
         "transport_raw": "Surowe RGBA"
       },
       "close": "Zamknij",
-      "director": {
-        "analyses": {
-          "group": "Analizy i wagi",
-          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
-          "kind": {
-            "builtin": "Wbudowana",
-            "package": "Pakiet",
-            "rule": "Reguła"
-          },
-          "needsPackage": "Wymaga pakietu",
-          "off": "Wyłączona",
-          "on": "Włączona",
-          "packageLater": "Analiza jeszcze nie działa",
-          "toggle": "{rule}: włączona",
-          "weight": "{value} / 5",
-          "weightSegment": "{rule}: waga {value} z 5"
-        },
-        "mode": {
-          "group": "Tryb",
-          "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
-          "hintKeepsAuto": "Scena wybrana ręcznie przy włączonym automacie idzie na Program. Scena realizatora zostaje jego nowym ujęciem, inna scena wstrzymuje automat do „Wróć do automatu”. „Ręczne przejęcie” wyłącza automat.",
-          "title": "Automatyczny wybór sceny"
-        },
-        "noProject": "Otwórz projekt, żeby ustawić realizatora.",
-        "packages": {
-          "download": "Pobierz",
-          "errors": {
-            "archive": "w archiwum brakuje pliku",
-            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
-            "disk": "nie da się zapisać plików na dysku",
-            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
-            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
-            "network": "brak połączenia z serwerem pobierania",
-            "unknown": "nieznany błąd"
-          },
-          "face": "Wykrywanie twarzy",
-          "failed": "Błąd: {error}.",
-          "group": "Pakiety",
-          "hint": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT), razem około {size} MB. Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
-          "hintNoSize": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT). Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
-          "progressLabel": "Pobieranie pakietu {name}",
-          "refused": "Bridge nie przyjął polecenia.",
-          "retry": "Pobierz ponownie",
-          "size": "{size} MB",
-          "state": {
-            "downloading": "Pobieranie {percent}%",
-            "missing": "Nie pobrano",
-            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
-            "ready": "Zainstalowany",
-            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
-            "unavailable": "Ten Bridge nie pobiera pakietów.",
-            "waiting": "Bridge sprawdza pakiet…"
-          }
-        },
-        "switching": {
-          "group": "Przełączanie",
-          "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
-          "hold": "Podtrzymanie mówcy",
-          "margin": "Próg poprawy oceny",
-          "minShot": "Minimalny czas ujęcia",
-          "threshold": "Próg mowy"
-        }
-      },
       "fields": {
         "audioBitrateKbps": "Bitrate dźwięku, kb/s",
         "audioCodec": "Kodek",
@@ -819,7 +756,6 @@
         "connection": "Połączenie",
         "control": "Sterowanie",
         "devices": "Urządzenia",
-        "director": "Realizator",
         "picture": "Obraz",
         "readout": "Odczyt",
         "recording": "Nagranie",
@@ -1001,11 +937,71 @@
       },
       "panel": {
         "director": {
-          "empty": "Strojenie realizatora jest na razie w Opcje → Realizator."
+          "analyses": {
+            "download": "Pobierz",
+            "downloadLabel": "Pobierz pakiet dla „{rule}” w zakładce Pakiety",
+            "downloading": "Pobieranie pakietu {percent}%",
+            "group": "Analizy i wagi",
+            "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
+            "kind": {
+              "builtin": "Wbudowana",
+              "package": "Pakiet",
+              "rule": "Reguła"
+            },
+            "needsPackage": "Wymaga pakietu",
+            "off": "Wyłączona",
+            "on": "Włączona",
+            "openPackages": "Pakiety",
+            "openPackagesLabel": "Pakiety: stan pakietu dla „{rule}”",
+            "packageLater": "Analiza jeszcze nie działa",
+            "toggle": "{rule}: włączona",
+            "weight": "{value} / 5",
+            "weightGroup": "{rule}: waga",
+            "weightSegment": "{rule}: waga {value} z 5"
+          },
+          "intro": "Ustawienia są w projekcie i działają od razu, także bez Bridge.",
+          "noProject": "Otwórz projekt, żeby ustawić realizatora.",
+          "switching": {
+            "group": "Przełączanie",
+            "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
+            "hold": "Podtrzymanie mówcy",
+            "margin": "Próg poprawy oceny",
+            "minShot": "Minimalny czas ujęcia",
+            "threshold": "Próg mowy"
+          },
+          "title": "Strojenie realizatora"
         },
         "label": "Panel boczny",
         "packages": {
-          "empty": "Pakiety realizatora są na razie w Opcje → Realizator."
+          "download": "Pobierz",
+          "errors": {
+            "archive": "w archiwum brakuje pliku",
+            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
+            "disk": "nie da się zapisać plików na dysku",
+            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
+            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
+            "network": "brak połączenia z serwerem pobierania",
+            "unknown": "nieznany błąd"
+          },
+          "face": "Wykrywanie twarzy",
+          "faceAbout": "Obniża ocenę zbliżenia albo planu średniego, którego kamera nie widzi twarzy osoby.",
+          "failed": "Błąd: {error}.",
+          "intro": "Dodatkowe analizy realizatora. Bridge pobiera je z internetu, sprawdza sumę kontrolną każdego pliku i trzyma je w swoim folderze danych. Pobieraj przed transmisją.",
+          "licence": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT, razem około {size} MB.",
+          "licenceNoSize": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT.",
+          "progressLabel": "Pobieranie pakietu {name}",
+          "refused": "Bridge nie przyjął polecenia.",
+          "retry": "Pobierz ponownie",
+          "state": {
+            "downloading": "Pobieranie {percent}%",
+            "missing": "Nie pobrano",
+            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
+            "ready": "Zainstalowany",
+            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
+            "unavailable": "Ten Bridge nie pobiera pakietów.",
+            "waiting": "Bridge sprawdza pakiet…"
+          },
+          "title": "Pakiety"
         },
         "tabs": {
           "director": "Realizator",

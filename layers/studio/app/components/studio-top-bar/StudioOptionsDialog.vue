@@ -24,7 +24,6 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
-import StudioDirectorSection from './StudioDirectorSection.vue';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
@@ -46,7 +45,6 @@ const SECTIONS = [
   'picture',
   'devices',
   'control',
-  'director',
   'readout',
   'audio',
   'recording',
@@ -590,8 +588,6 @@ function onAssetChange(assetId: string) {
                   </ul>
                 </div>
               </div>
-
-              <StudioDirectorSection v-else-if="sectionId === 'director'" />
 
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"
