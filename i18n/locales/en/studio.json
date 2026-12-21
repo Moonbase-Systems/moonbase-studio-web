@@ -507,6 +507,7 @@
         "selectionToggle": "Add to selection",
         "toBack": "Send to back",
         "toFront": "Bring to front",
+        "toProgram": "Active scene to Program",
         "undo": "Undo",
         "ungroup": "Ungroup",
         "visibility": "Show or hide"

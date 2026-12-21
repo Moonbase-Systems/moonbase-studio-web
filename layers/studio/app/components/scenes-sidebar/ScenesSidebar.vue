@@ -144,6 +144,13 @@ function handleKeyDown(event: KeyboardEvent) {
   if (!activeId) {
     return;
   }
+  if (shortcuts.matchesKey(event, 'scene.toProgram')) {
+    event.preventDefault();
+    if (programActionFor(activeId) === 'ready') {
+      void setProgram(activeId);
+    }
+    return;
+  }
   // Scene rename/reorder only when the scene itself is selected (no layers).
   if (store.selectedLayerIds.length > 0) {
     return;

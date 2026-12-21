@@ -245,23 +245,25 @@ Menu kontekstowe sceny, podmenu „Przejście”. Pole `Scene.settings.defaultTr
 
 Wiązania z `layers/studio/app/config/keyboard-shortcuts.ts` oraz gesty płótna.
 
-| Akcja                              | Skrót                        | Dostęp  | Wdrożenie                                                                                                                                        |
-| ---------------------------------- | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cofnij                             | `mod`+Z                      | Od razu | Działa                                                                                                                                           |
-| Ponów                              | `mod`+Y                      | Od razu | Działa                                                                                                                                           |
-| Zmień nazwę sceny lub warstwy      | F2                           | Od razu | Działa                                                                                                                                           |
-| Zatwierdź nazwę                    | Enter                        | Od razu | Działa                                                                                                                                           |
-| Anuluj nazwę                       | Escape                       | Od razu | Działa                                                                                                                                           |
-| Dodaj do zaznaczenia               | `mod`+klik                   | Od razu | Działa                                                                                                                                           |
-| Zaznacz zakres                     | Shift+klik                   | Od razu | Działa                                                                                                                                           |
-| Warstwa wyżej                      | Shift+↑ oraz `mod`+]         | Od razu | Działa                                                                                                                                           |
-| Warstwa niżej                      | Shift+↓ oraz `mod`+[         | Od razu | Działa                                                                                                                                           |
-| Anuluj gest na płótnie             | Escape                       | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
-| Obrót                              | Alt+przeciągnięcie narożnika | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
-| Kadr                               | Alt+przeciągnięcie boku      | Od razu | Działa dla obrazu, ekranu, strony, kamery, filmu i animacji. Kamera z lustrem przycina stronę, którą widać. Gest jest w `SceneTransformOverlay`. |
-| Krok obrotu                        | Shift w trakcie obrotu       | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
-| Zachowaj proporcje przy skalowaniu | Shift w trakcie skalowania   | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
-| Wyłącz przyciąganie                | Ctrl w trakcie przeciągania  | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Akcja                              | Skrót                           | Dostęp  | Wdrożenie                                                                                                                                        |
+| ---------------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cofnij                             | `mod`+Z                         | Od razu | Działa                                                                                                                                           |
+| Ponów                              | `mod`+Y                         | Od razu | Działa                                                                                                                                           |
+| Zmień nazwę sceny lub warstwy      | F2                              | Od razu | Działa                                                                                                                                           |
+| Zatwierdź nazwę                    | Enter                           | Od razu | Działa                                                                                                                                           |
+| Anuluj nazwę                       | Escape                          | Od razu | Działa                                                                                                                                           |
+| Dodaj do zaznaczenia               | `mod`+klik                      | Od razu | Działa                                                                                                                                           |
+| Zaznacz zakres                     | Shift+klik                      | Od razu | Działa                                                                                                                                           |
+| Warstwa wyżej                      | Shift+↑ oraz `mod`+]            | Od razu | Działa                                                                                                                                           |
+| Warstwa niżej                      | Shift+↓ oraz `mod`+[            | Od razu | Działa                                                                                                                                           |
+| Scena na program                   | `mod`+Enter na liście scen      | Od razu | Działa                                                                                                                                           |
+| Scena na program                   | dwuklik nazwy albo przycisk PGM | Od razu | Działa                                                                                                                                           |
+| Anuluj gest na płótnie             | Escape                          | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Obrót                              | Alt+przeciągnięcie narożnika    | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Kadr                               | Alt+przeciągnięcie boku         | Od razu | Działa dla obrazu, ekranu, strony, kamery, filmu i animacji. Kamera z lustrem przycina stronę, którą widać. Gest jest w `SceneTransformOverlay`. |
+| Krok obrotu                        | Shift w trakcie obrotu          | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Zachowaj proporcje przy skalowaniu | Shift w trakcie skalowania      | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Wyłącz przyciąganie                | Ctrl w trakcie przeciągania     | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
 
 ### Brakuje w edytorze
 

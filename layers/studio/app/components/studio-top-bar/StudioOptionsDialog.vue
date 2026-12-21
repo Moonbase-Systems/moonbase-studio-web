@@ -74,6 +74,7 @@ const ACTION_LABEL: Record<ShortcutActionId, string> = {
   'scene.create': 'studio.options.actions.newScene',
   'scene.next': 'studio.options.actions.nextScene',
   'scene.previous': 'studio.options.actions.previousScene',
+  'scene.toProgram': 'studio.options.actions.toProgram',
   'audio.toggleMute': 'studio.options.actions.mute',
   'audio.pushToTalk': 'studio.options.actions.pushToTalk',
   'audio.pushToMute': 'studio.options.actions.pushToMute',

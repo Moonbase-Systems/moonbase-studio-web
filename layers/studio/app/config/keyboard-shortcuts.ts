@@ -24,6 +24,7 @@ export const KEYBOARD_SHORTCUT_BINDINGS: ShortcutBinding[] = [
   { kind: 'key', actionId: 'scene.create', binding: { key: 'N', modifiers: ['mod', 'shift'] } },
   { kind: 'key', actionId: 'scene.next', binding: { key: 'ArrowRight', modifiers: ['mod'] } },
   { kind: 'key', actionId: 'scene.previous', binding: { key: 'ArrowLeft', modifiers: ['mod'] } },
+  { kind: 'key', actionId: 'scene.toProgram', binding: { key: 'Enter', modifiers: ['mod'] } },
   { kind: 'key', actionId: 'audio.toggleMute', binding: { key: 'M', modifiers: ['mod', 'shift'] } },
   { kind: 'key', actionId: 'layer.toggleVisibility', binding: { key: 'H', modifiers: ['mod', 'shift'] } },
   { kind: 'key', actionId: 'layer.toggleLock', binding: { key: 'L', modifiers: ['mod', 'shift'] } },

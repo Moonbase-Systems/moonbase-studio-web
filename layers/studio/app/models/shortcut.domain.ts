@@ -16,6 +16,7 @@ export type ShortcutActionId =
   | 'scene.create'
   | 'scene.next'
   | 'scene.previous'
+  | 'scene.toProgram'
   | 'audio.toggleMute'
   | 'audio.pushToTalk'
   | 'audio.pushToMute'
