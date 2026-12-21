@@ -819,6 +819,25 @@
         "needsSource": "Każda kamera planu potrzebuje własnego źródła kamery. Dodaj je w edytorze.",
         "person": "+ Osoba"
       },
+      "broadcast": {
+        "bitrate": "Bitrate",
+        "bitrateUnit": "Mb/s",
+        "fps": "Klatki",
+        "label": "Transmisja",
+        "link": "Łącze",
+        "linkState": {
+          "connecting": "łączy",
+          "idle": "bez transmisji",
+          "lost": "zerwane",
+          "offline": "brak Bridge",
+          "paused": "wstrzymane",
+          "simulated": "symulacja",
+          "stable": "stabilne",
+          "unstable": "niestabilne"
+        },
+        "lost": "Zgubione",
+        "lostUnit": "%"
+      },
       "cameraCovered": "Realizator widzi zasłonięty obiektyw tej kamery.",
       "canvasLabel": "Rzut studia: kamery {cameras}, osoby {people}, mikrofony {microphones}",
       "defaultName": {

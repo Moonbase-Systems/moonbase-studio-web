@@ -819,6 +819,25 @@
         "needsSource": "Every plan camera needs a camera source of its own. Add one in the editor.",
         "person": "+ Person"
       },
+      "broadcast": {
+        "bitrate": "Bitrate",
+        "bitrateUnit": "Mb/s",
+        "fps": "Frames",
+        "label": "Stream",
+        "link": "Link",
+        "linkState": {
+          "connecting": "connecting",
+          "idle": "not streaming",
+          "lost": "lost",
+          "offline": "no Bridge",
+          "paused": "paused",
+          "simulated": "simulated",
+          "stable": "stable",
+          "unstable": "unstable"
+        },
+        "lost": "Dropped",
+        "lostUnit": "%"
+      },
       "cameraCovered": "The director sees the lens of this camera covered.",
       "canvasLabel": "Studio plan: {cameras} cameras, {people} people, {microphones} microphones",
       "defaultName": {
