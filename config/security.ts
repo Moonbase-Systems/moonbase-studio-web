@@ -17,3 +17,30 @@ export const securityHeaders = (bridgeUrl: string) => ({
     microphone: ['self'],
   },
 });
+
+/**
+ * Headers of the public site (`nuxt-security`, off in development). The site is static, so the policy ends up in a
+ * `<meta>` tag, where `frame-ancestors` does not work: nginx sends it (part K).
+ *
+ * Exceptions for later: WebGL has no CSP directive. `img-src blob:` only once Three.js builds textures from `blob:`.
+ * Bridge files are plain links to github.com, not requests, so they need no `connect-src`. Videos from a CDN would
+ * need its host in `media-src`. HSTS, COEP, `X-Frame-Options` and `Permissions-Policy` only work as HTTP headers, so
+ * nginx sends them too.
+ */
+export const landingSecurityHeaders = () => ({
+  contentSecurityPolicy: {
+    // The GitHub releases API (part C).
+    'connect-src': ["'self'", 'https://api.github.com'],
+    // Videos from the same domain (part D).
+    'media-src': ["'self'"],
+    'img-src': ["'self'", 'data:'],
+    'frame-ancestors': false as const,
+  },
+  permissionsPolicy: {
+    camera: [] as string[],
+    'display-capture': [] as string[],
+    fullscreen: [] as string[],
+    geolocation: [] as string[],
+    microphone: [] as string[],
+  },
+});
