@@ -563,9 +563,10 @@
             "package": "Pakiet",
             "rule": "Reguła"
           },
+          "needsPackage": "Wymaga pakietu",
           "off": "Wyłączona",
           "on": "Włączona",
-          "soon": "Wkrótce",
+          "packageLater": "Analiza w kolejnej wersji",
           "toggle": "{rule}: włączona",
           "weight": "{value} / 5",
           "weightSegment": "{rule}: waga {value} z 5"
@@ -577,10 +578,34 @@
         },
         "noProject": "Otwórz projekt, żeby ustawić realizatora.",
         "packages": {
+          "download": "Pobierz",
+          "errors": {
+            "archive": "w archiwum brakuje pliku",
+            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
+            "disk": "nie da się zapisać plików na dysku",
+            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
+            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
+            "network": "brak połączenia z serwerem pobierania",
+            "unknown": "nieznany błąd"
+          },
           "face": "Wykrywanie twarzy",
+          "failed": "Błąd: {error}.",
           "group": "Pakiety",
-          "hint": "Pakiety analiz obrazu przyjdą w kolejnej wersji. Do tego czasu realizator ocenia sceny po dźwięku i po tym, czy obiektyw kamery nie jest zasłonięty.",
-          "soon": "Wkrótce"
+          "hint": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT), razem około {size} MB. Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
+          "hintNoSize": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT). Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
+          "progressLabel": "Pobieranie pakietu {name}",
+          "refused": "Bridge nie przyjął polecenia.",
+          "retry": "Pobierz ponownie",
+          "size": "{size} MB",
+          "state": {
+            "downloading": "Pobieranie {percent}%",
+            "missing": "Nie pobrano",
+            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
+            "ready": "Zainstalowany",
+            "readyNoAnalysis": "Pobrany. Analiza twarzy przyjdzie w kolejnej wersji Bridge.",
+            "unavailable": "Ten Bridge nie pobiera pakietów.",
+            "waiting": "Bridge sprawdza pakiet…"
+          }
         },
         "switching": {
           "group": "Przełączanie",

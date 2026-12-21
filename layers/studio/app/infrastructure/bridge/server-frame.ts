@@ -10,6 +10,21 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === 'nu
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isOptionalText = (value: unknown) => value === undefined || value === null || isText(value);
 
+/** The parts of `director.modules.state` the options read: a list of packages with a state and signals. */
+const isModulesState = (payload: Record<string, unknown>): boolean =>
+  Array.isArray(payload.modules) &&
+  payload.modules.every(
+    (module) =>
+      isRecord(module) &&
+      isText(module.id) &&
+      isText(module.state) &&
+      Array.isArray(module.signals) &&
+      module.signals.every(isText) &&
+      (module.progress === undefined || module.progress === null || isFiniteNumber(module.progress)) &&
+      (module.sizeBytes === undefined || isFiniteNumber(module.sizeBytes)) &&
+      (module.error === undefined || module.error === null || (isRecord(module.error) && isText(module.error.code))),
+  );
+
 /** The parts of `director.state` the director bar reads. Anything else in the payload is trusted. */
 const isDirectorState = (payload: Record<string, unknown>): boolean => {
   if (payload.mode !== 'auto' && payload.mode !== 'manual') {
@@ -90,6 +105,11 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
       break;
     case 'director.state':
       if (!isDirectorState(payload)) {
+        return null;
+      }
+      break;
+    case 'director.modules.state':
+      if (!isModulesState(payload)) {
         return null;
       }
       break;

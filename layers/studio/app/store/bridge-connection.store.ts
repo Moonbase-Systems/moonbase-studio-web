@@ -60,6 +60,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   });
 
   const connected = computed(() => (state.value.status === 'connected' ? state.value : null));
+  /** Bridge downloads director packages (`director_modules`, contract 1.15). */
+  const hasDirectorModules = computed(
+    () => connected.value?.hello.capabilities.features.includes('director_modules') ?? false,
+  );
+  /** The packages and where each is, `null` before the first `director.modules.state`. */
+  const directorModules = computed(() => connected.value?.modules ?? null);
   /** Bridge runs the automatic director (`director`, contract 1.14). */
   const hasDirector = computed(() => connected.value?.hello.capabilities.features.includes('director') ?? false);
   const sessionState = computed(() => connected.value?.session?.state ?? null);
@@ -231,6 +237,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('director.setMode', { mode });
   }
 
+  /** Asks Bridge to download a package. The state comes back as `director.modules.state`, never from the `ack`. */
+  function installDirectorModule(id: string): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.modules.install', { id });
+  }
+
   /** Calls `listener` for every `overlay.voice.ended`, across reconnects. Returns the way to stop. */
   function onVoiceEnded(listener: (ended: OverlayVoiceEnded) => void): () => void {
     voiceEndedListeners.add(listener);
@@ -329,6 +340,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     loadedProjectId,
     director,
     hasDirector,
+    hasDirectorModules,
+    directorModules,
+    installDirectorModule,
     setDirectorMode,
     controlsMedia,
     mediaFilms,

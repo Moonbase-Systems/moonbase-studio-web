@@ -113,6 +113,7 @@ describe('useBridgeConnectionStore', () => {
       recording: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     });
     expect(store.isOnline).toBe(true);
@@ -137,6 +138,7 @@ describe('useBridgeConnectionStore', () => {
       recording: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     });
 
@@ -194,6 +196,7 @@ describe('useBridgeConnectionStore', () => {
       monitor: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     };
     emit({
@@ -231,6 +234,7 @@ describe('useBridgeConnectionStore', () => {
       recording: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     };
     const features = (list: string[]) => ({
@@ -307,6 +311,7 @@ describe('useBridgeConnectionStore', () => {
       recording: null,
       benchmark,
       media: null,
+      modules: null,
       windows: null,
     });
 
@@ -338,6 +343,41 @@ describe('useBridgeConnectionStore', () => {
     });
   });
 
+  describe('director packages', () => {
+    const withModules = (features: string[], modules: unknown) =>
+      ({
+        status: 'connected',
+        hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features } },
+        session: sessionState.payload,
+        rtmp: null,
+        devices: [],
+        stats: [],
+        sourceErrors: {},
+        monitor: null,
+        recording: null,
+        benchmark: null,
+        media: null,
+        modules,
+        windows: null,
+      }) as BridgeConnectionState;
+
+    it('reads the feature and the list, and sends the install command', async () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(withModules([], null));
+      expect(store.hasDirectorModules).toBe(false);
+      expect(store.directorModules).toBeNull();
+      const list = [{ id: 'face', version: '1.0.0', state: 'missing', sizeBytes: 1, signals: [] }];
+      emit(withModules(['director_modules'], list));
+      expect(store.hasDirectorModules).toBe(true);
+      expect(store.directorModules).toEqual(list);
+      const send = vi.mocked(client.send);
+      await store.installDirectorModule('face');
+      expect(send).toHaveBeenLastCalledWith('director.modules.install', { id: 'face' });
+    });
+  });
+
   describe('media control', () => {
     const withMedia = (
       features: string[],
@@ -354,6 +394,7 @@ describe('useBridgeConnectionStore', () => {
       recording: null,
       benchmark: null,
       media,
+      modules: null,
       windows: null,
     });
 
@@ -406,6 +447,7 @@ describe('useBridgeConnectionStore', () => {
       recording: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     });
 

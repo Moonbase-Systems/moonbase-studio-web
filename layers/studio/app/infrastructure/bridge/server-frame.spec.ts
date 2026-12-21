@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ack,
   bridgeHello,
+  directorModulesState,
+  directorModulesStateFailed,
   directorState,
   directorStateFailed,
   errorInvalidFrame,
@@ -13,8 +15,23 @@ import { parseHealthResponse, parseServerFrame } from './server-frame';
 
 describe('parseServerFrame', () => {
   it('reads the committed examples', () => {
-    for (const frame of [ack, bridgeHello, directorState, directorStateFailed, errorInvalidFrame, sessionState]) {
+    for (const frame of [
+      ack,
+      bridgeHello,
+      directorModulesState,
+      directorModulesStateFailed,
+      directorState,
+      directorStateFailed,
+      errorInvalidFrame,
+      sessionState,
+    ]) {
       expect(parseServerFrame(JSON.stringify(frame))).toEqual(frame);
+    }
+  });
+
+  it('refuses a director.modules.state that is not a list of packages', () => {
+    for (const payload of [{}, { modules: 1 }, { modules: [{ id: 'face', state: 'ready' }] }, { modules: [1] }]) {
+      expect(parseServerFrame(JSON.stringify({ type: 'director.modules.state', payload }))).toBeNull();
     }
   });
 

@@ -31,6 +31,7 @@ const connected = (
   recording,
   benchmark: null,
   media: null,
+  modules: null,
   windows: null,
 });
 

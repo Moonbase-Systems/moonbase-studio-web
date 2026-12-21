@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BridgeHello, HealthResponse } from '../models/bridge/contract.generated';
+import type { BridgeHello, HealthResponse, ServerFrame } from '../models/bridge/contract.generated';
 import {
   benchmarkStateCompleted,
   benchmarkStateRunning,
@@ -100,6 +100,7 @@ describe('bridge connection', () => {
       recording: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
@@ -134,6 +135,7 @@ describe('bridge connection', () => {
       recording: null,
       benchmark: null,
       media: null,
+      modules: null,
       windows: null,
     });
   });
@@ -259,6 +261,7 @@ describe('runtime stats', () => {
     recording: null,
     benchmark: null,
     media: null,
+    modules: null,
     windows: null,
   });
 
@@ -317,6 +320,30 @@ describe('runtime stats', () => {
       state,
     ).state;
     expect(again.status === 'connected' && again.media).toBeNull();
+  });
+
+  it('stores director.modules.state as the whole list and clears it with a new handshake', () => {
+    const frame: ServerFrame = {
+      type: 'director.modules.state',
+      payload: {
+        modules: [{ id: 'face', version: '1.0.0', state: 'downloading', progress: 0.4, sizeBytes: 100, signals: [] }],
+      },
+    };
+    const state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame }).state;
+    expect(state.status === 'connected' && state.modules).toEqual([
+      { id: 'face', version: '1.0.0', state: 'downloading', progress: 0.4, sizeBytes: 100, signals: [] },
+    ]);
+
+    const again = run(
+      [
+        { kind: 'socket_closed', code: 1006 },
+        { kind: 'probe_ok', health },
+        { kind: 'frame', frame: bridgeHello },
+        { kind: 'hello_acked' },
+      ],
+      state,
+    ).state;
+    expect(again.status === 'connected' && again.modules).toBeNull();
   });
 
   it('ignores media.state before the handshake is done', () => {
@@ -411,6 +438,7 @@ describe('runtime stats during a recording', () => {
     recording: null,
     benchmark: null,
     media: null,
+    modules: null,
     windows: null,
   });
 
@@ -455,6 +483,7 @@ describe('source errors', () => {
     recording: null,
     benchmark: null,
     media: null,
+    modules: null,
     windows: null,
   });
 

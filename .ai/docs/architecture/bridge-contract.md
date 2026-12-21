@@ -109,6 +109,14 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - The analysis `occlusion` sends the signal `occluded` for each studio camera (only in `auto`) and the rule `occlusion` lists a negative contribution when it lowers the score of a scene with a covered camera. The bar lists the cameras that have an `occluded` signal in the card "Signals" (`camerasOf`, `occludedCameraIds`); in manual mode there are none.
 - A scene picked by hand (`program.setScene` accepted by Bridge) switches Bridge to `manual`; Studio shows that from the next `director.state`.
 
+## Director packages (contract 1.15)
+
+`director_modules` in `capabilities.features` means Bridge downloads analysis packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
+
+- The state goes through the reducer like `media.state` (it is rare, at most twice a second while downloading): `connected.modules`, `null` until the first event and after each new handshake. The store has `hasDirectorModules`, `directorModules` and `installDirectorModule(id)`.
+- `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
+- The row "Pakiety" of the options reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`).
+
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.

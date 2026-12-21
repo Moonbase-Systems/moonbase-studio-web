@@ -51,6 +51,7 @@ const connected = (
   recording: options.recording ?? null,
   benchmark,
   media: null,
+  modules: null,
   windows: null,
 });
 
