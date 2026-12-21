@@ -6,7 +6,8 @@
         "asset": "{platform} · {kind}",
         "kind": {
           "archive": "ZIP",
-          "installer": "installer"
+          "installer": "installer",
+          "tarball": "tar.gz"
         },
         "label": "Download Bridge",
         "mobileNote": "Bridge runs on a computer. Open this page on Windows to download it.",

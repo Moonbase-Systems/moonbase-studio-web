@@ -11,13 +11,13 @@ import type {
 /* The order of the buttons; the first one is the default download. */
 const OS_ORDER: BridgeOs[] = ['windows', 'macos', 'linux'];
 const ARCH_ORDER: BridgeArch[] = ['x64', 'arm64'];
-const KIND_ORDER: BridgeAssetKind[] = ['installer', 'archive'];
+const KIND_ORDER: BridgeAssetKind[] = ['installer', 'archive', 'tarball'];
 
 const TAG_PATTERN = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/;
 /* The part after `moonbase-bridge-<version>-`. Checksums and `-dev` builds do not match. */
-const TARGET_PATTERN =
-  /^(windows|macos|linux)-(x64|arm64)(-setup\.exe|\.dmg|\.deb|\.AppImage|\.zip|\.tar\.gz|\.tar\.xz)$/;
-const ARCHIVE_EXTENSIONS = new Set(['.zip', '.tar.gz', '.tar.xz']);
+const TARGET_PATTERN = /^(windows|macos|linux)-(x64|arm64)(-setup\.exe|\.dmg|\.AppImage|\.zip|\.tar\.gz)$/;
+/* One label per extension family; any other match is an installer. */
+const ARCHIVE_KINDS: Partial<Record<string, BridgeAssetKind>> = { '.zip': 'archive', '.tar.gz': 'tarball' };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -37,7 +37,7 @@ const parseAsset = (value: unknown, version: string): BridgeAsset | null => {
   return {
     os: match[1] as BridgeOs,
     arch: match[2] as BridgeArch,
-    kind: ARCHIVE_EXTENSIONS.has(match[3]!) ? 'archive' : 'installer',
+    kind: ARCHIVE_KINDS[match[3]!] ?? 'installer',
     fileName: value.name,
     url,
   };

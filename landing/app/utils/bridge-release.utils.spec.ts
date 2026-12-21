@@ -43,7 +43,7 @@ describe('parseBridgeRelease', () => {
   it('picks up new systems and orders them, installers first', () => {
     const payload = release('v1.0.0', [
       'moonbase-bridge-1.0.0-linux-arm64.tar.gz',
-      'moonbase-bridge-1.0.0-linux-x64.tar.xz',
+      'moonbase-bridge-1.0.0-linux-x64.tar.gz',
       'moonbase-bridge-1.0.0-linux-x64.AppImage',
       'moonbase-bridge-1.0.0-macos-arm64.dmg',
       'moonbase-bridge-1.0.0-windows-x64.zip',
@@ -57,8 +57,8 @@ describe('parseBridgeRelease', () => {
       'windows-arm64-installer',
       'macos-arm64-installer',
       'linux-x64-installer',
-      'linux-x64-archive',
-      'linux-arm64-archive',
+      'linux-x64-tarball',
+      'linux-arm64-tarball',
     ]);
   });
 

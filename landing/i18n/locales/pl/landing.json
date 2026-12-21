@@ -6,7 +6,8 @@
         "asset": "{platform} · {kind}",
         "kind": {
           "archive": "ZIP",
-          "installer": "instalator"
+          "installer": "instalator",
+          "tarball": "tar.gz"
         },
         "label": "Pobierz Bridge",
         "mobileNote": "Bridge działa na komputerze. Otwórz tę stronę na Windowsie, żeby go pobrać.",

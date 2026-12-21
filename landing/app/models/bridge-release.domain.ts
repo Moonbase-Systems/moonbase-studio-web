@@ -1,6 +1,6 @@
 export type BridgeOs = 'windows' | 'macos' | 'linux';
 export type BridgeArch = 'x64' | 'arm64';
-export type BridgeAssetKind = 'installer' | 'archive';
+export type BridgeAssetKind = 'installer' | 'archive' | 'tarball';
 
 export type BridgeAsset = {
   os: BridgeOs;
