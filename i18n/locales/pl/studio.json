@@ -399,6 +399,7 @@
         "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
         "operatorPick": "Scenę wybrał operator. Automat może ją zmienić po {seconds} s ujęcia.",
         "paused": "Na Programie jest scena spoza realizatora, więc automat czeka. Oceny dalej się liczą.",
+        "pausedHold": "Automat wstrzymany. Ujęcie zostaje, oceny dalej się liczą.",
         "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
         "silenceWide": "Powód: nikt nie mówi, więc ujęcie ogólne.",
         "speaker": "Powód: mówi {person}.",

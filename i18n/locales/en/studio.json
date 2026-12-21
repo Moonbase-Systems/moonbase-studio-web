@@ -399,6 +399,7 @@
         "operator": "The operator picks the scene. The director keeps scoring.",
         "operatorPick": "The operator chose this scene. The director may change it after {seconds} s.",
         "paused": "A scene outside the director is on Program, so the director waits. Scores still update.",
+        "pausedHold": "Auto is paused. The shot stays; scores still update.",
         "score": "Reason: no scene shows the speaker, the highest score won.",
         "silenceWide": "Reason: nobody speaks, so a wide shot.",
         "speaker": "Reason: {person} is speaking.",
