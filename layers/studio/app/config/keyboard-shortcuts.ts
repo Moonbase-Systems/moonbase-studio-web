@@ -45,6 +45,8 @@ export const KEYBOARD_SHORTCUT_BINDINGS: ShortcutBinding[] = [
   { kind: 'key', actionId: 'audio.pushToTalk', binding: { key: '`' } },
   /** Hold to mute the selected preview channel, then restore the previous mute. */
   { kind: 'key', actionId: 'audio.pushToMute', binding: { key: '\\' } },
+  /** Studio view only: back to the start view of the studio plan (both projections). */
+  { kind: 'key', actionId: 'plan.resetView', binding: { key: 'Home' } },
 ];
 
 export const shortcutBindingsForAction = (actionId: ShortcutActionId): ShortcutBinding[] =>

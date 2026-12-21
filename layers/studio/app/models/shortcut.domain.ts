@@ -34,7 +34,8 @@ export type ShortcutActionId =
   | 'layer.toFront'
   | 'layer.toBack'
   | 'layer.group'
-  | 'layer.ungroup';
+  | 'layer.ungroup'
+  | 'plan.resetView';
 
 export type ShortcutModifier = 'mod' | 'shift' | 'alt' | 'ctrl' | 'meta';
 

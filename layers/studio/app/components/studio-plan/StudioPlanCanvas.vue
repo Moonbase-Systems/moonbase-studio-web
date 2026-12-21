@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import type { StudioPlanRotation } from '../../application/studio-plan-gizmo';
 import type { StudioPlanProjection } from '../../application/studio-plan-layout';
 import { toStudioPlanModel } from '../../application/studio-plan-model';
 import { roundMeters } from '../../application/studio-plan-view';
+import { isDialogTarget, isEditableTarget } from '../../composables/useDocumentShortcuts';
 import type { StudioPlanRenderer } from '../../infrastructure/three/studio-plan-renderer';
 import { rgbTripletToHex, type StudioPlanColors } from '../../infrastructure/three/three-colors';
 import type { StudioItemRef } from '../../models/editor.domain';
 import type { FloorPoint } from '../../models/studio.domain';
+import { useShortcutStore } from '../../store/shortcut.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioPlanNavigator from './StudioPlanNavigator.vue';
 
@@ -14,10 +17,17 @@ const emit = defineEmits<{ 'update:view': [view: StudioPlanProjection] }>();
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const shortcuts = useShortcutStore();
 
 const host = ref<HTMLElement | null>(null);
 const webglMissing = ref(false);
 let renderer: StudioPlanRenderer | null = null;
+/** Rotation of the view camera, for the gizmo. `null` until the first frame and without WebGL. */
+const rotation = shallowRef<StudioPlanRotation | null>(null);
+
+function resetView() {
+  renderer?.resetView();
+}
 let disposed = false;
 
 /** Written here, in a `.vue` file, so that Tailwind finds the classes. */
@@ -94,7 +104,30 @@ function endGesture() {
   }
 }
 
+/**
+ * Home resets the view of the plan. Only in the Studio view (this component lives there), not in a
+ * field or a dialog, and not when a control already used Home (tabs, sliders call preventDefault).
+ */
+function onKeyDown(event: KeyboardEvent) {
+  if (
+    !renderer ||
+    event.defaultPrevented ||
+    event.repeat ||
+    store.gestureActive ||
+    isEditableTarget(event.target) ||
+    isDialogTarget(event.target)
+  ) {
+    return;
+  }
+  if (!shortcuts.matchesKey(event, 'plan.resetView')) {
+    return;
+  }
+  event.preventDefault();
+  resetView();
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', onKeyDown);
   const colors = readColors();
   if (!colors || !host.value) {
     return;
@@ -116,6 +149,9 @@ onMounted(async () => {
         },
         dragMove: (ref, position) => scheduleWrite({ kind: 'position', ref, position }),
         rotateMove: (cameraId, rotationDeg) => scheduleWrite({ kind: 'rotation', cameraId, rotationDeg }),
+        viewChange: (next) => {
+          rotation.value = next;
+        },
         dragEnd: () => {
           writePending();
           endGesture();
@@ -132,6 +168,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeyDown);
   disposed = true;
   // A gesture cut short by leaving the view keeps what was done, as one step.
   writePending();
@@ -170,9 +207,12 @@ watch(
     </div>
     <!-- A sibling of the image, not a child: the children of an image are not interactive for a screen reader. -->
     <StudioPlanNavigator
+      v-if="rotation"
       :view="view"
+      :rotation="rotation"
       class="right-x-sm top-x-sm absolute"
       @update:view="emit('update:view', $event)"
+      @reset="resetView"
     />
   </div>
 </template>

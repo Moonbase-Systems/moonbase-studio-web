@@ -568,6 +568,7 @@
         "renameCommit": "Zatwierdź nazwę",
         "reorderDown": "Warstwa niżej",
         "reorderUp": "Warstwa wyżej",
+        "resetView": "Reset widoku planu studia",
         "save": "Zapisz projekt",
         "selectAll": "Zaznacz wszystkie warstwy",
         "selectionRange": "Zaznacz zakres",
@@ -933,6 +934,23 @@
           "offAir": "Poza anteną",
           "onAir": "Na antenie",
           "preview": "Podgląd"
+        }
+      },
+      "navigator": {
+        "axis": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "label": "Kierunek patrzenia, rzut: {view}",
+        "reset": "Reset",
+        "resetHint": "Wróć do widoku podstawowego w obu rzutach (Home)",
+        "resetLabel": "Reset widoku",
+        "toPerspective": "Perspektywa",
+        "toTop": "Z góry, oś Y",
+        "view": {
+          "perspective": "perspektywa",
+          "top": "z góry"
         }
       },
       "panel": {

@@ -568,6 +568,7 @@
         "renameCommit": "Commit rename",
         "reorderDown": "Layer backward",
         "reorderUp": "Layer forward",
+        "resetView": "Reset the studio plan view",
         "save": "Save project",
         "selectAll": "Select all layers",
         "selectionRange": "Select range",
@@ -933,6 +934,23 @@
           "offAir": "Off air",
           "onAir": "On air",
           "preview": "Preview"
+        }
+      },
+      "navigator": {
+        "axis": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "label": "View direction, projection: {view}",
+        "reset": "Reset",
+        "resetHint": "Back to the start view in both projections (Home)",
+        "resetLabel": "Reset view",
+        "toPerspective": "Perspective",
+        "toTop": "Top, Y axis",
+        "view": {
+          "perspective": "perspective",
+          "top": "top"
         }
       },
       "panel": {
