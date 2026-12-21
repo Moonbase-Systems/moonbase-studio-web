@@ -1,1 +1,230 @@
-{ "landing": { "meta": { "title": "MoonBase" }, "placeholder": { "title": "Coming soon." } } }
+{
+  "landing": {
+    "bridge": {
+      "download": {
+        "allReleases": "All releases on GitHub",
+        "asset": "{platform} · {kind}",
+        "kind": {
+          "archive": "ZIP",
+          "installer": "installer"
+        },
+        "label": "Download Bridge",
+        "mobileNote": "Bridge runs on a computer. Open this page on Windows to download it.",
+        "note": "The version number and files load automatically from the latest GitHub release.",
+        "version": "{version} · latest release"
+      },
+      "engineAlt": "Rocket engine firing on a test stand",
+      "label": "02 · Bridge · engine",
+      "metrics": {
+        "bitrate": {
+          "label": "Bitrate",
+          "unit": "kb/s",
+          "value": "6,000"
+        },
+        "cpu": {
+          "label": "CPU",
+          "unit": "%",
+          "value": "18"
+        },
+        "frames": {
+          "label": "Frames",
+          "unit": "fps",
+          "value": "60"
+        },
+        "latency": {
+          "label": "Latency",
+          "unit": "s",
+          "value": "2.4"
+        }
+      },
+      "os": {
+        "windows": "Windows"
+      },
+      "rows": {
+        "encoder": {
+          "text": "It tests the hardware encoders on your system and uses the ones that work.",
+          "title": "Picks the encoder itself"
+        },
+        "sourceLoss": {
+          "text": "One camera goes dark, the stream keeps going.",
+          "title": "Losing a source doesn't stop the program"
+        },
+        "studioClosed": {
+          "text": "The program keeps running, and editing works without Bridge too.",
+          "title": "Closing Studio doesn't end the stream"
+        }
+      },
+      "sample": "Sample readout",
+      "text": "Bridge runs locally next to Studio. It opens cameras, microphones, screens and files, composes one program picture and sends it over RTMP.",
+      "title": "The engine that carries the program."
+    },
+    "commander": {
+      "label": "03 · Commander · cockpit",
+      "modules": {
+        "core": {
+          "label": "Core",
+          "title": "7-inch touch screen"
+        },
+        "deck": {
+          "label": "Deck",
+          "title": "Keys with displays"
+        },
+        "strip": {
+          "label": "Strip",
+          "title": "Faders and encoders"
+        }
+      },
+      "slot": "Commander render",
+      "text": "A modular control surface for Studio. Modules join through contacts, with no cables between them, so you arrange it the way you work.",
+      "title": "A control surface that docks like a station."
+    },
+    "common": {
+      "comingSoon": "Coming soon",
+      "downloadBridge": "Download Bridge",
+      "github": "GitHub",
+      "openStudio": "Open Studio"
+    },
+    "finale": {
+      "alt": "Earth above the Moon's horizon",
+      "label": "Landing",
+      "license": "Open source · MIT or Apache-2.0",
+      "title": "The base is ready. Go live."
+    },
+    "footer": {
+      "credit": "Video and photos: NASA",
+      "disclaimer": "MoonBase is not affiliated with or endorsed by NASA.",
+      "label": "Footer navigation"
+    },
+    "hero": {
+      "hologram": "Hologram · Saturn V",
+      "label": "Virtual broadcast studio",
+      "lead": "MoonBase combines a scene editor in the browser, a local broadcast engine and a hardware control surface.",
+      "modules": {
+        "bridge": {
+          "state": "Download",
+          "title": "Local engine that sends the program"
+        },
+        "commander": {
+          "title": "Modular control surface"
+        },
+        "studio": {
+          "state": "In the browser",
+          "title": "Scene editor and control room in the browser"
+        }
+      },
+      "platform": "{platform} · {version}",
+      "title": "A broadcast studio that launches from your browser."
+    },
+    "launch": {
+      "countdown": "T− 00:03",
+      "drawing": "Hologram of a rocket lifting off",
+      "label": "Transition · ignition and liftoff",
+      "line": "Three, two, one.",
+      "progress": "Scroll progress"
+    },
+    "meta": {
+      "description": "MoonBase combines a scene editor in the browser, a local broadcast engine and a hardware control surface.",
+      "siteName": "MoonBase",
+      "title": "MoonBase – virtual broadcast studio"
+    },
+    "nav": {
+      "bridge": "Bridge",
+      "commander": "Commander",
+      "label": "Main navigation",
+      "menu": "Menu",
+      "otherLanguage": "PL",
+      "otherLanguageLabel": "Wersja polska",
+      "skip": "Skip to content",
+      "studio": "Studio"
+    },
+    "placeholder": {
+      "title": "Coming soon."
+    },
+    "products": {
+      "bridge": {
+        "label": "02 · Bridge"
+      },
+      "commander": {
+        "label": "03 · Commander"
+      },
+      "studio": {
+        "label": "01 · Studio"
+      }
+    },
+    "separation": {
+      "alt": "Earth seen from an onboard camera after stage separation",
+      "label": "Transition · stage separation",
+      "line": "Studio stays in the browser. The engine flies on."
+    },
+    "studio": {
+      "caption": {
+        "layer": "Layer 01 · preview",
+        "layers": "Layers: scene · sources · mixer"
+      },
+      "label": "01 · Studio · mission control",
+      "mock": {
+        "camera": "Camera {number}",
+        "label": "Studio screenshot",
+        "levels": "Levels",
+        "live": "Live",
+        "plan": "Studio plan",
+        "program": "Program",
+        "project": "Podcast, episode 12",
+        "scenes": "Scenes"
+      },
+      "rows": {
+        "mixer": {
+          "text": "Levels for every channel and effects in one place.",
+          "title": "Audio mixer"
+        },
+        "preview": {
+          "text": "What you see on the canvas goes on air.",
+          "title": "Program preview"
+        },
+        "scenes": {
+          "text": "Cameras, screens, images, text and web pages in one scene.",
+          "title": "Scenes and layers"
+        },
+        "standalone": {
+          "text": "Editing and saving a project don't need Bridge.",
+          "title": "Works on its own"
+        }
+      },
+      "text": "Build scenes from layers, mix the sound and watch the program preview. Nothing to install.",
+      "title": "A control room in a browser tab."
+    },
+    "system": {
+      "label": "Mission plan",
+      "nodes": {
+        "bridge": "Composes picture and sound, sends the stream",
+        "commander": "Physical keys, faders and a screen",
+        "studio": "Builds scenes and controls the program"
+      },
+      "output": {
+        "label": "Live",
+        "protocol": "RTMP",
+        "title": "One program picture"
+      },
+      "rocket": {
+        "cockpit": "Commander · cockpit",
+        "control": "Studio · mission control",
+        "engine": "Bridge · engine",
+        "label": "3D model · Saturn V"
+      },
+      "sources": {
+        "cameras": "Cameras",
+        "files": "Video files",
+        "label": "Sources",
+        "microphones": "Microphones",
+        "screens": "Screens"
+      },
+      "text": "Studio describes what goes on air. Bridge runs it on your computer. Commander puts all of it under your fingers.",
+      "title": "Three parts, one picture on air."
+    },
+    "translunar": {
+      "alt": "Spacecraft, the Moon and a small Earth in the distance",
+      "label": "Transition · flight to the Moon",
+      "line": "Course set for the Moon."
+    }
+  }
+}

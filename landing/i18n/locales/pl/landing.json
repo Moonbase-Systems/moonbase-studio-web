@@ -1,1 +1,230 @@
-{ "landing": { "meta": { "title": "MoonBase" }, "placeholder": { "title": "Strona w przygotowaniu." } } }
+{
+  "landing": {
+    "bridge": {
+      "download": {
+        "allReleases": "Wszystkie wydania na GitHubie",
+        "asset": "{platform} · {kind}",
+        "kind": {
+          "archive": "ZIP",
+          "installer": "instalator"
+        },
+        "label": "Pobierz Bridge",
+        "mobileNote": "Bridge działa na komputerze. Otwórz tę stronę na Windowsie, żeby go pobrać.",
+        "note": "Numer wersji i pliki pobierają się automatycznie z ostatniego wydania na GitHubie.",
+        "version": "{version} · ostatnie wydanie"
+      },
+      "engineAlt": "Pracujący silnik rakietowy na stanowisku testowym",
+      "label": "02 · Bridge · silnik",
+      "metrics": {
+        "bitrate": {
+          "label": "Bitrate",
+          "unit": "kb/s",
+          "value": "6 000"
+        },
+        "cpu": {
+          "label": "CPU",
+          "unit": "%",
+          "value": "18"
+        },
+        "frames": {
+          "label": "Klatki",
+          "unit": "kl./s",
+          "value": "60"
+        },
+        "latency": {
+          "label": "Opóźnienie",
+          "unit": "s",
+          "value": "2,4"
+        }
+      },
+      "os": {
+        "windows": "Windows"
+      },
+      "rows": {
+        "encoder": {
+          "text": "Sprawdza kodery sprzętowe w systemie i używa tych, które działają.",
+          "title": "Sam dobiera koder"
+        },
+        "sourceLoss": {
+          "text": "Jedna kamera gaśnie, transmisja trwa.",
+          "title": "Utrata źródła nie zatrzymuje programu"
+        },
+        "studioClosed": {
+          "text": "Program leci dalej, a edycja działa też bez Bridge'a.",
+          "title": "Zamknięcie Studia nie przerywa transmisji"
+        }
+      },
+      "sample": "Przykładowy odczyt",
+      "text": "Bridge działa lokalnie obok Studia. Otwiera kamery, mikrofony, ekrany i pliki, składa jeden obraz programu i wysyła go przez RTMP.",
+      "title": "Silnik, który niesie program."
+    },
+    "commander": {
+      "label": "03 · Commander · kokpit",
+      "modules": {
+        "core": {
+          "label": "Rdzeń",
+          "title": "Ekran dotykowy 7 cali"
+        },
+        "deck": {
+          "label": "Deck",
+          "title": "Klawisze z wyświetlaczami"
+        },
+        "strip": {
+          "label": "Strip",
+          "title": "Suwaki i enkodery"
+        }
+      },
+      "slot": "Render Commandera",
+      "text": "Modułowy pulpit realizatora dla Studia. Moduły łączą się stykami, bez kabli między nimi, więc układasz go tak, jak pracujesz.",
+      "title": "Pulpit, który składa się jak stacja."
+    },
+    "common": {
+      "comingSoon": "W przygotowaniu",
+      "downloadBridge": "Pobierz Bridge",
+      "github": "GitHub",
+      "openStudio": "Otwórz Studio"
+    },
+    "finale": {
+      "alt": "Ziemia nad horyzontem Księżyca",
+      "label": "Lądowanie",
+      "license": "Otwarty kod · MIT lub Apache-2.0",
+      "title": "Baza gotowa. Zacznij nadawać."
+    },
+    "footer": {
+      "credit": "Filmy i zdjęcia: NASA",
+      "disclaimer": "MoonBase nie jest powiązany z NASA ani przez nią wspierany.",
+      "label": "Nawigacja w stopce"
+    },
+    "hero": {
+      "hologram": "Hologram · Saturn V",
+      "label": "Wirtualne studio transmisji",
+      "lead": "MoonBase łączy edytor scen w przeglądarce, lokalny silnik nadawczy i sprzętowy pulpit realizatora.",
+      "modules": {
+        "bridge": {
+          "state": "Do pobrania",
+          "title": "Lokalny silnik, który nadaje program"
+        },
+        "commander": {
+          "title": "Modułowy pulpit realizatora"
+        },
+        "studio": {
+          "state": "W przeglądarce",
+          "title": "Edytor scen i reżyserka w przeglądarce"
+        }
+      },
+      "platform": "{platform} · {version}",
+      "title": "Studio transmisji, które startuje z przeglądarki."
+    },
+    "launch": {
+      "countdown": "T− 00:03",
+      "drawing": "Hologram startującej rakiety",
+      "label": "Przejście · zapłon i start",
+      "line": "Trzy, dwa, jeden.",
+      "progress": "Postęp przewijania"
+    },
+    "meta": {
+      "description": "MoonBase łączy edytor scen w przeglądarce, lokalny silnik nadawczy i sprzętowy pulpit realizatora.",
+      "siteName": "MoonBase",
+      "title": "MoonBase – wirtualne studio transmisji"
+    },
+    "nav": {
+      "bridge": "Bridge",
+      "commander": "Commander",
+      "label": "Nawigacja główna",
+      "menu": "Menu",
+      "otherLanguage": "EN",
+      "otherLanguageLabel": "English version",
+      "skip": "Przejdź do treści",
+      "studio": "Studio"
+    },
+    "placeholder": {
+      "title": "Strona w przygotowaniu."
+    },
+    "products": {
+      "bridge": {
+        "label": "02 · Bridge"
+      },
+      "commander": {
+        "label": "03 · Commander"
+      },
+      "studio": {
+        "label": "01 · Studio"
+      }
+    },
+    "separation": {
+      "alt": "Ziemia widziana z kamery pokładowej po odłączeniu członu",
+      "label": "Przejście · odłączenie członu",
+      "line": "Studio zostaje w przeglądarce. Dalej leci silnik."
+    },
+    "studio": {
+      "caption": {
+        "layer": "Warstwa 01 · podgląd",
+        "layers": "Warstwy: scena · źródła · mikser"
+      },
+      "label": "01 · Studio · centrum kontroli",
+      "mock": {
+        "camera": "Kamera {number}",
+        "label": "Zrzut ekranu Studio",
+        "levels": "Poziomy",
+        "live": "Na żywo",
+        "plan": "Plan studia",
+        "program": "Program",
+        "project": "Podcast, odcinek 12",
+        "scenes": "Sceny"
+      },
+      "rows": {
+        "mixer": {
+          "text": "Poziomy każdego kanału i efekty w jednym miejscu.",
+          "title": "Mikser dźwięku"
+        },
+        "preview": {
+          "text": "To, co widzisz na płótnie, idzie na antenę.",
+          "title": "Podgląd programu"
+        },
+        "scenes": {
+          "text": "Kamery, ekrany, obrazy, tekst i strony WWW w jednej scenie.",
+          "title": "Sceny i warstwy"
+        },
+        "standalone": {
+          "text": "Edycja i zapis projektu nie wymagają Bridge'a.",
+          "title": "Działa też samo"
+        }
+      },
+      "text": "Układasz sceny z warstw, miksujesz dźwięk i widzisz podgląd programu. Bez instalacji.",
+      "title": "Reżyserka w karcie przeglądarki."
+    },
+    "system": {
+      "label": "Plan misji",
+      "nodes": {
+        "bridge": "Składa obraz i dźwięk, wysyła transmisję",
+        "commander": "Fizyczne klawisze, suwaki i ekran",
+        "studio": "Układa sceny i steruje programem"
+      },
+      "output": {
+        "label": "Na żywo",
+        "protocol": "RTMP",
+        "title": "Jeden obraz programu"
+      },
+      "rocket": {
+        "cockpit": "Commander · kokpit",
+        "control": "Studio · kontrola lotów",
+        "engine": "Bridge · silnik",
+        "label": "Model 3D · Saturn V"
+      },
+      "sources": {
+        "cameras": "Kamery",
+        "files": "Pliki wideo",
+        "label": "Źródła",
+        "microphones": "Mikrofony",
+        "screens": "Ekrany"
+      },
+      "text": "Studio opisuje, co ma być na antenie. Bridge to wykonuje na Twoim komputerze. Commander daje to wszystko pod palce.",
+      "title": "Trzy elementy, jeden obraz na antenie."
+    },
+    "translunar": {
+      "alt": "Statek kosmiczny, Księżyc i mała Ziemia w oddali",
+      "label": "Przejście · lot w stronę Księżyca",
+      "line": "Kurs na Księżyc."
+    }
+  }
+}
