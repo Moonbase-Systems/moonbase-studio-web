@@ -13,7 +13,7 @@ const store = useStudioSessionStore();
 const ready = ref(false);
 const route = useRoute();
 
-/** ?director=demo shows the director bar without Bridge, for screenshots (the director runs on Windows only). */
+/** ?director=demo shows the director bar without Bridge, for screenshots (the director runs on Windows only). With &paused=1 an operator pick outside the director's scenes pauses it. */
 const directorPreview = ref<DirectorStatePayload>(structuredClone(INITIAL_DIRECTOR_STATE));
 if (route.query.director === 'demo') {
   provide(DIRECTOR_PREVIEW_KEY, directorPreview);
@@ -198,6 +198,18 @@ onMounted(() => {
   buildMockupStudio();
   if (route.query.director === 'demo') {
     directorPreview.value = buildDirectorDemo();
+    if (route.query.paused === '1') {
+      // "Przerwa" has no layers, so the director never evaluates it: a pick there pauses auto.
+      const pause = store.project?.scenes.find((scene) => scene.name === 'Przerwa');
+      if (pause) {
+        directorPreview.value = {
+          ...directorPreview.value,
+          mode: 'auto',
+          paused: true,
+          decision: { sceneId: pause.id, at: new Date().toISOString(), reason: { code: 'operator' } },
+        };
+      }
+    }
   }
   store.setWorkspaceView('studio');
   // ?select=camera|person|microphone opens the first item of that kind, for screenshots.
