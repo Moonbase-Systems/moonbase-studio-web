@@ -29,6 +29,11 @@ export default withNuxt([
       ],
     },
   },
+  {
+    // The landing is a second Nuxt root; @nuxt/eslint only knows Studio's pages and layouts.
+    files: ['landing/app/app.vue', 'landing/app/pages/**/*.vue', 'landing/app/layouts/**/*.vue'],
+    rules: { 'vue/multi-word-component-names': 'off' },
+  },
   globalIgnores([
     'coverage/**',
     'layers/studio/app/models/bridge/contract.generated.ts',

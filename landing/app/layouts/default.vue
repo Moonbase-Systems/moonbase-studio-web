@@ -1,4 +1,3 @@
-<!-- eslint-disable vue/multi-word-component-names -->
 <script lang="ts" setup>
 const head = useLocaleHead();
 const { t } = useI18n();

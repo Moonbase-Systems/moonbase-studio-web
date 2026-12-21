@@ -1,2 +1,4 @@
 coverage/**
 live-css/**
+# `nuxt generate landing` leaves landing/dist, a symlink to the generated site.
+**/dist/**
