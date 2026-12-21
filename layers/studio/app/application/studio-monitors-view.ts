@@ -2,6 +2,7 @@ import type { DirectorDecision } from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
 import type { CameraShot } from '../models/studio.domain';
 import { evaluatedSceneIds, sceneShot } from './director-bar-view';
+import type { DirectorDeckView } from './director-deck-view';
 
 type MonitorProject = Pick<Project, 'scenes' | 'studio'>;
 
@@ -79,4 +80,31 @@ export const nextPreviewSource = (input: { connected: boolean; next: MonitorNext
     return { kind: 'placeholder', reason: 'no-scene' };
   }
   return { kind: 'placeholder', reason: 'needs-newer-bridge' };
+};
+
+/**
+ * Turns the desk's "Next" (part K2) into the words of the "Next" monitor; the desk computes, this only maps.
+ * A paused auto waits for resume, a scene past the threshold counts down the shot lock (`0` when Bridge
+ * switches at once), any other scene lacks `gap` of score.
+ */
+export const monitorNextOf = (
+  deck: Pick<DirectorDeckView, 'next' | 'note' | 'countdownMs' | 'gap'>,
+  project: Pick<Project, 'scenes' | 'studio'>,
+): MonitorNext | null => {
+  const next = deck.next;
+  if (next === null) {
+    return null;
+  }
+  const name = next.name || (project.scenes.find((scene) => scene.id === next.sceneId)?.name ?? null);
+  const base = { sceneId: next.sceneId, name: name || null, shot: next.shot ?? sceneShot(project, next.sceneId) };
+  switch (deck.note) {
+    case 'pausedOutside':
+    case 'pausedReady':
+    case 'pausedShort':
+      return { ...base, wait: { kind: 'resume' } };
+    case 'ready':
+      return { ...base, wait: { kind: 'in', ms: Math.max(0, deck.countdownMs ?? 0) } };
+    default:
+      return { ...base, wait: { kind: 'short', missing: Math.max(0, deck.gap ?? 0) } };
+  }
 };

@@ -2,11 +2,13 @@
 import { programView } from '../../application/program-view';
 import {
   type MonitorNext,
+  monitorNextOf,
   nextPreviewSource,
   type ProgramMonitorView,
   programMonitorView,
 } from '../../application/studio-monitors-view';
 import { useDirector } from '../../composables/useDirector';
+import { useDirectorDeck } from '../../composables/useDirectorDeck';
 import { outputFrame } from '../../models/output-profile.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -59,8 +61,9 @@ const program = computed<ProgramMonitorView | null>(() => {
   });
 });
 
-// Part K2 computes the next scene (`director-deck-view.ts`); commit 4 of plan-K4-opus.md wires it here.
-const next = computed<MonitorNext | null>(() => null);
+// Part K2 computes the next scene for the desk; the monitor only words it.
+const { deck } = useDirectorDeck();
+const next = computed<MonitorNext | null>(() => (store.project ? monitorNextOf(deck.value, store.project) : null));
 const source = computed(() => nextPreviewSource({ connected: bridge.isOnline, next: next.value }));
 
 const aspect = computed(() => {

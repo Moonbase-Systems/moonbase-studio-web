@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DirectorDecision } from '../models/bridge/contract.generated';
 import type { SceneElement } from '../models/scene-element.domain';
 import type { StudioCamera, VirtualStudio } from '../models/studio.domain';
-import { type MonitorNext, nextPreviewSource, programMonitorView } from './studio-monitors-view';
+import { type MonitorNext, monitorNextOf, nextPreviewSource, programMonitorView } from './studio-monitors-view';
 
 const NOW = Date.parse('2026-12-21T12:00:30.000Z');
 
@@ -122,5 +122,41 @@ describe('nextPreviewSource', () => {
       kind: 'placeholder',
       reason: 'needs-newer-bridge',
     });
+  });
+});
+
+describe('monitorNextOf', () => {
+  const deckOf = (
+    note: Parameters<typeof monitorNextOf>[0]['note'],
+    extra: { countdownMs?: number | null; gap?: number | null; name?: string } = {},
+  ) => ({
+    next: { sceneId: 's-anna', name: extra.name ?? 'Anna', shot: 'close' as const },
+    note,
+    countdownMs: extra.countdownMs ?? null,
+    gap: extra.gap ?? null,
+  });
+
+  it('is null without a next scene', () => {
+    expect(monitorNextOf({ next: null, note: 'none', countdownMs: null, gap: null }, project)).toBeNull();
+  });
+
+  it('counts down the shot lock of a scene past the threshold', () => {
+    expect(monitorNextOf(deckOf('ready', { countdownMs: 2400 }), project)?.wait).toEqual({ kind: 'in', ms: 2400 });
+  });
+
+  it('switches at once when no lock runs', () => {
+    expect(monitorNextOf(deckOf('ready'), project)?.wait).toEqual({ kind: 'in', ms: 0 });
+  });
+
+  it('shows the missing score of a scene below the threshold', () => {
+    expect(monitorNextOf(deckOf('short', { gap: 0.12 }), project)?.wait).toEqual({ kind: 'short', missing: 0.12 });
+  });
+
+  it.each(['pausedOutside', 'pausedReady', 'pausedShort'] as const)('waits for resume when %s', (note) => {
+    expect(monitorNextOf(deckOf(note, { gap: 0.3 }), project)?.wait).toEqual({ kind: 'resume' });
+  });
+
+  it('takes the name from the document when the desk has none', () => {
+    expect(monitorNextOf(deckOf('ready', { name: '' }), project)).toMatchObject({ name: 'Anna', shot: 'close' });
   });
 });
