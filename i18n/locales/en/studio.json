@@ -284,6 +284,16 @@
       "project": "Creating project",
       "session": "Initializing session"
     },
+    "bridgeDownload": {
+      "download": "Download Bridge",
+      "downloadVersion": "Download Bridge {version}",
+      "newer": "Bridge {version} is available.",
+      "opensGithub": "(opens GitHub)",
+      "opensNewTab": "(opens in a new tab)",
+      "update": "Update to {version}",
+      "updateUnknown": "Update Bridge",
+      "windowsOnly": "Bridge is only available for Windows x64 for now."
+    },
     "bridgeRecording": {
       "close": "Close",
       "error": {
@@ -1359,7 +1369,6 @@
         "bodyIncompatible": "The installed Bridge {version} does not match this Studio. Update Bridge to open the virtual studio.",
         "bodyNoDirector": "This Bridge has no director yet. Update Bridge to open the virtual studio.",
         "close": "Close",
-        "download": "Download Bridge",
         "eyebrow": "Requires Bridge",
         "title": "The virtual studio needs Bridge"
       },

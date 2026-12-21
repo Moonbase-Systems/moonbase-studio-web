@@ -117,6 +117,8 @@ export const useUserSessionStore = defineStore(
 
 All client requests go to `/api/*` on the Nuxt server. The catch-all route `server/api/[...path].ts` proxies them to the private `API_BASE_URL`. This hides the backend URL from the client and avoids CORS issues.
 
+Besides the `/api/*` proxy there is one more server route, `/bridge-release.json` (ADR-014). It is the only request the Studio server makes to an outside service (GitHub Releases).
+
 The `$api` plugin (client + server) is a `$fetch` instance with:
 
 - `baseURL` set to `PUBLIC_API_BASE_URL` (defaults to `/api`)
