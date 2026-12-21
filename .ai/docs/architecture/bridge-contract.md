@@ -115,6 +115,15 @@ The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With
 
 The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeckBar`) computes Next, the score gap to the switch threshold, the rocket positions and the countdown in `director-deck-view.ts` from `scores`, `decision.at` and the document limits, with the same tie and tolerance as Bridge (`decide.rs`). Bridge sends no forecast; after a resume or a project load `decision.at` can be later than the start of the shot lock, so the countdown may run long. Rockets and satellites send `program.setScene { keepAuto: true }` through `useDirector().pickScene`. "Pause auto" sends `director.pause` (contract 1.18, `bridgePausesDirector`); with an older Bridge the button is inactive. After that pause "Back to auto" keeps the shot lock, so the countdown stays right; after a pause by a scene outside the director it may still run long.
 
+## Global hotkeys (contract 1.19)
+
+`global_hotkeys` in `capabilities.features` means Bridge switches Program on a key pressed in any program (Windows only). Bridge is the source of truth: it keeps the list in its data folder and Studio stores nothing of it, neither in the project nor in the browser.
+
+- `hotkeys.state` goes through the reducer: `connected.hotkeys`, `null` until the first event and after each new handshake. It arrives after the snapshot and after every accepted `hotkeys.set`, to every tab.
+- `parseServerFrame` checks `enabled` and each binding (`action`, `keys`, `registered`); a malformed frame is dropped.
+- Opcje → Skróty (`StudioGlobalHotkeys`, logic in `global-hotkeys-view.ts`) sends the whole list with `hotkeys.set` on every change and waits for the next `hotkeys.state`. `enabled` with `registered: false` means another program holds the keys. Without the feature Studio sends nothing.
+- The keys are checked before sending with the rules of Bridge. The default list in Studio is compared with the example `hotkeys-state-default.json` in a test, and `studio-room` numbers the scenes the same way on both sides.
+
 ## Director packages (contract 1.16)
 
 `director_modules` in `capabilities.features` means Bridge downloads analysis packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
