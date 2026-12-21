@@ -24,10 +24,11 @@ const METER_CELLS = 7;
     :aria-label="t('landing.studio.mock.label')"
     class="bg-surface flex aspect-[16/10] w-full flex-col overflow-hidden"
   >
-    <div class="h-control gap-x-sm border-line px-x-sm flex shrink-0 items-center border-b">
+    <div class="h-control border-line px-x-sm gap-xxx-sm flex shrink-0 items-center border-b lg:gap-[1.2rem]">
+      <!-- The logo has no size this small; the mock needs it so the project name fits on the phone. -->
       <BrandLogo
         size="small"
-        class="text-accent"
+        class="text-accent !text-[1.4rem] lg:!text-[1.6rem]"
       />
       <span class="text-body-x-sm text-on-surface overflow-hidden whitespace-nowrap">
         {{ t('landing.studio.mock.project') }}
@@ -39,7 +40,7 @@ const METER_CELLS = 7;
       />
     </div>
     <div class="flex min-h-0 flex-1">
-      <div class="gap-xxx-sm border-line p-x-sm flex flex-[0_0_26%] flex-col overflow-hidden border-r">
+      <div class="gap-tiny lg:gap-xxx-sm border-line p-x-sm flex flex-[0_0_26%] flex-col overflow-hidden border-r">
         <LandingLabel>{{ t('landing.studio.mock.plan') }}</LandingLabel>
         <span
           v-for="camera in CAMERAS"
@@ -83,7 +84,7 @@ const METER_CELLS = 7;
           />
         </div>
       </div>
-      <div class="gap-x-sm border-line p-x-sm hidden flex-[0_0_20%] flex-col border-l lg:flex">
+      <div class="border-line p-x-sm hidden flex-[0_0_20%] flex-col gap-[1.2rem] border-l lg:flex">
         <LandingLabel>{{ t('landing.studio.mock.levels') }}</LandingLabel>
         <div class="gap-xxx-sm flex">
           <div

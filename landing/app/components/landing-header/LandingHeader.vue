@@ -16,7 +16,7 @@ const { t } = useI18n();
   >
     <a
       href="#main"
-      class="focus:left-xx-lg focus:top-xxx-sm focus:bg-surface focus:p-xxx-sm sr-only focus:not-sr-only focus:absolute focus:z-10"
+      class="focus:left-xx-lg focus:top-xxx-sm focus:bg-surface focus:p-xxx-sm focus:text-body-md sr-only focus:not-sr-only focus:absolute focus:z-10"
     >
       {{ t('landing.nav.skip') }}
     </a>

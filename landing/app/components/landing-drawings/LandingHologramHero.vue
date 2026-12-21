@@ -10,7 +10,7 @@ const diagonals = heroDiagonalPath();
 </script>
 
 <template>
-  <figure class="gap-x-sm flex flex-col items-center">
+  <figure class="flex flex-col items-center gap-[1.2rem]">
     <svg
       viewBox="0 0 400 600"
       class="h-[32rem] max-w-full lg:h-[56rem]"
