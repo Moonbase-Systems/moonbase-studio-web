@@ -38,6 +38,8 @@
         }
       },
       "os": {
+        "linux": "Linux",
+        "macos": "macOS",
         "windows": "Windows"
       },
       "rows": {

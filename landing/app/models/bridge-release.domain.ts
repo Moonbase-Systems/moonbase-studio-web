@@ -1,5 +1,5 @@
-export type BridgeOs = 'windows';
-export type BridgeArch = 'x64';
+export type BridgeOs = 'windows' | 'macos' | 'linux';
+export type BridgeArch = 'x64' | 'arm64';
 export type BridgeAssetKind = 'installer' | 'archive';
 
 export type BridgeAsset = {
@@ -16,3 +16,6 @@ export type BridgeRelease = {
   url: string;
   assets: BridgeAsset[];
 };
+
+/** What the visitor's browser says about the computer; `arch` is missing when the browser does not tell. */
+export type BridgePlatform = { os: BridgeOs; arch?: BridgeArch };
