@@ -373,6 +373,9 @@
         "pausedTitle": "Auto paused. Back to auto.",
         "title": "Director: {mode}"
       },
+      "deck": {
+        "show": "Show the desk"
+      },
       "mode": {
         "auto": "Auto",
         "failed": "Failed",
@@ -867,6 +870,16 @@
         "microphone": "Microphone",
         "person": "Person",
         "room": "Room"
+      },
+      "layout": {
+        "group": "Studio view layout",
+        "live": "Live",
+        "plan": "Plan layout"
+      },
+      "monitors": {
+        "label": "Monitors",
+        "next": "Next",
+        "program": "Program"
       },
       "preview": {
         "alt": "Thumbnail of the camera picture",

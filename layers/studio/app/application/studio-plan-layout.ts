@@ -11,6 +11,8 @@ export const STUDIO_PLAN_STORAGE = {
   panel: 'moonbase.studioPlan.panel',
 } as const;
 
+/** Anything but `plan` (also nothing stored) opens the desk. */
+export const parseStudioLayout = (stored: string | null): StudioLayout => (stored === 'plan' ? 'plan' : 'live');
 export const parsePlanProjection = (stored: string | null): StudioPlanProjection =>
   stored === 'top' ? 'top' : 'perspective';
 

@@ -373,6 +373,9 @@
         "pausedTitle": "Automat wstrzymany. Wróć do automatu.",
         "title": "Realizator: {mode}"
       },
+      "deck": {
+        "show": "Pokaż pulpit"
+      },
       "mode": {
         "auto": "Automat",
         "failed": "Awaria",
@@ -867,6 +870,16 @@
         "microphone": "Mikrofon",
         "person": "Osoba",
         "room": "Pomieszczenie"
+      },
+      "layout": {
+        "group": "Układ widoku Studio",
+        "live": "Na żywo",
+        "plan": "Układ planu"
+      },
+      "monitors": {
+        "label": "Monitory",
+        "next": "Następna",
+        "program": "Program"
       },
       "preview": {
         "alt": "Miniatura obrazu z kamery",

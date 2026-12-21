@@ -184,8 +184,8 @@ function buildMockupStudio() {
 }
 
 onMounted(() => {
-  // ?view=top&grid=off&cones=off preset the model switches, for screenshots.
-  for (const key of ['view', 'grid', 'cones'] as const) {
+  // ?view=top&grid=off&cones=off&layout=plan preset the switches and the layout, for screenshots.
+  for (const key of ['view', 'grid', 'cones', 'layout'] as const) {
     const value = route.query[key];
     if (typeof value === 'string') {
       localStorage.setItem(`moonbase.studioPlan.${key}`, value);

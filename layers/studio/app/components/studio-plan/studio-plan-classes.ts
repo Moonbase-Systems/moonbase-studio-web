@@ -42,3 +42,9 @@ export const planChoiceClass = (active: boolean) =>
 /** An on/off switch of the plan (grid, cones): white when on. */
 export const planSwitchClass = (active: boolean) =>
   cn(planToggleBaseClass, 'border-line hover:text-accent', active ? 'text-on-surface' : 'text-on-surface-dim');
+
+/**
+ * Height of the plan and of the monitors in the "Live" layout (300 px, as in the mock-up). No size
+ * token is this tall, like the column widths of the view.
+ */
+export const planLiveHeightClass = 'h-[30rem]';
