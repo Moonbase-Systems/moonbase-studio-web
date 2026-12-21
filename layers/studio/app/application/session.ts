@@ -51,7 +51,7 @@ export const validateProject = (project: Project): StudioResult<Project> => {
 /** Keeps active scene and selection consistent with the open project. */
 export const normalizeEditor = (editor: EditorState, project: Project | null): EditorState => {
   if (!project) {
-    return createEmptyEditorState();
+    return { ...createEmptyEditorState(), workspaceView: editor.workspaceView };
   }
 
   const sceneIds = new Set(project.scenes.map((scene) => scene.id));
@@ -71,8 +71,21 @@ export const normalizeEditor = (editor: EditorState, project: Project | null): E
     channelId && project.audioMixer.channels.some((channel) => channel.id === channelId && channel.global),
   );
 
+  const selection = editor.studioSelection;
+  const studio = project.studio;
+  const studioItems =
+    selection === null || !studio
+      ? []
+      : selection.kind === 'camera'
+        ? studio.cameras
+        : selection.kind === 'person'
+          ? studio.people
+          : studio.microphones;
+  const studioSelection = selection && studioItems.some((item) => item.id === selection.id) ? selection : null;
+
   return {
     ...editor,
+    studioSelection,
     activeSceneId,
     selectedElementIds,
     selectedGroupIds: [],

@@ -26,12 +26,12 @@ Cookie persistence stays limited to the auth session. Project graphs use explici
 
 ### State
 
-| Field           | Type              | Notes                                                                       |
-| --------------- | ----------------- | --------------------------------------------------------------------------- |
-| `project`       | `Project \| null` | Aggregate including `history`. History is omitted from `ProjectFile`.       |
-| `editor`        | `EditorState`     | Selection, active scene, tool, viewport, panels. Not part of `ProjectFile`. |
-| `isDirty`       | `boolean`         | Cleared by `markSaved` and by `openProject` / `createProject`.              |
-| `isInitialized` | `boolean`         | Set by `initialize`.                                                        |
+| Field           | Type              | Notes                                                                                                                                      |
+| --------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `project`       | `Project \| null` | Aggregate including `history`. History is omitted from `ProjectFile`.                                                                      |
+| `editor`        | `EditorState`     | Selection, active scene, tool, viewport, panels, workspace view (editor or studio plan), studio plan selection. Not part of `ProjectFile`. |
+| `isDirty`       | `boolean`         | Cleared by `markSaved` and by `openProject` / `createProject`.                                                                             |
+| `isInitialized` | `boolean`         | Set by `initialize`.                                                                                                                       |
 
 The store does not export the session ref. Actions delegate to `createStudioService`. The committed session is frozen so UI code reads it and changes it only through those actions.
 

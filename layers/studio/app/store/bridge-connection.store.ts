@@ -9,7 +9,13 @@ import {
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
-import type { AudioLevels, MediaAction, OverlayVoiceEnded } from '../models/bridge/contract.generated';
+import type {
+  AudioLevels,
+  DirectorMode,
+  DirectorStatePayload,
+  MediaAction,
+  OverlayVoiceEnded,
+} from '../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
 
@@ -29,6 +35,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   let unsubscribeVoiceEnded: (() => void) | null = null;
   /** Listeners of `overlay.voice.ended`. They stay when the client changes. */
   const voiceEndedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
+  let unsubscribeDirector: (() => void) | null = null;
+  /** Last `director.state` (contract 1.15). `null` while not connected or before the first one. Session state, never in the document. */
+  const director = shallowRef<DirectorStatePayload | null>(null);
 
   const status = computed(() => state.value.status);
   const isOnline = computed(() => state.value.status === 'connected');
@@ -51,6 +60,14 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   });
 
   const connected = computed(() => (state.value.status === 'connected' ? state.value : null));
+  /** Bridge downloads director packages (`director_modules`, contract 1.16). */
+  const hasDirectorModules = computed(
+    () => connected.value?.hello.capabilities.features.includes('director_modules') ?? false,
+  );
+  /** The packages and where each is, `null` before the first `director.modules.state`. */
+  const directorModules = computed(() => connected.value?.modules ?? null);
+  /** Bridge runs the automatic director (`director`, contract 1.15). */
+  const hasDirector = computed(() => connected.value?.hello.capabilities.features.includes('director') ?? false);
   const sessionState = computed(() => connected.value?.session?.state ?? null);
   const rtmpState = computed(() => connected.value?.rtmp?.state ?? null);
   const devices = computed(() => connected.value?.devices ?? []);
@@ -203,6 +220,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     state.value = next.getState();
     unsubscribe = next.subscribe((value) => {
       state.value = value;
+      if (value.status !== 'connected') {
+        director.value = null;
+      }
     });
     unsubscribeLevels = next.subscribeAudioLevels((levels) => {
       for (const listener of levelListeners) {
@@ -214,7 +234,20 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
         listener(ended);
       }
     });
+    unsubscribeDirector = next.subscribeDirectorState((payload) => {
+      director.value = payload;
+    });
     next.start();
+  }
+
+  /** Asks Bridge for a mode. The new mode comes back as `director.state`, never from the `ack`. */
+  function setDirectorMode(mode: DirectorMode): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.setMode', { mode });
+  }
+
+  /** Asks Bridge to download a package. The state comes back as `director.modules.state`, never from the `ack`. */
+  function installDirectorModule(id: string): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.modules.install', { id });
   }
 
   /** Calls `listener` for every `overlay.voice.ended`, across reconnects. Returns the way to stop. */
@@ -267,6 +300,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     unsubscribeLevels = null;
     unsubscribeVoiceEnded?.();
     unsubscribeVoiceEnded = null;
+    unsubscribeDirector?.();
+    unsubscribeDirector = null;
+    director.value = null;
     client = null;
     state.value = createBridgeConnectionState();
   }
@@ -312,6 +348,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     benchmark,
     monitor,
     loadedProjectId,
+    director,
+    hasDirector,
+    hasDirectorModules,
+    directorModules,
+    installDirectorModule,
+    setDirectorMode,
     controlsMedia,
     mediaFilms,
     mediaRefusal,

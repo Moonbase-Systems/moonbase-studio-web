@@ -1,0 +1,2 @@
+{ "type": "director.state", "payload": { "mode": "manual", "failed": true,
+    "paused": false, "decision": null, "signals": [], "scores": [] } }

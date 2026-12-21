@@ -15,6 +15,8 @@ import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
 import StudioBridgeRecording from './StudioBridgeRecording.vue';
+import StudioDirectorBadge from './StudioDirectorBadge.vue';
+import StudioViewSwitch from './StudioViewSwitch.vue';
 
 const { t } = useI18n();
 const recording = useStudioRecording();
@@ -338,6 +340,9 @@ async function leaveToPublicSite() {
     </AlertDialogRoot>
 
     <ProjectDocumentActions>
+      <template #leading>
+        <StudioViewSwitch />
+      </template>
       <template #trailing>
         <BaseTransportControl
           :state="transportState"
@@ -367,6 +372,7 @@ async function leaveToPublicSite() {
             :aria-description="bridgeBadgeTitle"
             live
           />
+          <StudioDirectorBadge />
           <BaseStatusBadge
             state="offline"
             :label="t('studio.transport.controller')"

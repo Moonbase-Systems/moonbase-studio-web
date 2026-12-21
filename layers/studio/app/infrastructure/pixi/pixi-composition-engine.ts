@@ -35,6 +35,7 @@ import type {
 } from '../../models/scene-element.domain';
 import type { SceneGroup } from '../../models/scene-group.domain';
 import { createFrameClock, resetFrameClock, retargetFrameClock, takeFrameSlot } from '../../playback/frame-clock';
+import { mirrorsPicture } from '../../playback/scene-element-gesture';
 import { sharedFileVideoKey } from '../../playback/video-sound';
 import type {
   CompositionEngine,
@@ -49,6 +50,7 @@ import { sizeOutputCanvas } from '../output/output-surface';
 import {
   alignTextBlock,
   cropFrame,
+  cropGhostRect,
   fitContentRect,
   isValidSize,
   letterboxComposition,
@@ -385,19 +387,18 @@ const createCropGhost = (holder: ContentHolder, source: Texture['source'], visib
 };
 
 /** Lays the whole picture out around its cropped part, which shows `frame` of the source at `rect`. */
-const fitCropGhost = (ghost: CropGhost, source: Size, frame: Rect, rect: Rect): void => {
-  const scaleX = rect.width / frame.width;
-  const scaleY = rect.height / frame.height;
-  const whole = {
-    x: rect.x - frame.x * scaleX,
-    y: rect.y - frame.y * scaleY,
-    width: source.width * scaleX,
-    height: source.height * scaleY,
-  };
+const fitCropGhost = (ghost: CropGhost, source: Size, frame: Rect, rect: Rect, mirrored = false): void => {
+  const whole = cropGhostRect(source, frame, rect, mirrored);
   ghost.texture.frame.copyFrom(new Rectangle(0, 0, source.width, source.height));
   ghost.texture.update();
-  ghost.sprite.position.set(whole.x, whole.y);
   ghost.sprite.setSize(whole.width, whole.height);
+  if (whole.flipped) {
+    ghost.sprite.scale.x = -Math.abs(ghost.sprite.scale.x);
+    ghost.sprite.position.set(whole.x + whole.width, whole.y);
+  } else {
+    ghost.sprite.scale.x = Math.abs(ghost.sprite.scale.x);
+    ghost.sprite.position.set(whole.x, whole.y);
+  }
   ghost.outline
     .clear()
     .rect(whole.x, whole.y, whole.width, whole.height)
@@ -1288,7 +1289,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
 
   /**
    * Flips a camera picture inside its rect when the element asks for a mirror. The crop is already
-   * applied, as in Bridge's renderer. The crop ghost stays unmirrored.
+   * applied, as in Bridge's renderer. The crop ghost is mirrored with it.
    */
   const mirrorCamera = (
     picture: Sprite,
@@ -1384,7 +1385,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           picture.position.set(rect.x, rect.y);
           picture.setSize(rect.width, rect.height);
           mirrorCamera(picture, element, rect);
-          fitCropGhost(cropGhost, whole, cropped, rect);
+          fitCropGhost(cropGhost, whole, cropped, rect, mirrorsPicture(element));
         };
         width = frame.width;
         height = frame.height;
@@ -1773,6 +1774,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         });
         binding.texture = texture;
         const sprite = new Sprite(texture);
+        const cropGhost = createCropGhost(node, texture.source, node.id === cropPreviewId);
         let fitLayout: ContentLayout = { ...box, crop: element.crop };
         binding.fit = (contentWidth, contentHeight) => {
           const whole = { width: contentWidth, height: contentHeight };
@@ -1783,6 +1785,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           sprite.position.set(rect.x, rect.y);
           sprite.setSize(rect.width, rect.height);
           mirrorCamera(sprite, element, rect);
+          fitCropGhost(cropGhost, whole, frame, rect, mirrorsPicture(element));
         };
         binding.width = width;
         binding.height = height;

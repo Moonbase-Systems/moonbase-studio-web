@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { bridgeHello } from '../models/bridge/examples.generated';
 import type { BridgeConnectionState } from './bridge-connection';
-import { programView } from './program-view';
+import { programView, sceneProgramAction } from './program-view';
 
 const scenes = [
   { id: 's-1', name: 'Intro' },
@@ -24,6 +24,7 @@ const connected = (
   recording: null,
   benchmark: null,
   media: null,
+  modules: null,
   windows: null,
 });
 
@@ -60,5 +61,25 @@ describe('programView', () => {
   it('keeps the id when Bridge runs a scene this document does not have', () => {
     const state = connected({ state: 'ready', revision: 3, programSceneId: 'other' });
     expect(programView(state, scenes, 's-1')).toMatchObject({ kind: 'scene', name: null });
+  });
+});
+
+describe('sceneProgramAction', () => {
+  const ready = { connected: true, canSetProgram: true, programSceneId: 's-1' };
+
+  it('offers the button on a scene that is not on Program', () => {
+    expect(sceneProgramAction(ready, 's-2')).toBe('ready');
+  });
+
+  it('shows a blocked button while Bridge cannot switch yet', () => {
+    expect(sceneProgramAction({ ...ready, canSetProgram: false }, 's-2')).toBe('blocked');
+  });
+
+  it('has no button on the Program scene', () => {
+    expect(sceneProgramAction(ready, 's-1')).toBeNull();
+  });
+
+  it('has no button without Bridge', () => {
+    expect(sceneProgramAction({ connected: false, canSetProgram: false, programSceneId: null }, 's-2')).toBeNull();
   });
 });

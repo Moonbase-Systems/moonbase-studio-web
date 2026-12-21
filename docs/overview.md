@@ -79,7 +79,7 @@ Do podstawowych obszarów odpowiedzialności silnika należą:
 
 Silnik powinien pozostawać oddzielony od warstwy interfejsu i logiki aplikacyjnej. Komunikacja pomiędzy nimi powinna odbywać się poprzez zdefiniowane interfejsy, co umożliwia niezależny rozwój obu części systemu.
 
-### 1.5. Moduł analizy obrazu i automatyzacji — `moonbase-ai`
+### 1.5. Automatyczny realizator — moduł Bridge
 
 Moduł sztucznej inteligencji odpowiada za analizę obrazu pochodzącego z aktywnych kamer oraz dostarczanie informacji wykorzystywanych przez mechanizmy automatycznego sterowania transmisją.
 
@@ -93,7 +93,9 @@ Jego zadaniem jest wspomaganie operatora w podejmowaniu decyzji dotyczących wyb
 - ocenę jakości aktualnego kadru;
 - wykrywanie zasłonięcia lub nieprawidłowego działania kamery.
 
-Na podstawie uzyskanych informacji system może porównywać dostępne ujęcia i wskazywać kamerę zapewniającą najlepszy aktualnie obraz. Mechanizm automatycznego wyboru powinien uwzględniać również priorytety kamer zdefiniowane przez użytkownika oraz umożliwiać ręczne przejęcie kontroli nad wyborem ujęcia. Moduł nie zapisuje dokumentu projektu i nie otwiera urządzeń. Rekomendacja idzie poleceniem do Bridge.
+Na podstawie uzyskanych informacji system może porównywać dostępne ujęcia i wskazywać kamerę zapewniającą najlepszy aktualnie obraz. Mechanizm automatycznego wyboru powinien uwzględniać również priorytety kamer zdefiniowane przez użytkownika oraz umożliwiać ręczne przejęcie kontroli nad wyborem ujęcia. Realizator nie zapisuje dokumentu projektu. Awaria realizatora wyłącza automat, nie transmisję.
+
+Realizator działa w Bridge, na osobnym wątku. Wybiera scenę, nie kamerę. Układ studia (kamery, osoby, mikrofony) użytkownik opisuje w widoku „Studio” edytora, na makiecie trójwymiarowej. W pierwszej wersji analizy to mowa na kanałach mikrofonów i zasłonięcie obiektywu, wykrywanie twarzy przychodzi jako pakiet do pobrania.
 
 ### 1.6. Moduł transmisji strumieniowej — `moonbase-streaming`
 

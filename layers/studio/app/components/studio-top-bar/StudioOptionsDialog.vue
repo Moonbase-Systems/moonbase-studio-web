@@ -24,6 +24,7 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
+import StudioDirectorSection from './StudioDirectorSection.vue';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
@@ -45,6 +46,7 @@ const SECTIONS = [
   'picture',
   'devices',
   'control',
+  'director',
   'readout',
   'audio',
   'recording',
@@ -72,6 +74,7 @@ const ACTION_LABEL: Record<ShortcutActionId, string> = {
   'scene.create': 'studio.options.actions.newScene',
   'scene.next': 'studio.options.actions.nextScene',
   'scene.previous': 'studio.options.actions.previousScene',
+  'scene.toProgram': 'studio.options.actions.toProgram',
   'audio.toggleMute': 'studio.options.actions.mute',
   'audio.pushToTalk': 'studio.options.actions.pushToTalk',
   'audio.pushToMute': 'studio.options.actions.pushToMute',
@@ -587,6 +590,8 @@ function onAssetChange(assetId: string) {
                   </ul>
                 </div>
               </div>
+
+              <StudioDirectorSection v-else-if="sectionId === 'director'" />
 
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"

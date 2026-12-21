@@ -21,6 +21,7 @@ const connected = (): BridgeConnectionState => ({
   recording: null,
   benchmark: null,
   media: null,
+  modules: null,
   windows: null,
 });
 
@@ -45,6 +46,7 @@ describe('useBridgeMonitor', () => {
       },
       subscribeAudioLevels: () => () => undefined,
       subscribeVoiceEnded: () => () => undefined,
+      subscribeDirectorState: () => () => undefined,
       start: () => undefined,
       stop: () => undefined,
       send: async () => ({ ok: true }),

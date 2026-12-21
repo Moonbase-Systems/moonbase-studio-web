@@ -28,6 +28,14 @@ import type {
   ScreenSourceChanges,
   SourceDefinition,
 } from '../application/commands/source-commands';
+import type {
+  StudioCameraChanges,
+  StudioCameraDraft,
+  StudioMicrophoneChanges,
+  StudioMicrophoneDraft,
+  StudioPersonChanges,
+  StudioPersonDraft,
+} from '../application/commands/studio-commands';
 import type { TransitionChanges, TransitionDraft } from '../application/commands/transition-commands';
 import type { StudioResult } from '../application/errors';
 import {
@@ -39,19 +47,24 @@ import {
 import { createStudioService } from '../application/studio.service';
 import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
 import type { AudioEffectType } from '../models/audio-effect.domain';
+import type { StudioItemRef, WorkspaceView } from '../models/editor.domain';
 import type {
   AssetId,
   ChannelId,
   EffectId,
   ElementId,
   GroupId,
+  MicrophoneId,
   OverlaySoundId,
+  PersonId,
   SceneId,
   SourceId,
+  StudioCameraId,
   TransitionId,
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
+import type { DirectorSettings, StudioRoom } from '../models/studio.domain';
 import type { AudioMigrationConflict } from '../serialization/audio-migration';
 
 const deepFreeze = (value: unknown): void => {
@@ -87,6 +100,9 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
   const selectedLayerIds = computed(() => sessionRef.value.editor.selectedElementIds);
   const selectedOverlaySoundId = computed(() => sessionRef.value.editor.selectedOverlaySoundId);
   const selectedGlobalChannelId = computed(() => sessionRef.value.editor.selectedGlobalChannelId);
+  const studio = computed(() => sessionRef.value.project?.studio ?? null);
+  const workspaceView = computed(() => sessionRef.value.editor.workspaceView);
+  const studioSelection = computed(() => sessionRef.value.editor.studioSelection);
   const isDirty = computed(() => sessionRef.value.isDirty);
   const isInitialized = computed(() => sessionRef.value.isInitialized);
   const canUndo = computed(() => (sessionRef.value.project?.history.past.length ?? 0) > 0);
@@ -100,6 +116,9 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     selectedLayerIds,
     selectedOverlaySoundId,
     selectedGlobalChannelId,
+    studio,
+    workspaceView,
+    studioSelection,
     isDirty,
     isInitialized,
     canUndo,
@@ -137,6 +156,23 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     markSaved: () => service.markSaved(),
     restoreProject: (project: Project, dirty: boolean) => service.restoreProject(project, dirty),
     setActiveScene: (sceneId: SceneId) => service.setActiveScene(sceneId),
+    setWorkspaceView: (view: WorkspaceView) => service.setWorkspaceView(view),
+    selectStudioItem: (ref: StudioItemRef | null) => service.selectStudioItem(ref),
+    updateStudioRoom: (changes: Partial<StudioRoom>) => service.updateStudioRoom(changes),
+    addStudioCamera: (draft: StudioCameraDraft) => service.addStudioCamera(draft),
+    updateStudioCamera: (cameraId: StudioCameraId, changes: StudioCameraChanges) =>
+      service.updateStudioCamera(cameraId, changes),
+    removeStudioCamera: (cameraId: StudioCameraId) => service.removeStudioCamera(cameraId),
+    addStudioPerson: (draft: StudioPersonDraft) => service.addStudioPerson(draft),
+    updateStudioPerson: (personId: PersonId, changes: StudioPersonChanges) =>
+      service.updateStudioPerson(personId, changes),
+    removeStudioPerson: (personId: PersonId) => service.removeStudioPerson(personId),
+    addStudioMicrophone: (draft: StudioMicrophoneDraft) => service.addStudioMicrophone(draft),
+    updateStudioMicrophone: (microphoneId: MicrophoneId, changes: StudioMicrophoneChanges) =>
+      service.updateStudioMicrophone(microphoneId, changes),
+    removeStudioMicrophone: (microphoneId: MicrophoneId) => service.removeStudioMicrophone(microphoneId),
+    setSceneDirectorEnabled: (sceneId: SceneId, enabled: boolean) => service.setSceneDirectorEnabled(sceneId, enabled),
+    updateDirectorSettings: (changes: Partial<DirectorSettings>) => service.updateDirectorSettings(changes),
     selectLayer: (layerId: ElementId) => service.selectLayer(layerId),
     selectOverlaySound: (soundId: OverlaySoundId) => service.selectOverlaySound(soundId),
     selectGlobalChannel: (channelId: ChannelId) => service.selectGlobalChannel(channelId),

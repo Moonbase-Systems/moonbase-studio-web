@@ -5,6 +5,7 @@ import {
   audioLevels,
   bridgeHello,
   devicesChanged,
+  directorState,
   health,
   overlayVoiceEnded,
   rtmpState,
@@ -309,6 +310,31 @@ describe('WebSocket Bridge client', () => {
     stop();
     socket.push(overlayVoiceEnded);
     expect(ended).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands director.state to its own listeners, only while connected, not to the state', async () => {
+    const harness = createHarness();
+    const states = vi.fn();
+    const director = vi.fn();
+    harness.client.subscribe(states);
+    const stop = harness.client.subscribeDirectorState(director);
+    harness.bridgeUp();
+    harness.client.start();
+    await flush();
+    const socket = harness.socket();
+    socket.push(bridgeHello);
+    socket.push(directorState);
+    expect(director).not.toHaveBeenCalled();
+    socket.push({ type: 'ack', id: socket.last().id, payload: {} });
+    await flush();
+    const calls = states.mock.calls.length;
+    socket.push(directorState);
+    expect(director).toHaveBeenCalledTimes(1);
+    expect(director).toHaveBeenCalledWith(directorState.payload);
+    expect(states).toHaveBeenCalledTimes(calls);
+    stop();
+    socket.push(directorState);
+    expect(director).toHaveBeenCalledTimes(1);
   });
 
   it('gives up a handshake that does not finish', async () => {

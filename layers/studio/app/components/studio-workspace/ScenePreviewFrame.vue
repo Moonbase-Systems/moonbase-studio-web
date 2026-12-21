@@ -174,9 +174,9 @@ watch(layout, (value) => {
 const slots = computed(() => monitorSlots(layout.value, programAvailable.value, swapped.value));
 const showsPane = (pane: MonitorPane) => slots.value.main.includes(pane) || slots.value.inset === pane;
 
-// Bridge previews pause while the editor pane is not on screen.
+// Bridge previews pause while the editor pane is not on screen, also behind the studio plan.
 watch(
-  () => showsPane('preview'),
+  () => showsPane('preview') && store.workspaceView === 'editor',
   (shown) => noteEditorCanvasShown(shown),
   { immediate: true },
 );

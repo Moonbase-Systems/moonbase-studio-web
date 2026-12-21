@@ -2,11 +2,14 @@ import type { SceneAnimation } from './animation.domain';
 import type { AssetId, SceneId, TransitionId } from './ids.domain';
 import type { SceneElement } from './scene-element.domain';
 import type { SceneGroup } from './scene-group.domain';
+import type { SceneDirectorSettings } from './studio.domain';
 
 export type SceneBackground = { kind: 'none' } | { kind: 'color'; color: string } | { kind: 'image'; assetId: AssetId };
 
 export type SceneSettings = {
   defaultTransitionId: TransitionId | null;
+  /** Absent means the director may not choose this scene. */
+  director?: SceneDirectorSettings;
 };
 
 export type SceneMetadata = {

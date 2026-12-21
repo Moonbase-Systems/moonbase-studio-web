@@ -7,6 +7,9 @@ import {
   bridgeHello,
   devicesChanged,
   devicesList,
+  directorSetMode,
+  directorState,
+  directorStateFailed,
   errorInvalidFrame,
   errorRevisionConflict,
   health,
@@ -45,6 +48,7 @@ describe('bridge contract examples', () => {
       overlayVoiceStart satisfies ClientFrame,
       overlayVoiceStop satisfies ClientFrame,
       overlayVoiceGain satisfies ClientFrame,
+      directorSetMode satisfies ClientFrame,
     ];
     const events = [
       ack satisfies ServerFrame,
@@ -60,6 +64,8 @@ describe('bridge contract examples', () => {
       audioLevels satisfies ServerFrame,
       monitorState satisfies ServerFrame,
       overlayVoiceEnded satisfies ServerFrame,
+      directorState satisfies ServerFrame,
+      directorStateFailed satisfies ServerFrame,
     ];
 
     expect(commands.map((frame) => frame.type)).toEqual([
@@ -75,6 +81,7 @@ describe('bridge contract examples', () => {
       'overlay.voice.start',
       'overlay.voice.stop',
       'overlay.voice.gain',
+      'director.setMode',
     ]);
     expect(events.map((frame) => frame.type)).toEqual([
       'ack',
@@ -90,6 +97,8 @@ describe('bridge contract examples', () => {
       'audio.levels',
       'monitor.state',
       'overlay.voice.ended',
+      'director.state',
+      'director.state',
     ]);
     expect(health satisfies HealthResponse).toMatchObject({
       contract: BRIDGE_CONTRACT,

@@ -63,7 +63,7 @@ describe('migrateProjectFile v3 to v4', () => {
       return;
     }
     expect(generated).toBe(1);
-    expect(again.file).toMatchObject({ formatVersion: 4 });
+    expect(again.file).toMatchObject({ formatVersion: 5 });
     expect(second.project.settings.outputProfile.id).toBe(profile.id);
     expect(second.project.settings.outputProfile.frameRate).toBe(29.97);
     expect(second.project.scenes[0]!.elements[0]!.transform).toEqual(transform);
@@ -78,7 +78,7 @@ describe('migrateProjectFile v3 to v4', () => {
     }
     expect(parsed.project.settings.outputProfile.originPresetId).toBe('youtube-1080p');
     expect(parsed.project.settings.outputProfile.name).toBe('YouTube 1080p');
-    expect(parsed.file.formatVersion).toBe(4);
+    expect(parsed.file.formatVersion).toBe(5);
   });
 
   it('does not replace a valid custom frame with the default profile', () => {

@@ -10,6 +10,7 @@ import type { PreviewFrameRateSetting } from './preview-rate.domain';
 import { createEmptyScene, type Scene } from './scene.domain';
 import type { Source } from './source.domain';
 import type { StreamAudioSettings, StreamDestination, StreamVideoSettings } from './stream-output.domain';
+import type { DirectorSettings, VirtualStudio } from './studio.domain';
 import type { Transition } from './transition.domain';
 
 export type ProjectType = 'podcast' | 'gaming' | 'broadcast' | 'general';
@@ -52,6 +53,8 @@ export type ProjectSettings = {
   audio: ProjectAudioSettings;
   output: ProjectOutputSettings;
   preferences: ProjectPreferences;
+  /** Absent means `DEFAULT_DIRECTOR_SETTINGS`. */
+  director?: DirectorSettings;
 };
 
 export type ProjectMetadata = {
@@ -70,6 +73,8 @@ export type Project = {
   assets: Asset[];
   audioMixer: AudioMixer;
   transitions: Transition[];
+  /** Format 5. Absent until the operator adds the first studio item. */
+  studio?: VirtualStudio;
   /** Session-only; omit from ProjectFile. */
   history: ProjectHistory;
   metadata: ProjectMetadata;
@@ -84,7 +89,7 @@ export type ProjectMeta = {
 
 /** Persistable document — history always stripped. */
 export type ProjectFile = {
-  formatVersion: 4;
+  formatVersion: 5;
   project: Omit<Project, 'history'>;
 };
 

@@ -51,6 +51,7 @@ const connected = (
   recording: options.recording ?? null,
   benchmark,
   media: null,
+  modules: null,
   windows: null,
 });
 
@@ -70,6 +71,7 @@ const setup = (
     },
     subscribeAudioLevels: () => () => undefined,
     subscribeVoiceEnded: () => () => undefined,
+    subscribeDirectorState: () => () => undefined,
     start: () => undefined,
     stop: () => undefined,
     send,

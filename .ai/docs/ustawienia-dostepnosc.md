@@ -16,6 +16,7 @@ Kolejność idzie od tego, co operator ustawia przed startem, do pól, które zw
 8. Tło sceny
 9. Skróty
 10. Połączenie
+11. Realizator
 
 **Dostęp** mówi, kiedy pole da się ustawić.
 
@@ -244,23 +245,25 @@ Menu kontekstowe sceny, podmenu „Przejście”. Pole `Scene.settings.defaultTr
 
 Wiązania z `layers/studio/app/config/keyboard-shortcuts.ts` oraz gesty płótna.
 
-| Akcja                              | Skrót                        | Dostęp  | Wdrożenie                                    |
-| ---------------------------------- | ---------------------------- | ------- | -------------------------------------------- |
-| Cofnij                             | `mod`+Z                      | Od razu | Działa                                       |
-| Ponów                              | `mod`+Y                      | Od razu | Działa                                       |
-| Zmień nazwę sceny lub warstwy      | F2                           | Od razu | Działa                                       |
-| Zatwierdź nazwę                    | Enter                        | Od razu | Działa                                       |
-| Anuluj nazwę                       | Escape                       | Od razu | Działa                                       |
-| Dodaj do zaznaczenia               | `mod`+klik                   | Od razu | Działa                                       |
-| Zaznacz zakres                     | Shift+klik                   | Od razu | Działa                                       |
-| Warstwa wyżej                      | Shift+↑ oraz `mod`+]         | Od razu | Działa                                       |
-| Warstwa niżej                      | Shift+↓ oraz `mod`+[         | Od razu | Działa                                       |
-| Anuluj gest na płótnie             | Escape                       | Od razu | Działa. Gest jest w `SceneTransformOverlay`. |
-| Obrót                              | Alt+przeciągnięcie narożnika | Od razu | Działa. Gest jest w `SceneTransformOverlay`. |
-| Kadr                               | Alt+przeciągnięcie boku      | Od razu | Działa. Gest jest w `SceneTransformOverlay`. |
-| Krok obrotu                        | Shift w trakcie obrotu       | Od razu | Działa. Gest jest w `SceneTransformOverlay`. |
-| Zachowaj proporcje przy skalowaniu | Shift w trakcie skalowania   | Od razu | Działa. Gest jest w `SceneTransformOverlay`. |
-| Wyłącz przyciąganie                | Ctrl w trakcie przeciągania  | Od razu | Działa. Gest jest w `SceneTransformOverlay`. |
+| Akcja                              | Skrót                           | Dostęp  | Wdrożenie                                                                                                                                        |
+| ---------------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cofnij                             | `mod`+Z                         | Od razu | Działa                                                                                                                                           |
+| Ponów                              | `mod`+Y                         | Od razu | Działa                                                                                                                                           |
+| Zmień nazwę sceny lub warstwy      | F2                              | Od razu | Działa                                                                                                                                           |
+| Zatwierdź nazwę                    | Enter                           | Od razu | Działa                                                                                                                                           |
+| Anuluj nazwę                       | Escape                          | Od razu | Działa                                                                                                                                           |
+| Dodaj do zaznaczenia               | `mod`+klik                      | Od razu | Działa                                                                                                                                           |
+| Zaznacz zakres                     | Shift+klik                      | Od razu | Działa                                                                                                                                           |
+| Warstwa wyżej                      | Shift+↑ oraz `mod`+]            | Od razu | Działa                                                                                                                                           |
+| Warstwa niżej                      | Shift+↓ oraz `mod`+[            | Od razu | Działa                                                                                                                                           |
+| Scena na program                   | `mod`+Enter na liście scen      | Od razu | Działa                                                                                                                                           |
+| Scena na program                   | dwuklik nazwy albo przycisk PGM | Od razu | Działa                                                                                                                                           |
+| Anuluj gest na płótnie             | Escape                          | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Obrót                              | Alt+przeciągnięcie narożnika    | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Kadr                               | Alt+przeciągnięcie boku         | Od razu | Działa dla obrazu, ekranu, strony, kamery, filmu i animacji. Kamera z lustrem przycina stronę, którą widać. Gest jest w `SceneTransformOverlay`. |
+| Krok obrotu                        | Shift w trakcie obrotu          | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Zachowaj proporcje przy skalowaniu | Shift w trakcie skalowania      | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
+| Wyłącz przyciąganie                | Ctrl w trakcie przeciągania     | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                     |
 
 ### Brakuje w edytorze
 
@@ -332,3 +335,25 @@ Puste `bindAddress` zostawia wybór interfejsu systemowi. Lista adresów przycho
 | Właściwość    | Typ   | Zakres                                | Domyślnie | Dostęp    | Wdrożenie                                                              |
 | ------------- | ----- | ------------------------------------- | --------- | --------- | ---------------------------------------------------------------------- |
 | `bindAddress` | tekst | adres lokalnego interfejsu albo puste | puste     | Po Bridge | Przebudowa. Lista interfejsów i wiązanie gniazda są po stronie Bridge. |
+
+## 11. Realizator
+
+Sekcja lokalna, bez `Po Bridge`: ustawienia są w dokumencie (`project.settings.director`) i da się je zmieniać bez Bridge, z cofaniem. Tylko tryb realizatora wymaga Bridge z flagą `director` (kontrakt 1.15, Windows). Tryb i stan realizatora żyją w sesji Bridge, nie w dokumencie.
+
+| Pole                  | Typ        | Zakres                     | Domyślnie   | Dostęp    | Wdrożenie                                                                                                                                           |
+| --------------------- | ---------- | -------------------------- | ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tryb                  | wybór      | Automat / Ręczne przejęcie | ręcznie     | Po Bridge | Działa. Wysyła `director.setMode`, wynik wraca jako `director.state`.                                                                               |
+| Wróć do automatu      | przycisk   | —                          | —           | Po Bridge | Działa (kontrakt 1.17). Pasek realizatora i pasek górny, gdy scena spoza realizatora wstrzymała automat (`paused`). Wysyła `director.setMode auto`. |
+| Mówca                 | waga       | 1–5, włączona / wyłączona  | 5, włączona | Od razu   | Działa. Bridge ocenia scenę po mówiącym.                                                                                                            |
+| Typ ujęcia            | waga       | 1–5, włączona / wyłączona  | 3, włączona | Od razu   | Działa.                                                                                                                                             |
+| Priorytet kamer       | waga       | 1–5, włączona / wyłączona  | 1, włączona | Od razu   | Działa.                                                                                                                                             |
+| Zasłonięcie obiektywu | waga       | 1–5, włączona / wyłączona  | 5, włączona | Od razu   | Działa. Obniża ocenę sceny z zasłoniętą kamerą (waga 5 zeruje). Tylko w trybie Automat.                                                             |
+| Twarz                 | —          | —                          | —           | —         | Wiersz bez przycisków: „Wymaga pakietu” albo „Analiza w kolejnej wersji” (pakiet pobrany, a Bridge nie liczy twarzy).                               |
+| Minimalny czas ujęcia | liczba, s  | 0,5–60                     | 3,0         | Od razu   | Działa.                                                                                                                                             |
+| Próg poprawy oceny    | liczba     | 0–1                        | 0,15        | Od razu   | Działa.                                                                                                                                             |
+| Podtrzymanie mówcy    | liczba, s  | 0–10                       | 1,0         | Od razu   | Działa.                                                                                                                                             |
+| Próg mowy             | liczba, dB | −60–0                      | −40         | Od razu   | Działa. Schemat dokumentu dopuszcza −90, Bridge przycina do −60.                                                                                    |
+
+Wartość spoza zakresu jest przycinana. Przecinek i kropka są równoważne. Pakiet analizy twarzy ma wiersz „Pakiety” z przyciskiem „Pobierz” (opis niżej).
+
+Wiersz „Pakiety” (Wykrywanie twarzy), tylko z flagą `director_modules` (kontrakt 1.16): nazwa i rozmiar, stan („Nie pobrano”, „Pobieranie {percent}%”, „Zainstalowany”, „Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.”), przycisk „Pobierz” albo „Pobierz ponownie” (tylko przy braku pakietu albo błędzie) i pasek postępu z `role="progressbar"` (`aria-valuemin/max/now`, `aria-label`), bez animacji. Błąd pobierania i odmowa polecenia są w `role="alert"`. Bez połączenia, bez flagi albo przed pierwszym stanem jest sam tekst, bez przycisku. Wiersz „Twarz w kadrze” w tabeli analiz jest nieaktywny („Wymaga pakietu” albo „Analiza jeszcze nie działa”), dopóki pakiet nie jest `ready` albo Bridge nie podaje `face_visible` w `signals`; potem ma wagę i włącznik jak reguła (domyślnie włączona, waga 3).

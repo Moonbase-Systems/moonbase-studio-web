@@ -364,6 +364,90 @@
       "transitionOther": "{type}: Bridge plays it as a cut",
       "ungroup": "Remove from group"
     },
+    "director": {
+      "badge": {
+        "auto": "Auto",
+        "failed": "Failed",
+        "manual": "Manual",
+        "paused": "Auto paused",
+        "pausedTitle": "Auto paused. Back to auto.",
+        "title": "Director: {mode}"
+      },
+      "mode": {
+        "auto": "Auto",
+        "failed": "Failed",
+        "group": "Director mode",
+        "manual": "Manual takeover",
+        "paused": "Auto paused",
+        "unavailable": "Unavailable"
+      },
+      "program": {
+        "minutes": "{m} min {s} s",
+        "none": "No scene on Program",
+        "onAir": "On air",
+        "onProgram": "On Program",
+        "seconds": "{s} s",
+        "unknownScene": "Scene from another project"
+      },
+      "reason": {
+        "cameraOccluded": "Reason: lens covered, camera: {camera}.",
+        "faceMissing": "Reason: camera {camera} sees no face.",
+        "none": "The director waits for a scene on Program.",
+        "operator": "The operator picks the scene. The director keeps scoring.",
+        "operatorPick": "The operator chose this scene. The director may change it after {seconds} s.",
+        "paused": "A scene outside the director is on Program, so the director waits. Scores still update.",
+        "score": "Reason: no scene shows the speaker, the highest score won.",
+        "silenceWide": "Reason: nobody speaks, so a wide shot.",
+        "speaker": "Reason: {person} is speaking.",
+        "speakerCamera": "Reason: {person} is speaking, camera: {camera}.",
+        "speakerMany": "Reason: the scene shows the speakers.",
+        "unknown": "Reason: director score."
+      },
+      "resume": "Back to auto",
+      "resumeTitle": "The director picks the best scene at once.",
+      "ruleShort": {
+        "face": "face",
+        "occlusion": "lens",
+        "priority": "priority",
+        "shot": "shot",
+        "speaker": "speaker"
+      },
+      "rules": {
+        "face": "Face in frame",
+        "occlusion": "Lens covered",
+        "priority": "Camera priority",
+        "shot": "Shot type",
+        "speaker": "Speaker"
+      },
+      "scores": {
+        "empty": "The director has not scored any scene yet.",
+        "limits": "Switches after {seconds} s on a shot and with a score higher by {margin}.",
+        "title": "Scene scores"
+      },
+      "signals": {
+        "clear": "Clear",
+        "faceMissing": "No face",
+        "faceVisible": "Face visible",
+        "noMicrophone": "No microphone",
+        "noPeople": "The plan has no people.",
+        "noSignal": "No signal",
+        "occluded": "Covered",
+        "silent": "Silent",
+        "speaking": "Speaking",
+        "title": "Signals"
+      },
+      "status": {
+        "failed": "The director stopped after an error. The operator picks the scene; the stream and the recording go on. Restart Bridge to turn auto back on.",
+        "incompatible": "Bridge {version} does not match this Studio. Update Bridge.",
+        "modeFailed": "Bridge did not change the mode. Try again.",
+        "noDirector": "This Bridge has no director. The director runs in Bridge 0.2.0 or later on Windows, with the audio mix.",
+        "noScenes": "No scene with cameras is available to the director. Tick scenes under “Scenes for the director”.",
+        "notLoaded": "Bridge has no project yet. The director starts once Bridge loads this project.",
+        "offline": "Bridge is not connected. You can edit the plan; the director starts once Bridge connects.",
+        "otherProject": "Bridge has another project open. The director scores that project's scenes."
+      },
+      "title": "Director"
+    },
     "document": {
       "cancel": "Cancel",
       "createFailed": "Could not create a project.",
@@ -430,6 +514,7 @@
         "selectionToggle": "Add to selection",
         "toBack": "Send to back",
         "toFront": "Bring to front",
+        "toProgram": "Active scene to Program",
         "undo": "Undo",
         "ungroup": "Ungroup",
         "visibility": "Show or hide"
@@ -481,6 +566,69 @@
         "transport_raw": "Raw RGBA"
       },
       "close": "Close",
+      "director": {
+        "analyses": {
+          "group": "Analyses and weights",
+          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto. Face in shot lowers the score of a scene whose close or medium camera sees no face of the person it aims at (weight 3 by default). It works once the package is downloaded.",
+          "kind": {
+            "builtin": "Built in",
+            "package": "Package",
+            "rule": "Rule"
+          },
+          "needsPackage": "Needs the package",
+          "off": "Off",
+          "on": "On",
+          "packageLater": "Analysis is not running yet",
+          "toggle": "{rule}: on",
+          "weight": "{value} / 5",
+          "weightSegment": "{rule}: weight {value} of 5"
+        },
+        "mode": {
+          "group": "Mode",
+          "hint": "Picking a scene by hand during a stream switches to manual takeover at once.",
+          "hintKeepsAuto": "A scene picked by hand while auto is on goes to Program. A director scene becomes its new shot; any other scene pauses auto until “Back to auto”. “Manual takeover” turns auto off.",
+          "title": "Automatic scene choice"
+        },
+        "noProject": "Open a project to set up the director.",
+        "packages": {
+          "download": "Download",
+          "errors": {
+            "archive": "a file is missing from the archive",
+            "checksumMismatch": "a downloaded file does not match its checksum",
+            "disk": "the files cannot be written to disk",
+            "loadFailed": "the library or the model does not load (on Windows check the Microsoft Visual C++ Redistributable)",
+            "modelFailed": "the model stopped working; restart Bridge",
+            "network": "cannot reach the download server",
+            "unknown": "unknown error"
+          },
+          "face": "Face detection",
+          "failed": "Failed: {error}.",
+          "group": "Packages",
+          "hint": "The package downloads the ONNX Runtime library (Microsoft, MIT licence) and the UltraFace model (MIT licence), about {size} MB together. Bridge checks the checksum of every file and keeps the package in its data folder. Download it before you go live.",
+          "hintNoSize": "The package downloads the ONNX Runtime library (Microsoft, MIT licence) and the UltraFace model (MIT licence). Bridge checks the checksum of every file and keeps the package in its data folder. Download it before you go live.",
+          "progressLabel": "Downloading the {name} package",
+          "refused": "Bridge refused the command.",
+          "retry": "Download again",
+          "size": "{size} MB",
+          "state": {
+            "downloading": "Downloading {percent}%",
+            "missing": "Not downloaded",
+            "offline": "Connect to Bridge to download the package.",
+            "ready": "Installed",
+            "readyNoAnalysis": "Downloaded. The face analysis is loading, or this Bridge does not run it.",
+            "unavailable": "This Bridge does not download packages.",
+            "waiting": "Bridge checks the package…"
+          }
+        },
+        "switching": {
+          "group": "Switching",
+          "hint": "Values out of range are clamped: shot 0.5–60 s, lead 0–1, hold 0–10 s, speech threshold −60 to 0 dB.",
+          "hold": "Speaker hold",
+          "margin": "Score lead",
+          "minShot": "Shortest shot",
+          "threshold": "Speech threshold"
+        }
+      },
       "fields": {
         "audioBitrateKbps": "Audio bitrate, kb/s",
         "audioCodec": "Codec",
@@ -611,6 +759,7 @@
         "connection": "Connection",
         "control": "Control",
         "devices": "Devices",
+        "director": "Director",
         "picture": "Picture",
         "readout": "Readout",
         "recording": "Recording",
@@ -658,6 +807,110 @@
         "window": "Window",
         "youtube": "YouTube"
       }
+    },
+    "plan": {
+      "add": {
+        "camera": "+ Camera",
+        "microphone": "+ Microphone",
+        "needsChannel": "Add a channel in the mixer first.",
+        "needsSource": "Every plan camera needs a camera source of its own. Add one in the editor.",
+        "person": "+ Person"
+      },
+      "cameraCovered": "The director sees the lens of this camera covered.",
+      "canvasLabel": "Studio plan: {cameras} cameras, {people} people, {microphones} microphones",
+      "defaultName": {
+        "camera": "Camera {n}",
+        "microphone": "Microphone {n}",
+        "person": "Person {n}"
+      },
+      "fields": {
+        "channel": "Mixer channel",
+        "channelMissing": "Channel removed",
+        "counts": "Cameras: {cameras}, people: {people}, microphones: {microphones}",
+        "depth": "Depth",
+        "fov": "Field of view",
+        "height": "Height",
+        "microphone": "Microphone",
+        "microphoneHint": "The director hears that the person speaks from the level of this microphone.",
+        "name": "Name",
+        "noCamera": "No camera",
+        "noMicrophone": "No microphone",
+        "noPerson": "Nobody",
+        "notUsed": "In no scene",
+        "person": "Person",
+        "priority": "Priority",
+        "priorityHint": "Decides when two scenes score the same.",
+        "prioritySegment": "Priority {value} of 5",
+        "priorityValue": "{value} / 5",
+        "rotation": "Rotation",
+        "seenBy": "Cameras that see them",
+        "seenByItem": "{camera} ({shot})",
+        "shot": "Shot type",
+        "source": "Camera source",
+        "sourceMissing": "Source removed",
+        "target": "Looks at",
+        "targetHint": "Follows from the view cone. You can pick a person by hand.",
+        "usedInScenes": "Used in scenes",
+        "width": "Width",
+        "x": "X",
+        "z": "Z"
+      },
+      "groups": {
+        "cameras": "Cameras",
+        "microphones": "Microphones",
+        "people": "People",
+        "scenes": "Scenes for the director"
+      },
+      "inspector": "Plan properties",
+      "kind": {
+        "camera": "Camera",
+        "microphone": "Microphone",
+        "person": "Person",
+        "room": "Room"
+      },
+      "preview": {
+        "alt": "Thumbnail of the camera picture",
+        "failed": "No picture.",
+        "label": "Live picture",
+        "noSource": "The camera has no source.",
+        "offline": "Bridge is not connected.",
+        "otherProject": "Bridge has another project open.",
+        "retry": "Try again",
+        "unsupported": "This Bridge does not send source previews."
+      },
+      "remove": "Remove from plan",
+      "room": "Studio · {width} × {depth} m",
+      "scenes": {
+        "everyone": "Everyone",
+        "hint": "Who a scene shows follows from the cameras it uses. A scene without cameras is not scored.",
+        "none": "No cameras",
+        "toggle": "Available to the director: {name}"
+      },
+      "sections": {
+        "position": "Position",
+        "room": "Size",
+        "sourceAndShot": "Source and shot"
+      },
+      "shot": {
+        "close": "Close",
+        "medium": "Medium",
+        "wide": "Wide"
+      },
+      "target": {
+        "auto": "Automatic",
+        "autoWith": "Automatic · {names}",
+        "everyone": "Everyone",
+        "nobody": "Nobody"
+      },
+      "title": "Studio plan",
+      "view": {
+        "cones": "Cones",
+        "grid": "Grid",
+        "group": "Model view",
+        "perspective": "Perspective",
+        "top": "Top"
+      },
+      "webglMissing": "This browser cannot draw 3D graphics. You can still edit the plan in the fields."
     },
     "preview": {
       "clocks": "Creator {creator} · source preview {capture} · program {program}",
@@ -1039,6 +1292,9 @@
       "onAir": "On air",
       "pgm": "PGM",
       "program": "Program",
+      "toProgram": "To Program: {name}",
+      "toProgramBlocked": "You can switch Program once Bridge has loaded this project.",
+      "toProgramHint": "To Program. You can also double-click the scene name or press Ctrl+Enter.",
       "toggleGroup": "Expand or collapse group"
     },
     "sceneList": {
@@ -1094,6 +1350,20 @@
         "unsupported": "Update Bridge: it cannot read project format {format}, it reads {supported}.",
         "waiting": "Bridge is busy. The project goes once it is done."
       }
+    },
+    "workspaceView": {
+      "editor": "Editor",
+      "label": "View",
+      "locked": {
+        "body": "The studio plan and the automatic director run on a computer with MoonBase Bridge. The switch unlocks by itself once it connects.",
+        "bodyIncompatible": "The installed Bridge {version} does not match this Studio. Update Bridge to open the virtual studio.",
+        "bodyNoDirector": "This Bridge has no director yet. Update Bridge to open the virtual studio.",
+        "close": "Close",
+        "download": "Download Bridge",
+        "eyebrow": "Requires Bridge",
+        "title": "The virtual studio needs Bridge"
+      },
+      "studio": "Studio"
     }
   }
 }

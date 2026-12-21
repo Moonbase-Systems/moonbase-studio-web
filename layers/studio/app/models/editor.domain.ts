@@ -1,4 +1,13 @@
-import type { ChannelId, ElementId, GroupId, OverlaySoundId, SceneId } from './ids.domain';
+import type {
+  ChannelId,
+  ElementId,
+  GroupId,
+  MicrophoneId,
+  OverlaySoundId,
+  PersonId,
+  SceneId,
+  StudioCameraId,
+} from './ids.domain';
 
 /** Ephemeral UI state — not part of ProjectFile. */
 export type EditorTool = 'select' | 'pan' | (string & {});
@@ -15,6 +24,13 @@ export type EditorPanels = {
   propertiesOpen?: boolean;
 };
 
+export type WorkspaceView = 'editor' | 'studio';
+export type StudioItemKind = 'camera' | 'person' | 'microphone';
+export type StudioItemRef =
+  | { kind: 'camera'; id: StudioCameraId }
+  | { kind: 'person'; id: PersonId }
+  | { kind: 'microphone'; id: MicrophoneId };
+
 export type EditorState = {
   selectedElementIds: ElementId[];
   selectedGroupIds: GroupId[];
@@ -26,6 +42,10 @@ export type EditorState = {
   tool: EditorTool;
   viewport: EditorViewport;
   panels: EditorPanels;
+  /** Visible workspace. Session only, not in ProjectFile or history. */
+  workspaceView: WorkspaceView;
+  /** Item open in the studio plan inspector. `null` shows the room. */
+  studioSelection: StudioItemRef | null;
 };
 
 export const createEmptyEditorState = (): EditorState => ({
@@ -37,4 +57,6 @@ export const createEmptyEditorState = (): EditorState => ({
   tool: 'select',
   viewport: { zoom: 1, panX: 0, panY: 0 },
   panels: {},
+  workspaceView: 'editor',
+  studioSelection: null,
 });

@@ -25,7 +25,7 @@ export function useLayerStackShortcuts() {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (isEditableTarget(event.target)) {
+    if (isEditableTarget(event.target) || store.workspaceView === 'studio') {
       return;
     }
     if (store.selectedLayerIds.length === 0) {
