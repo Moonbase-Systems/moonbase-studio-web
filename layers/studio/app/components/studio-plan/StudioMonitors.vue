@@ -1,21 +1,236 @@
 <script setup lang="ts">
-const { t } = useI18n();
+import { programView } from '../../application/program-view';
+import {
+  type MonitorNext,
+  nextPreviewSource,
+  type ProgramMonitorView,
+  programMonitorView,
+} from '../../application/studio-monitors-view';
+import { useDirector } from '../../composables/useDirector';
+import { outputFrame } from '../../models/output-profile.domain';
+import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
+import { useStudioSessionStore } from '../../store/studio-session.store';
+import ProgramMonitor from '../studio-workspace/ProgramMonitor.vue';
+import { planCaptionClass } from './studio-plan-classes';
+import StudioMonitorFrame from './StudioMonitorFrame.vue';
+
+const { t, locale } = useI18n();
+const bridge = useBridgeConnectionStore();
+const store = useStudioSessionStore();
+const { state, programSceneId } = useDirector();
+
+// A quarter of a second, so the countdown of the next scene moves in tenths.
+const now = ref(Date.now());
+let timer: ReturnType<typeof setInterval> | null = null;
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now();
+  }, 250);
+});
+onBeforeUnmount(() => {
+  if (timer !== null) {
+    clearInterval(timer);
+  }
+});
+
+const onAir = computed(() => {
+  const project = store.project;
+  if (!project) {
+    return false;
+  }
+  const program = programView(bridge.state, project.scenes, store.activeSceneId);
+  return program.kind === 'scene' && program.onAir;
+});
+
+const program = computed<ProgramMonitorView | null>(() => {
+  const project = store.project;
+  if (!project) {
+    return null;
+  }
+  return programMonitorView({
+    connected: bridge.isOnline,
+    sessionUsable: bridge.isSessionUsable,
+    canPreviewProgram: bridge.canPreviewProgram,
+    onAir: onAir.value,
+    programSceneId: programSceneId.value,
+    decision: state.value?.decision ?? null,
+    project,
+    nowMs: now.value,
+  });
+});
+
+// Part K2 computes the next scene (`director-deck-view.ts`); commit 4 of plan-K4-opus.md wires it here.
+const next = computed<MonitorNext | null>(() => null);
+const source = computed(() => nextPreviewSource({ connected: bridge.isOnline, next: next.value }));
+
+const aspect = computed(() => {
+  const frame = outputFrame(store.project);
+  return frame.width / frame.height;
+});
+
+const oneDecimal = computed(
+  () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+);
+const twoDecimals = computed(
+  () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+);
+
+const secondsText = (seconds: number) =>
+  seconds < 60
+    ? t('studio.plan.monitors.caption.seconds', { s: seconds })
+    : t('studio.plan.monitors.caption.minutes', {
+        m: Math.floor(seconds / 60),
+        s: String(seconds % 60).padStart(2, '0'),
+      });
+
+const shotText = (shot: 'close' | 'medium' | 'wide' | null) => (shot ? t(`studio.plan.shot.${shot}`) : null);
+
+const waitText = (wait: MonitorNext['wait']) => {
+  switch (wait.kind) {
+    case 'in':
+      return t('studio.plan.monitors.caption.switchIn', { seconds: oneDecimal.value.format(wait.ms / 1000) });
+    case 'short':
+      return t('studio.plan.monitors.caption.short', { missing: twoDecimals.value.format(wait.missing) });
+    default:
+      return t('studio.plan.monitors.caption.waitsForResume');
+  }
+};
+
+const nextCaption = computed(() => {
+  const value = next.value;
+  if (!value) {
+    return t('studio.plan.monitors.caption.noNext');
+  }
+  return [shotText(value.shot), waitText(value.wait)].filter(Boolean).join(' · ');
+});
+
+const nextName = computed(() => {
+  const value = next.value;
+  if (!value) {
+    return '—';
+  }
+  return value.name ?? t('studio.plan.monitors.caption.unknownScene');
+});
+
+const nextNote = computed(() => {
+  const current = source.value;
+  if (current.kind !== 'placeholder' || current.reason === 'no-scene') {
+    return null;
+  }
+  return t(`studio.plan.monitors.nextNote.${current.reason === 'offline' ? 'offline' : 'needsBridge'}`);
+});
+
+const nextStateWord = computed(() =>
+  t(source.value.kind === 'stream' ? 'studio.plan.monitors.state.preview' : 'studio.plan.monitors.state.noPicture'),
+);
+const nextStateClass = computed(() => (source.value.kind === 'stream' ? 'text-on-surface' : 'text-on-surface-dim'));
+
+const programStateWord = computed(() => {
+  switch (program.value?.state) {
+    case 'on-air':
+      return t('studio.plan.monitors.state.onAir');
+    case 'off-air':
+      return t('studio.plan.monitors.state.offAir');
+    default:
+      return t('studio.plan.monitors.state.noPicture');
+  }
+});
+const programStateClass = computed(() => {
+  switch (program.value?.state) {
+    case 'on-air':
+      return 'text-accent';
+    case 'off-air':
+      return 'text-on-surface';
+    default:
+      return 'text-on-surface-dim';
+  }
+});
+
+const programName = computed(() => {
+  const scene = program.value?.scene;
+  if (!scene) {
+    return '—';
+  }
+  return scene.name ?? t('studio.plan.monitors.caption.unknownScene');
+});
+
+const programCaption = computed(() => {
+  const scene = program.value?.scene;
+  if (!scene) {
+    return t('studio.plan.monitors.caption.noScene');
+  }
+  const parts = [
+    scene.outsideDirector ? t('studio.plan.monitors.caption.outsideDirector') : shotText(scene.shot),
+    scene.seconds === null ? null : secondsText(scene.seconds),
+  ];
+  // Beside a picture the scene has no name of its own on the monitor, so the caption carries it.
+  if (program.value?.picture) {
+    parts.unshift(scene.name ?? t('studio.plan.monitors.caption.unknownScene'));
+  }
+  return parts.filter(Boolean).join(' · ');
+});
 </script>
 
 <template>
-  <!-- Part K4 fills the two frames: the next scene and Program. -->
   <section
     :aria-label="t('studio.plan.monitors.label')"
     class="gap-md grid grid-cols-2"
     data-studio-monitors
   >
-    <BaseFrame
-      :label="t('studio.plan.monitors.next')"
-      class="p-md"
-    />
-    <BaseFrame
-      :label="t('studio.plan.monitors.program')"
-      class="p-md"
-    />
+    <template v-if="program">
+      <StudioMonitorFrame
+        :label="t('studio.plan.monitors.next')"
+        :state="nextStateWord"
+        :state-class="nextStateClass"
+        :active="false"
+      >
+        <img
+          v-if="source.kind === 'stream'"
+          :src="source.url"
+          alt=""
+          class="absolute inset-0 block size-full bg-black object-contain"
+        />
+        <div
+          v-else
+          class="gap-tiny flex size-full min-w-0 flex-col items-center justify-center text-center"
+        >
+          <span class="text-title text-on-surface-dim max-w-full truncate font-light">{{ nextName }}</span>
+          <span
+            v-if="nextNote"
+            :class="planCaptionClass"
+          >
+            {{ nextNote }}
+          </span>
+        </div>
+        <template #caption>{{ nextCaption }}</template>
+      </StudioMonitorFrame>
+      <StudioMonitorFrame
+        :label="t('studio.plan.monitors.program')"
+        :state="programStateWord"
+        :state-class="programStateClass"
+        :active="program.state === 'on-air'"
+        announce
+      >
+        <ProgramMonitor
+          v-if="program.picture"
+          size="inset"
+          :aspect="aspect"
+          :tally="false"
+        />
+        <div
+          v-else
+          class="gap-tiny flex size-full min-w-0 flex-col items-center justify-center text-center"
+        >
+          <span class="text-title text-on-surface max-w-full truncate font-light">{{ programName }}</span>
+          <span
+            v-if="program.note"
+            :class="planCaptionClass"
+          >
+            {{ t(`studio.plan.monitors.programNote.${program.note}`) }}
+          </span>
+        </div>
+        <template #caption>{{ programCaption }}</template>
+      </StudioMonitorFrame>
+    </template>
   </section>
 </template>

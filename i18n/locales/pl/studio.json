@@ -895,9 +895,35 @@
         "plan": "Układ planu"
       },
       "monitors": {
+        "caption": {
+          "minutes": "{m} min {s} s",
+          "noNext": "Brak następnej sceny",
+          "noScene": "Program bez sceny",
+          "outsideDirector": "Poza realizatorem",
+          "seconds": "{s} s",
+          "short": "brakuje {missing} oceny",
+          "switchIn": "wejdzie za {seconds} s",
+          "unknownScene": "Scena spoza projektu",
+          "waitsForResume": "czeka na wznowienie"
+        },
         "label": "Monitory",
         "next": "Następna",
-        "program": "Program"
+        "nextNote": {
+          "needsBridge": "Podgląd wymaga nowszego Bridge",
+          "offline": "Bridge niepołączony"
+        },
+        "program": "Program",
+        "programNote": {
+          "no-preview": "Ten Bridge nie wysyła obrazu Programu",
+          "not-loaded": "Bridge nie ma projektu",
+          "offline": "Bridge niepołączony"
+        },
+        "state": {
+          "noPicture": "Bez obrazu",
+          "offAir": "Poza anteną",
+          "onAir": "Na antenie",
+          "preview": "Podgląd"
+        }
       },
       "panel": {
         "director": {
