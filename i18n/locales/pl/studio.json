@@ -420,6 +420,7 @@
           "title": "Orbita · poza realizatorem"
         },
         "pause": "Wstrzymaj automat",
+        "pauseFailed": "Bridge nie wstrzymał automatu. Spróbuj ponownie.",
         "pauseTitle": "Scena zostaje na Programie, automat czeka. Oceny dalej się liczą.",
         "pauseUnavailable": "Ten Bridge nie wstrzymuje automatu. Zaktualizuj Bridge albo wybierz scenę z orbity.",
         "pickFailed": "Bridge nie przełączył sceny. Spróbuj ponownie.",

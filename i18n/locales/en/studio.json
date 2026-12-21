@@ -420,6 +420,7 @@
           "title": "Orbit · outside the director"
         },
         "pause": "Pause auto",
+        "pauseFailed": "Bridge did not pause auto. Try again.",
         "pauseTitle": "The scene stays on Program and auto waits. Scores still update.",
         "pauseUnavailable": "This Bridge cannot pause auto. Update Bridge or pick a scene from the orbit.",
         "pickFailed": "Bridge did not switch the scene. Try again.",

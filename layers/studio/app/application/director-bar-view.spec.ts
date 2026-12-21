@@ -6,6 +6,7 @@ import type { SceneElement } from '../models/scene-element.domain';
 import type { StudioCamera, VirtualStudio } from '../models/studio.domain';
 import type { BridgeConnectionState } from './bridge-connection';
 import {
+  bridgePausesDirector,
   directorAvailability,
   directorBarView,
   evaluatedSceneIds,
@@ -371,6 +372,21 @@ describe('pickKeepsAuto', () => {
     expect(pickKeepsAuto(withContract(16))).toBe(false);
     expect(pickKeepsAuto(withContract(17))).toBe(true);
     expect(pickKeepsAuto({ status: 'stopped' })).toBe(false);
+  });
+});
+
+describe('bridgePausesDirector', () => {
+  const withContract = (minor: number) =>
+    ({
+      ...connected(['director']),
+      hello: { ...bridgeHello.payload, contract: { major: 1, minor } },
+    }) as unknown as BridgeConnectionState;
+
+  it('is true from contract 1.18 on', () => {
+    expect(bridgePausesDirector(withContract(17))).toBe(false);
+    expect(bridgePausesDirector(withContract(18))).toBe(true);
+    expect(bridgePausesDirector(withContract(19))).toBe(true);
+    expect(bridgePausesDirector({ status: 'stopped' })).toBe(false);
   });
 });
 

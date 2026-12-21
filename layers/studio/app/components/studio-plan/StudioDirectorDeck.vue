@@ -26,6 +26,7 @@ const {
   pickFailed,
   pickScene,
   pauseSupported,
+  pauseFailed,
   pause,
 } = useDirectorDeck();
 
@@ -150,7 +151,14 @@ const doPause = () => {
       </div>
 
       <div
-        v-if="showModeHint || (canPause && !pauseSupported) || (deck.shown && !canPick) || modeFailed || pickFailed"
+        v-if="
+          showModeHint ||
+          (canPause && !pauseSupported) ||
+          (deck.shown && !canPick) ||
+          modeFailed ||
+          pickFailed ||
+          pauseFailed
+        "
         class="gap-xxx-sm flex flex-col"
       >
         <p
@@ -185,6 +193,13 @@ const doPause = () => {
           class="text-body-x-sm text-error"
         >
           {{ t('studio.director.deck.pickFailed') }}
+        </p>
+        <p
+          v-if="pauseFailed"
+          role="alert"
+          class="text-body-x-sm text-error"
+        >
+          {{ t('studio.director.deck.pauseFailed') }}
         </p>
       </div>
 

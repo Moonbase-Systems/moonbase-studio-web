@@ -2,6 +2,7 @@ import type { InjectionKey, Ref } from 'vue';
 import { computed, inject, ref } from 'vue';
 
 import {
+  bridgePausesDirector,
   type DirectorAvailability,
   directorAvailability,
   evaluatedSceneIds,
@@ -32,12 +33,14 @@ export function useDirector() {
   const programSceneId = computed(() => (preview ? (preview.value.decision?.sceneId ?? null) : bridge.programSceneId));
   const pending = ref<DirectorMode | null>(null);
   const modeFailed = ref(false);
+  const pauseFailed = ref(false);
 
   async function setMode(mode: DirectorMode) {
     if (pending.value) {
       return;
     }
     modeFailed.value = false;
+    pauseFailed.value = false;
     if (preview) {
       preview.value = previewWithMode(preview.value, mode);
       return;
@@ -61,6 +64,7 @@ export function useDirector() {
       return;
     }
     pickFailed.value = false;
+    pauseFailed.value = false;
     if (preview) {
       const evaluated = store.project ? evaluatedSceneIds(store.project).includes(sceneId) : false;
       preview.value = previewWithPick(preview.value, sceneId, evaluated, new Date().toISOString());
@@ -72,20 +76,25 @@ export function useDirector() {
     pickFailed.value = !result.ok;
   }
 
-  /**
-   * Bridge pauses auto on its own (`director.pause`, part K6, contract 1.18). Until K6 only the demo
-   * page can; K6 adds the Bridge check here.
-   */
-  const pauseSupported = computed(() => preview !== null);
+  /** Bridge pauses auto on its own (`director.pause`, contract 1.18), or the demo page. */
+  const pauseSupported = computed(
+    () => preview !== null || (availability.value === 'ready' && bridgePausesDirector(bridge.state)),
+  );
 
   async function pause() {
     if (!pauseSupported.value || pending.value !== null) {
       return;
     }
+    pauseFailed.value = false;
     if (preview) {
       preview.value = previewWithPause(preview.value);
+      return;
     }
-    // Part K6: send `director.pause` through the store here, like `setMode`, with `pending`.
+    // The mode stays `auto`; `pending` only blocks the other director buttons until Bridge answers.
+    pending.value = 'auto';
+    const result = await bridge.pauseDirector();
+    pending.value = null;
+    pauseFailed.value = !result.ok;
   }
 
   /** The demo page shows the director without Bridge: its face row is on too. */
@@ -105,6 +114,7 @@ export function useDirector() {
     pickFailed,
     pickScene,
     pauseSupported,
+    pauseFailed,
     pause,
   };
 }
