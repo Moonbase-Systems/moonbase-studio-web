@@ -81,6 +81,14 @@ describe('shortcut-match', () => {
     expect(matchesShortcutPointer(mouseEvent({ ctrlKey: true }), pointerBinding('selection.toggle'))).toBe(true);
   });
 
+  it('matches Home for the plan reset, and only plain Home', () => {
+    const binding = keyBinding('plan.resetView');
+    expect(matchesShortcutKey(keyboardEvent({ key: 'Home' }), binding)).toBe(true);
+    expect(matchesShortcutKey(keyboardEvent({ key: 'Home', shiftKey: true }), binding)).toBe(false);
+    expect(matchesShortcutKey(keyboardEvent({ key: 'Home', ctrlKey: true }), binding)).toBe(false);
+    expect(matchesShortcutKey(keyboardEvent({ key: 'Home', altKey: true }), binding)).toBe(false);
+  });
+
   it('keeps each key chord on one binding', () => {
     const seen = new Set<string>();
     for (const item of KEYBOARD_SHORTCUT_BINDINGS) {

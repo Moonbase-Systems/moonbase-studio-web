@@ -511,6 +511,7 @@
         "renameCommit": "Commit rename",
         "reorderDown": "Layer backward",
         "reorderUp": "Layer forward",
+        "resetView": "Reset the studio plan view",
         "save": "Save project",
         "selectAll": "Select all layers",
         "selectionRange": "Select range",

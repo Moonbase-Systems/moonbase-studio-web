@@ -93,6 +93,7 @@ const ACTION_LABEL: Record<ShortcutActionId, string> = {
   'layer.toBack': 'studio.options.actions.toBack',
   'layer.group': 'studio.options.actions.group',
   'layer.ungroup': 'studio.options.actions.ungroup',
+  'plan.resetView': 'studio.options.actions.resetView',
 };
 
 const BRIDGE_SHORTCUTS = [
