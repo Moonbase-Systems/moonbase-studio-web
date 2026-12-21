@@ -2,7 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { directorBarView, type DirectorRuleId } from '../../application/director-bar-view';
-import { FACE_PACKAGE_ID, facePackageView } from '../../application/director-modules-view';
+import { FACE_PACKAGE_ID, faceAnalysisReady, facePackageView } from '../../application/director-modules-view';
 import {
   parseDecimal,
   ruleSetting,
@@ -21,7 +21,7 @@ import { optionBoxClass, optionGroupClass } from './studio-option-classes';
 const { t, locale } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
-const { availability, state, programSceneId, pending, modeFailed, setMode } = useDirector();
+const { availability, state, programSceneId, pending, modeFailed, setMode, isPreview } = useDirector();
 
 const settings = computed(() => (store.project ? directorSettingsOf(store.project) : null));
 
@@ -91,6 +91,7 @@ const ROWS: AnalysisRow[] = [
 ];
 const WEIGHTS = [1, 2, 3, 4, 5] as const;
 
+const faceReady = computed(() => isPreview || faceAnalysisReady(bridge.directorModules));
 const facePackage = computed(() => facePackageView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules));
 const packageSize = computed(() => {
   const bytes = facePackage.value.sizeBytes;
@@ -216,7 +217,7 @@ const onSwitchingChange = (field: (typeof SWITCHING_FIELDS)[number], event: Even
           :key="row.id"
           class="gap-md border-line py-x-sm grid max-w-[72rem] grid-cols-[minmax(0,1fr)_9.6rem_12rem_4.8rem_11rem] items-center border-b"
         >
-          <template v-if="row.kind === 'rule'">
+          <template v-if="row.kind === 'rule' || faceReady">
             <span class="text-body-sm text-on-surface">{{ t(`studio.director.rules.${row.id}`) }}</span>
             <span :class="optionGroupClass">{{ t(`studio.options.director.analyses.kind.${row.typeKey}`) }}</span>
             <div class="gap-xxx-sm flex">

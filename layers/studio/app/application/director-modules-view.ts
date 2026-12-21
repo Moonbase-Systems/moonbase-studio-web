@@ -15,7 +15,7 @@ export type FacePackageStatus =
   | 'missing'
   | 'downloading'
   | 'ready'
-  /** Downloaded and checked, but this Bridge does not run the analysis (yet). */
+  /** Downloaded and checked, but the analysis is loading, or this Bridge does not run it. */
   | 'ready-no-analysis'
   | 'failed';
 

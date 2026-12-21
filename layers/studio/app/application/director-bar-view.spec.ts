@@ -177,6 +177,8 @@ describe('directorBarView', () => {
     expect(reasonOf('xyz')).toEqual({ key: 'unknown' });
     expect(reasonOf('camera_occluded', { cameraId: 'cam-2' })).toEqual({ key: 'cameraOccluded', camera: 'Name cam-2' });
     expect(reasonOf('camera_occluded', { cameraId: 'ghost' })).toEqual({ key: 'unknown' });
+    expect(reasonOf('face_missing', { cameraId: 'cam-2' })).toEqual({ key: 'faceMissing', camera: 'Name cam-2' });
+    expect(reasonOf('face_missing', { cameraId: 'ghost' })).toEqual({ key: 'unknown' });
   });
 
   it('describes the scene on Program', () => {
@@ -237,10 +239,29 @@ describe('directorBarView', () => {
   it('lists cameras with an occluded signal, in plan order', () => {
     const result = view(state({ signals: [cameraSignal('cam-2', 0), cameraSignal('cam-1', 1)] }));
     expect(result.cameras).toEqual([
-      { cameraId: 'cam-1', name: 'Name cam-1', state: 'occluded' },
-      { cameraId: 'cam-2', name: 'Name cam-2', state: 'clear' },
+      { cameraId: 'cam-1', name: 'Name cam-1', state: 'occluded', face: null },
+      { cameraId: 'cam-2', name: 'Name cam-2', state: 'clear', face: null },
     ]);
     expect(view(state()).cameras).toEqual([]);
+  });
+
+  const faceSignal = (id: string, value: number) => ({
+    ...cameraSignal(id, value),
+    kind: 'face_visible',
+    source: 'face',
+  });
+
+  it('lists cameras with a face signal', () => {
+    const result = view(state({ signals: [faceSignal('cam-2', 0), faceSignal('cam-1', 1)] }));
+    expect(result.cameras).toEqual([
+      { cameraId: 'cam-1', name: 'Name cam-1', state: null, face: 'visible' },
+      { cameraId: 'cam-2', name: 'Name cam-2', state: null, face: 'missing' },
+    ]);
+  });
+
+  it('a camera with both signals shows both', () => {
+    const result = view(state({ signals: [cameraSignal('cam-1', 0), faceSignal('cam-1', 0)] }));
+    expect(result.cameras).toEqual([{ cameraId: 'cam-1', name: 'Name cam-1', state: 'clear', face: 'missing' }]);
   });
 
   it('shows no cameras when the director is unavailable or failed', () => {

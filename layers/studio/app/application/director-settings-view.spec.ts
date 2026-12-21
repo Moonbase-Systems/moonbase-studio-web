@@ -29,6 +29,7 @@ describe('ruleSetting and withRule', () => {
     expect(ruleSetting(settings(), 'shot')).toEqual({ enabled: true, weight: 3 });
     expect(ruleSetting(settings(), 'priority')).toEqual({ enabled: true, weight: 1 });
     expect(ruleSetting(settings(), 'occlusion')).toEqual({ enabled: true, weight: 5 });
+    expect(ruleSetting(settings(), 'face')).toEqual({ enabled: true, weight: 3 });
   });
 
   it('turns the lens check off without touching the other keys', () => {

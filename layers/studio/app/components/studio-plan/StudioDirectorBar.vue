@@ -100,6 +100,8 @@ const reasonText = (reason: DirectorReason): string => {
         : t('studio.director.reason.speaker', { person: reason.person });
     case 'cameraOccluded':
       return t('studio.director.reason.cameraOccluded', { camera: reason.camera });
+    case 'faceMissing':
+      return t('studio.director.reason.faceMissing', { camera: reason.camera });
     default:
       return t(`studio.director.reason.${reason.key}`);
   }
@@ -248,8 +250,35 @@ const personWord = (state: string) =>
       >
         <span class="w-[7.6rem] shrink-0 truncate">{{ camera.name }}</span>
         <span class="flex-1" />
-        <span :class="cn(planLabelClass, camera.state === 'occluded' && 'text-warning')">
-          {{ t(`studio.director.signals.${camera.state}`) }}
+        <span
+          :class="
+            cn(
+              planLabelClass,
+              'w-[9.6rem] shrink-0 whitespace-nowrap text-right',
+              camera.state === 'occluded' && 'text-warning',
+            )
+          "
+        >
+          {{ camera.state ? t(`studio.director.signals.${camera.state}`) : '' }}
+        </span>
+        <span
+          :class="
+            cn(
+              planLabelClass,
+              'w-[13rem] shrink-0 whitespace-nowrap text-right',
+              camera.face === 'missing' && 'text-warning',
+            )
+          "
+        >
+          {{
+            camera.face
+              ? t(
+                  camera.face === 'missing'
+                    ? 'studio.director.signals.faceMissing'
+                    : 'studio.director.signals.faceVisible',
+                )
+              : ''
+          }}
         </span>
       </div>
     </BaseFrame>

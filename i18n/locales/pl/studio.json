@@ -388,6 +388,7 @@
       },
       "reason": {
         "cameraOccluded": "Powód: zasłonięty obiektyw, kamera: {camera}.",
+        "faceMissing": "Powód: kamera {camera} nie widzi twarzy.",
         "none": "Realizator czeka na scenę na Programie.",
         "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
         "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
@@ -398,6 +399,7 @@
         "unknown": "Powód: ocena realizatora."
       },
       "ruleShort": {
+        "face": "twarz",
         "occlusion": "zasłonięcie",
         "priority": "priorytet",
         "shot": "ujęcie",
@@ -417,6 +419,8 @@
       },
       "signals": {
         "clear": "Obraz OK",
+        "faceMissing": "Brak twarzy",
+        "faceVisible": "Twarz widoczna",
         "noMicrophone": "Bez mikrofonu",
         "noPeople": "Plan nie ma osób.",
         "noSignal": "Brak sygnału",
@@ -557,7 +561,7 @@
       "director": {
         "analyses": {
           "group": "Analizy i wagi",
-          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat.",
+          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
           "kind": {
             "builtin": "Wbudowana",
             "package": "Pakiet",
@@ -566,7 +570,7 @@
           "needsPackage": "Wymaga pakietu",
           "off": "Wyłączona",
           "on": "Włączona",
-          "packageLater": "Analiza w kolejnej wersji",
+          "packageLater": "Analiza jeszcze nie działa",
           "toggle": "{rule}: włączona",
           "weight": "{value} / 5",
           "weightSegment": "{rule}: waga {value} z 5"
@@ -602,7 +606,7 @@
             "missing": "Nie pobrano",
             "offline": "Połącz z Bridge, żeby pobrać pakiet.",
             "ready": "Zainstalowany",
-            "readyNoAnalysis": "Pobrany. Analiza twarzy przyjdzie w kolejnej wersji Bridge.",
+            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
             "unavailable": "Ten Bridge nie pobiera pakietów.",
             "waiting": "Bridge sprawdza pakiet…"
           }

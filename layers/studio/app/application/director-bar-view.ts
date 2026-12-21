@@ -13,7 +13,7 @@ export const INITIAL_DIRECTOR_STATE: DirectorStatePayload = {
 };
 
 /** Rules Bridge scores with today, in the order the options list them. */
-export const DIRECTOR_RULES = ['speaker', 'shot', 'occlusion', 'priority'] as const;
+export const DIRECTOR_RULES = ['speaker', 'shot', 'occlusion', 'face', 'priority'] as const;
 export type DirectorRuleId = (typeof DIRECTOR_RULES)[number];
 
 export type DirectorAvailability =
@@ -33,6 +33,7 @@ export type DirectorReason =
   | { key: 'score' }
   | { key: 'operator' }
   | { key: 'cameraOccluded'; camera: string }
+  | { key: 'faceMissing'; camera: string }
   | { key: 'unknown' }
   | { key: 'none' };
 
@@ -45,7 +46,14 @@ export type DirectorPersonRow = {
   lit: number;
 };
 
-export type DirectorCameraRow = { cameraId: string; name: string; state: 'occluded' | 'clear' };
+export type DirectorCameraRow = {
+  cameraId: string;
+  name: string;
+  /** From `occluded`; `null` without that signal (the lens check is off). */
+  state: 'occluded' | 'clear' | null;
+  /** From `face_visible`; `null` without that signal (no package, or not a close or medium camera). */
+  face: 'visible' | 'missing' | null;
+};
 
 export type DirectorScoreRow = {
   sceneId: string;
@@ -131,6 +139,8 @@ const reasonOf = (state: DirectorStatePayload, project: DirectorProject): Direct
       return { key: 'operator' };
     case 'camera_occluded':
       return camera ? { key: 'cameraOccluded', camera: camera.name } : { key: 'unknown' };
+    case 'face_missing':
+      return camera ? { key: 'faceMissing', camera: camera.name } : { key: 'unknown' };
     default:
       return { key: 'unknown' };
   }
@@ -161,18 +171,22 @@ const peopleOf = (state: DirectorStatePayload, project: DirectorProject): Direct
   });
 };
 
-/** Studio cameras with an `occluded` signal, in plan order. Cameras without one are not listed (manual mode, no frames). */
+/** Studio cameras with an `occluded` or a `face_visible` signal, in plan order. Cameras without one are not listed (manual mode, no frames). */
 const camerasOf = (state: DirectorStatePayload, project: DirectorProject): DirectorCameraRow[] =>
   (project.studio?.cameras ?? []).flatMap((camera) => {
-    const signal = state.signals.find(
-      (item) => item.kind === 'occluded' && item.subject.type === 'camera' && item.subject.id === camera.id,
-    );
-    return signal
+    const signalOf = (kind: string) =>
+      state.signals.find(
+        (item) => item.kind === kind && item.subject.type === 'camera' && item.subject.id === camera.id,
+      );
+    const occluded = signalOf('occluded');
+    const face = signalOf('face_visible');
+    return occluded || face
       ? [
           {
             cameraId: camera.id,
             name: camera.name,
-            state: signal.value >= 0.5 ? ('occluded' as const) : ('clear' as const),
+            state: occluded ? (occluded.value >= 0.5 ? ('occluded' as const) : ('clear' as const)) : null,
+            face: face ? (face.value >= 0.5 ? ('visible' as const) : ('missing' as const)) : null,
           },
         ]
       : [];

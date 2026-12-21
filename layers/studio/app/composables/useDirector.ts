@@ -38,5 +38,8 @@ export function useDirector() {
     modeFailed.value = !result.ok;
   }
 
-  return { availability, state, programSceneId, pending, modeFailed, setMode };
+  /** The demo page shows the director without Bridge: its face row is on too. */
+  const isPreview = preview !== null;
+
+  return { availability, state, programSceneId, pending, modeFailed, setMode, isPreview };
 }

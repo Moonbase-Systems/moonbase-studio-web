@@ -6,6 +6,7 @@ export const DEFAULT_RULE_SETTINGS: Record<DirectorRuleId, DirectorAnalysisSetti
   speaker: { enabled: true, weight: 5 },
   shot: { enabled: true, weight: 3 },
   occlusion: { enabled: true, weight: 5 },
+  face: { enabled: true, weight: 3 },
   priority: { enabled: true, weight: 1 },
 };
 

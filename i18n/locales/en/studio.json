@@ -388,6 +388,7 @@
       },
       "reason": {
         "cameraOccluded": "Reason: lens covered, camera: {camera}.",
+        "faceMissing": "Reason: camera {camera} sees no face.",
         "none": "The director waits for a scene on Program.",
         "operator": "The operator picks the scene. The director keeps scoring.",
         "score": "Reason: no scene shows the speaker, the highest score won.",
@@ -398,6 +399,7 @@
         "unknown": "Reason: director score."
       },
       "ruleShort": {
+        "face": "face",
         "occlusion": "lens",
         "priority": "priority",
         "shot": "shot",
@@ -417,6 +419,8 @@
       },
       "signals": {
         "clear": "Clear",
+        "faceMissing": "No face",
+        "faceVisible": "Face visible",
         "noMicrophone": "No microphone",
         "noPeople": "The plan has no people.",
         "noSignal": "No signal",
@@ -557,7 +561,7 @@
       "director": {
         "analyses": {
           "group": "Analyses and weights",
-          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto.",
+          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto. Face in shot lowers the score of a scene whose close or medium camera sees no face of the person it aims at (weight 3 by default). It works once the package is downloaded.",
           "kind": {
             "builtin": "Built in",
             "package": "Package",
@@ -566,7 +570,7 @@
           "needsPackage": "Needs the package",
           "off": "Off",
           "on": "On",
-          "packageLater": "Analysis in a later version",
+          "packageLater": "Analysis is not running yet",
           "toggle": "{rule}: on",
           "weight": "{value} / 5",
           "weightSegment": "{rule}: weight {value} of 5"
@@ -602,7 +606,7 @@
             "missing": "Not downloaded",
             "offline": "Connect to Bridge to download the package.",
             "ready": "Installed",
-            "readyNoAnalysis": "Downloaded. Face analysis comes in a later Bridge.",
+            "readyNoAnalysis": "Downloaded. The face analysis is loading, or this Bridge does not run it.",
             "unavailable": "This Bridge does not download packages.",
             "waiting": "Bridge checks the package…"
           }
