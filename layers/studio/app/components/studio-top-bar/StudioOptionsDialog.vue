@@ -16,6 +16,7 @@ import type { FixedShortcutActionId, ShortcutActionId, ShortcutBinding } from '.
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { BRIDGE_SECTIONS, bridgeSectionAvailability } from './bridge-section-availability';
+import { ACTION_LABEL } from './shortcut-action-labels';
 import { OPTION_FIELD_CATALOG, type OptionFieldSpec, type StudioOptionSelectChoice } from './studio-option-catalog';
 import {
   optionGroupClass,
@@ -29,6 +30,7 @@ import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
 import StudioReadoutSection from './StudioReadoutSection.vue';
 import StudioRecordingSection from './StudioRecordingSection.vue';
+import StudioSceneShortcuts from './StudioSceneShortcuts.vue';
 import StudioTransmissionSection from './StudioTransmissionSection.vue';
 
 const open = defineModel<boolean>({ required: true });
@@ -54,45 +56,6 @@ const SECTIONS = [
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number];
-
-const ACTION_LABEL: Record<FixedShortcutActionId, string> = {
-  'history.undo': 'studio.options.actions.undo',
-  'history.redo': 'studio.options.actions.redo',
-  rename: 'studio.options.actions.rename',
-  'rename.commit': 'studio.options.actions.renameCommit',
-  'rename.cancel': 'studio.options.actions.renameCancel',
-  'reorder.up': 'studio.options.actions.reorderUp',
-  'reorder.down': 'studio.options.actions.reorderDown',
-  'selection.toggle': 'studio.options.actions.selectionToggle',
-  'selection.range': 'studio.options.actions.selectionRange',
-  'document.save': 'studio.options.actions.save',
-  'document.open': 'studio.options.actions.open',
-  'layer.delete': 'studio.options.actions.delete',
-  'layer.duplicate': 'studio.options.actions.duplicate',
-  'scene.create': 'studio.options.actions.newScene',
-  'scene.next': 'studio.options.actions.nextScene',
-  'scene.previous': 'studio.options.actions.previousScene',
-  'scene.toProgram': 'studio.options.actions.toProgram',
-  'audio.toggleMute': 'studio.options.actions.mute',
-  'audio.pushToTalk': 'studio.options.actions.pushToTalk',
-  'audio.pushToMute': 'studio.options.actions.pushToMute',
-  'layer.toggleVisibility': 'studio.options.actions.visibility',
-  'layer.toggleLock': 'studio.options.actions.lock',
-  'selection.all': 'studio.options.actions.selectAll',
-  'layer.nudgeLeft': 'studio.options.actions.nudgeLeft',
-  'layer.nudgeRight': 'studio.options.actions.nudgeRight',
-  'layer.nudgeUp': 'studio.options.actions.nudgeUp',
-  'layer.nudgeDown': 'studio.options.actions.nudgeDown',
-  'layer.nudgeLeftCoarse': 'studio.options.actions.nudgeLeftCoarse',
-  'layer.nudgeRightCoarse': 'studio.options.actions.nudgeRightCoarse',
-  'layer.nudgeUpCoarse': 'studio.options.actions.nudgeUpCoarse',
-  'layer.nudgeDownCoarse': 'studio.options.actions.nudgeDownCoarse',
-  'layer.toFront': 'studio.options.actions.toFront',
-  'layer.toBack': 'studio.options.actions.toBack',
-  'layer.group': 'studio.options.actions.group',
-  'layer.ungroup': 'studio.options.actions.ungroup',
-  'plan.resetView': 'studio.options.actions.resetView',
-};
 
 const BRIDGE_SHORTCUTS = [
   { label: 'studio.options.shortcuts.start', keys: 'Ctrl+Shift+Enter' },
@@ -572,6 +535,7 @@ function onAssetChange(assetId: string) {
                     <span class="text-label text-on-surface-dim shrink-0 font-mono uppercase">{{ row.keys }}</span>
                   </li>
                 </ul>
+                <StudioSceneShortcuts />
                 <div class="gap-xxx-sm flex flex-col">
                   <span class="text-label text-warning font-mono uppercase">
                     {{ t('studio.options.rebuild.bridge') }}

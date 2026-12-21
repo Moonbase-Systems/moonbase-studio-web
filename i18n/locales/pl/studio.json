@@ -765,6 +765,19 @@
         "hold": "przytrzymanie",
         "pause": "Pauza lub wznowienie",
         "record": "Start lub stop nagrania",
+        "scenes": {
+          "browser": "Przeglądarka może przejąć ten skrót",
+          "change": "{action}: {keys}. Zmień",
+          "intro": "Działają w widoku Studio, poza polami i oknami. Zapisane na tym komputerze.",
+          "lane": "Scena realizatora {n}",
+          "lanes": "Sceny realizatora",
+          "none": "Brak",
+          "orbit": "Sceny z orbity",
+          "press": "Naciśnij klawisze…",
+          "reset": "Przywróć domyślne",
+          "satellite": "Scena z orbity {n}",
+          "taken": "Zajęte przez: {action}"
+        },
         "start": "Start transmisji",
         "stop": "Stop transmisji"
       },

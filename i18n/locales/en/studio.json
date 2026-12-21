@@ -765,6 +765,19 @@
         "hold": "hold",
         "pause": "Pause or resume",
         "record": "Start or stop recording",
+        "scenes": {
+          "browser": "The browser may take this shortcut",
+          "change": "{action}: {keys}. Change",
+          "intro": "They work in the Studio view, outside fields and dialogs. Saved on this computer.",
+          "lane": "Director scene {n}",
+          "lanes": "Director scenes",
+          "none": "None",
+          "orbit": "Orbit scenes",
+          "press": "Press the keys…",
+          "reset": "Restore defaults",
+          "satellite": "Orbit scene {n}",
+          "taken": "Taken by: {action}"
+        },
         "start": "Start stream",
         "stop": "Stop stream"
       },

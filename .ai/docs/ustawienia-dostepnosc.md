@@ -265,6 +265,10 @@ Wiązania z `layers/studio/app/config/keyboard-shortcuts.ts` oraz gesty płótna
 | Zachowaj proporcje przy skalowaniu | Shift w trakcie skalowania      | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                                                                                  |
 | Wyłącz przyciąganie                | Ctrl w trakcie przeciągania     | Od razu | Działa. Gest jest w `SceneTransformOverlay`.                                                                                                                                                                  |
 | Reset widoku planu studia          | Home w widoku Studio            | Od razu | Działa. Obie kamery planu wracają do widoku startowego, rzut zostaje. Nie działa w polu, w dialogu ani w kontrolce, która sama używa Home (zakładki, suwak). Ten sam skutek ma przycisk „Reset” w rogu planu. |
+| Scena realizatora 1–9 na program   | 1…9 w widoku Studio             | Od razu | Działa. To samo co klik rakiety.                                                                                                                                                                              |
+| Scena z orbity 1–9 na program      | Shift+1…9 w widoku Studio       | Od razu | Działa. To samo co klik satelity.                                                                                                                                                                             |
+
+Skróty scen zmienia się w Opcje → Skróty (Backspace albo Delete w trakcie przechwytywania wyłącza skrót, Escape anuluje). Liczy się klawisz fizyczny, więc Shift i układ klawiatury nie zmieniają wyniku. Zapis jest na tym komputerze (`localStorage`), nie w projekcie. Kombinacja zajęta przez inną akcję nie jest zapisywana. Skróty nie działają w polu, w dialogu, w otwartej liście albo menu i w trakcie przeciągania. „Przywróć domyślne” zostawia bez skrótu inną akcję, która przejęła przywracaną kombinację. Pozostałe skróty są tylko do odczytu.
 
 ### Brakuje w edytorze
 
