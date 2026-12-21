@@ -1,0 +1,11 @@
+/* Orbit base for the public site. Values mirror the core tokens (as in the Studio main.css). */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: rgb(var(--color-surface));
+  color: rgb(var(--color-on-surface));
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
