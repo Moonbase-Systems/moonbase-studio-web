@@ -19,6 +19,7 @@ import {
   hitTestSceneExcluding,
   IDENTITY,
   keepsAspectRatio,
+  mirrorsPicture,
   moveElement,
   pickCorner,
   pickHandle,
@@ -56,6 +57,10 @@ const corners = (t: Transform2D) =>
 
 const element = (id: string, transform: Partial<Transform2D>): SceneElement =>
   createSourceBackedElement({ id, source: shapeSource, video, transform: box(transform) });
+
+/** An element of another type with the given settings; only the fields the gesture code reads matter. */
+const typed = (type: SceneElement['type'], settings: Record<string, unknown> = {}): SceneElement =>
+  ({ ...element('typed', {}), type, settings }) as unknown as SceneElement;
 
 const sceneWith = (elements: SceneElement[]): Scene => ({
   ...createEmptyScene({ id: 'scene-1', name: 'Scene 1' }),
@@ -280,6 +285,21 @@ describe('element rules', () => {
     expect(keepsAspectRatio(browser)).toBe(true);
     expect(canCrop(element('shape', {}))).toBe(false);
   });
+
+  it('crops every element that shows a picture and nothing else', () => {
+    for (const type of ['camera', 'video', 'animation'] as const) {
+      expect(canCrop(typed(type))).toBe(true);
+    }
+    for (const type of ['shape', 'text', 'overlay', 'audioVisual'] as const) {
+      expect(canCrop(typed(type))).toBe(false);
+    }
+  });
+
+  it('knows which pictures are mirrored after the crop', () => {
+    expect(mirrorsPicture(typed('camera', { mirror: true }))).toBe(true);
+    expect(mirrorsPicture(typed('camera', { mirror: false }))).toBe(false);
+    expect(mirrorsPicture(typed('image'))).toBe(false);
+  });
 });
 
 describe('cropElement', () => {
@@ -293,6 +313,40 @@ describe('cropElement', () => {
     expect(next).toMatchObject({ width: 150, height: 100 });
     expect(corners(next)[0]).toEqual({ x: 150, y: 100 });
     expect(corners(next)[1]).toEqual({ x: 300, y: 100 });
+  });
+
+  it('crops the source right when a mirrored camera is trimmed from the left', () => {
+    const start = box();
+    const result = cropElement(
+      start,
+      noCrop,
+      IDENTITY,
+      handle('w'),
+      { x: 100, y: 150 },
+      { x: 150, y: 150 },
+      null,
+      true,
+    );
+    expect(result.crop).toEqual({ right: 0.25 });
+    const next = { ...start, ...result.transform };
+    expect(next).toMatchObject({ width: 150, height: 100 });
+    expect(corners(next)[0]).toEqual({ x: 150, y: 100 });
+  });
+
+  it('cancels a mirror against flipX', () => {
+    const plain = cropElement(box(), noCrop, IDENTITY, handle('w'), { x: 100, y: 150 }, { x: 150, y: 150 }, null);
+    const both = cropElement(
+      { ...box(), flipX: true },
+      noCrop,
+      IDENTITY,
+      handle('w'),
+      { x: 100, y: 150 },
+      { x: 150, y: 150 },
+      null,
+      true,
+    );
+    expect(both.crop).toEqual(plain.crop);
+    expect(both.transform).toEqual(plain.transform);
   });
 
   it('gives back cropped picture when dragged outwards, but never more than the source', () => {
