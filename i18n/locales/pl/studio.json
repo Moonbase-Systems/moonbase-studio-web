@@ -880,6 +880,11 @@
         "next": "Następna",
         "program": "Program"
       },
+      "navigator": {
+        "reset": "Reset",
+        "resetHint": "Wróć do widoku podstawowego w obu rzutach (Home)",
+        "resetLabel": "Reset widoku"
+      },
       "panel": {
         "director": {
           "empty": "Strojenie realizatora jest na razie w Opcje → Realizator."

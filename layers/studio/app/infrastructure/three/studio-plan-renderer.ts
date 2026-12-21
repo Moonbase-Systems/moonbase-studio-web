@@ -12,17 +12,11 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 
-import {
-  clampToRoom,
-  floorPointFromRay,
-  headingDeg,
-  perspectivePose,
-  snapDeg,
-  topViewFrustum,
-} from '../../application/studio-geometry';
+import { clampToRoom, floorPointFromRay, headingDeg, snapDeg, topViewFrustum } from '../../application/studio-geometry';
 import type { StudioPlanModel } from '../../application/studio-plan-model';
 import type { StudioItemRef } from '../../models/editor.domain';
 import type { FloorPoint } from '../../models/studio.domain';
+import { placeStartViews } from './studio-plan-camera';
 import { pickAt, type StudioPick } from './studio-plan-pick';
 import { createPlanScene } from './studio-plan-scene';
 import type { StudioPlanColors } from './three-colors';
@@ -40,12 +34,12 @@ export type StudioPlanCallbacks = {
 
 /** Pointer travel (px) under which a press and release count as a click. */
 const CLICK_SLOP_PX = 3;
-const TOP_VIEW_HEIGHT_M = 20;
 const TOP_VIEW_MARGIN_M = 0.5;
 
 /**
  * The only place that owns a WebGL context. It draws on demand (no animation loop, no damping),
- * so there is nothing to slow down for `prefers-reduced-motion`.
+ * so there is nothing to slow down for `prefers-reduced-motion`. Reset and a change of projection
+ * jump at once, without a camera animation.
  */
 type RendererOptions = {
   host: HTMLElement;
@@ -313,18 +307,7 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     if (!model) {
       return;
     }
-    const pose = perspectivePose(model.room);
-    perspective.position.set(pose.position.x, pose.position.y, pose.position.z);
-    targets.perspective.set(pose.target.x, pose.target.y, pose.target.z);
-    perspective.up.set(0, 1, 0);
-    perspective.lookAt(targets.perspective);
-
-    const centre = new Vector3(model.room.width / 2, 0, model.room.depth / 2);
-    targets.top.copy(centre);
-    top.position.set(centre.x, TOP_VIEW_HEIGHT_M, centre.z);
-    top.up.set(0, 0, -1);
-    top.zoom = 1;
-    top.lookAt(centre);
+    placeStartViews({ perspective, top, targets }, model.room);
     applyFrustum();
   };
 
@@ -388,6 +371,16 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     requestRender();
   };
 
+  /** Back to the start view in both projections; the projection stays. No animation. */
+  const resetView = () => {
+    if (!model) {
+      return;
+    }
+    resetPoses();
+    configureControls();
+    requestRender();
+  };
+
   resize();
 
   const dispose = () => {
@@ -413,7 +406,7 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     labelRenderer.domElement.remove();
   };
 
-  return { update, setView, dispose };
+  return { update, setView, resetView, dispose };
 }
 
 export type StudioPlanRenderer = ReturnType<typeof createStudioPlanRenderer>;

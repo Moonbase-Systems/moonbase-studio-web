@@ -18,6 +18,12 @@ const store = useStudioSessionStore();
 const host = ref<HTMLElement | null>(null);
 const webglMissing = ref(false);
 let renderer: StudioPlanRenderer | null = null;
+/** True once the renderer exists; the navigator has nothing to show without the 3D picture. */
+const rendererReady = ref(false);
+
+function resetView() {
+  renderer?.resetView();
+}
 let disposed = false;
 
 /** Written here, in a `.vue` file, so that Tailwind finds the classes. */
@@ -129,6 +135,7 @@ onMounted(async () => {
   }
   renderer.update(model.value);
   renderer.setView(props.view);
+  rendererReady.value = true;
 });
 
 onBeforeUnmount(() => {
@@ -170,9 +177,11 @@ watch(
     </div>
     <!-- A sibling of the image, not a child: the children of an image are not interactive for a screen reader. -->
     <StudioPlanNavigator
+      v-if="rendererReady"
       :view="view"
       class="right-x-sm top-x-sm absolute"
       @update:view="emit('update:view', $event)"
+      @reset="resetView"
     />
   </div>
 </template>

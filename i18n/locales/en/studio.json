@@ -880,6 +880,11 @@
         "next": "Next",
         "program": "Program"
       },
+      "navigator": {
+        "reset": "Reset",
+        "resetHint": "Back to the start view in both projections (Home)",
+        "resetLabel": "Reset view"
+      },
       "panel": {
         "director": {
           "empty": "Director tuning is in Options → Director for now."
