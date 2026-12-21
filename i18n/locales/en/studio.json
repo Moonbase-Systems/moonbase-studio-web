@@ -755,6 +755,12 @@
         "unsupported": "Unsupported format."
       },
       "assetMissing": "Missing asset",
+      "browserNotes": {
+        "crashed": "The page stopped working. Bridge is opening it again.",
+        "noAudio": "This page has no sound on Program.",
+        "noFeature": "This Bridge does not show web pages on Program.",
+        "pageFailed": "Bridge cannot open this page. It keeps trying."
+      },
       "camera": {
         "allowAccess": "Allow camera access",
         "ambiguous": "Several cameras are named {name}. Choose one.",

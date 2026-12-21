@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { browserSourceNote } from '../../../application/bridge-browser-source';
 import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
 import type { BrowserElement } from '../../../models/scene-elements';
 import { BROWSER_TAB_AUDIO_DEVICE_ID } from '../../../models/source.domain';
+import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
 import {
   inspectorControlTextClass,
@@ -19,6 +21,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const bridge = useBridgeConnectionStore();
 const devices = useStudioAudioDevices();
 
 const textControlClass = inspectorControlTextClass;
@@ -32,6 +35,17 @@ const source = computed(() => {
 });
 
 const pageAudio = computed(() => source.value?.audio === true);
+const note = computed(() =>
+  source.value
+    ? browserSourceNote({
+        sessionUsable: bridge.isSessionUsable,
+        drawsBrowserSources: bridge.drawsBrowserSources,
+        playsBrowserAudio: bridge.playsBrowserAudio,
+        pageAudio: pageAudio.value,
+        error: bridge.sourceErrors[source.value.id],
+      })
+    : null,
+);
 const hintId = computed(() => (source.value ? `browser-audio-${source.value.id}` : undefined));
 
 function tabAudioSource() {
@@ -253,5 +267,12 @@ function toggleClass(active: boolean) {
         {{ t('studio.properties.labels.bypassCache') }}
       </button>
     </div>
+    <p
+      v-if="note"
+      class="text-label text-on-surface-dim"
+      role="status"
+    >
+      {{ t(`studio.properties.browserNotes.${note}`) }}
+    </p>
   </div>
 </template>

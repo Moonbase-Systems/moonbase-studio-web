@@ -121,6 +121,14 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const playsVisualAudio = computed(
     () => connected.value?.hello.capabilities.features.includes('visual_audio') ?? false,
   );
+  /** Bridge draws web pages on Program (`browser_source`). */
+  const drawsBrowserSources = computed(
+    () => connected.value?.hello.capabilities.features.includes('browser_source') ?? false,
+  );
+  /** Bridge mixes the sound of web pages into Program (`browser_audio`). */
+  const playsBrowserAudio = computed(
+    () => connected.value?.hello.capabilities.features.includes('browser_audio') ?? false,
+  );
   /** Bridge plays the headphone monitor itself (`audio_monitor`, contract 1.7). */
   const playsMonitor = computed(() => connected.value?.hello.capabilities.features.includes('audio_monitor') ?? false);
   /** Bridge captures system audio itself (`system_audio`). */
@@ -292,6 +300,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     mixesAudio,
     playsOverlaySounds,
     playsVisualAudio,
+    drawsBrowserSources,
+    playsBrowserAudio,
     playsTransitions,
     playsMonitor,
     playsSystemAudio,
