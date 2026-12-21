@@ -59,6 +59,29 @@ export const cropFrame = (crop: ElementCrop, source: Size): Rect => {
   };
 };
 
+/**
+ * Where the whole source lies when its cropped part `frame` is drawn at `rect`. A mirrored picture
+ * is reflected about the vertical axis through the centre of `rect`, so the ghost follows it.
+ */
+export const cropGhostRect = (
+  source: Size,
+  frame: Rect,
+  rect: Rect,
+  mirrored: boolean,
+): Rect & { flipped: boolean } => {
+  const scaleX = rect.width / frame.width;
+  const scaleY = rect.height / frame.height;
+  const width = source.width * scaleX;
+  const x = rect.x - frame.x * scaleX;
+  return {
+    x: mirrored ? 2 * (rect.x + rect.width / 2) - x - width : x,
+    y: rect.y - frame.y * scaleY,
+    width,
+    height: source.height * scaleY,
+    flipped: mirrored,
+  };
+};
+
 export const fitContentRect = (fitMode: FitMode, box: Size, content: Size): Rect => {
   if (fitMode === 'fill') {
     return { x: 0, y: 0, width: box.width, height: box.height };

@@ -51,6 +51,8 @@ export default defineNuxtConfig({
       apiBaseUrl: process.env.PUBLIC_API_BASE_URL || '/api',
       /** Set PUBLIC_BRIDGE_URL at build time: the security headers below name it too. */
       bridgeUrl: BRIDGE_URL,
+      /** Where "Download Bridge" points. Empty hides the button. Must be an https: address. */
+      bridgeDownloadUrl: process.env.PUBLIC_BRIDGE_DOWNLOAD_URL || '',
       /** Sent to Bridge in `hello`. pnpm sets it from package.json. */
       studioVersion: process.env.npm_package_version || '0.0.0',
     },

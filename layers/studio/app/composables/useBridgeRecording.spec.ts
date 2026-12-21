@@ -31,6 +31,7 @@ const connected = (
   recording,
   benchmark: null,
   media: null,
+  modules: null,
   windows: null,
 });
 
@@ -46,6 +47,7 @@ const setup = (answer: () => ReturnType<BridgeClient['send']> = () => Promise.re
     },
     subscribeAudioLevels: () => () => undefined,
     subscribeVoiceEnded: () => () => undefined,
+    subscribeDirectorState: () => () => undefined,
     start: () => undefined,
     stop: () => undefined,
     send,

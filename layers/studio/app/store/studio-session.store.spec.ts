@@ -22,4 +22,14 @@ describe('useStudioSessionStore', () => {
     expect(store.activeSceneId).toBeNull();
     expect(store.isDirty).toBe(false);
   });
+
+  it('changes the director settings with a step to undo', () => {
+    const store = useStudioSessionStore();
+    store.initialize();
+    store.createProject({ name: 'Director' });
+    expect(store.updateDirectorSettings({ minShotMs: 4500 }).ok).toBe(true);
+    expect(store.project?.settings.director?.minShotMs).toBe(4500);
+    store.undo();
+    expect(store.project?.settings.director).toBeUndefined();
+  });
 });

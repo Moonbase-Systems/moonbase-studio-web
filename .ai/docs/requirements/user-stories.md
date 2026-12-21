@@ -267,6 +267,9 @@ Priorities: **Must** / **Should** / **Could**.
 - Given warstwa przeglądarki
 - When trzymam Alt przy krawędzi albo rogu
 - Then krawędź przycina, a róg obraca, tak jak przy obrazie
+- Given zaznaczona warstwa kamery, filmu albo animacji
+- When Alt + przeciągnięcie boku
+- Then warstwa się przycina, w podglądzie i na Programie
 
 **Models:** `BrowserSource`, `SceneElement`  
 **Priority:** Must  

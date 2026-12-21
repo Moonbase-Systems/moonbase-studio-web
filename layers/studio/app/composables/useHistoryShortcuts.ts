@@ -13,7 +13,8 @@ export function useHistoryShortcuts() {
   const shortcuts = useShortcutStore();
 
   function onKeyDown(event: KeyboardEvent) {
-    if (isEditableTarget(event.target)) {
+    // Undo under an open drag would cut the step of the drag in two.
+    if (isEditableTarget(event.target) || store.gestureActive) {
       return;
     }
     if (shortcuts.matchesKey(event, 'history.undo')) {

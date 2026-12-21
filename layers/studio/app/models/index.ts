@@ -11,4 +11,5 @@ export * from './scene-element.domain';
 export * from './scene-group.domain';
 export * from './shortcut.domain';
 export * from './source.domain';
+export * from './studio.domain';
 export * from './transition.domain';

@@ -1,0 +1,1 @@
+{ "type": "director.modules.state", "payload": { "modules": [ { "id": "face", "version": "1.0.0", "state": "failed", "sizeBytes": 84000000, "error": { "code": "checksum_mismatch", "message": "model: sha256 abc, expected def" }, "signals": [] } ] } }

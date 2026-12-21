@@ -364,6 +364,90 @@
       "transitionOther": "{type}: Bridge gra je jako cięcie",
       "ungroup": "Wyciągnij z grupy"
     },
+    "director": {
+      "badge": {
+        "auto": "Automat",
+        "failed": "Awaria",
+        "manual": "Ręcznie",
+        "paused": "Automat wstrzymany",
+        "pausedTitle": "Automat wstrzymany. Wróć do automatu.",
+        "title": "Realizator: {mode}"
+      },
+      "mode": {
+        "auto": "Automat",
+        "failed": "Awaria",
+        "group": "Tryb realizatora",
+        "manual": "Ręczne przejęcie",
+        "paused": "Automat wstrzymany",
+        "unavailable": "Niedostępny"
+      },
+      "program": {
+        "minutes": "{m} min {s} s",
+        "none": "Brak sceny na Programie",
+        "onAir": "Na antenie",
+        "onProgram": "Na Programie",
+        "seconds": "{s} s",
+        "unknownScene": "Scena spoza projektu"
+      },
+      "reason": {
+        "cameraOccluded": "Powód: zasłonięty obiektyw, kamera: {camera}.",
+        "faceMissing": "Powód: kamera {camera} nie widzi twarzy.",
+        "none": "Realizator czeka na scenę na Programie.",
+        "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
+        "operatorPick": "Scenę wybrał operator. Automat może ją zmienić po {seconds} s ujęcia.",
+        "paused": "Na Programie jest scena spoza realizatora, więc automat czeka. Oceny dalej się liczą.",
+        "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
+        "silenceWide": "Powód: nikt nie mówi, więc ujęcie ogólne.",
+        "speaker": "Powód: mówi {person}.",
+        "speakerCamera": "Powód: mówi {person}, kamera: {camera}.",
+        "speakerMany": "Powód: scena pokazuje mówiących.",
+        "unknown": "Powód: ocena realizatora."
+      },
+      "resume": "Wróć do automatu",
+      "resumeTitle": "Realizator od razu wybierze najlepszą scenę.",
+      "ruleShort": {
+        "face": "twarz",
+        "occlusion": "zasłonięcie",
+        "priority": "priorytet",
+        "shot": "ujęcie",
+        "speaker": "mówca"
+      },
+      "rules": {
+        "face": "Twarz w kadrze",
+        "occlusion": "Zasłonięcie obiektywu",
+        "priority": "Priorytet kamer",
+        "shot": "Typ ujęcia",
+        "speaker": "Mówca"
+      },
+      "scores": {
+        "empty": "Realizator nie ocenił jeszcze żadnej sceny.",
+        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}.",
+        "title": "Oceny scen"
+      },
+      "signals": {
+        "clear": "Obraz OK",
+        "faceMissing": "Brak twarzy",
+        "faceVisible": "Twarz widoczna",
+        "noMicrophone": "Bez mikrofonu",
+        "noPeople": "Plan nie ma osób.",
+        "noSignal": "Brak sygnału",
+        "occluded": "Zasłonięta",
+        "silent": "Cisza",
+        "speaking": "Mówi",
+        "title": "Sygnały"
+      },
+      "status": {
+        "failed": "Realizator zatrzymał się po błędzie. Scenę wybiera operator, transmisja i nagranie trwają. Uruchom Bridge ponownie, żeby włączyć automat.",
+        "incompatible": "Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge.",
+        "modeFailed": "Bridge nie zmienił trybu. Spróbuj ponownie.",
+        "noDirector": "Ten Bridge nie ma realizatora. Realizator działa w Bridge 0.2.0 lub nowszym na Windows, z miksem dźwięku.",
+        "noScenes": "Żadna scena z kamerami nie jest dostępna dla realizatora. Zaznacz sceny w „Sceny dla realizatora”.",
+        "notLoaded": "Bridge nie ma jeszcze projektu. Realizator ruszy, gdy Bridge wczyta ten projekt.",
+        "offline": "Bridge nie jest połączony. Plan możesz edytować, realizator ruszy po połączeniu.",
+        "otherProject": "Bridge ma otwarty inny projekt. Realizator ocenia sceny tamtego projektu."
+      },
+      "title": "Realizator"
+    },
     "document": {
       "cancel": "Anuluj",
       "createFailed": "Nie udało się utworzyć projektu.",
@@ -430,6 +514,7 @@
         "selectionToggle": "Dodaj do zaznaczenia",
         "toBack": "Pod spód",
         "toFront": "Na wierzch",
+        "toProgram": "Aktywna scena na program",
         "undo": "Cofnij",
         "ungroup": "Rozgrupuj",
         "visibility": "Pokaż lub ukryj"
@@ -481,6 +566,69 @@
         "transport_raw": "Surowe RGBA"
       },
       "close": "Zamknij",
+      "director": {
+        "analyses": {
+          "group": "Analizy i wagi",
+          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
+          "kind": {
+            "builtin": "Wbudowana",
+            "package": "Pakiet",
+            "rule": "Reguła"
+          },
+          "needsPackage": "Wymaga pakietu",
+          "off": "Wyłączona",
+          "on": "Włączona",
+          "packageLater": "Analiza jeszcze nie działa",
+          "toggle": "{rule}: włączona",
+          "weight": "{value} / 5",
+          "weightSegment": "{rule}: waga {value} z 5"
+        },
+        "mode": {
+          "group": "Tryb",
+          "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
+          "hintKeepsAuto": "Scena wybrana ręcznie przy włączonym automacie idzie na Program. Scena realizatora zostaje jego nowym ujęciem, inna scena wstrzymuje automat do „Wróć do automatu”. „Ręczne przejęcie” wyłącza automat.",
+          "title": "Automatyczny wybór sceny"
+        },
+        "noProject": "Otwórz projekt, żeby ustawić realizatora.",
+        "packages": {
+          "download": "Pobierz",
+          "errors": {
+            "archive": "w archiwum brakuje pliku",
+            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
+            "disk": "nie da się zapisać plików na dysku",
+            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
+            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
+            "network": "brak połączenia z serwerem pobierania",
+            "unknown": "nieznany błąd"
+          },
+          "face": "Wykrywanie twarzy",
+          "failed": "Błąd: {error}.",
+          "group": "Pakiety",
+          "hint": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT), razem około {size} MB. Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
+          "hintNoSize": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT). Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
+          "progressLabel": "Pobieranie pakietu {name}",
+          "refused": "Bridge nie przyjął polecenia.",
+          "retry": "Pobierz ponownie",
+          "size": "{size} MB",
+          "state": {
+            "downloading": "Pobieranie {percent}%",
+            "missing": "Nie pobrano",
+            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
+            "ready": "Zainstalowany",
+            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
+            "unavailable": "Ten Bridge nie pobiera pakietów.",
+            "waiting": "Bridge sprawdza pakiet…"
+          }
+        },
+        "switching": {
+          "group": "Przełączanie",
+          "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
+          "hold": "Podtrzymanie mówcy",
+          "margin": "Próg poprawy oceny",
+          "minShot": "Minimalny czas ujęcia",
+          "threshold": "Próg mowy"
+        }
+      },
       "fields": {
         "audioBitrateKbps": "Bitrate dźwięku, kb/s",
         "audioCodec": "Kodek",
@@ -611,6 +759,7 @@
         "connection": "Połączenie",
         "control": "Sterowanie",
         "devices": "Urządzenia",
+        "director": "Realizator",
         "picture": "Obraz",
         "readout": "Odczyt",
         "recording": "Nagranie",
@@ -658,6 +807,110 @@
         "window": "Okno",
         "youtube": "YouTube"
       }
+    },
+    "plan": {
+      "add": {
+        "camera": "+ Kamera",
+        "microphone": "+ Mikrofon",
+        "needsChannel": "Najpierw dodaj kanał w mikserze.",
+        "needsSource": "Każda kamera planu potrzebuje własnego źródła kamery. Dodaj je w edytorze.",
+        "person": "+ Osoba"
+      },
+      "cameraCovered": "Realizator widzi zasłonięty obiektyw tej kamery.",
+      "canvasLabel": "Rzut studia: kamery {cameras}, osoby {people}, mikrofony {microphones}",
+      "defaultName": {
+        "camera": "Kamera {n}",
+        "microphone": "Mikrofon {n}",
+        "person": "Osoba {n}"
+      },
+      "fields": {
+        "channel": "Kanał miksera",
+        "channelMissing": "Kanał usunięty",
+        "counts": "Kamery: {cameras}, osoby: {people}, mikrofony: {microphones}",
+        "depth": "Głębokość",
+        "fov": "Kąt widzenia",
+        "height": "Wysokość",
+        "microphone": "Mikrofon",
+        "microphoneHint": "Po poziomie tego mikrofonu realizator poznaje, że osoba mówi.",
+        "name": "Nazwa",
+        "noCamera": "Żadna kamera",
+        "noMicrophone": "Bez mikrofonu",
+        "noPerson": "Nikt",
+        "notUsed": "W żadnej scenie",
+        "person": "Osoba",
+        "priority": "Priorytet",
+        "priorityHint": "Rozstrzyga, gdy dwie sceny mają równą ocenę.",
+        "prioritySegment": "Priorytet {value} z 5",
+        "priorityValue": "{value} / 5",
+        "rotation": "Obrót",
+        "seenBy": "Widzą ją kamery",
+        "seenByItem": "{camera} ({shot})",
+        "shot": "Typ ujęcia",
+        "source": "Źródło kamery",
+        "sourceMissing": "Źródło usunięte",
+        "target": "Patrzy na",
+        "targetHint": "Wynika ze stożka widzenia. Możesz wskazać osobę ręcznie.",
+        "usedInScenes": "Używana w scenach",
+        "width": "Szerokość",
+        "x": "X",
+        "z": "Z"
+      },
+      "groups": {
+        "cameras": "Kamery",
+        "microphones": "Mikrofony",
+        "people": "Osoby",
+        "scenes": "Sceny dla realizatora"
+      },
+      "inspector": "Właściwości planu",
+      "kind": {
+        "camera": "Kamera",
+        "microphone": "Mikrofon",
+        "person": "Osoba",
+        "room": "Pomieszczenie"
+      },
+      "preview": {
+        "alt": "Miniatura obrazu z kamery",
+        "failed": "Brak obrazu.",
+        "label": "Obraz na żywo",
+        "noSource": "Kamera nie ma źródła.",
+        "offline": "Bridge nie jest połączony.",
+        "otherProject": "Bridge ma otwarty inny projekt.",
+        "retry": "Spróbuj ponownie",
+        "unsupported": "Ten Bridge nie wysyła podglądu źródeł."
+      },
+      "remove": "Usuń z planu",
+      "room": "Studio · {width} × {depth} m",
+      "scenes": {
+        "everyone": "Wszyscy",
+        "hint": "Kogo pokazuje scena, wynika z kamer, których używa. Scena bez kamer nie jest oceniana.",
+        "none": "Bez kamer",
+        "toggle": "Dostępna dla realizatora: {name}"
+      },
+      "sections": {
+        "position": "Położenie",
+        "room": "Wymiary",
+        "sourceAndShot": "Źródło i ujęcie"
+      },
+      "shot": {
+        "close": "Zbliżenie",
+        "medium": "Średnie",
+        "wide": "Ogólne"
+      },
+      "target": {
+        "auto": "Automatycznie",
+        "autoWith": "Automatycznie · {names}",
+        "everyone": "Wszyscy",
+        "nobody": "Nikt"
+      },
+      "title": "Plan studia",
+      "view": {
+        "cones": "Stożki",
+        "grid": "Siatka",
+        "group": "Widok makiety",
+        "perspective": "Perspektywa",
+        "top": "Z góry"
+      },
+      "webglMissing": "Ta przeglądarka nie rysuje grafiki 3D. Plan możesz edytować w polach."
     },
     "preview": {
       "clocks": "Kreator {creator} · podgląd źródeł {capture} · program {program}",
@@ -1039,6 +1292,9 @@
       "onAir": "Na antenie",
       "pgm": "PGM",
       "program": "Program",
+      "toProgram": "Na program: {name}",
+      "toProgramBlocked": "Program przełączysz, gdy Bridge wczyta ten projekt.",
+      "toProgramHint": "Na program. Można też kliknąć dwa razy nazwę sceny albo nacisnąć Ctrl+Enter.",
       "toggleGroup": "Rozwiń lub zwiń grupę"
     },
     "sceneList": {
@@ -1094,6 +1350,20 @@
         "unsupported": "Zaktualizuj Bridge: nie czyta projektu w formacie {format}, czyta {supported}.",
         "waiting": "Bridge jest zajęty. Projekt pójdzie, gdy skończy."
       }
+    },
+    "workspaceView": {
+      "editor": "Edytor",
+      "label": "Widok",
+      "locked": {
+        "body": "Plan studia i automatyczny realizator działają na komputerze z MoonBase Bridge. Po połączeniu przełącznik odblokuje się sam.",
+        "bodyIncompatible": "Zainstalowany Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge, żeby otworzyć wirtualne studio.",
+        "bodyNoDirector": "Ten Bridge nie ma jeszcze realizatora. Zaktualizuj Bridge, żeby otworzyć wirtualne studio.",
+        "close": "Zamknij",
+        "download": "Pobierz Bridge",
+        "eyebrow": "Wymaga Bridge",
+        "title": "Wirtualne studio wymaga Bridge"
+      },
+      "studio": "Studio"
     }
   }
 }

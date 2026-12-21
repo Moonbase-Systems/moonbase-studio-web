@@ -31,6 +31,7 @@ export type StudioError =
   | { kind: 'overlay-sound-not-found'; soundId: OverlaySoundId }
   | { kind: 'preset-not-found'; presetId: string }
   | { kind: 'transition-not-found'; transitionId: TransitionId }
+  | { kind: 'studio-item-not-found'; item: 'camera' | 'person' | 'microphone'; id: string }
   | { kind: 'invalid-argument'; message: string; issues?: StudioValidationIssue[] }
   | { kind: 'reference-conflict'; sourceId: SourceId; references: StudioReference[] }
   | {

@@ -1,5 +1,6 @@
 import type { AudioMaster, AudioTrackPresence } from '../models/audio.domain';
 import type { AudioEffectType } from '../models/audio-effect.domain';
+import type { StudioItemRef, WorkspaceView } from '../models/editor.domain';
 import type { HistoryEntry } from '../models/history.domain';
 import type {
   AssetId,
@@ -8,13 +9,17 @@ import type {
   ElementId,
   GroupId,
   HistoryEntryId,
+  MicrophoneId,
   OverlaySoundId,
+  PersonId,
   SceneId,
   SourceId,
+  StudioCameraId,
   TransitionId,
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
+import type { DirectorSettings, StudioRoom } from '../models/studio.domain';
 import {
   addAsset,
   addAudioChannel,
@@ -23,6 +28,9 @@ import {
   addLayer,
   addOverlaySound,
   addSource,
+  addStudioCamera,
+  addStudioMicrophone,
+  addStudioPerson,
   addTransition,
   applyAudioChannelPreset,
   applyAudioEffectPreset,
@@ -62,6 +70,9 @@ import {
   removeLayers,
   removeOverlaySound,
   removeSource,
+  removeStudioCamera,
+  removeStudioMicrophone,
+  removeStudioPerson,
   removeTransition,
   renameAudioEffect,
   renameGroup,
@@ -78,6 +89,7 @@ import {
   selectGlobalChannel,
   selectLayer,
   selectOverlaySound,
+  selectStudioItem,
   setActiveScene,
   setAudioEffectEnabled,
   setBrowserPageAudio,
@@ -86,9 +98,11 @@ import {
   setMonitorDevice,
   setSceneBackground,
   setSceneDefaultTransition,
+  setSceneDirectorEnabled,
   setSceneEntryTransition,
   setSelectedLayers,
   settleVisualSoundAfterFile,
+  setWorkspaceView,
   turnOffVisualSound,
   turnOnVisualSound,
   undo,
@@ -99,6 +113,7 @@ import {
   updateAudioMaster,
   updateBrowserSource,
   updateCaptureFrameRate,
+  updateDirectorSettings,
   updateLayer,
   updateOutputProfile,
   updateOutputProfileName,
@@ -108,6 +123,10 @@ import {
   updateProject,
   updateScreenSource,
   updateStreamOutput,
+  updateStudioCamera,
+  updateStudioMicrophone,
+  updateStudioPerson,
+  updateStudioRoom,
   updateTransition,
 } from './commands';
 import type { AssetChanges, AssetDraft } from './commands/asset-commands';
@@ -132,6 +151,14 @@ import type {
   ScreenSourceChanges,
   SourceDefinition,
 } from './commands/source-commands';
+import type {
+  StudioCameraChanges,
+  StudioCameraDraft,
+  StudioMicrophoneChanges,
+  StudioMicrophoneDraft,
+  StudioPersonChanges,
+  StudioPersonDraft,
+} from './commands/studio-commands';
 import type { TransitionChanges, TransitionDraft } from './commands/transition-commands';
 import type { CommandContext } from './context';
 import { createDefaultCommandContext as defaultContext } from './context';
@@ -285,6 +312,10 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     selectOverlaySound: (soundId: OverlaySoundId) =>
       run((session) => selectOverlaySound(session, soundId), { recordHistory: false }),
 
+    setWorkspaceView: (view: WorkspaceView) =>
+      run((session) => setWorkspaceView(session, view), { recordHistory: false }),
+    selectStudioItem: (ref: StudioItemRef | null) =>
+      run((session) => selectStudioItem(session, ref), { recordHistory: false }),
     selectGlobalChannel: (channelId: ChannelId) =>
       run((session) => selectGlobalChannel(session, channelId), { recordHistory: false }),
 
@@ -524,6 +555,40 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     removeTransition: (transitionId: TransitionId) =>
       run((session, context) => removeTransition(session, transitionId, context)),
+
+    updateStudioRoom: (changes: Partial<StudioRoom>) =>
+      run((session, context) => updateStudioRoom(session, changes, context)),
+
+    addStudioCamera: (draft: StudioCameraDraft) => run((session, context) => addStudioCamera(session, draft, context)),
+
+    updateStudioCamera: (cameraId: StudioCameraId, changes: StudioCameraChanges) =>
+      run((session, context) => updateStudioCamera(session, cameraId, changes, context)),
+
+    removeStudioCamera: (cameraId: StudioCameraId) =>
+      run((session, context) => removeStudioCamera(session, cameraId, context)),
+
+    addStudioPerson: (draft: StudioPersonDraft) => run((session, context) => addStudioPerson(session, draft, context)),
+
+    updateStudioPerson: (personId: PersonId, changes: StudioPersonChanges) =>
+      run((session, context) => updateStudioPerson(session, personId, changes, context)),
+
+    removeStudioPerson: (personId: PersonId) =>
+      run((session, context) => removeStudioPerson(session, personId, context)),
+
+    addStudioMicrophone: (draft: StudioMicrophoneDraft) =>
+      run((session, context) => addStudioMicrophone(session, draft, context)),
+
+    updateStudioMicrophone: (microphoneId: MicrophoneId, changes: StudioMicrophoneChanges) =>
+      run((session, context) => updateStudioMicrophone(session, microphoneId, changes, context)),
+
+    removeStudioMicrophone: (microphoneId: MicrophoneId) =>
+      run((session, context) => removeStudioMicrophone(session, microphoneId, context)),
+
+    setSceneDirectorEnabled: (sceneId: SceneId, enabled: boolean) =>
+      run((session, context) => setSceneDirectorEnabled(session, sceneId, enabled, context)),
+
+    updateDirectorSettings: (changes: Partial<DirectorSettings>) =>
+      run((session, context) => updateDirectorSettings(session, changes, context)),
   };
 };
 

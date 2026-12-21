@@ -2,6 +2,7 @@ import type {
   BenchmarkStatePayload,
   BridgeHello,
   Device,
+  DirectorModule,
   HealthResponse,
   MediaFilm,
   MonitorStatePayload,
@@ -62,6 +63,12 @@ export type BridgeConnectionState =
        * the snapshot, so a Bridge without `media_control` keeps `null`). A new handshake clears it.
        */
       media: MediaFilm[] | null;
+      /**
+       * The downloadable director packages, from the last `director.modules.state` (contract
+       * 1.16). `null` until Bridge sent one (it repeats the newest after the snapshot, so a Bridge
+       * without `director_modules` keeps `null`). A new handshake clears it.
+       */
+      modules: DirectorModule[] | null;
     }
   /** Bridge speaks another contract major. Studio does not talk to it. */
   | { status: 'incompatible'; bridgeVersion: string; contract: Version };
@@ -193,6 +200,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, benchmark: frame.payload });
     case 'media.state':
       return stay({ ...state, media: frame.payload.films });
+    case 'director.modules.state':
+      return stay({ ...state, modules: frame.payload.modules });
     case 'devices.changed':
       return stay({ ...state, devices: frame.payload.devices });
     case 'windows.listed':
@@ -270,6 +279,7 @@ export const reduceBridgeConnection = (
         recording: null,
         benchmark: null,
         media: null,
+        modules: null,
       });
 
     case 'hello_rejected': {

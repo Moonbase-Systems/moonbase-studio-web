@@ -225,9 +225,17 @@ export const pickSide = (affine: Affine, size: Size, point: Point, radius: numbe
 export const keepsAspectRatio = (element: SceneElement): boolean =>
   element.type === 'screen' || element.transform.keepAspectRatio;
 
-/** Media whose picture can be trimmed from the sides. */
+/** Media whose picture can be trimmed from the sides: everything that shows a picture. */
 export const canCrop = (element: SceneElement): boolean =>
-  element.type === 'image' || element.type === 'screen' || element.type === 'browser';
+  element.type === 'image' ||
+  element.type === 'screen' ||
+  element.type === 'browser' ||
+  element.type === 'camera' ||
+  element.type === 'video' ||
+  element.type === 'animation';
+
+/** A camera with `mirror` is flipped after the crop, so the box shows the opposite edge of the source. */
+export const mirrorsPicture = (element: SceneElement): boolean => element.type === 'camera' && element.settings.mirror;
 
 /** CSS resize cursor along the handle's on-screen direction. */
 export const handleCursor = (affine: Affine, handle: Handle): string => {
@@ -507,9 +515,13 @@ export const rotateElement = (
 export type CropResult = GestureResult & { crop: Partial<ElementCrop> };
 
 /** Crop edge shown on a box side; a mirrored element shows the opposite edge of its picture there. */
-const cropEdgeFor = (start: Transform2D, side: Handle): { near: keyof ElementCrop; far: keyof ElementCrop } => {
+const cropEdgeFor = (
+  start: Transform2D,
+  side: Handle,
+  mirrored: boolean,
+): { near: keyof ElementCrop; far: keyof ElementCrop } => {
   if (side.dx !== 0) {
-    const left = side.dx < 0 !== start.flipX;
+    const left = side.dx < 0 !== (start.flipX !== mirrored);
     return left ? { near: 'left', far: 'right' } : { near: 'right', far: 'left' };
   }
   const top = side.dy < 0 !== start.flipY;
@@ -523,12 +535,13 @@ const cropTo = (
   side: Handle,
   pointerStart: Point,
   pointer: Point,
+  mirrored: boolean,
 ): { transform: Transform2D; crop: Partial<ElementCrop> } => {
   const move = boxMove(start, parent, pointerStart, pointer);
   const horizontal = side.dx !== 0;
   const inward = horizontal ? -side.dx * move.x : -side.dy * move.y;
   const length = horizontal ? start.width : start.height;
-  const { near, far } = cropEdgeFor(start, side);
+  const { near, far } = cropEdgeFor(start, side, mirrored);
   const visible = 1 - crop[near] - crop[far];
   if (visible <= 0 || length <= 0) {
     return { transform: start, crop: {} };
@@ -549,6 +562,8 @@ const cropTo = (
  * Trims the picture from one side while the rest of it stays where it is on screen: the side moves
  * with the pointer and the box shrinks or grows by the same amount. Dragging outwards gives back what
  * was cropped, never more. `start` must have a centred anchor; pointers are in project pixels.
+ * `mirrored`: the picture is flipped after the crop (a camera with `mirror`), so the left side of the
+ * box trims the right of the source.
  */
 export const cropElement = (
   start: Transform2D,
@@ -558,13 +573,14 @@ export const cropElement = (
   pointerStart: Point,
   pointer: Point,
   snap: SnapTarget | null,
+  mirrored = false,
 ): CropResult => {
-  let next = cropTo(start, crop, parent, side, pointerStart, pointer);
+  let next = cropTo(start, crop, parent, side, pointerStart, pointer, mirrored);
   let guides: SnapGuide[] = [];
 
   const snapped = snap ? snapDraggedHandle(next.transform, parent, side, pointer, snap) : null;
   if (snapped) {
-    next = cropTo(start, crop, parent, side, pointerStart, snapped.pointer);
+    next = cropTo(start, crop, parent, side, pointerStart, snapped.pointer, mirrored);
     guides = snapped.guides;
   }
 

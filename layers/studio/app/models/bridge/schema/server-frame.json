@@ -429,6 +429,33 @@
       ],
       "type": "object"
     },
+    "DecisionReason": {
+      "description": "Why the director chose a scene.",
+      "properties": {
+        "cameraId": {
+          "description": "The camera that shows the speaker.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "code": {
+          "description": "Stable string, see [`director_reason`]. Studio builds the text.",
+          "type": "string"
+        },
+        "personId": {
+          "description": "The speaker, when the scene shows exactly one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "type": "object"
+    },
     "Device": {
       "description": "One device in a `devices.changed` event.",
       "properties": {
@@ -540,6 +567,167 @@
       },
       "required": [
         "devices"
+      ],
+      "type": "object"
+    },
+    "DirectorDecision": {
+      "description": "The scene on Program and why it is there.",
+      "properties": {
+        "at": {
+          "description": "RFC 3339: when it was chosen (or when manual mode began).",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/DecisionReason",
+          "description": "Why."
+        },
+        "sceneId": {
+          "$ref": "#/$defs/SceneId",
+          "description": "The scene on Program."
+        }
+      },
+      "required": [
+        "sceneId",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "DirectorMode": {
+      "description": "Who picks the Program scene.",
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "The director picks the scene.",
+          "type": "string"
+        },
+        {
+          "const": "manual",
+          "description": "The operator picks the scene.",
+          "type": "string"
+        }
+      ]
+    },
+    "DirectorModule": {
+      "description": "One downloadable analysis package.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when `failed`."
+        },
+        "id": {
+          "description": "Package id, for example `face`.",
+          "type": "string"
+        },
+        "progress": {
+          "description": "0..1 while `downloading`, otherwise absent.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "signals": {
+          "description": "`Signal.kind` values the package sends in this Bridge now. Empty until it runs.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sizeBytes": {
+          "description": "Bytes Bridge downloads for it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/ModuleState",
+          "description": "Where it is."
+        },
+        "version": {
+          "description": "Version of the package Bridge installs.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state",
+        "sizeBytes",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "DirectorModulesStatePayload": {
+      "description": "Body of `director.modules.state`. Added in 1.16.",
+      "properties": {
+        "modules": {
+          "description": "Every package this Bridge offers, in a fixed order.",
+          "items": {
+            "$ref": "#/$defs/DirectorModule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "modules"
+      ],
+      "type": "object"
+    },
+    "DirectorStatePayload": {
+      "description": "Body of `director.state`.",
+      "properties": {
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DirectorDecision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` when there is no Program scene."
+        },
+        "failed": {
+          "default": false,
+          "description": "The director stopped after an internal failure. The mode is `manual` and stays so, and\n`decision` is `null`.",
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/$defs/DirectorMode",
+          "description": "Who picks the Program scene."
+        },
+        "paused": {
+          "default": false,
+          "description": "`auto`, but the director does not switch: the operator put a scene on Program that the\ndirector does not evaluate. `director.setMode { auto }` resumes it. `false` in `manual`.\nAdded in 1.17.",
+          "type": "boolean"
+        },
+        "scores": {
+          "description": "Scenes the director evaluates, in document order, in both modes.",
+          "items": {
+            "$ref": "#/$defs/SceneScore"
+          },
+          "type": "array"
+        },
+        "signals": {
+          "description": "Signals that have not expired.",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "signals",
+        "scores"
       ],
       "type": "object"
     },
@@ -786,6 +974,49 @@
         "films"
       ],
       "type": "object"
+    },
+    "ModuleError": {
+      "description": "Why a package failed.",
+      "properties": {
+        "code": {
+          "description": "Stable string, see [`module_error`]. Studio builds the text.",
+          "type": "string"
+        },
+        "message": {
+          "description": "Log text. Not shown to the operator as-is.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "ModuleState": {
+      "description": "Where a package is.",
+      "oneOf": [
+        {
+          "const": "missing",
+          "description": "Not on this machine.",
+          "type": "string"
+        },
+        {
+          "const": "downloading",
+          "description": "Bridge downloads and checks it.",
+          "type": "string"
+        },
+        {
+          "const": "ready",
+          "description": "Installed and checked.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The last install, or loading it, failed. `error` says why.",
+          "type": "string"
+        }
+      ]
     },
     "MonitorState": {
       "description": "What the headphone monitor Bridge plays is doing.",
@@ -1251,6 +1482,25 @@
       ],
       "type": "object"
     },
+    "RuleContribution": {
+      "description": "Share of one rule in a score.",
+      "properties": {
+        "rule": {
+          "description": "`speaker`, `shot`, `priority`, `occlusion`, `face`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "Weighted share of the score. The contributions of a scene add up to its score. Negative\nfor `occlusion` and `face`, which are listed only when they lower the score.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "rule",
+        "value"
+      ],
+      "type": "object"
+    },
     "RuntimeStats": {
       "description": "Body of `runtime.stats`.\n\nA missing measurement is `null`, not `0` and not an omitted field.",
       "properties": {
@@ -1397,6 +1647,33 @@
       "description": "Scene id from the project document.",
       "type": "string"
     },
+    "SceneScore": {
+      "description": "Score of one scene.",
+      "properties": {
+        "contributions": {
+          "description": "Where the score comes from.",
+          "items": {
+            "$ref": "#/$defs/RuleContribution"
+          },
+          "type": "array"
+        },
+        "sceneId": {
+          "$ref": "#/$defs/SceneId",
+          "description": "The scene."
+        },
+        "score": {
+          "description": "0..1.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sceneId",
+        "score",
+        "contributions"
+      ],
+      "type": "object"
+    },
     "SessionState": {
       "description": "Lifecycle of the loaded project inside Bridge.",
       "oneOf": [
@@ -1489,6 +1766,86 @@
         "state"
       ],
       "type": "object"
+    },
+    "Signal": {
+      "description": "One observation of one analysis. The common format of every analysis.",
+      "properties": {
+        "at": {
+          "description": "RFC 3339: the moment the signal describes.",
+          "type": "string"
+        },
+        "confidence": {
+          "description": "0..1.",
+          "format": "double",
+          "type": "number"
+        },
+        "kind": {
+          "description": "`speaking`, `audio_level`, `occluded`, `face_visible`.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Id of the analysis that made it, for example `speaker`.",
+          "type": "string"
+        },
+        "subject": {
+          "$ref": "#/$defs/SignalSubject",
+          "description": "What it is about."
+        },
+        "ttlMs": {
+          "description": "How long after `at` the signal counts.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "value": {
+          "description": "0..1.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "subject",
+        "value",
+        "confidence",
+        "at",
+        "ttlMs",
+        "source"
+      ],
+      "type": "object"
+    },
+    "SignalSubject": {
+      "description": "The thing a signal describes.",
+      "properties": {
+        "id": {
+          "description": "Person or studio camera id from the document.",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/SignalSubjectType",
+          "description": "Kind of subject."
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "SignalSubjectType": {
+      "description": "What a signal is about.",
+      "oneOf": [
+        {
+          "const": "person",
+          "description": "A person of the studio.",
+          "type": "string"
+        },
+        {
+          "const": "camera",
+          "description": "A camera of the studio.",
+          "type": "string"
+        }
+      ]
     },
     "SourceError": {
       "description": "Body of `source.error`.\n\nThe rest of the program keeps drawing.",
@@ -1743,9 +2100,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.14",
+  "$id": "bridge-contract://server-frame/1.17",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.14.",
+  "description": "Frames Bridge sends to Studio. Contract 1.17.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -2024,6 +2381,40 @@
         },
         "type": {
           "const": "media.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "What the director does. Sent with `director` only. Added in 1.15.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/DirectorStatePayload"
+        },
+        "type": {
+          "const": "director.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The director packages Bridge offers and where each is. Sent with `director_modules` only.\nAdded in 1.16.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/DirectorModulesStatePayload"
+        },
+        "type": {
+          "const": "director.modules.state",
           "type": "string"
         }
       },

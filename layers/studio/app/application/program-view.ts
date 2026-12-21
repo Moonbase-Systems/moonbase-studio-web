@@ -1,5 +1,19 @@
 import type { BridgeConnectionState } from './bridge-connection';
 
+/** The "PGM" button of a scene row: `ready` puts the scene on Program, `blocked` waits for Bridge. */
+export type SceneProgramAction = 'ready' | 'blocked' | null;
+
+/** The "PGM" button of a scene row: none without Bridge or for the Program scene itself. */
+export const sceneProgramAction = (
+  input: { connected: boolean; canSetProgram: boolean; programSceneId: string | null },
+  sceneId: string,
+): SceneProgramAction => {
+  if (!input.connected || input.programSceneId === sceneId) {
+    return null;
+  }
+  return input.canSetProgram ? 'ready' : 'blocked';
+};
+
 /** What Studio can say about the Program scene, from what Bridge reports. */
 export type ProgramView =
   /** No Bridge: Studio edits only, nothing is on Program. */

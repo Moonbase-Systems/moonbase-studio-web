@@ -140,11 +140,57 @@ const sceneBackgroundSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('image'), assetId: idSchema }),
 ]);
 
+const floorPointSchema = z.object({ x: z.number(), z: z.number() });
+
+const studioCameraSchema = z.object({
+  id: idSchema,
+  name: z.string().min(1).max(128),
+  sourceId: idSchema,
+  position: floorPointSchema,
+  height: z.number().min(0).max(10),
+  rotationDeg: z.number().min(-360).max(360),
+  fovDeg: z.number().min(10).max(150),
+  shot: z.enum(['close', 'medium', 'wide']),
+  priority: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
+  target: z.object({ mode: z.enum(['auto', 'manual']), personIds: z.array(idSchema) }),
+});
+
+const studioPersonSchema = z.object({
+  id: idSchema,
+  name: z.string().min(1).max(128),
+  position: floorPointSchema,
+  rotationDeg: z.number().min(-360).max(360),
+});
+
+const studioMicrophoneSchema = z.object({
+  id: idSchema,
+  name: z.string().min(1).max(128),
+  channelId: idSchema,
+  personId: idSchema.nullable(),
+  position: floorPointSchema,
+});
+
+const virtualStudioSchema = z.object({
+  room: z.object({ width: z.number().positive().max(100), depth: z.number().positive().max(100) }),
+  cameras: z.array(studioCameraSchema),
+  people: z.array(studioPersonSchema),
+  microphones: z.array(studioMicrophoneSchema),
+});
+
+const directorSettingsSchema = z.object({
+  minShotMs: z.number().min(500).max(60000),
+  switchMargin: z.number().min(0).max(1),
+  speakerHoldMs: z.number().min(0).max(10000),
+  speechThresholdDb: z.number().min(-90).max(0),
+  analyses: z.record(z.string().min(1), z.object({ enabled: z.boolean(), weight: z.number().min(0).max(5) })),
+});
+
 const sceneSchema = z.object({
   id: idSchema,
   name: z.string().min(1).max(128),
   settings: z.object({
     defaultTransitionId: idSchema.nullable(),
+    director: z.object({ enabled: z.boolean() }).optional(),
   }),
   background: sceneBackgroundSchema,
   elements: z.array(sceneElementSchema),
@@ -266,6 +312,7 @@ const projectSettingsSchema = z.object({
   preferences: z.object({
     defaultSceneName: z.string().optional(),
   }),
+  director: directorSettingsSchema.optional(),
 });
 
 const persistableProjectSchema = z.object({
@@ -278,6 +325,7 @@ const persistableProjectSchema = z.object({
   assets: z.array(assetSchema),
   audioMixer: audioMixerSchema,
   transitions: z.array(transitionSchema),
+  studio: virtualStudioSchema.optional(),
   metadata: z.object({
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
@@ -342,7 +390,7 @@ const assertGroupMembershipInvariant = (scene: z.infer<typeof sceneSchema>, ctx:
 
 export const projectFileSchema = z
   .object({
-    formatVersion: z.literal(4),
+    formatVersion: z.literal(5),
     project: persistableProjectSchema,
   })
   .superRefine((file, ctx) => {
@@ -536,6 +584,35 @@ export const projectFileSchema = z
         }
         claimedSources.add(sourceId);
       }
+    }
+
+    if (project.studio) {
+      assertUniqueIds(
+        project.studio.cameras.map((camera) => camera.id),
+        'studio-camera',
+        ctx,
+      );
+      assertUniqueIds(
+        project.studio.people.map((person) => person.id),
+        'studio-person',
+        ctx,
+      );
+      assertUniqueIds(
+        project.studio.microphones.map((microphone) => microphone.id),
+        'studio-microphone',
+        ctx,
+      );
+      const cameraSources = new Set<string>();
+      for (const camera of project.studio.cameras) {
+        if (cameraSources.has(camera.sourceId)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `studio.validation.duplicateStudioCameraSource:${camera.sourceId}`,
+          });
+        }
+        cameraSources.add(camera.sourceId);
+      }
+      // Missing sources, channels and people are not errors here (ADR-013): removing them must not fail.
     }
   });
 

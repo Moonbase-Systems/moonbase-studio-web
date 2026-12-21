@@ -99,6 +99,28 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - Without the feature, with another project loaded, or with no Bridge, nothing is sent and the line says the stream does not follow. A film that Bridge delivers without `media_control` has Pause and Stop disabled.
 - `audio.levels` channels carry `live` (1.12): the input delivered packets in the last 200 ms. When it is present it decides who plays a film's sound (`film-sound-proof.ts`); without it the level does.
 
+## Director (contract 1.15)
+
+`director` in `capabilities.features` means Bridge runs the automatic director (it is advertised only with `audio_mix`, so only on Windows). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
+
+- `director.state` goes beside the connection state like `audio.levels`: `subscribeDirectorState` on the port, delivered only while `connected`, and the store keeps the last one in its own `shallowRef` `director` (cleared when the connection leaves `connected`). Through the reducer it would wake every Bridge computed 5 times a second.
+- `parseServerFrame` checks the parts of the payload the bar reads and drops the whole frame when they are malformed. `failed` and `decision` may be missing: read them as `false` and `null`.
+- The logic of the bar is in the pure functions of `director-bar-view.ts` (availability, status, reason, people, scores). The components only draw. `/dev/studio-plan?director=demo` shows the bar without Bridge.
+- The analysis `occlusion` sends the signal `occluded` for each studio camera (only in `auto`) and the rule `occlusion` lists a negative contribution when it lowers the score of a scene with a covered camera. The bar lists the cameras that have an `occluded` signal in the card "Signals" (`camerasOf`, `occludedCameraIds`); in manual mode there are none.
+- A scene picked by hand (`program.setScene` accepted by an older Bridge, 1.16) switches Bridge to `manual`; Studio shows that from the next `director.state`. From 1.17 see "Director pause" below.
+
+## Director pause (contract 1.17)
+
+The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With a Bridge 1.17 in `auto`, a scene the director evaluates becomes its new shot (reason `operator`, mode stays `auto`), and any other scene pauses the director: `director.state.paused` is `true` and the mode stays `auto`. The bar then says "Auto paused" with a "Back to auto" button, and the top bar shows the same button in both views. Resuming is `director.setMode { mode: "auto" }` (Bridge evaluates at once). "Manual takeover" ends the pause too. A Bridge 1.16 ignores `keepAuto` and turns to `manual`, as before; `pickKeepsAuto` (contract minor 17 or more) only changes the hint in the options. `paused` may be missing: read it as `false`.
+
+## Director packages (contract 1.16)
+
+`director_modules` in `capabilities.features` means Bridge downloads analysis packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
+
+- The state goes through the reducer like `media.state` (it is rare, at most twice a second while downloading): `connected.modules`, `null` until the first event and after each new handshake. The store has `hasDirectorModules`, `directorModules` and `installDirectorModule(id)`.
+- `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
+- The row "Pakiety" of the options reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the options turns into a weight row.
+
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.

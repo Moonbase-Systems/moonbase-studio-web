@@ -281,6 +281,216 @@ export const devicesList = {
   }
 } as const satisfies ClientFrame;
 
+export const directorModulesInstall = {
+  "type": "director.modules.install",
+  "id": "c-1",
+  "payload": {
+    "id": "face"
+  }
+} as const satisfies ClientFrame;
+
+export const directorModulesStateFailed = {
+  "type": "director.modules.state",
+  "payload": {
+    "modules": [
+      {
+        "id": "face",
+        "version": "1.0.0",
+        "state": "failed",
+        "sizeBytes": 84000000,
+        "error": {
+          "code": "checksum_mismatch",
+          "message": "model: sha256 abc, expected def"
+        },
+        "signals": []
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const directorModulesState = {
+  "type": "director.modules.state",
+  "payload": {
+    "modules": [
+      {
+        "id": "face",
+        "version": "1.0.0",
+        "state": "downloading",
+        "progress": 0.42,
+        "sizeBytes": 84000000,
+        "signals": []
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const directorSetMode = {
+  "type": "director.setMode",
+  "id": "c-12",
+  "payload": {
+    "mode": "auto"
+  }
+} as const satisfies ClientFrame;
+
+export const directorStateFailed = {
+  "type": "director.state",
+  "payload": {
+    "mode": "manual",
+    "failed": true,
+    "paused": false,
+    "decision": null,
+    "signals": [],
+    "scores": []
+  }
+} as const satisfies ServerFrame;
+
+export const directorStatePaused = {
+  "type": "director.state",
+  "payload": {
+    "mode": "auto",
+    "failed": false,
+    "paused": true,
+    "decision": {
+      "sceneId": "scene-board",
+      "at": "2026-12-21T18:00:03.2Z",
+      "reason": {
+        "code": "operator"
+      }
+    },
+    "signals": [],
+    "scores": [
+      {
+        "sceneId": "scene-anna",
+        "score": 0.97,
+        "contributions": [
+          {
+            "rule": "speaker",
+            "value": 0.56
+          }
+        ]
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const directorState = {
+  "type": "director.state",
+  "payload": {
+    "mode": "auto",
+    "failed": false,
+    "paused": false,
+    "decision": {
+      "sceneId": "scene-anna",
+      "at": "2026-12-19T18:00:03.2Z",
+      "reason": {
+        "code": "speaker",
+        "personId": "person-anna",
+        "cameraId": "camera-1"
+      }
+    },
+    "signals": [
+      {
+        "kind": "speaking",
+        "subject": {
+          "type": "person",
+          "id": "person-anna"
+        },
+        "value": 1,
+        "confidence": 1,
+        "at": "2026-12-19T18:00:05.1Z",
+        "ttlMs": 500,
+        "source": "speaker"
+      },
+      {
+        "kind": "audio_level",
+        "subject": {
+          "type": "person",
+          "id": "person-anna"
+        },
+        "value": 0.62,
+        "confidence": 1,
+        "at": "2026-12-19T18:00:05.1Z",
+        "ttlMs": 500,
+        "source": "speaker"
+      },
+      {
+        "kind": "speaking",
+        "subject": {
+          "type": "person",
+          "id": "person-marek"
+        },
+        "value": 0,
+        "confidence": 1,
+        "at": "2026-12-19T18:00:05.1Z",
+        "ttlMs": 500,
+        "source": "speaker"
+      },
+      {
+        "kind": "audio_level",
+        "subject": {
+          "type": "person",
+          "id": "person-marek"
+        },
+        "value": 0.1,
+        "confidence": 1,
+        "at": "2026-12-19T18:00:05.1Z",
+        "ttlMs": 500,
+        "source": "speaker"
+      },
+      {
+        "kind": "occluded",
+        "subject": {
+          "type": "camera",
+          "id": "camera-2"
+        },
+        "value": 0,
+        "confidence": 1,
+        "at": "2026-12-19T18:00:05.1Z",
+        "ttlMs": 1500,
+        "source": "occlusion"
+      }
+    ],
+    "scores": [
+      {
+        "sceneId": "scene-anna",
+        "score": 0.97,
+        "contributions": [
+          {
+            "rule": "speaker",
+            "value": 0.56
+          },
+          {
+            "rule": "shot",
+            "value": 0.33
+          },
+          {
+            "rule": "priority",
+            "value": 0.08
+          }
+        ]
+      },
+      {
+        "sceneId": "scene-wide",
+        "score": 0.61,
+        "contributions": [
+          {
+            "rule": "speaker",
+            "value": 0.56
+          },
+          {
+            "rule": "shot",
+            "value": 0
+          },
+          {
+            "rule": "priority",
+            "value": 0.05
+          }
+        ]
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const errorInvalidFrame = {
   "type": "error",
   "payload": {
@@ -338,7 +548,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 14
+    "minor": 17
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -351,7 +561,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 14
+      "minor": 17
     },
     "client": {
       "name": "studio",
@@ -439,6 +649,15 @@ export const overlayVoiceStop = {
   "id": "c-21",
   "payload": {
     "instanceId": "voice-1"
+  }
+} as const satisfies ClientFrame;
+
+export const programSetSceneKeepAuto = {
+  "type": "program.setScene",
+  "id": "c-5",
+  "payload": {
+    "sceneId": "scene-2",
+    "keepAuto": true
   }
 } as const satisfies ClientFrame;
 

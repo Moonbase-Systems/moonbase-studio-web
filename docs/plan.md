@@ -1,6 +1,6 @@
 # Plan prac
 
-Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja na Windows i Linux, rysuje jeden Program Output i publikuje go przez RTMP (FFmpeg). AI czyta klatki kamer i nie zapisuje dokumentu. Termin zakresu FR-02–FR-20 to 18 grudnia 2026. Zadania są w Linearze, w projektach MoonBase Studio Web, MoonBase Bridge i MoonBase AI.
+Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja na Windows i Linux, rysuje jeden Program Output i publikuje go przez RTMP (FFmpeg). Automatyczny realizator działa w Bridge i nie zapisuje dokumentu. Termin zakresu FR-02–FR-20 to 18 grudnia 2026. Zadania są w Linearze, w projektach MoonBase Studio Web, MoonBase Bridge i MoonBase AI.
 
 W tym repozytorium działa model, komendy, undo/redo, lista scen i inspektor. Zapis JSON schodzi do IndexedDB. Podgląd w `ScenePreviewFrame` jest placeholderem edytora, nie Program Output. Porty `CompositionEngine` i `SourceProvider` nie mają implementacji. `layers/core` i pakiet `moonbase-core` to wspólna warstwa UI Nuxt, nie silnik mediów.
 
@@ -26,7 +26,7 @@ Testy: 78/78. Typecheck i build przechodzą. Stylelint: pusta linia przed reguł
 - [ ] Import i eksport pliku projektu. `serializeProjectFile` już zwraca JSON, UI nie pobiera ani nie wczytuje pliku (FR-19).
 - [~] Odtwarzacz animacji poza inspektorem: GIF, WebP, APNG, WebM i MP4 są rozpoznawane, konfiguracja once/loop, tempo, trigger i koniec jest w źródle i w pliku. Odtwarzacz obrazu nie pauzuje, nie zmienia tempa i nie zgłasza końca. Odtwarzacz wideo ma tempo, seek i koniec, głośność jest wyzerowana. Sterowanie działa, gdy otwarty jest podgląd inspektora.
 - [~] Overlay, tekst, licznik (FR-20). Tekst, kształt i obraz dodają się z panelu. `OverlayElement` (`lower-third`, `counter`) jest w modelu i w schemacie, panel go nie tworzy i nie ma komend treści. Rysunek na Programie robi Bridge.
-- [ ] Schemat studia: pozycje kamer w projekcie, potem `deviceId` urządzenia z Bridge (FR-07, FR-08).
+- [ ] Schemat studia: pozycje kamer w projekcie, potem `deviceId` urządzenia z Bridge (FR-07, FR-08). Etap 11: `plans-stage11/plan-stage11-fable.md`.
 - [ ] Panel dźwięku: głośność, mute, balans, equalizer, kompresor, limiter, bramka (FR-16). Przetworzenie robi miks Bridge.
 - [ ] Stylelint i Prettier z listy wyżej. Nie ruszają modelu.
 - [x] Testy modelu, komend, serializacji, skrótów i wykrywania pliku animacji. Nie pokrywają urządzeń, klatki programu ani transmisji.
@@ -34,7 +34,7 @@ Testy: 78/78. Typecheck i build przechodzą. Stylelint: pusta linia przed reguł
 ## Później w tym samym terminie
 
 - [ ] Monitoring FPS, bitrate, opóźnienia, zasobów i jakości łącza (FR-17). Liczby przychodzą z Bridge. Puste pole zostaje puste.
-- [ ] AI: detekcja, wzrok, mowa, gest, jakość kadru, zasłonięcie, priorytet, automat i ręka operatora (FR-09–FR-15). Awaria modułu nie gasi RTMP.
+- [ ] AI: detekcja, wzrok, mowa, gest, jakość kadru, zasłonięcie, priorytet, automat i ręka operatora (FR-09–FR-15). Awaria modułu nie gasi RTMP. Etap 11: `plans-stage11/plan-stage11-fable.md`.
 - [ ] Przejścia między scenami na programie. Typy cut, fade, dissolve, slide i zoom są w modelu, nic ich nie wykonuje.
 - [ ] Efekty wizualne na pikselach. Typy są (chroma, korekcja, blur, maska, cień, obrys). `InspectorCardEffects` nie dodaje efektu.
 - [ ] Własny silnik animacji, klatki kluczowe, timeline, Lottie, Rive, SVG i CSS jako system animacji. Poza zakresem do 18 grudnia.

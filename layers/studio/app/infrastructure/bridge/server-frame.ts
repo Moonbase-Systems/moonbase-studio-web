@@ -6,6 +6,69 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isVersion = (value: unknown): value is Version =>
   isRecord(value) && Number.isInteger(value.major) && Number.isInteger(value.minor);
 
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isOptionalText = (value: unknown) => value === undefined || value === null || isText(value);
+
+/** The parts of `director.modules.state` the options read: a list of packages with a state and signals. */
+const isModulesState = (payload: Record<string, unknown>): boolean =>
+  Array.isArray(payload.modules) &&
+  payload.modules.every(
+    (module) =>
+      isRecord(module) &&
+      isText(module.id) &&
+      isText(module.state) &&
+      Array.isArray(module.signals) &&
+      module.signals.every(isText) &&
+      (module.progress === undefined || module.progress === null || isFiniteNumber(module.progress)) &&
+      (module.sizeBytes === undefined || isFiniteNumber(module.sizeBytes)) &&
+      (module.error === undefined || module.error === null || (isRecord(module.error) && isText(module.error.code))),
+  );
+
+/** The parts of `director.state` the director bar reads. Anything else in the payload is trusted. */
+const isDirectorState = (payload: Record<string, unknown>): boolean => {
+  if (payload.mode !== 'auto' && payload.mode !== 'manual') {
+    return false;
+  }
+  if (payload.failed !== undefined && typeof payload.failed !== 'boolean') {
+    return false;
+  }
+  if (payload.paused !== undefined && typeof payload.paused !== 'boolean') {
+    return false;
+  }
+  const decision = payload.decision;
+  if (decision !== undefined && decision !== null) {
+    if (!isRecord(decision) || !isText(decision.sceneId) || !isText(decision.at) || !isRecord(decision.reason)) {
+      return false;
+    }
+    const reason = decision.reason;
+    if (!isText(reason.code) || !isOptionalText(reason.personId) || !isOptionalText(reason.cameraId)) {
+      return false;
+    }
+  }
+  if (!Array.isArray(payload.signals) || !Array.isArray(payload.scores)) {
+    return false;
+  }
+  const signalsOk = payload.signals.every(
+    (signal) =>
+      isRecord(signal) &&
+      isText(signal.kind) &&
+      isRecord(signal.subject) &&
+      isText(signal.subject.type) &&
+      isText(signal.subject.id) &&
+      isFiniteNumber(signal.value),
+  );
+  const scoresOk = payload.scores.every(
+    (score) =>
+      isRecord(score) &&
+      isText(score.sceneId) &&
+      isFiniteNumber(score.score) &&
+      Array.isArray(score.contributions) &&
+      score.contributions.every((part) => isRecord(part) && isText(part.rule) && isFiniteNumber(part.value)),
+  );
+  return signalsOk && scoresOk;
+};
+
 /**
  * Reads one text frame from Bridge.
  *
@@ -40,6 +103,16 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
       break;
     case 'error':
       if (typeof payload.code !== 'string') {
+        return null;
+      }
+      break;
+    case 'director.state':
+      if (!isDirectorState(payload)) {
+        return null;
+      }
+      break;
+    case 'director.modules.state':
+      if (!isModulesState(payload)) {
         return null;
       }
       break;

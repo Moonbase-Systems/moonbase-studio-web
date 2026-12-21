@@ -66,12 +66,12 @@
 
 ```ts
 type ProjectFile = {
-  formatVersion: 4;
+  formatVersion: 5;
   project: Omit<Project, 'history'>;
 };
 ```
 
-Validated with Zod on import and on every committed document change. `migrateProjectFile` upgrades v1 to v2, v2 to v3, then v3 to v4, before validation. Unknown versions fail validation. The v3 step folds per-scene audio strips into project channels; conflicts stay in the session until the operator dismisses them, and the file is not written by the migration itself. The v4 step moves the frame size into `settings.outputProfile` and stores the profile id. Reloading that v4 file does not mint another id.
+Validated with Zod on import and on every committed document change. `migrateProjectFile` upgrades v1 to v2, v2 to v3, then v3 to v4, then v4 to v5, before validation. Unknown versions fail validation. The v3 step folds per-scene audio strips into project channels; conflicts stay in the session until the operator dismisses them, and the file is not written by the migration itself. The v4 step moves the frame size into `settings.outputProfile` and stores the profile id. Reloading that v4 file does not mint another id. The v5 step only raises the number: `project.studio`, `scene.settings.director` and `project.settings.director` are optional.
 
 **Why:** Cookie Pinia is unsuitable for large scene graphs. Explicit versioning enables safe schema changes. The browser `SceneRepository` stores this file in IndexedDB. Bridge loads the same document without editor state or history.
 
@@ -91,13 +91,13 @@ Validated with Zod on import and on every committed document change. `migratePro
 
 - **Standalone.** Edit, undo, and save work with Bridge stopped. The editor preview draws the active scene in the browser. It is not Program Output. The browser does run a project audio graph for monitoring and a program `MediaStream`; that graph is specified in [audio-engine.md](./audio-engine.md) and is not the Bridge mix.
 - **Connected.** A downloaded process for Windows and Linux, Moonbase Bridge (Rust, no operator window, x64 and arm64, same features on both systems), loads the whole project and renders one Program Output. FFmpeg publishes that same picture and the program mix over RTMP. The transport is not WebRTC.
-- **AI.** A separate module, Moonbase AI, reads camera frames, including cameras that are not on Program, and returns a score with a camera id and a reason. It does not write the project and does not open devices. A recommendation reaches Bridge as a command. Failure of the module does not stop RTMP.
+- **Director.** The automatic director runs inside Moonbase Bridge on its own thread. It chooses a scene, not a camera, from signals of its analyzers (speech on microphone channels, a covered lens, later faces). It does not write the project. Studio sends the mode (`auto` or `manual`) and shows Bridge's state. A failure of the director turns automatic switching off; it does not stop Program Output or RTMP. See ADR-013.
 
-Serializable RTMP settings (target, address, key, resolution, frame rate, bitrate) belong in the document. Connection state, FFmpeg progress, device sessions, and AI scores do not. Losing Studio does not stop a running program. Losing Bridge does not block edit or save. Losing one source does not stop the program.
+Serializable RTMP settings (target, address, key, resolution, frame rate, bitrate) belong in the document. Connection state, FFmpeg progress, device sessions, and director state (mode, decision, signals, scores) do not. Losing Studio does not stop a running program. Losing Bridge does not block edit or save. Losing one source does not stop the program.
 
-A studio floor plan and a `deviceId` on a camera position are document data. A `deviceId` is platform-specific, so a project moved between Windows and Linux needs its cameras assigned again. Three.js, a second render path for the stream, and multi-user sync stay out of this repository.
+The virtual studio (room, cameras, people, microphones) is document data in `project.studio`. Studio draws it as a 3D mock-up with Three.js (ADR-013). The mock-up is only an editor: it is never Program Output and never goes to the stream. A `deviceId` stays on the camera source, not on the studio camera. A `deviceId` is platform-specific, so a project moved between Windows and Linux needs its cameras assigned again. A second render path for the stream and multi-user sync stay out of this repository.
 
-**Why:** The December 2026 scope splits the product across `moonbase-studio-web`, `moonbase-bridge`, and `moonbase-ai`. Putting the runtime in the Nuxt layer would make the document depend on a process the editor must survive without.
+**Why:** The December 2026 scope splits the product across `moonbase-studio-web` and `moonbase-bridge`. Stage 11 (December 2026) moved the director from a separate `moonbase-ai` process into Bridge, because Bridge already has the frames, the levels and the Program switch. Putting the runtime in the Nuxt layer would make the document depend on a process the editor must survive without.
 
 ---
 
@@ -114,3 +114,16 @@ A studio floor plan and a `deviceId` on a camera position are document data. A `
 **Decision:** Studio has no alerts, no triggers, no cues and no overlay lab. Alert layouts come as web pages in a browser layer, and the page keeps its own audio. Global sounds are played by hand and keep their bus, effects and monitoring. The settings that only served alerts are gone: cooldown, the limits (now fixed at 4 voices per sound and 16 on the bus), the "enabled" switch, the policies `ignore` and `queue`, and the scene change `stop-scene-sounds`. The project format stays at 4. Old fields are dropped on load: `triggers` and the limits simply disappear, `ignore` and a limit of one voice become `restart`, `queue` becomes `allow`, and `stop-scene-sounds` becomes `continue`. The mapping is safe to run twice. The objects in the schema are not strict, so a file with the removed fields still opens. Do not make them strict.
 
 **Why:** Triggers never fired outside the lab, so nothing used them in a real session. A trigger that named a scene or an element also blocked deleting it. Bridge ignores the removed fields, so an old Studio with a new Bridge and the other way round both work. A new format version would break Bridge and gain nothing. The old code is in git history. The overlay bus arrived in commit 62e8058.
+
+---
+
+## ADR-013: Virtual studio in Three.js, director in Bridge
+
+**Decision:** Studio has a "Studio" view next to the editor. It shows a mock-up of the room in Three.js: fixed cameras with their field of view, people and microphones, as simple shapes, in metres, one room per project. The layout is document data (`project.studio`, format 5). The director runs in Bridge. It picks one of the scenes the operator marked as available (`scene.settings.director.enabled`). Who a scene shows is the union of `target.personIds` of the studio cameras whose `sourceId` is drawn by a visible element of the scene; Studio and Bridge compute it the same way and test it on one shared fixture.
+
+- Studio resolves an automatic camera target: a pure function in `application/` writes the people inside the camera's cone into `target.personIds`. Bridge never computes geometry.
+- Automatic or manual mode is session state, like the scene on Program. It is not in the document.
+- Three.js is loaded only when the Studio view opens, so the editor bundle does not grow. Domain types do not import Three.js (ADR-009).
+- A reference from the studio to a missing source, channel or person is not a validation error. Removing a source, a channel or a person never fails because the studio uses it.
+
+**Why:** The operator has to describe who sits where and which microphone is whose before a program can switch by itself. A plan in 3D is quicker to check than a form. Bridge already owns the frames, the levels and the Program switch, so a director there needs no second process and no second copy of the project. This reverses the part of ADR-010 that kept Three.js out of this repository.
