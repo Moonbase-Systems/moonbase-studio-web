@@ -1,6 +1,7 @@
-import { type OrthographicCamera, type PerspectiveCamera, Vector3 } from 'three';
+import { type Camera, type OrthographicCamera, type PerspectiveCamera, Vector3 } from 'three';
 
 import { perspectivePose } from '../../application/studio-geometry';
+import type { StudioPlanRotation } from '../../application/studio-plan-gizmo';
 import type { StudioRoom } from '../../models/studio.domain';
 
 export const TOP_VIEW_HEIGHT_M = 20;
@@ -31,3 +32,9 @@ export function placeStartViews(cameras: StudioPlanViewCameras, room: StudioRoom
   top.zoom = 1;
   top.lookAt(centre);
 }
+
+/** The world rotation of a view camera as plain numbers. The cameras have no parent. */
+export const rotationOf = (camera: Camera): StudioPlanRotation => {
+  const { x, y, z, w } = camera.quaternion;
+  return { x, y, z, w };
+};

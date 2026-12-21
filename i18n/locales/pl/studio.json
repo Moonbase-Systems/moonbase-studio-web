@@ -881,9 +881,21 @@
         "program": "Program"
       },
       "navigator": {
+        "axis": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "label": "Kierunek patrzenia, rzut: {view}",
         "reset": "Reset",
         "resetHint": "Wróć do widoku podstawowego w obu rzutach (Home)",
-        "resetLabel": "Reset widoku"
+        "resetLabel": "Reset widoku",
+        "toPerspective": "Perspektywa",
+        "toTop": "Z góry, oś Y",
+        "view": {
+          "perspective": "perspektywa",
+          "top": "z góry"
+        }
       },
       "panel": {
         "director": {

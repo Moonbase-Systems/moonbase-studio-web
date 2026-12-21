@@ -13,10 +13,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 
 import { clampToRoom, floorPointFromRay, headingDeg, snapDeg, topViewFrustum } from '../../application/studio-geometry';
+import { sameStudioPlanRotation, type StudioPlanRotation } from '../../application/studio-plan-gizmo';
 import type { StudioPlanModel } from '../../application/studio-plan-model';
 import type { StudioItemRef } from '../../models/editor.domain';
 import type { FloorPoint } from '../../models/studio.domain';
-import { placeStartViews } from './studio-plan-camera';
+import { placeStartViews, rotationOf } from './studio-plan-camera';
 import { pickAt, type StudioPick } from './studio-plan-pick';
 import { createPlanScene } from './studio-plan-scene';
 import type { StudioPlanColors } from './three-colors';
@@ -30,6 +31,8 @@ export type StudioPlanCallbacks = {
   dragMove(ref: StudioItemRef, position: FloorPoint): void;
   rotateMove(cameraId: string, rotationDeg: number): void;
   dragEnd(cancelled: boolean): void;
+  /** The view camera turned (orbit, projection, Reset). Called after a drawn frame, only on a change. */
+  viewChange(rotation: StudioPlanRotation): void;
 };
 
 /** Pointer travel (px) under which a press and release count as a click. */
@@ -278,6 +281,16 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
 
   let frame = 0;
   let disposed = false;
+  let reported: StudioPlanRotation | null = null;
+  /** Tells the gizmo how the view camera turned. Pan and zoom keep the rotation, so they report nothing. */
+  const reportView = () => {
+    const rotation = rotationOf(activeCamera());
+    if (sameStudioPlanRotation(reported, rotation)) {
+      return;
+    }
+    reported = rotation;
+    callbacks.viewChange(rotation);
+  };
   const render = () => {
     frame = 0;
     if (disposed) {
@@ -285,6 +298,7 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     }
     renderer.render(scene, activeCamera());
     labelRenderer.render(scene, activeCamera());
+    reportView();
   };
   const requestRender = () => {
     if (frame === 0 && !disposed) {

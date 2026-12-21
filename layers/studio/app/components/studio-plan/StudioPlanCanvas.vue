@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { StudioPlanRotation } from '../../application/studio-plan-gizmo';
 import type { StudioPlanProjection } from '../../application/studio-plan-layout';
 import { toStudioPlanModel } from '../../application/studio-plan-model';
 import { roundMeters } from '../../application/studio-plan-view';
@@ -18,8 +19,8 @@ const store = useStudioSessionStore();
 const host = ref<HTMLElement | null>(null);
 const webglMissing = ref(false);
 let renderer: StudioPlanRenderer | null = null;
-/** True once the renderer exists; the navigator has nothing to show without the 3D picture. */
-const rendererReady = ref(false);
+/** Rotation of the view camera, for the gizmo. `null` until the first frame and without WebGL. */
+const rotation = shallowRef<StudioPlanRotation | null>(null);
 
 function resetView() {
   renderer?.resetView();
@@ -122,6 +123,9 @@ onMounted(async () => {
         },
         dragMove: (ref, position) => scheduleWrite({ kind: 'position', ref, position }),
         rotateMove: (cameraId, rotationDeg) => scheduleWrite({ kind: 'rotation', cameraId, rotationDeg }),
+        viewChange: (next) => {
+          rotation.value = next;
+        },
         dragEnd: () => {
           writePending();
           endGesture();
@@ -135,7 +139,6 @@ onMounted(async () => {
   }
   renderer.update(model.value);
   renderer.setView(props.view);
-  rendererReady.value = true;
 });
 
 onBeforeUnmount(() => {
@@ -177,8 +180,9 @@ watch(
     </div>
     <!-- A sibling of the image, not a child: the children of an image are not interactive for a screen reader. -->
     <StudioPlanNavigator
-      v-if="rendererReady"
+      v-if="rotation"
       :view="view"
+      :rotation="rotation"
       class="right-x-sm top-x-sm absolute"
       @update:view="emit('update:view', $event)"
       @reset="resetView"

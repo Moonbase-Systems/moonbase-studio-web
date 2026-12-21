@@ -881,9 +881,21 @@
         "program": "Program"
       },
       "navigator": {
+        "axis": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "label": "View direction, projection: {view}",
         "reset": "Reset",
         "resetHint": "Back to the start view in both projections (Home)",
-        "resetLabel": "Reset view"
+        "resetLabel": "Reset view",
+        "toPerspective": "Perspective",
+        "toTop": "Top, Y axis",
+        "view": {
+          "perspective": "perspective",
+          "top": "top"
+        }
       },
       "panel": {
         "director": {
