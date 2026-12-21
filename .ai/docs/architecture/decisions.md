@@ -135,3 +135,15 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 **Decision:** The public site lives in `landing/`, in the root of the repository, as a second Nuxt root. It is built with `nuxt generate landing` (preset `static`) and extends only `moonbase-core`. It does not extend `layers/core`, `layers/auth` or `layers/studio`. Its texts are in `landing/i18n/locales/{pl,en}/`, not in the main `i18n/locales`. Studio is built as before, from the repository root. The two sides do not import from each other: `landing/app/landing-isolation.spec.ts` checks it. The only shared files are `config/` (build helpers and header settings), the lint, the tests and the CI.
 
 **Why:** Nuxt adds every `layers/*` directory to every build from that root, and `nuxt.config.ts` cannot turn this off. A site in `layers/landing` would land in Studio, and `layers/studio` would land in the site, whatever an environment variable says. `layers/core` also needs `layers/auth` (`plugins/api.ts` imports its store), and the site has no use for the API client. A separate root keeps the routes, layouts, middleware, typed routes and the Studio bundle exactly as they were.
+
+---
+
+## ADR-015: One canvas on the public site, flat particles, lazy motion
+
+**Decision:** The 3D scenes of the site share one WebGL canvas (`landing/app/three/`). On a desktop (1024 px and up) it is fixed over the page and takes no pointer events. On a phone it sits inside the hero and draws that scene only. Reduced motion, data saving, missing hardware WebGL or an error leave the SVG drawings in place; a scene hides its drawing only after its first frame.
+
+The scenes follow Orbit by these rules. The HTML stays as it is: at rest there are no gradients, blur, shadows or partial transparency, and elements enter by `clip-path` and movement, not by fading. Every pixel of a line or a particle has the full color of an Orbit token: no additive blending, fog, bloom, post-processing, soft textures or alpha below 1. A particle goes out by shrinking and by stepping through full colors. Lines at the back of a model use `accent-dim`. The canvas itself is transparent, and MSAA is allowed. Green squares are 6 px at most.
+
+GSAP and Three.js load on demand: `motion/gsap.ts` is the only static import of GSAP, `three` is imported only under `app/three/`, the rest of the site reaches that folder by `import type` or `import()` (`three-boundary.spec.ts`), and the build writes no prefetch links.
+
+**Why:** Browsers limit the number of WebGL contexts, and each one costs memory and start time. A fixed canvas lets the rocket travel between sections. On iOS the address bar and the late scroll events would make it drift, so the phone keeps the canvas in the flow. Visitors who get no motion should not download it.
