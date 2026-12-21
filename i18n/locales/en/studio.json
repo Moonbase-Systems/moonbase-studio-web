@@ -569,69 +569,6 @@
         "transport_raw": "Raw RGBA"
       },
       "close": "Close",
-      "director": {
-        "analyses": {
-          "group": "Analyses and weights",
-          "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto. Face in shot lowers the score of a scene whose close or medium camera sees no face of the person it aims at (weight 3 by default). It works once the package is downloaded.",
-          "kind": {
-            "builtin": "Built in",
-            "package": "Package",
-            "rule": "Rule"
-          },
-          "needsPackage": "Needs the package",
-          "off": "Off",
-          "on": "On",
-          "packageLater": "Analysis is not running yet",
-          "toggle": "{rule}: on",
-          "weight": "{value} / 5",
-          "weightSegment": "{rule}: weight {value} of 5"
-        },
-        "mode": {
-          "group": "Mode",
-          "hint": "Picking a scene by hand during a stream switches to manual takeover at once.",
-          "hintKeepsAuto": "A scene picked by hand while auto is on goes to Program. A director scene becomes its new shot; any other scene pauses auto until “Back to auto”. “Manual takeover” turns auto off.",
-          "title": "Automatic scene choice"
-        },
-        "noProject": "Open a project to set up the director.",
-        "packages": {
-          "download": "Download",
-          "errors": {
-            "archive": "a file is missing from the archive",
-            "checksumMismatch": "a downloaded file does not match its checksum",
-            "disk": "the files cannot be written to disk",
-            "loadFailed": "the library or the model does not load (on Windows check the Microsoft Visual C++ Redistributable)",
-            "modelFailed": "the model stopped working; restart Bridge",
-            "network": "cannot reach the download server",
-            "unknown": "unknown error"
-          },
-          "face": "Face detection",
-          "failed": "Failed: {error}.",
-          "group": "Packages",
-          "hint": "The package downloads the ONNX Runtime library (Microsoft, MIT licence) and the UltraFace model (MIT licence), about {size} MB together. Bridge checks the checksum of every file and keeps the package in its data folder. Download it before you go live.",
-          "hintNoSize": "The package downloads the ONNX Runtime library (Microsoft, MIT licence) and the UltraFace model (MIT licence). Bridge checks the checksum of every file and keeps the package in its data folder. Download it before you go live.",
-          "progressLabel": "Downloading the {name} package",
-          "refused": "Bridge refused the command.",
-          "retry": "Download again",
-          "size": "{size} MB",
-          "state": {
-            "downloading": "Downloading {percent}%",
-            "missing": "Not downloaded",
-            "offline": "Connect to Bridge to download the package.",
-            "ready": "Installed",
-            "readyNoAnalysis": "Downloaded. The face analysis is loading, or this Bridge does not run it.",
-            "unavailable": "This Bridge does not download packages.",
-            "waiting": "Bridge checks the package…"
-          }
-        },
-        "switching": {
-          "group": "Switching",
-          "hint": "Values out of range are clamped: shot 0.5–60 s, lead 0–1, hold 0–10 s, speech threshold −60 to 0 dB.",
-          "hold": "Speaker hold",
-          "margin": "Score lead",
-          "minShot": "Shortest shot",
-          "threshold": "Speech threshold"
-        }
-      },
       "fields": {
         "audioBitrateKbps": "Audio bitrate, kb/s",
         "audioCodec": "Codec",
@@ -762,7 +699,6 @@
         "connection": "Connection",
         "control": "Control",
         "devices": "Devices",
-        "director": "Director",
         "picture": "Picture",
         "readout": "Readout",
         "recording": "Recording",
