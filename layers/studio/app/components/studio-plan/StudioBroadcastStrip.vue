@@ -62,11 +62,10 @@ const LINK_CLASS: Record<BroadcastLink, string> = {
 </script>
 
 <template>
-  <!-- The parent gives `min-w-0 flex-1`; the inline minimum keeps the strip from shrinking to a column and moves the room label to the next row. -->
+  <!-- The parent gives the width: a full row under 1780 px, its own size beside the room label and the layout switch. -->
   <section
     :aria-label="t('studio.plan.broadcast.label')"
     class="gap-x-xx-lg gap-y-xxx-sm flex flex-wrap items-center"
-    :style="{ minWidth: '28rem' }"
     data-studio-broadcast-strip
   >
     <span
@@ -75,7 +74,7 @@ const LINK_CLASS: Record<BroadcastLink, string> = {
     >
       {{ t('studio.plan.broadcast.label') }}
     </span>
-    <dl class="gap-x-xx-lg gap-y-xxx-sm flex flex-wrap items-center">
+    <dl class="contents">
       <div class="gap-xxx-sm flex items-baseline">
         <dt :class="planLabelClass">{{ t('studio.plan.broadcast.fps') }}</dt>
         <dd class="text-label text-on-surface font-mono tabular-nums">{{ fpsText }}</dd>

@@ -65,7 +65,7 @@ const roomLabel = computed(() =>
     :data-studio-layout="layout"
   >
     <div class="gap-x-xx-lg gap-y-xxx-sm flex flex-wrap items-center">
-      <StudioBroadcastStrip class="min-w-0 flex-1" />
+      <StudioBroadcastStrip class="w-full min-w-0 grow min-[1780px]:w-auto" />
       <span :class="planLabelClass">{{ roomLabel }}</span>
       <div
         role="group"
@@ -114,7 +114,7 @@ const roomLabel = computed(() =>
       </BaseFrame>
       <StudioMonitors
         v-if="layout === 'live'"
-        :class="[planLiveHeightClass, 'min-w-0 grow basis-[61.6rem]']"
+        :class="['min-w-0 grow basis-[61.6rem] min-[1780px]:h-[30rem]']"
       />
     </div>
 

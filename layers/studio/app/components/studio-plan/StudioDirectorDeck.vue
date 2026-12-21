@@ -128,7 +128,7 @@ const doPause = () => {
         <span
           v-if="hasResume || canPause"
           aria-hidden="true"
-          class="bg-line h-[2.4rem] w-px"
+          class="bg-line hidden h-[2.4rem] w-px min-[1780px]:block"
         />
         <div
           role="group"

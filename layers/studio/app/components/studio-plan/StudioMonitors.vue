@@ -197,10 +197,12 @@ const programCaption = computed(() => {
           v-else
           class="gap-tiny flex size-full min-w-0 flex-col items-center justify-center text-center"
         >
-          <span class="text-title text-on-surface-dim max-w-full truncate font-light">{{ nextName }}</span>
+          <span class="text-body-lg min-[1780px]:text-title text-on-surface-dim max-w-full truncate font-light">{{
+            nextName
+          }}</span>
           <span
             v-if="nextNote"
-            :class="planCaptionClass"
+            :class="[planCaptionClass, 'hidden min-[1780px]:inline']"
           >
             {{ nextNote }}
           </span>
@@ -224,10 +226,12 @@ const programCaption = computed(() => {
           v-else
           class="gap-tiny flex size-full min-w-0 flex-col items-center justify-center text-center"
         >
-          <span class="text-title text-on-surface max-w-full truncate font-light">{{ programName }}</span>
+          <span class="text-body-lg min-[1780px]:text-title text-on-surface max-w-full truncate font-light">{{
+            programName
+          }}</span>
           <span
             v-if="program.note"
-            :class="planCaptionClass"
+            :class="[planCaptionClass, 'hidden min-[1780px]:inline']"
           >
             {{ t(`studio.plan.monitors.programNote.${program.note}`) }}
           </span>

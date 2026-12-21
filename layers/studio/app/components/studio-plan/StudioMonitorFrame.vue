@@ -40,12 +40,13 @@ const id = useId();
         {{ state }}
       </span>
     </div>
-    <div class="relative min-h-0 flex-1">
+    <!-- Under the plan (window narrower than 1780 px) the picture keeps 16:9 and sets the height; beside the plan the row sets it. -->
+    <div class="relative aspect-video min-h-0 flex-1 min-[1780px]:aspect-auto">
       <slot />
     </div>
     <p
       :class="planLabelClass"
-      class="truncate"
+      class="line-clamp-2 min-[1780px]:line-clamp-none min-[1780px]:truncate"
     >
       <slot name="caption" />
     </p>
