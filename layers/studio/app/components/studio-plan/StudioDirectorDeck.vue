@@ -155,7 +155,7 @@ const doPause = () => {
       >
         <p
           v-if="showModeHint"
-          :class="planCaptionClass"
+          :class="[planCaptionClass, 'max-[1779px]:[@media(max-height:900px)]:sr-only']"
         >
           {{ t(keepsAuto ? 'studio.director.mode.hintKeepsAuto' : 'studio.director.mode.hint') }}
         </p>

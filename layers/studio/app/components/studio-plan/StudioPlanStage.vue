@@ -109,7 +109,7 @@ const roomLabel = computed(() =>
           v-model:view="view"
           v-model:show-grid="showGrid"
           v-model:show-cones="showCones"
-          class="left-x-sm top-x-sm absolute"
+          class="left-x-sm top-x-sm absolute max-w-[calc(100%-11rem)]"
         />
       </BaseFrame>
       <StudioMonitors
