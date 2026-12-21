@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BRIDGE_RELEASES_PAGE_URL, type BridgeRelease } from '../models/bridge-release.domain';
-import { bridgeDownloadHref, bridgeDownloadLink, bridgePlatform } from './bridge-download';
+import { bridgeDownloadHref, bridgeDownloadLink, bridgeNeedsUpdate, bridgePlatform } from './bridge-download';
 
 describe('bridgeDownloadHref', () => {
   it.each(['', undefined, null, 42, 'http://x', 'javascript:alert(1)', 'nie adres'])('rejects %j', (value) => {
@@ -86,5 +86,27 @@ describe('bridgePlatform', () => {
   it('is unknown without a user agent', () => {
     expect(bridgePlatform(null, null)).toBe('unknown');
     expect(bridgePlatform(null, '')).toBe('unknown');
+  });
+});
+
+describe('bridgeNeedsUpdate', () => {
+  const base = { contractMajor: null, studioMajor: 1, outdated: false, refusedFormat: false };
+
+  it('offers it to a connected Bridge that is older or refused the format', () => {
+    expect(bridgeNeedsUpdate({ ...base, status: 'connected', outdated: true })).toBe(true);
+    expect(bridgeNeedsUpdate({ ...base, status: 'connected', refusedFormat: true })).toBe(true);
+    expect(bridgeNeedsUpdate({ ...base, status: 'connected' })).toBe(false);
+  });
+
+  it('offers it to an incompatible Bridge on an older major only', () => {
+    expect(bridgeNeedsUpdate({ ...base, status: 'incompatible', contractMajor: 0 })).toBe(true);
+    expect(bridgeNeedsUpdate({ ...base, status: 'incompatible', contractMajor: 2 })).toBe(false);
+    expect(bridgeNeedsUpdate({ ...base, status: 'incompatible', contractMajor: 2, outdated: true })).toBe(true);
+  });
+
+  it('offers nothing in other states', () => {
+    for (const status of ['offline', 'stopped', 'connecting', 'handshaking']) {
+      expect(bridgeNeedsUpdate({ ...base, status, outdated: true, refusedFormat: true })).toBe(false);
+    }
   });
 });

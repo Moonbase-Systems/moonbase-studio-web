@@ -55,3 +55,25 @@ export const bridgePlatform = (
   }
   return /Windows/.test(userAgent) ? 'windows-x64' : 'other';
 };
+
+/**
+ * Offer the Bridge update: older than the newest release, too old for the project format, or on an
+ * older contract. A newer contract major than Studio's is Studio's to update, not Bridge's.
+ */
+export const bridgeNeedsUpdate = (input: {
+  status: string;
+  /** Contract major of an `incompatible` Bridge. */
+  contractMajor: number | null;
+  studioMajor: number;
+  outdated: boolean;
+  /** Bridge refused the project with `unsupported_format`. */
+  refusedFormat: boolean;
+}): boolean => {
+  if (input.status === 'connected') {
+    return input.outdated || input.refusedFormat;
+  }
+  if (input.status === 'incompatible') {
+    return input.outdated || (input.contractMajor !== null && input.contractMajor < input.studioMajor);
+  }
+  return false;
+};
