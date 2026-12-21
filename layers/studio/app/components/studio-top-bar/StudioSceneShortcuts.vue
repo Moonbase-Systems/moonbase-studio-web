@@ -39,7 +39,10 @@ function capture(actionId: ShortcutActionId, binding: ShortcutKeyBinding | null)
   taken.value = { ...taken.value, [actionId]: result.ok ? undefined : result.conflict };
 }
 
-function reset(actionIds: ShortcutActionId[]) {
+function reset(actionIds: ShortcutActionId[], event: MouseEvent) {
+  // The pressed button turns inactive and would drop the focus on the page.
+  const group = (event.currentTarget as HTMLElement).parentElement;
+  group?.querySelector<HTMLButtonElement>('ul button')?.focus();
   shortcuts.resetBindings(actionIds);
   taken.value = {};
 }
@@ -93,7 +96,7 @@ const warns = (actionId: ShortcutActionId) => {
         type="button"
         :class="[optionTextActionClass, 'disabled:text-on-surface-dim disabled:cursor-not-allowed']"
         :disabled="!shortcuts.isChanged(group.actionIds)"
-        @click="reset(group.actionIds)"
+        @click="reset(group.actionIds, $event)"
       >
         {{ t('studio.options.shortcuts.scenes.reset') }}
       </button>
