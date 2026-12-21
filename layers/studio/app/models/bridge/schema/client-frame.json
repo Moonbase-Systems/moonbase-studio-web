@@ -341,6 +341,23 @@
       ],
       "type": "object"
     },
+    "PreviewSetScene": {
+      "description": "Payload of `preview.setScene`.",
+      "properties": {
+        "sceneId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SceneId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The scene `GET /preview.mjpeg` shows, `null` for none."
+        }
+      },
+      "type": "object"
+    },
     "ProgramSetScene": {
       "description": "Body of `program.setScene`.",
       "properties": {
@@ -447,9 +464,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.19",
+  "$id": "bridge-contract://client-frame/1.20",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.19.",
+  "description": "Commands Studio sends to Bridge. Contract 1.20.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -924,6 +941,27 @@
         },
         "type": {
           "const": "hotkeys.set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Choose the scene `GET /preview.mjpeg` shows. Sent with `scene_preview` only. Added in 1.20.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/PreviewSetScene"
+        },
+        "type": {
+          "const": "preview.setScene",
           "type": "string"
         }
       },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMonitorPlaying } from '../../composables/useMonitorPlaying';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 
 const props = withDefaults(
@@ -17,12 +18,10 @@ const { t } = useI18n();
 const bridge = useBridgeConnectionStore();
 const config = useRuntimeConfig();
 
-const pageVisible = ref(true);
-const inView = ref(true);
 const root = ref<HTMLElement | null>(null);
 
 const live = computed(() => bridge.rtmpState === 'live');
-const playing = computed(() => pageVisible.value && inView.value);
+const { playing } = useMonitorPlaying(root);
 
 /** Fits the Program frame in the pane, like the editor preview. */
 const frameStyle = computed(() =>
@@ -41,30 +40,6 @@ const src = computed(() => {
   url.searchParams.set('fps', props.size === 'main' ? '15' : '10');
   url.searchParams.set('width', props.size === 'main' ? '1280' : '640');
   return url.toString();
-});
-
-function onVisibility() {
-  pageVisible.value = document.visibilityState === 'visible';
-}
-
-let observer: IntersectionObserver | null = null;
-
-onMounted(() => {
-  document.addEventListener('visibilitychange', onVisibility);
-  if (typeof IntersectionObserver === 'undefined') {
-    return;
-  }
-  observer = new IntersectionObserver((entries) => {
-    inView.value = entries.some((entry) => entry.isIntersecting);
-  });
-  if (root.value) {
-    observer.observe(root.value);
-  }
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisibility);
-  observer?.disconnect();
 });
 </script>
 

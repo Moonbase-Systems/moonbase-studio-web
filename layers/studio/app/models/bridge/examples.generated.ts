@@ -554,7 +554,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 19
+    "minor": 20
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -567,7 +567,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 19
+      "minor": 20
     },
     "client": {
       "name": "studio",
@@ -926,6 +926,22 @@ export const overlayVoiceStop = {
   "id": "c-21",
   "payload": {
     "instanceId": "voice-1"
+  }
+} as const satisfies ClientFrame;
+
+export const previewSetSceneNone = {
+  "type": "preview.setScene",
+  "id": "c-16",
+  "payload": {
+    "sceneId": null
+  }
+} as const satisfies ClientFrame;
+
+export const previewSetScene = {
+  "type": "preview.setScene",
+  "id": "c-15",
+  "payload": {
+    "sceneId": "00000000-0000-4000-8000-000000000002"
   }
 } as const satisfies ClientFrame;
 

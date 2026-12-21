@@ -93,6 +93,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canPreviewProgram = computed(
     () => connected.value?.hello.capabilities.features.includes('program_preview') ?? false,
   );
+  /** Bridge draws a scene beside Program (`GET /preview.mjpeg`, `scene_preview`, contract 1.20). */
+  const canPreviewScene = computed(
+    () => connected.value?.hello.capabilities.features.includes('scene_preview') ?? false,
+  );
   /** Bridge serves what a source shows (`GET /sources/{id}.mjpeg`, contract 1.5). */
   const canPreviewSources = computed(
     () => connected.value?.hello.capabilities.features.includes('source_preview') ?? false,
@@ -257,6 +261,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('director.pause', {});
   }
 
+  /** Chooses the scene `/preview.mjpeg` draws, `null` for none. */
+  function setPreviewScene(sceneId: string | null): Promise<PortResult<void, BridgeCommandError>> {
+    return send('preview.setScene', { sceneId });
+  }
+
   /** Replaces the global hotkeys in Bridge. The list comes back as `hotkeys.state`, never from the `ack`. */
   function setHotkeys(enabled: boolean, bindings: HotkeyBinding[]): Promise<PortResult<void, BridgeCommandError>> {
     return send('hotkeys.set', { enabled, bindings });
@@ -341,6 +350,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     sourceErrors,
     canPreviewProgram,
     canPreviewSources,
+    canPreviewScene,
+    setPreviewScene,
     canCaptureScreens,
     canCaptureWindows,
     windows,

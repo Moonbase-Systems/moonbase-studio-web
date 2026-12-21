@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 19 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 20 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.19.
+ * Commands Studio sends to Bridge. Contract 1.20.
  */
 export type ClientFrame =
   | {
@@ -123,6 +123,11 @@ export type ClientFrame =
       id: RequestId;
       payload: HotkeysSet;
       type: "hotkeys.set";
+    }
+  | {
+      id: RequestId;
+      payload: PreviewSetScene;
+      type: "preview.setScene";
     };
 
 /**
@@ -404,7 +409,17 @@ export interface HotkeyKeys {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.19.
+ * Payload of `preview.setScene`.
+ */
+export interface PreviewSetScene {
+  /**
+   * The scene `GET /preview.mjpeg` shows, `null` for none.
+   */
+  sceneId?: SceneId | null;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.20.
  */
 export type ServerFrame =
   | {
@@ -1592,7 +1607,7 @@ export interface HotkeyBindingState {
 }
 
 /**
- * Body of GET /health. Contract 1.19.
+ * Body of GET /health. Contract 1.20.
  */
 export interface HealthResponse {
   /**
@@ -1611,7 +1626,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.19.
+ * Body of POST /assets/missing, request and response. Contract 1.20.
  */
 export interface AssetList {
   /**

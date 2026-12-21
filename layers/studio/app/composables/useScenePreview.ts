@@ -1,0 +1,65 @@
+import { scenePreviewStep } from '../application/scene-preview-schedule';
+import type { MonitorNext } from '../application/studio-monitors-view';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
+
+/**
+ * Tells Bridge which scene `/preview.mjpeg` draws: the next one while the monitor is seen, none
+ * otherwise and after the monitor is gone. Bridge sends nothing back, the picture is the proof.
+ */
+export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing: Readonly<Ref<boolean>>) => {
+  const bridge = useBridgeConnectionStore();
+
+  const usable = computed(() => bridge.isOnline && bridge.canPreviewScene);
+  const wanted = computed(() => (bridge.isSessionUsable && playing.value ? (next.value?.sceneId ?? null) : null));
+
+  let sent: string | null | undefined;
+  let sentAt: number | null = null;
+  let changedAt = Date.now();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  function cancel() {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function send(sceneId: string | null) {
+    sent = sceneId;
+    sentAt = Date.now();
+    // A refused or lost command only means there is no picture.
+    void bridge.setPreviewScene(sceneId);
+  }
+
+  function run() {
+    cancel();
+    if (!usable.value) {
+      return;
+    }
+    const step = scenePreviewStep({ wanted: wanted.value, sent, sentAt, changedAt, now: Date.now() });
+    if (step.kind === 'send') {
+      send(wanted.value);
+    } else if (step.kind === 'wait') {
+      timer = setTimeout(run, step.ms);
+    }
+  }
+
+  watch(wanted, () => {
+    changedAt = Date.now();
+    run();
+  });
+  watch(usable, (on) => {
+    // A new connection may be a new Bridge, which has no scene.
+    if (on) {
+      sent = undefined;
+    }
+    run();
+  });
+  onMounted(run);
+  onBeforeUnmount(() => {
+    cancel();
+    if (usable.value && sent !== null) {
+      send(null);
+    }
+  });
+};

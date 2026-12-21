@@ -9,6 +9,8 @@ import {
 } from '../../application/studio-monitors-view';
 import { useDirector } from '../../composables/useDirector';
 import { useDirectorDeck } from '../../composables/useDirectorDeck';
+import { useMonitorPlaying } from '../../composables/useMonitorPlaying';
+import { useScenePreview } from '../../composables/useScenePreview';
 import { outputFrame } from '../../models/output-profile.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -19,6 +21,7 @@ import StudioMonitorFrame from './StudioMonitorFrame.vue';
 const { t, locale } = useI18n();
 const bridge = useBridgeConnectionStore();
 const store = useStudioSessionStore();
+const config = useRuntimeConfig();
 const { state, programSceneId } = useDirector();
 
 // A quarter of a second, so the countdown of the next scene moves in tenths.
@@ -64,7 +67,37 @@ const program = computed<ProgramMonitorView | null>(() => {
 // Part K2 computes the next scene for the desk; the monitor only words it.
 const { deck } = useDirectorDeck();
 const next = computed<MonitorNext | null>(() => (store.project ? monitorNextOf(deck.value, store.project) : null));
-const source = computed(() => nextPreviewSource({ connected: bridge.isOnline, next: next.value }));
+const root = ref<HTMLElement | null>(null);
+const { playing } = useMonitorPlaying(root);
+useScenePreview(next, playing);
+
+// No scene in the address: a new one would close the stream with every change of the next scene.
+const streamUrl = computed(() => {
+  const url = new URL('/preview.mjpeg', String(config.public.bridgeUrl));
+  // Bridge allows 10 frames a second and 640 pixels at most.
+  url.searchParams.set('fps', '10');
+  url.searchParams.set('width', '640');
+  return url.toString();
+});
+const source = computed(() =>
+  nextPreviewSource({
+    connected: bridge.isOnline,
+    sessionUsable: bridge.isSessionUsable,
+    canPreviewScene: bridge.canPreviewScene,
+    playing: playing.value,
+    next: next.value,
+    programSceneId: programSceneId.value,
+    streamUrl: streamUrl.value,
+  }),
+);
+
+// The picture goes away (monitor unseen, Bridge gone, next scene on Program): close the stream.
+// Removing the element may not close it in every browser. Dropping the address does.
+const nextImage = ref<HTMLImageElement | null>(null);
+const closeStream = () => nextImage.value?.removeAttribute('src');
+// Runs before the DOM changes: `nextImage` is still the element being removed.
+watch(() => (source.value.kind === 'stream' ? source.value.url : null), closeStream);
+onBeforeUnmount(closeStream);
 
 const aspect = computed(() => {
   const frame = outputFrame(store.project);
@@ -117,7 +150,7 @@ const nextName = computed(() => {
 
 const nextNote = computed(() => {
   const current = source.value;
-  if (current.kind !== 'placeholder' || current.reason === 'no-scene') {
+  if (current.kind !== 'placeholder' || current.reason === 'no-scene' || current.reason === 'idle') {
     return null;
   }
   return t(`studio.plan.monitors.nextNote.${current.reason === 'offline' ? 'offline' : 'needsBridge'}`);
@@ -176,6 +209,7 @@ const programCaption = computed(() => {
 
 <template>
   <section
+    ref="root"
     :aria-label="t('studio.plan.monitors.label')"
     class="gap-md grid grid-cols-2"
     data-studio-monitors
@@ -189,6 +223,8 @@ const programCaption = computed(() => {
       >
         <img
           v-if="source.kind === 'stream'"
+          ref="nextImage"
+          :key="source.url"
           :src="source.url"
           alt=""
           class="absolute inset-0 block size-full bg-black object-contain"

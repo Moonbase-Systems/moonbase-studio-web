@@ -65,21 +65,38 @@ export type MonitorNext = {
 };
 
 /**
- * Where the picture of the "Next" monitor comes from. Until part K7 (`GET /preview.mjpeg`,
- * feature `scene_preview`) it is always a placeholder; K7 adds the `stream` branch here.
+ * Where the picture of the "Next" monitor comes from: the scene preview of Bridge
+ * (`GET /preview.mjpeg`, feature `scene_preview`) or a placeholder that says why there is none.
+ * `idle` needs no words: there is nothing to show right now.
  */
 export type NextPreviewSource =
   | { kind: 'stream'; url: string }
-  | { kind: 'placeholder'; reason: 'offline' | 'no-scene' | 'needs-newer-bridge' };
+  | { kind: 'placeholder'; reason: 'offline' | 'no-scene' | 'needs-newer-bridge' | 'idle' };
 
-export const nextPreviewSource = (input: { connected: boolean; next: MonitorNext | null }): NextPreviewSource => {
+export const nextPreviewSource = (input: {
+  connected: boolean;
+  sessionUsable: boolean;
+  canPreviewScene: boolean;
+  /** The monitors are seen (`useMonitorPlaying`). */
+  playing: boolean;
+  next: MonitorNext | null;
+  programSceneId: string | null;
+  streamUrl: string;
+}): NextPreviewSource => {
   if (!input.connected) {
     return { kind: 'placeholder', reason: 'offline' };
   }
   if (input.next === null) {
     return { kind: 'placeholder', reason: 'no-scene' };
   }
-  return { kind: 'placeholder', reason: 'needs-newer-bridge' };
+  if (!input.canPreviewScene) {
+    return { kind: 'placeholder', reason: 'needs-newer-bridge' };
+  }
+  // Bridge does not draw the Program scene again, and keeping the last picture would mislead.
+  if (!input.sessionUsable || !input.playing || input.next.sceneId === input.programSceneId) {
+    return { kind: 'placeholder', reason: 'idle' };
+  }
+  return { kind: 'stream', url: input.streamUrl };
 };
 
 /**

@@ -114,14 +114,44 @@ describe('programMonitorView', () => {
 describe('nextPreviewSource', () => {
   const next: MonitorNext = { sceneId: 's-anna', name: 'Anna', shot: 'close', wait: { kind: 'resume' } };
 
-  it('is a placeholder in every case before part K7', () => {
-    expect(nextPreviewSource({ connected: false, next })).toEqual({ kind: 'placeholder', reason: 'offline' });
-    expect(nextPreviewSource({ connected: false, next: null })).toEqual({ kind: 'placeholder', reason: 'offline' });
-    expect(nextPreviewSource({ connected: true, next: null })).toEqual({ kind: 'placeholder', reason: 'no-scene' });
-    expect(nextPreviewSource({ connected: true, next })).toEqual({
-      kind: 'placeholder',
-      reason: 'needs-newer-bridge',
-    });
+  const input = {
+    connected: true,
+    sessionUsable: true,
+    canPreviewScene: true,
+    playing: true,
+    next: next as MonitorNext | null,
+    programSceneId: 's-break' as string | null,
+    streamUrl: 'http://127.0.0.1/preview.mjpeg?fps=10&width=640',
+  };
+  const placeholder = (reason: string) => ({ kind: 'placeholder', reason });
+
+  it('is offline without Bridge, whatever else holds', () => {
+    expect(nextPreviewSource({ ...input, connected: false })).toEqual(placeholder('offline'));
+    expect(nextPreviewSource({ ...input, connected: false, next: null })).toEqual(placeholder('offline'));
+  });
+
+  it('has no scene without a next one', () => {
+    expect(nextPreviewSource({ ...input, next: null, canPreviewScene: false })).toEqual(placeholder('no-scene'));
+  });
+
+  it('asks for a newer Bridge without the scene preview', () => {
+    expect(nextPreviewSource({ ...input, canPreviewScene: false, playing: false })).toEqual(
+      placeholder('needs-newer-bridge'),
+    );
+  });
+
+  it.each([
+    ['the session is not usable', { sessionUsable: false }],
+    ['the monitor is not seen', { playing: false }],
+    ['the next scene is on Program', { programSceneId: 's-anna' }],
+  ])('is idle when %s', (_, change) => {
+    expect(nextPreviewSource({ ...input, ...change })).toEqual(placeholder('idle'));
+  });
+
+  it('is the stream otherwise, also without a Program scene', () => {
+    const stream = { kind: 'stream', url: input.streamUrl };
+    expect(nextPreviewSource(input)).toEqual(stream);
+    expect(nextPreviewSource({ ...input, programSceneId: null })).toEqual(stream);
   });
 });
 
