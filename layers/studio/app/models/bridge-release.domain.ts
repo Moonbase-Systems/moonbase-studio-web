@@ -15,3 +15,23 @@ export type BridgeRelease = {
 };
 
 export type BridgeReleaseResponse = { release: BridgeRelease | null };
+
+const GITHUB_PREFIX = `https://github.com/${BRIDGE_REPO}/releases/`;
+
+/** The browser checks the server's answer again: only this repository's GitHub addresses become links. */
+export const readBridgeRelease = (value: unknown): BridgeRelease | null => {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const { version, pageUrl, installerUrl } = value as Record<string, unknown>;
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+    return null;
+  }
+  if (typeof pageUrl !== 'string' || !pageUrl.startsWith(GITHUB_PREFIX)) {
+    return null;
+  }
+  if (installerUrl !== null && (typeof installerUrl !== 'string' || !installerUrl.startsWith(GITHUB_PREFIX))) {
+    return null;
+  }
+  return { version, pageUrl, installerUrl };
+};

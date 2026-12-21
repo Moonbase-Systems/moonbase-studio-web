@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 
-import { bridgeDownloadHref } from '../../application/bridge-download';
 import { studioViewAvailability } from '../../application/studio-view-availability';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
 
 const { t } = useI18n();
 const titleId = useId();
 const bodyId = useId();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
-const config = useRuntimeConfig();
 
 const availability = computed(() => studioViewAvailability(bridge.state));
 const available = computed(() => availability.value === 'available');
@@ -20,7 +19,6 @@ const hasProject = computed(() => Boolean(store.project));
 /** Entering is blocked. Leaving the view open (connection lost inside it) is not. */
 const entryLocked = computed(() => !available.value && !inStudio.value);
 const showLock = computed(() => !available.value);
-const downloadHref = computed(() => bridgeDownloadHref(config.public.bridgeDownloadUrl));
 
 const lockOpen = ref(false);
 const lockBodyKey = computed(() => {
@@ -149,16 +147,8 @@ const stateClass = (active: boolean) =>
           >
             {{ t(lockBodyKey, { version: bridge.bridgeVersion ?? '' }) }}
           </p>
-          <div class="border-line pt-x-sm gap-xxx-sm flex border-t">
-            <a
-              v-if="downloadHref"
-              :href="downloadHref"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="border-accent text-accent text-body-sm px-x-sm focus-visible:ring-accent h-control flex items-center border font-sans outline-none focus-visible:ring-2"
-            >
-              {{ t('studio.workspaceView.locked.download') }}
-            </a>
+          <div class="border-line pt-x-sm gap-xxx-sm flex flex-wrap items-center border-t">
+            <StudioBridgeDownloadLink variant="download" />
             <BaseTextButton
               :text="t('studio.workspaceView.locked.close')"
               @click="lockOpen = false"
