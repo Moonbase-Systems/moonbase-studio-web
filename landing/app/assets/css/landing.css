@@ -9,3 +9,9 @@ body {
   color: rgb(var(--color-on-surface));
   font-family: 'Space Grotesk', system-ui, sans-serif;
 }
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid rgb(var(--color-accent));
+  outline-offset: 2px;
+}

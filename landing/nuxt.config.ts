@@ -18,6 +18,7 @@ export default defineNuxtConfig({
   extends: [[coreLayer, { auth: process.env.NUXT_LAYER_GITHUB_TOKEN, install: true }]],
   modules: ['@nuxtjs/i18n', 'nuxt-security'],
   css: ['~/assets/css/landing.css'],
+  components: [{ path: resolve(landingDir, 'app/components'), pathPrefix: false, extensions: ['.vue'] }],
   app: {
     head: {
       link: [

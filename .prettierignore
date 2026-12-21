@@ -13,6 +13,7 @@ Dockerfile
 bun.lock
 *.snap
 *.png
+*.jpg
 *.svg
 *.ttf
 *.txt
