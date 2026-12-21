@@ -18,12 +18,14 @@ const diagonals = heroDiagonalPath();
       stroke-width="1"
       aria-hidden="true"
     >
-      <path
-        v-for="y in scanLines"
-        :key="y"
-        class="stroke-line"
-        :d="`M0 ${y} H400`"
-      />
+      <g data-scene-static>
+        <path
+          v-for="y in scanLines"
+          :key="y"
+          class="stroke-line"
+          :d="`M0 ${y} H400`"
+        />
+      </g>
       <path
         class="stroke-accent-dim"
         :d="`M96 130 V566 M118 130 V566 M96 130 H118 ${diagonals} M118 226 H210 M118 414 H199`"
@@ -36,6 +38,8 @@ const diagonals = heroDiagonalPath();
         transform="translate(140 104) scale(1.35)"
         class="stroke-accent"
         stroke-width="0.9"
+        data-scene-rocket
+        data-scene-static
       >
         <LandingRocketLines />
       </g>

@@ -22,11 +22,17 @@ const { t } = useI18n();
           stroke-width="1"
           aria-hidden="true"
         >
-          <LandingRocketLines />
+          <g
+            data-scene-rocket
+            data-scene-static
+          >
+            <LandingRocketLines />
+          </g>
           <path
             class="stroke-accent"
             stroke-dasharray="6 4"
             d="M48 348 V384 M60 348 V396 M72 348 V384"
+            data-scene-static
           />
         </svg>
       </LandingSceneAnchor>

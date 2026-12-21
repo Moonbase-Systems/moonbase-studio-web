@@ -28,8 +28,12 @@ const dots = launchDots();
       class="stroke-accent"
       stroke-dasharray="6 6"
       :d="fan"
+      data-scene-static
     />
-    <g class="fill-accent">
+    <g
+      class="fill-accent"
+      data-scene-static
+    >
       <circle
         v-for="(dot, index) in dots"
         :key="index"
@@ -41,6 +45,8 @@ const dots = launchDots();
     <g
       transform="translate(340 -60)"
       class="stroke-accent"
+      data-scene-rocket
+      data-scene-static
     >
       <LandingRocketLines />
     </g>

@@ -22,12 +22,12 @@ const props = defineProps<LandingTransitionProps>();
     </LandingSceneAnchor>
     <figcaption class="p-xx-lg flex flex-col gap-[1.2rem] lg:p-0">
       <LandingLabel
-        class="lg:left-xxxx-lg lg:top-xxxx-lg lg:bg-surface lg:px-x-sm lg:py-xxx-sm lg:text-on-surface lg:absolute"
+        class="lg:left-xxxx-lg lg:top-xxxx-lg lg:bg-surface lg:px-x-sm lg:py-xxx-sm lg:text-on-surface lg:absolute lg:z-20"
       >
         {{ props.label }}
       </LandingLabel>
       <p
-        class="text-landing-statement text-on-surface lg:bottom-xxxx-lg lg:left-xxxx-lg lg:bg-surface lg:px-xx-lg lg:py-md lg:text-landing-statement-lg lg:absolute lg:max-w-[80%]"
+        class="text-landing-statement text-on-surface lg:bottom-xxxx-lg lg:left-xxxx-lg lg:bg-surface lg:px-xx-lg lg:py-md lg:text-landing-statement-lg lg:absolute lg:z-20 lg:max-w-[80%]"
       >
         {{ props.line }}
       </p>

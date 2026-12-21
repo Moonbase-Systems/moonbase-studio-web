@@ -9,6 +9,7 @@ import LandingLaunch from '../components/landing-sections/LandingLaunch.vue';
 import LandingStudio from '../components/landing-sections/LandingStudio.vue';
 import LandingSystem from '../components/landing-sections/LandingSystem.vue';
 import LandingTransition from '../components/landing-sections/LandingTransition.vue';
+import LandingStage from '../components/landing-stage/LandingStage.vue';
 
 const { t } = useI18n();
 
@@ -50,5 +51,6 @@ useSeoMeta({
       <LandingFinale />
     </main>
     <LandingFooter />
+    <LandingStage />
   </div>
 </template>
