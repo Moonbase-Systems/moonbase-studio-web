@@ -71,11 +71,57 @@ jobs:
       - name: Test
         run: pnpm test
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+
+  # Static site; not deployed yet (part K).
+  landing:
+    name: Landing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm landing:typecheck
+      - name: Generate
+        run: pnpm landing:generate
+      - name: Check the pages
+        run: |
+          test -f landing/.output/public/index.html
+          test -f landing/.output/public/en/index.html
+          grep -q 'lang="pl-PL"' landing/.output/public/index.html
+          grep -q 'lang="en-US"' landing/.output/public/en/index.html
+          grep -q 'http-equiv="Content-Security-Policy"' landing/.output/public/index.html
+
   # Nuxt's native build tools (oxc, rolldown, esbuild) hit SIGILL under QEMU,
   # so each platform is built on a native runner and then combined into one manifest.
   publish:
     name: Publish (${{ matrix.platform }})
-    needs: [lint, typecheck, test]
+    needs: [lint, typecheck, test, build, landing]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ${{ matrix.runner }}
     strategy:
