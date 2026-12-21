@@ -374,12 +374,64 @@
         "title": "Director: {mode}"
       },
       "deck": {
-        "show": "Show the desk"
+        "countdown": "Until the change",
+        "cutNow": "Cut now",
+        "cutTo": "Cut now to: {scene}",
+        "effect": {
+          "keepsAuto": "Put on Program; auto stays on.",
+          "onProgram": "It is on Program.",
+          "pauses": "Put on Program; auto pauses.",
+          "plain": "Put on Program.",
+          "resumes": "Put on Program; auto comes back."
+        },
+        "key": {
+          "orbit": "Shift {n}"
+        },
+        "lane": {
+          "noScore": "no score",
+          "ready": "Ready",
+          "score": "score {score}"
+        },
+        "lock": {
+          "free": "The shot can change",
+          "held": "Shot lock {seconds} s"
+        },
+        "next": "Next",
+        "notSynced": "Bridge is loading the project changes. You can switch scenes in a moment.",
+        "note": {
+          "manual": "Manual takeover: you change the scenes.",
+          "noAnalyses": "Every analysis is off, so auto does not change the scene.",
+          "none": "No other director scene has a score.",
+          "pausedOutside": "It goes on at once after “Back to auto”.",
+          "pausedReady": "It leads. It goes on after “Back to auto”.",
+          "pausedShort": "It is {gap} short in score, also after “Back to auto”.",
+          "ready": "It leads by enough. It goes on after the shot lock.",
+          "short": "It is {gap} short in score. No change until something else changes."
+        },
+        "orbit": {
+          "empty": "The director runs every scene.",
+          "hint": "A satellite on Program pauses auto until “Back to auto” or a click on a rocket.",
+          "title": "Orbit · outside the director"
+        },
+        "pause": "Pause auto",
+        "pauseTitle": "The scene stays on Program and auto waits. Scores still update.",
+        "pauseUnavailable": "This Bridge cannot pause auto. Update Bridge or pick a scene from the orbit.",
+        "pickFailed": "Bridge did not switch the scene. Try again.",
+        "secondsUnit": "s",
+        "show": "Show the desk",
+        "track": {
+          "hint": "The rocket at the right edge is the scene on Program. The others chase it: one that passes the threshold goes on after the shot lock. Click a rocket to put its scene on Program; auto stays on.",
+          "program": "Program",
+          "threshold": "Switch threshold",
+          "title": "Director scenes"
+        }
       },
       "mode": {
         "auto": "Auto",
         "failed": "Failed",
         "group": "Director mode",
+        "hint": "Picking a scene by hand during a stream switches to manual takeover at once.",
+        "hintKeepsAuto": "A scene picked by hand while auto is on goes to Program. A director scene becomes its new shot; any other scene pauses auto until “Back to auto”. “Manual takeover” turns auto off.",
         "manual": "Manual takeover",
         "paused": "Auto paused",
         "unavailable": "Unavailable"
@@ -424,9 +476,7 @@
         "speaker": "Speaker"
       },
       "scores": {
-        "empty": "The director has not scored any scene yet.",
-        "limits": "Switches after {seconds} s on a shot and with a score higher by {margin}.",
-        "title": "Scene scores"
+        "limits": "Switches after {seconds} s on a shot and with a score higher by {margin}."
       },
       "signals": {
         "clear": "Clear",

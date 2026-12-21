@@ -1,9 +1,18 @@
 import type { InjectionKey, Ref } from 'vue';
 import { computed, inject, ref } from 'vue';
 
-import { type DirectorAvailability, directorAvailability, previewWithMode } from '../application/director-bar-view';
+import {
+  type DirectorAvailability,
+  directorAvailability,
+  evaluatedSceneIds,
+  pickKeepsAuto,
+  previewWithMode,
+  previewWithPause,
+  previewWithPick,
+} from '../application/director-bar-view';
 import type { DirectorMode, DirectorStatePayload } from '../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
+import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
 /** Provided only by /dev/studio-plan?director=demo: a director without Bridge, for screenshots. */
@@ -13,6 +22,7 @@ export const DIRECTOR_PREVIEW_KEY: InjectionKey<Ref<DirectorStatePayload>> = Sym
 export function useDirector() {
   const bridge = useBridgeConnectionStore();
   const store = useStudioSessionStore();
+  const projectSync = useBridgeProjectSyncStore();
   const preview = inject(DIRECTOR_PREVIEW_KEY, null);
 
   const availability = computed<DirectorAvailability>(() =>
@@ -38,8 +48,63 @@ export function useDirector() {
     modeFailed.value = !result.ok;
   }
 
+  /** Bridge keeps auto on a pick (1.17), or the demo page. Picks the hint and the names of the rockets. */
+  const keepsAuto = computed(() => preview !== null || pickKeepsAuto(bridge.state));
+  /** A pick can go out: Bridge runs this tab's document (same rule as the "PGM" button of the scene list). */
+  const canPick = computed(() => preview !== null || (availability.value === 'ready' && projectSync.inSync));
+  const picking = ref<string | null>(null);
+  const pickFailed = ref(false);
+
+  /** Puts a scene on Program and keeps auto (1.17). The one way the desk and the scene keys (part K8) switch. */
+  async function pickScene(sceneId: string) {
+    if (!canPick.value || picking.value !== null || sceneId === programSceneId.value) {
+      return;
+    }
+    pickFailed.value = false;
+    if (preview) {
+      const evaluated = store.project ? evaluatedSceneIds(store.project).includes(sceneId) : false;
+      preview.value = previewWithPick(preview.value, sceneId, evaluated, new Date().toISOString());
+      return;
+    }
+    picking.value = sceneId;
+    const result = await bridge.send('program.setScene', { sceneId, keepAuto: true });
+    picking.value = null;
+    pickFailed.value = !result.ok;
+  }
+
+  /**
+   * Bridge pauses auto on its own (`director.pause`, part K6, contract 1.18). Until K6 only the demo
+   * page can; K6 adds the Bridge check here.
+   */
+  const pauseSupported = computed(() => preview !== null);
+
+  async function pause() {
+    if (!pauseSupported.value || pending.value !== null) {
+      return;
+    }
+    if (preview) {
+      preview.value = previewWithPause(preview.value);
+    }
+    // Part K6: send `director.pause` through the store here, like `setMode`, with `pending`.
+  }
+
   /** The demo page shows the director without Bridge: its face row is on too. */
   const isPreview = preview !== null;
 
-  return { availability, state, programSceneId, pending, modeFailed, setMode, isPreview };
+  return {
+    availability,
+    state,
+    programSceneId,
+    pending,
+    modeFailed,
+    setMode,
+    isPreview,
+    keepsAuto,
+    canPick,
+    picking,
+    pickFailed,
+    pickScene,
+    pauseSupported,
+    pause,
+  };
 }

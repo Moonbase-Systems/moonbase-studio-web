@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { cn } from '~/utils/index';
+
+import type { DeckSatellite } from '../../application/director-deck-view';
+import { deckLaneClass } from './director-deck-classes';
+import { deckSatelliteLabel } from './director-deck-text';
+import { planCaptionClass, planLabelClass } from './studio-plan-classes';
+
+const props = defineProps<{ satellites: DeckSatellite[]; canPick: boolean; picking: string | null }>();
+const emit = defineEmits<{ pick: [sceneId: string] }>();
+
+const { t } = useI18n();
+
+const enabled = (satellite: DeckSatellite) => props.canPick && !satellite.onProgram && props.picking === null;
+const pick = (satellite: DeckSatellite) => {
+  if (enabled(satellite)) {
+    emit('pick', satellite.sceneId);
+  }
+};
+</script>
+
+<template>
+  <div class="border-line pl-md flex flex-col border-l border-dashed">
+    <span :class="[planLabelClass, 'flex h-[2rem] items-center']">{{ t('studio.director.deck.orbit.title') }}</span>
+    <p
+      v-if="satellites.length === 0"
+      :class="planCaptionClass"
+    >
+      {{ t('studio.director.deck.orbit.empty') }}
+    </p>
+    <ul
+      v-else
+      :aria-label="t('studio.director.deck.orbit.title')"
+    >
+      <li
+        v-for="satellite in satellites"
+        :key="satellite.sceneId"
+      >
+        <button
+          type="button"
+          :class="[deckLaneClass(enabled(satellite)), 'gap-x-sm px-tiny']"
+          :aria-label="deckSatelliteLabel(t, satellite)"
+          :aria-disabled="!enabled(satellite)"
+          :title="t(`studio.director.deck.effect.${satellite.effect}`)"
+          @click="pick(satellite)"
+        >
+          <svg
+            aria-hidden="true"
+            width="40"
+            height="24"
+            viewBox="0 0 40 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            :class="satellite.onProgram ? 'text-warning' : 'text-on-surface-dim'"
+          >
+            <rect
+              x="15"
+              y="7"
+              width="10"
+              height="10"
+            />
+            <path d="M2 9h10v6H2zM28 9h10v6H28zM12 12h3M25 12h3M20 7V2" />
+          </svg>
+          <span
+            v-if="satellite.key !== null"
+            :class="[planLabelClass, 'whitespace-nowrap']"
+            aria-hidden="true"
+          >
+            {{ t('studio.director.deck.key.orbit', { n: satellite.key }) }}
+          </span>
+          <span
+            class="flex-1 truncate"
+            :class="satellite.onProgram ? 'text-warning' : 'text-on-surface-dim'"
+          >
+            {{ satellite.name }}
+          </span>
+          <span
+            v-if="satellite.onProgram"
+            :class="cn(planLabelClass, 'text-warning')"
+          >
+            {{ t('studio.director.program.onProgram') }}
+          </span>
+        </button>
+      </li>
+    </ul>
+    <p :class="[planCaptionClass, 'border-line pt-xxx-sm mt-xxx-sm border-t']">
+      {{ t('studio.director.deck.orbit.hint') }}
+    </p>
+  </div>
+</template>

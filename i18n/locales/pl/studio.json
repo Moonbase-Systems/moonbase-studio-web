@@ -374,12 +374,64 @@
         "title": "Realizator: {mode}"
       },
       "deck": {
-        "show": "Pokaż pulpit"
+        "countdown": "Do zmiany",
+        "cutNow": "Zmień teraz",
+        "cutTo": "Zmień teraz na: {scene}",
+        "effect": {
+          "keepsAuto": "Daj na Program, automat zostaje.",
+          "onProgram": "Jest na Programie.",
+          "pauses": "Daj na Program, automat się wstrzyma.",
+          "plain": "Daj na Program.",
+          "resumes": "Daj na Program, automat wraca."
+        },
+        "key": {
+          "orbit": "Shift {n}"
+        },
+        "lane": {
+          "noScore": "bez oceny",
+          "ready": "Gotowa",
+          "score": "ocena {score}"
+        },
+        "lock": {
+          "free": "Ujęcie można zmienić",
+          "held": "Blokada ujęcia {seconds} s"
+        },
+        "next": "Następna",
+        "notSynced": "Bridge wczytuje zmiany projektu. Scenę przełączysz za chwilę.",
+        "note": {
+          "manual": "Ręczne przejęcie: sceny zmieniasz sam.",
+          "noAnalyses": "Wszystkie analizy są wyłączone, więc automat nie zmienia sceny.",
+          "none": "Żadna inna scena realizatora nie ma oceny.",
+          "pausedOutside": "Wejdzie od razu po „Wróć do automatu”.",
+          "pausedReady": "Ma przewagę. Wejdzie po „Wróć do automatu”.",
+          "pausedShort": "Brakuje jej {gap} oceny, także po „Wróć do automatu”.",
+          "ready": "Ma wystarczającą przewagę. Wejdzie po blokadzie ujęcia.",
+          "short": "Brakuje jej {gap} oceny. Bez zmiany, dopóki warunki się nie zmienią."
+        },
+        "orbit": {
+          "empty": "Wszystkie sceny prowadzi realizator.",
+          "hint": "Satelita na Programie wstrzymuje automat do „Wróć do automatu” albo do kliknięcia rakiety.",
+          "title": "Orbita · poza realizatorem"
+        },
+        "pause": "Wstrzymaj automat",
+        "pauseTitle": "Scena zostaje na Programie, automat czeka. Oceny dalej się liczą.",
+        "pauseUnavailable": "Ten Bridge nie wstrzymuje automatu. Zaktualizuj Bridge albo wybierz scenę z orbity.",
+        "pickFailed": "Bridge nie przełączył sceny. Spróbuj ponownie.",
+        "secondsUnit": "s",
+        "show": "Pokaż pulpit",
+        "track": {
+          "hint": "Rakieta przy prawej krawędzi to scena na Programie. Pozostałe ją gonią: która minie próg, wejdzie po blokadzie ujęcia. Kliknij rakietę, żeby dać scenę na Program; automat zostaje włączony.",
+          "program": "Program",
+          "threshold": "Próg zmiany",
+          "title": "Sceny realizatora"
+        }
       },
       "mode": {
         "auto": "Automat",
         "failed": "Awaria",
         "group": "Tryb realizatora",
+        "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
+        "hintKeepsAuto": "Scena wybrana ręcznie przy włączonym automacie idzie na Program. Scena realizatora zostaje jego nowym ujęciem, inna scena wstrzymuje automat do „Wróć do automatu”. „Ręczne przejęcie” wyłącza automat.",
         "manual": "Ręczne przejęcie",
         "paused": "Automat wstrzymany",
         "unavailable": "Niedostępny"
@@ -424,9 +476,7 @@
         "speaker": "Mówca"
       },
       "scores": {
-        "empty": "Realizator nie ocenił jeszcze żadnej sceny.",
-        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}.",
-        "title": "Oceny scen"
+        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}."
       },
       "signals": {
         "clear": "Obraz OK",

@@ -222,6 +222,22 @@ onMounted(() => {
   } else if (kind === 'microphone') {
     store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
   }
+  // Part K2: ?director=demo&next=ready gives a next scene past the threshold and a running shot lock, for the countdown.
+  if (route.query.director === 'demo' && route.query.next === 'ready' && route.query.paused !== '1') {
+    const demo = directorPreview.value;
+    const sceneId = (name: string) => store.project!.scenes.find((item) => item.name === name)!.id;
+    directorPreview.value = {
+      ...demo,
+      decision: demo.decision ? { ...demo.decision, at: new Date(Date.now() - 1000).toISOString() } : demo.decision,
+      scores: demo.scores.map((entry) =>
+        entry.sceneId === sceneId('Anna')
+          ? { ...entry, score: 0.5 }
+          : entry.sceneId === sceneId('Oboje')
+            ? { ...entry, score: 0.8 }
+            : entry,
+      ),
+    };
+  }
   ready.value = true;
 
   // ?cycle=20 closes and opens the view 20 times, to watch the WebGL contexts in the console.

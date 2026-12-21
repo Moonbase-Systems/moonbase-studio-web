@@ -76,6 +76,19 @@ export type DirectorDeckView = {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
+/** The desk of no project, or of a director that shows nothing. */
+export const EMPTY_DECK_VIEW: DirectorDeckView = {
+  shown: false,
+  lanes: [],
+  satellites: [],
+  next: null,
+  note: null,
+  gap: null,
+  countdownMs: null,
+  lock: null,
+  canCut: false,
+};
+
 export const directorDeckView = (input: {
   bar: DirectorBarView;
   project: Pick<Project, 'scenes' | 'studio'>;
@@ -85,19 +98,8 @@ export const directorDeckView = (input: {
   canPick: boolean;
 }): DirectorDeckView => {
   const { bar, project, decision, nowMs, keepsAuto, canPick } = input;
-  const empty: DirectorDeckView = {
-    shown: false,
-    lanes: [],
-    satellites: [],
-    next: null,
-    note: null,
-    gap: null,
-    countdownMs: null,
-    lock: null,
-    canCut: false,
-  };
   if (bar.status !== 'auto' && bar.status !== 'manual') {
-    return empty;
+    return EMPTY_DECK_VIEW;
   }
 
   const order = deckSceneOrder(project);
