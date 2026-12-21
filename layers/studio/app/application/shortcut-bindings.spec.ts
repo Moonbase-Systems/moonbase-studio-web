@@ -12,6 +12,7 @@ import {
   parseStoredOverrides,
   sameKeyBinding,
   sceneActionId,
+  sceneShortcutHit,
   sceneShortcutOf,
   serializeOverrides,
 } from './shortcut-bindings';
@@ -32,6 +33,13 @@ describe('shortcut-bindings', () => {
     expect(sceneActionId(false, 0)).toBeNull();
     expect(sceneActionId(false, 10)).toBeNull();
     expect(sceneActionId(false, 1.5)).toBeNull();
+  });
+
+  it('finds the scene a key press asks for', () => {
+    expect(sceneShortcutHit(all, press({ code: 'Digit4', key: '4' }))).toEqual({ orbit: false, n: 4 });
+    expect(sceneShortcutHit(all, press({ code: 'Digit1', key: '!', shiftKey: true }))).toEqual({ orbit: true, n: 1 });
+    expect(sceneShortcutHit(all, press({ code: 'Home', key: 'Home' }))).toBeNull();
+    expect(sceneShortcutHit(all, press({ code: 'Digit4', ctrlKey: true }))).toBeNull();
   });
 
   it('lets the operator change the 18 scene actions only', () => {

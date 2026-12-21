@@ -6,6 +6,7 @@ import { DECK_THRESHOLD } from '../../application/director-deck-view';
 import { deckLaneClass } from './director-deck-classes';
 import { decimalFormat, deckLaneLabel, deckRuleName } from './director-deck-text';
 import { planCaptionClass, planLabelClass } from './studio-plan-classes';
+import { useSceneShortcutLabels } from './useSceneShortcutLabels';
 
 const props = defineProps<{
   lanes: DeckLane[];
@@ -17,6 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [sceneId: string] }>();
 
 const { t, locale } = useI18n();
+const keys = useSceneShortcutLabels();
 
 const enabled = (lane: DeckLane) => props.canPick && lane.effect !== 'onProgram' && props.picking === null;
 const pick = (lane: DeckLane) => {
@@ -80,22 +82,14 @@ const thresholdLeft = `${DECK_THRESHOLD * 100}%`;
           :class="deckLaneClass(enabled(lane))"
           :aria-label="deckLaneLabel(t, locale, lane)"
           :aria-disabled="!enabled(lane)"
+          :aria-keyshortcuts="keys.aria(false, lane.key)"
           :title="titleOf(lane)"
           @click="pick(lane)"
         >
           <span class="gap-xxx-sm flex w-[18rem] min-w-0 shrink-0 items-center">
-            <span
-              v-if="lane.key !== null"
-              :class="[planLabelClass, 'w-[1.6rem]']"
-              aria-hidden="true"
-            >
-              {{ lane.key }}
+            <span :class="[planLabelClass, 'min-w-[1.6rem] whitespace-nowrap']">
+              {{ keys.label(false, lane.key) }}
             </span>
-            <span
-              v-else
-              class="w-[1.6rem]"
-              aria-hidden="true"
-            />
             <span
               class="flex-1 truncate"
               :class="colorOf(lane)"

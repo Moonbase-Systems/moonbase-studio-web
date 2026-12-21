@@ -390,9 +390,6 @@
           "plain": "Daj na Program.",
           "resumes": "Daj na Program, automat wraca."
         },
-        "key": {
-          "orbit": "Shift {n}"
-        },
         "lane": {
           "noScore": "bez oceny",
           "ready": "Gotowa",

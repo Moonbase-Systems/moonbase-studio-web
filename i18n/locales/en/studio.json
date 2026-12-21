@@ -390,9 +390,6 @@
           "plain": "Put on Program.",
           "resumes": "Put on Program; auto comes back."
         },
-        "key": {
-          "orbit": "Shift {n}"
-        },
         "lane": {
           "noScore": "no score",
           "ready": "Ready",

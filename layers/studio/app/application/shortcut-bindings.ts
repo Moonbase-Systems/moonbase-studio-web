@@ -5,6 +5,7 @@ import type {
   ShortcutKeyBinding,
   ShortcutModifier,
 } from '../models/shortcut.domain';
+import { matchesShortcutKey } from './shortcut-match';
 
 export const SHORTCUT_STORAGE_KEY = 'moonbase.studio.shortcuts.v1';
 
@@ -18,6 +19,20 @@ export const sceneShortcutOf = (actionId: ShortcutActionId): { orbit: boolean; n
 export const sceneActionId = (orbit: boolean, n: number): SceneShortcutActionId | null => {
   const id = `director.${orbit ? 'orbit' : 'scene'}.${n}`;
   return SCENE_ACTION.test(id) ? (id as SceneShortcutActionId) : null;
+};
+
+/** The scene a key press asks for: the first scene action it matches. */
+export const sceneShortcutHit = (
+  bindings: ShortcutBinding[],
+  event: KeyboardEvent,
+): { orbit: boolean; n: number } | null => {
+  for (const item of bindings) {
+    const scene = item.kind === 'key' ? sceneShortcutOf(item.actionId) : null;
+    if (item.kind === 'key' && scene && matchesShortcutKey(event, item.binding)) {
+      return scene;
+    }
+  }
+  return null;
 };
 
 /** Actions whose binding the operator may change. */

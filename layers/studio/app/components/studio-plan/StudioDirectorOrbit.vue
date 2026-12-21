@@ -5,11 +5,13 @@ import type { DeckSatellite } from '../../application/director-deck-view';
 import { deckLaneClass } from './director-deck-classes';
 import { deckSatelliteLabel } from './director-deck-text';
 import { planCaptionClass, planLabelClass } from './studio-plan-classes';
+import { useSceneShortcutLabels } from './useSceneShortcutLabels';
 
 const props = defineProps<{ satellites: DeckSatellite[]; canPick: boolean; picking: string | null }>();
 const emit = defineEmits<{ pick: [sceneId: string] }>();
 
 const { t } = useI18n();
+const keys = useSceneShortcutLabels();
 
 const enabled = (satellite: DeckSatellite) => props.canPick && !satellite.onProgram && props.picking === null;
 const pick = (satellite: DeckSatellite) => {
@@ -41,6 +43,7 @@ const pick = (satellite: DeckSatellite) => {
           :class="[deckLaneClass(enabled(satellite)), 'gap-x-sm px-tiny']"
           :aria-label="deckSatelliteLabel(t, satellite)"
           :aria-disabled="!enabled(satellite)"
+          :aria-keyshortcuts="keys.aria(true, satellite.key)"
           :title="t(`studio.director.deck.effect.${satellite.effect}`)"
           @click="pick(satellite)"
         >
@@ -63,11 +66,10 @@ const pick = (satellite: DeckSatellite) => {
             <path d="M2 9h10v6H2zM28 9h10v6H28zM12 12h3M25 12h3M20 7V2" />
           </svg>
           <span
-            v-if="satellite.key !== null"
+            v-if="keys.label(true, satellite.key)"
             :class="[planLabelClass, 'whitespace-nowrap']"
-            aria-hidden="true"
           >
-            {{ t('studio.director.deck.key.orbit', { n: satellite.key }) }}
+            {{ keys.label(true, satellite.key) }}
           </span>
           <span
             class="flex-1 truncate"
