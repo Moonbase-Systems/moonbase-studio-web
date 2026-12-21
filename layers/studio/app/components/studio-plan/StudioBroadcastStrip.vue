@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { type BroadcastLink, broadcastStripView } from '../../application/broadcast-strip-view';
+import { useDirectorLog } from '../../composables/useDirectorLog';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { planLabelClass } from './studio-plan-classes';
 
 const { t, locale } = useI18n();
 const bridge = useBridgeConnectionStore();
+
+// The strip is the only part of K4 in both layouts, so the change log starts with the Studio view (plan-K4-opus.md §3.7).
+useDirectorLog();
 
 const now = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -58,9 +62,11 @@ const LINK_CLASS: Record<BroadcastLink, string> = {
 </script>
 
 <template>
+  <!-- The parent gives `min-w-0 flex-1`; the inline minimum keeps the strip from shrinking to a column and moves the room label to the next row. -->
   <section
     :aria-label="t('studio.plan.broadcast.label')"
     class="gap-x-xx-lg gap-y-xxx-sm flex flex-wrap items-center"
+    :style="{ minWidth: '28rem' }"
     data-studio-broadcast-strip
   >
     <span

@@ -894,6 +894,23 @@
         "live": "Na żywo",
         "plan": "Układ planu"
       },
+      "log": {
+        "empty": "Brak zmian od otwarcia widoku Studio.",
+        "label": "Dziennik zmian",
+        "reason": {
+          "cameraOccluded": "zasłonięty obiektyw: {camera}",
+          "faceMissing": "brak twarzy: {camera}",
+          "operator": "wybór operatora",
+          "score": "najwyższa ocena",
+          "silenceWide": "cisza, plan ogólny",
+          "speaker": "mówi {person}",
+          "speakerCamera": "mówi {person}, kamera: {camera}",
+          "speakerMany": "mówi kilka osób",
+          "unknown": "ocena realizatora"
+        },
+        "unavailable": "Dziennik zapisuje zmiany realizatora z Bridge.",
+        "unknownScene": "Scena spoza projektu"
+      },
       "monitors": {
         "caption": {
           "minutes": "{m} min {s} s",

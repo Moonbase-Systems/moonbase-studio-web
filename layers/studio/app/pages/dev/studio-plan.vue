@@ -222,6 +222,29 @@ onMounted(() => {
   } else if (kind === 'microphone') {
     store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
   }
+  // ?director=demo&log=demo changes the demo Program every 4 s, to fill the change log (part K4).
+  if (route.query.director === 'demo' && route.query.log === 'demo') {
+    const project = store.project!;
+    const studio = store.studio!;
+    const sceneId = (name: string) => project.scenes.find((scene) => scene.name === name)!.id;
+    const [anna, marek] = studio.people;
+    const [camera1, camera2] = studio.cameras;
+    const steps = [
+      { sceneId: sceneId('Marek'), reason: { code: 'speaker', personId: marek!.id, cameraId: camera2!.id } },
+      { sceneId: sceneId('Oboje'), reason: { code: 'speaker' } },
+      { sceneId: sceneId('Ogólne'), reason: { code: 'silence_wide' } },
+      { sceneId: sceneId('Anna'), reason: { code: 'speaker', personId: anna!.id, cameraId: camera1!.id } },
+    ];
+    let step = 0;
+    logDemoTimer = setInterval(() => {
+      const next = steps[step % steps.length]!;
+      step += 1;
+      directorPreview.value = {
+        ...directorPreview.value,
+        decision: { sceneId: next.sceneId, at: new Date().toISOString(), reason: next.reason },
+      };
+    }, 4000);
+  }
   ready.value = true;
 
   // ?cycle=20 closes and opens the view 20 times, to watch the WebGL contexts in the console.
@@ -238,6 +261,10 @@ onMounted(() => {
     })();
   }
 });
+
+/** Timer of ?log=demo (part K4). */
+let logDemoTimer: ReturnType<typeof setInterval> | undefined;
+onBeforeUnmount(() => clearInterval(logDemoTimer));
 </script>
 
 <template>

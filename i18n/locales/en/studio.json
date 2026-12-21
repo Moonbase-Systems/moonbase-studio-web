@@ -894,6 +894,23 @@
         "live": "Live",
         "plan": "Plan layout"
       },
+      "log": {
+        "empty": "No changes since the Studio view opened.",
+        "label": "Change log",
+        "reason": {
+          "cameraOccluded": "lens covered: {camera}",
+          "faceMissing": "no face: {camera}",
+          "operator": "operator's pick",
+          "score": "highest score",
+          "silenceWide": "silence, wide shot",
+          "speaker": "{person} speaks",
+          "speakerCamera": "{person} speaks, camera: {camera}",
+          "speakerMany": "several people speak",
+          "unknown": "director's score"
+        },
+        "unavailable": "The log records the director's changes from Bridge.",
+        "unknownScene": "Scene not in this project"
+      },
       "monitors": {
         "caption": {
           "minutes": "{m} min {s} s",

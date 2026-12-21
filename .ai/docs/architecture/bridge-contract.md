@@ -121,6 +121,13 @@ The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With
 - `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
 - The row "Pakiety" of the options reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the options turns into a weight row.
 
+## Studio desk: monitors, stream strip, change log
+
+- The Program monitor of the Studio view is `ProgramMonitor` (`inset`, `/program.mjpeg` at 10 fps and 640 px) with `tally: false`; it plays only in the "Live" layout and while visible. The "Next" monitor has no picture until `scene_preview` (part K7). The logic is in `studio-monitors-view.ts`.
+- The stream strip reads `runtime.stats` and `rtmp.state` through `broadcast-strip-view.ts` (loss over the last 10 samples, link word).
+- The change log is built in Studio from `director.state.decision` (Bridge keeps only the last decision): a new entry when the Program scene changes, three entries, in the memory of the tab (`director-log.ts`, `useDirectorLog.ts`).
+- `/dev/studio-plan?director=demo&log=demo` fills the log without Bridge.
+
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
 The conversation those types describe is `moonbase-bridge/docs/contract.md`.
