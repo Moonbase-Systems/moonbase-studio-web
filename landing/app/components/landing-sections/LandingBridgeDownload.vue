@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useBridgePlatform } from '../../composables/useBridgePlatform';
 import { BRIDGE_RELEASES_URL } from '../../constants/links';
+import { primaryAssetIndex } from '../../utils/bridge-platform.utils';
 import LandingButton from '../landing-button/LandingButton.vue';
 import LandingLabel from '../landing-label/LandingLabel.vue';
 import type { LandingBridgeDownloadProps } from '.';
@@ -7,6 +9,9 @@ import type { LandingBridgeDownloadProps } from '.';
 const props = defineProps<LandingBridgeDownloadProps>();
 
 const { t } = useI18n();
+const { platform } = useBridgePlatform();
+
+const primaryIndex = computed(() => primaryAssetIndex(props.release.assets, platform.value));
 </script>
 
 <template>
@@ -29,7 +34,7 @@ const { t } = useI18n();
         v-for="(asset, index) in props.release.assets"
         :key="asset.fileName"
         :href="asset.url"
-        :variant="index === 0 ? 'primary' : 'secondary'"
+        :variant="index === primaryIndex ? 'primary' : 'secondary'"
       >
         {{
           t('landing.bridge.download.asset', {
