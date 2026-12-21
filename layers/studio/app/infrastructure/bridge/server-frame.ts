@@ -33,6 +33,9 @@ const isDirectorState = (payload: Record<string, unknown>): boolean => {
   if (payload.failed !== undefined && typeof payload.failed !== 'boolean') {
     return false;
   }
+  if (payload.paused !== undefined && typeof payload.paused !== 'boolean') {
+    return false;
+  }
   const decision = payload.decision;
   if (decision !== undefined && decision !== null) {
     if (!isRecord(decision) || !isText(decision.sceneId) || !isText(decision.at) || !isRecord(decision.reason)) {

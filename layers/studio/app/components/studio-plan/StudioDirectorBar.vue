@@ -3,7 +3,7 @@ import { cn } from '~/utils/index';
 
 import { DIRECTOR_RULES, type DirectorBarView, type DirectorReason } from '../../application/director-bar-view';
 import type { DirectorMode } from '../../models/bridge/contract.generated';
-import { planCaptionClass, planLabelClass, planSegmentClass } from './studio-plan-classes';
+import { planButtonClass, planCaptionClass, planLabelClass, planSegmentClass } from './studio-plan-classes';
 import StudioDirectorSegments from './StudioDirectorSegments.vue';
 
 const props = defineProps<{
@@ -33,12 +33,15 @@ const frameTone = computed(() => {
   if (failed.value) {
     return 'error';
   }
-  return currentMode.value === 'manual' ? 'warning' : 'accent';
+  return currentMode.value === 'manual' || props.view.paused ? 'warning' : 'accent';
 });
 
 const badge = computed<{ state: 'live' | 'warning' | 'error' | 'offline'; label: string }>(() => {
   if (failed.value) {
     return { state: 'error', label: t('studio.director.mode.failed') };
+  }
+  if (props.view.paused) {
+    return { state: 'warning', label: t('studio.director.mode.paused') };
   }
   switch (currentMode.value) {
     case 'auto':
@@ -92,6 +95,12 @@ const programCaption = computed(() => {
   return parts.join(' · ');
 });
 
+const minShotSeconds = computed(() =>
+  new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    props.view.limits.minShotMs / 1000,
+  ),
+);
+
 const reasonText = (reason: DirectorReason): string => {
   switch (reason.key) {
     case 'speaker':
@@ -102,6 +111,8 @@ const reasonText = (reason: DirectorReason): string => {
       return t('studio.director.reason.cameraOccluded', { camera: reason.camera });
     case 'faceMissing':
       return t('studio.director.reason.faceMissing', { camera: reason.camera });
+    case 'operatorPick':
+      return t('studio.director.reason.operatorPick', { seconds: minShotSeconds.value });
     default:
       return t(`studio.director.reason.${reason.key}`);
   }
@@ -117,7 +128,9 @@ const modes = ['auto', 'manual'] as const;
 /** `aria-disabled`, not `disabled`: a pressed button that turns inert would drop the keyboard focus. */
 const modeDisabled = (mode: DirectorMode) => !props.view.canSetMode[mode] || props.pending !== null;
 const chooseMode = (mode: DirectorMode) => {
-  if (!modeDisabled(mode)) {
+  // "Back to auto" asks for `auto` while the director is in it, so it is not behind `canSetMode`.
+  const allowed = mode === 'auto' && props.view.canResume ? props.pending === null : !modeDisabled(mode);
+  if (allowed) {
     emit('setMode', mode);
   }
 };
@@ -140,9 +153,7 @@ const contributionsText = (contributions: { rule: string; value: number }[]) =>
   contributions.map((part) => `${ruleName(part.rule)} ${score.value.format(part.value)}`).join(' · ');
 const limitsText = computed(() =>
   t('studio.director.scores.limits', {
-    seconds: new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-      props.view.limits.minShotMs / 1000,
-    ),
+    seconds: minShotSeconds.value,
     margin: score.value.format(props.view.limits.switchMargin),
   }),
 );
@@ -184,6 +195,17 @@ const personWord = (state: string) =>
           {{ programCaption }}
         </span>
         <p class="text-body-sm text-on-surface">{{ reason }}</p>
+        <button
+          v-if="view.canResume"
+          type="button"
+          :class="cn(planButtonClass, 'self-start', pending !== null && 'cursor-not-allowed border-dashed')"
+          :title="t('studio.director.resumeTitle')"
+          :aria-disabled="pending !== null"
+          data-director-resume
+          @click="chooseMode('auto')"
+        >
+          {{ t('studio.director.resume') }}
+        </button>
       </template>
       <p
         v-else

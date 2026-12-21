@@ -7,6 +7,7 @@ import { directorSceneRows } from './studio-plan-view';
 export const INITIAL_DIRECTOR_STATE: DirectorStatePayload = {
   mode: 'manual',
   failed: false,
+  paused: false,
   decision: null,
   signals: [],
   scores: [],
@@ -32,6 +33,10 @@ export type DirectorReason =
   | { key: 'silenceWide' }
   | { key: 'score' }
   | { key: 'operator' }
+  /** The operator picked this scene while the director is in `auto`; it may change it later. */
+  | { key: 'operatorPick' }
+  /** The operator's scene is not one the director evaluates, so it waits. */
+  | { key: 'paused' }
   | { key: 'cameraOccluded'; camera: string }
   | { key: 'faceMissing'; camera: string }
   | { key: 'unknown' }
@@ -67,6 +72,10 @@ export type DirectorScoreRow = {
 export type DirectorBarView = {
   status: DirectorStatus;
   canSetMode: { auto: boolean; manual: boolean };
+  /** `auto`, but the director waits for the operator (`director.state.paused`). */
+  paused: boolean;
+  /** "Back to auto" has something to do. */
+  canResume: boolean;
   program: {
     sceneId: string;
     name: string | null;
@@ -136,7 +145,10 @@ const reasonOf = (state: DirectorStatePayload, project: DirectorProject): Direct
     case 'score':
       return { key: 'score' };
     case 'operator':
-      return { key: 'operator' };
+      if (state.mode !== 'auto') {
+        return { key: 'operator' };
+      }
+      return { key: state.paused === true ? 'paused' : 'operatorPick' };
     case 'camera_occluded':
       return camera ? { key: 'cameraOccluded', camera: camera.name } : { key: 'unknown' };
     case 'face_missing':
@@ -230,6 +242,8 @@ export const directorBarView = (input: {
     manual: status === 'auto' || (status === 'no-scenes' && state.mode === 'auto'),
   };
 
+  const paused = status === 'auto' && state.paused === true;
+
   let program: DirectorBarView['program'] = null;
   if (!unavailable && programSceneId !== null) {
     const decision = state.decision;
@@ -265,6 +279,8 @@ export const directorBarView = (input: {
   return {
     status,
     canSetMode,
+    paused,
+    canResume: paused,
     program,
     reason: quiet ? null : reasonOf(state, project),
     people: quiet ? [] : peopleOf(state, project),
@@ -278,5 +294,10 @@ export const directorBarView = (input: {
 export const previewWithMode = (state: DirectorStatePayload, mode: DirectorMode): DirectorStatePayload => ({
   ...state,
   mode,
+  paused: false,
   decision: mode === 'manual' && state.decision ? { ...state.decision, reason: { code: 'operator' } } : state.decision,
 });
+
+/** Bridge keeps the director in `auto` for a picked scene (contract 1.16 and later). */
+export const pickKeepsAuto = (bridge: BridgeConnectionState): boolean =>
+  bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 16;

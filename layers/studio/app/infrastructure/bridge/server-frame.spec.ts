@@ -69,6 +69,14 @@ describe('parseServerFrame', () => {
     }
   });
 
+  it('reads paused as a boolean and refuses anything else', () => {
+    const base = { mode: 'auto', signals: [], scores: [] };
+    const frame = (payload: object) => parseServerFrame(JSON.stringify({ type: 'director.state', payload }));
+    expect(frame({ ...base, paused: true })).not.toBeNull();
+    expect(frame(base)).not.toBeNull();
+    expect(frame({ ...base, paused: 'yes' })).toBeNull();
+  });
+
   it('rejects bytes that are not a frame', () => {
     for (const text of [
       'not json',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
-import { directorBarView, type DirectorRuleId } from '../../application/director-bar-view';
+import { directorBarView, type DirectorRuleId, pickKeepsAuto } from '../../application/director-bar-view';
 import { FACE_PACKAGE_ID, faceAnalysisReady, facePackageView } from '../../application/director-modules-view';
 import {
   parseDecimal,
@@ -192,7 +192,15 @@ const onSwitchingChange = (field: (typeof SWITCHING_FIELDS)[number], event: Even
           </button>
         </div>
       </div>
-      <p class="text-body-sm text-on-surface-dim max-w-[56rem]">{{ t('studio.options.director.mode.hint') }}</p>
+      <p class="text-body-sm text-on-surface-dim max-w-[56rem]">
+        {{
+          t(
+            pickKeepsAuto(bridge.state)
+              ? 'studio.options.director.mode.hintKeepsAuto'
+              : 'studio.options.director.mode.hint',
+          )
+        }}
+      </p>
       <p
         v-if="statusText"
         class="text-body-sm max-w-[56rem]"

@@ -107,7 +107,11 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 - `parseServerFrame` checks the parts of the payload the bar reads and drops the whole frame when they are malformed. `failed` and `decision` may be missing: read them as `false` and `null`.
 - The logic of the bar is in the pure functions of `director-bar-view.ts` (availability, status, reason, people, scores). The components only draw. `/dev/studio-plan?director=demo` shows the bar without Bridge.
 - The analysis `occlusion` sends the signal `occluded` for each studio camera (only in `auto`) and the rule `occlusion` lists a negative contribution when it lowers the score of a scene with a covered camera. The bar lists the cameras that have an `occluded` signal in the card "Signals" (`camerasOf`, `occludedCameraIds`); in manual mode there are none.
-- A scene picked by hand (`program.setScene` accepted by Bridge) switches Bridge to `manual`; Studio shows that from the next `director.state`.
+- A scene picked by hand (`program.setScene` accepted by an older Bridge, 1.15) switches Bridge to `manual`; Studio shows that from the next `director.state`. From 1.16 see "Director pause" below.
+
+## Director pause (contract 1.16)
+
+The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With a Bridge 1.16 in `auto`, a scene the director evaluates becomes its new shot (reason `operator`, mode stays `auto`), and any other scene pauses the director: `director.state.paused` is `true` and the mode stays `auto`. The bar then says "Auto paused" with a "Back to auto" button, and the top bar shows the same button in both views. Resuming is `director.setMode { mode: "auto" }` (Bridge evaluates at once). "Manual takeover" ends the pause too. A Bridge 1.15 ignores `keepAuto` and turns to `manual`, as before; `pickKeepsAuto` (contract minor 16 or more) only changes the hint in the options. `paused` may be missing: read it as `false`.
 
 ## Director packages (contract 1.15)
 

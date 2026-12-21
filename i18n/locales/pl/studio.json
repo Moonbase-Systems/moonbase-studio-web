@@ -369,6 +369,8 @@
         "auto": "Automat",
         "failed": "Awaria",
         "manual": "Ręcznie",
+        "paused": "Automat wstrzymany",
+        "pausedTitle": "Automat wstrzymany. Wróć do automatu.",
         "title": "Realizator: {mode}"
       },
       "mode": {
@@ -376,6 +378,7 @@
         "failed": "Awaria",
         "group": "Tryb realizatora",
         "manual": "Ręczne przejęcie",
+        "paused": "Automat wstrzymany",
         "unavailable": "Niedostępny"
       },
       "program": {
@@ -391,6 +394,8 @@
         "faceMissing": "Powód: kamera {camera} nie widzi twarzy.",
         "none": "Realizator czeka na scenę na Programie.",
         "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
+        "operatorPick": "Scenę wybrał operator. Automat może ją zmienić po {seconds} s ujęcia.",
+        "paused": "Na Programie jest scena spoza realizatora, więc automat czeka. Oceny dalej się liczą.",
         "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
         "silenceWide": "Powód: nikt nie mówi, więc ujęcie ogólne.",
         "speaker": "Powód: mówi {person}.",
@@ -398,6 +403,8 @@
         "speakerMany": "Powód: scena pokazuje mówiących.",
         "unknown": "Powód: ocena realizatora."
       },
+      "resume": "Wróć do automatu",
+      "resumeTitle": "Realizator od razu wybierze najlepszą scenę.",
       "ruleShort": {
         "face": "twarz",
         "occlusion": "zasłonięcie",
@@ -579,6 +586,7 @@
         "mode": {
           "group": "Tryb",
           "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
+          "hintKeepsAuto": "Scena wybrana ręcznie przy włączonym automacie idzie na Program. Scena realizatora zostaje jego nowym ujęciem, inna scena wstrzymuje automat do „Wróć do automatu”. „Ręczne przejęcie” wyłącza automat.",
           "title": "Automatyczny wybór sceny"
         },
         "noProject": "Otwórz projekt, żeby ustawić realizatora.",

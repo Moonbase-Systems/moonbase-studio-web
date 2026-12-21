@@ -369,6 +369,8 @@
         "auto": "Auto",
         "failed": "Failed",
         "manual": "Manual",
+        "paused": "Auto paused",
+        "pausedTitle": "Auto paused. Back to auto.",
         "title": "Director: {mode}"
       },
       "mode": {
@@ -376,6 +378,7 @@
         "failed": "Failed",
         "group": "Director mode",
         "manual": "Manual takeover",
+        "paused": "Auto paused",
         "unavailable": "Unavailable"
       },
       "program": {
@@ -391,6 +394,8 @@
         "faceMissing": "Reason: camera {camera} sees no face.",
         "none": "The director waits for a scene on Program.",
         "operator": "The operator picks the scene. The director keeps scoring.",
+        "operatorPick": "The operator chose this scene. The director may change it after {seconds} s.",
+        "paused": "A scene outside the director is on Program, so the director waits. Scores still update.",
         "score": "Reason: no scene shows the speaker, the highest score won.",
         "silenceWide": "Reason: nobody speaks, so a wide shot.",
         "speaker": "Reason: {person} is speaking.",
@@ -398,6 +403,8 @@
         "speakerMany": "Reason: the scene shows the speakers.",
         "unknown": "Reason: director score."
       },
+      "resume": "Back to auto",
+      "resumeTitle": "The director picks the best scene at once.",
       "ruleShort": {
         "face": "face",
         "occlusion": "lens",
@@ -579,6 +586,7 @@
         "mode": {
           "group": "Mode",
           "hint": "Picking a scene by hand during a stream switches to manual takeover at once.",
+          "hintKeepsAuto": "A scene picked by hand while auto is on goes to Program. A director scene becomes its new shot; any other scene pauses auto until “Back to auto”. “Manual takeover” turns auto off.",
           "title": "Automatic scene choice"
         },
         "noProject": "Open a project to set up the director.",

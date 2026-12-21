@@ -11,6 +11,7 @@ import {
   evaluatedSceneIds,
   INITIAL_DIRECTOR_STATE,
   occludedCameraIds,
+  pickKeepsAuto,
   previewWithMode,
   sceneShot,
 } from './director-bar-view';
@@ -173,7 +174,7 @@ describe('directorBarView', () => {
     expect(reasonOf('speaker', { personId: 'ghost' })).toEqual({ key: 'speakerMany' });
     expect(reasonOf('silence_wide')).toEqual({ key: 'silenceWide' });
     expect(reasonOf('score')).toEqual({ key: 'score' });
-    expect(reasonOf('operator')).toEqual({ key: 'operator' });
+    expect(reasonOf('operator')).toEqual({ key: 'operatorPick' });
     expect(reasonOf('xyz')).toEqual({ key: 'unknown' });
     expect(reasonOf('camera_occluded', { cameraId: 'cam-2' })).toEqual({ key: 'cameraOccluded', camera: 'Name cam-2' });
     expect(reasonOf('camera_occluded', { cameraId: 'ghost' })).toEqual({ key: 'unknown' });
@@ -314,5 +315,50 @@ describe('previewWithMode', () => {
     expect(result.mode).toBe('manual');
     expect(result.decision?.reason.code).toBe('operator');
     expect(previewWithMode(INITIAL_DIRECTOR_STATE, 'auto').mode).toBe('auto');
+  });
+});
+
+describe('a pick in auto', () => {
+  const auto = (extra: Partial<DirectorStatePayload>) =>
+    state({ mode: 'auto', decision: decision('operator'), ...extra });
+
+  it('says the operator chose the scene and the director may change it', () => {
+    const result = view(auto({ paused: false }));
+    expect(result.reason).toEqual({ key: 'operatorPick' });
+    expect(result.paused).toBe(false);
+    expect(result.canResume).toBe(false);
+  });
+
+  it('pauses and offers a way back, while manual takeover stays possible', () => {
+    const result = view(auto({ paused: true }));
+    expect(result.status).toBe('auto');
+    expect(result.reason).toEqual({ key: 'paused' });
+    expect(result.paused).toBe(true);
+    expect(result.canResume).toBe(true);
+    expect(result.canSetMode).toEqual({ auto: false, manual: true });
+  });
+
+  it('keeps the old reason in manual mode and ignores paused there', () => {
+    const result = view(state({ mode: 'manual', paused: true, decision: decision('operator') }));
+    expect(result.reason).toEqual({ key: 'operator' });
+    expect(result.paused).toBe(false);
+  });
+
+  it('is not paused in the preview after a mode change', () => {
+    expect(previewWithMode(auto({ paused: true }), 'auto').paused).toBe(false);
+  });
+});
+
+describe('pickKeepsAuto', () => {
+  const withContract = (minor: number) =>
+    ({
+      ...connected(['director']),
+      hello: { ...bridgeHello.payload, contract: { major: 1, minor } },
+    }) as unknown as BridgeConnectionState;
+
+  it('is true from contract 1.16 on', () => {
+    expect(pickKeepsAuto(withContract(15))).toBe(false);
+    expect(pickKeepsAuto(withContract(16))).toBe(true);
+    expect(pickKeepsAuto({ status: 'stopped' })).toBe(false);
   });
 });
