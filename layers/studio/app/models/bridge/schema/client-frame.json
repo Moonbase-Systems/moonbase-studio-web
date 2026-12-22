@@ -122,6 +122,91 @@
       "description": "Payload of a command that takes no parameters.\n\nAn empty struct serializes as `{}`. A unit struct would serialize as `null`.",
       "type": "object"
     },
+    "HotkeyBinding": {
+      "description": "The hotkey of one action.",
+      "properties": {
+        "action": {
+          "description": "`scene.1`…`scene.9` or `orbit.1`…`orbit.9`.",
+          "type": "string"
+        },
+        "keys": {
+          "$ref": "#/$defs/HotkeyKeys",
+          "description": "The keys."
+        }
+      },
+      "required": [
+        "action",
+        "keys"
+      ],
+      "type": "object"
+    },
+    "HotkeyKeys": {
+      "description": "The keys of a global hotkey: modifiers and one physical key.",
+      "properties": {
+        "code": {
+          "description": "Physical key, named as `KeyboardEvent.code`: `Digit0`…`Digit9`, `KeyA`…`KeyZ`,\n`F1`…`F24`, `Numpad0`…`Numpad9`.",
+          "type": "string"
+        },
+        "modifiers": {
+          "description": "Order does not matter. A repeated modifier counts once.",
+          "items": {
+            "$ref": "#/$defs/HotkeyModifier"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "modifiers",
+        "code"
+      ],
+      "type": "object"
+    },
+    "HotkeyModifier": {
+      "description": "A modifier of a global hotkey.",
+      "oneOf": [
+        {
+          "const": "ctrl",
+          "description": "Ctrl.",
+          "type": "string"
+        },
+        {
+          "const": "alt",
+          "description": "Alt. `AltGr` counts as Ctrl and Alt.",
+          "type": "string"
+        },
+        {
+          "const": "shift",
+          "description": "Shift.",
+          "type": "string"
+        },
+        {
+          "const": "win",
+          "description": "The Windows key.",
+          "type": "string"
+        }
+      ]
+    },
+    "HotkeysSet": {
+      "description": "Body of `hotkeys.set`. The list replaces the stored one. Added in 1.19.",
+      "properties": {
+        "bindings": {
+          "description": "At most one entry per action. An action that is absent has no hotkey.",
+          "items": {
+            "$ref": "#/$defs/HotkeyBinding"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "description": "Whether the hotkeys are registered with the system.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "bindings"
+      ],
+      "type": "object"
+    },
     "MediaAction": {
       "description": "What `media.control` does to a film.",
       "oneOf": [
@@ -256,6 +341,23 @@
       ],
       "type": "object"
     },
+    "PreviewSetScene": {
+      "description": "Payload of `preview.setScene`.",
+      "properties": {
+        "sceneId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SceneId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The scene `GET /preview.mjpeg` shows, `null` for none."
+        }
+      },
+      "type": "object"
+    },
     "ProgramSetScene": {
       "description": "Body of `program.setScene`.",
       "properties": {
@@ -362,9 +464,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.17",
+  "$id": "bridge-contract://client-frame/1.20",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.17.",
+  "description": "Commands Studio sends to Bridge. Contract 1.20.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -787,6 +889,27 @@
       "type": "object"
     },
     {
+      "description": "Pause the director in `auto`: Program stays and the director does not switch\n(`director.state.paused`). `director.setMode { auto }` resumes it. Added in 1.18.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "director.pause",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
       "description": "Download and install a director package. Sent with `director_modules` only. Added in 1.16.",
       "properties": {
         "id": {
@@ -797,6 +920,48 @@
         },
         "type": {
           "const": "director.modules.install",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Replace the global hotkeys and turn them on or off. Sent with `global_hotkeys` only.\nAdded in 1.19.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/HotkeysSet"
+        },
+        "type": {
+          "const": "hotkeys.set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Choose the scene `GET /preview.mjpeg` shows. Sent with `scene_preview` only. Added in 1.20.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/PreviewSetScene"
+        },
+        "type": {
+          "const": "preview.setScene",
           "type": "string"
         }
       },

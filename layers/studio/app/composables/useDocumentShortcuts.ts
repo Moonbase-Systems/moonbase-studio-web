@@ -34,6 +34,11 @@ export function isDialogTarget(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('[role="dialog"]'));
 }
 
+/** A list or a menu uses digits to find an item. */
+export function isTypeaheadTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest('[role="listbox"], [role="menu"], [role="combobox"]'));
+}
+
 function canvasFocused(): boolean {
   const preview = document.querySelector('[data-scene-preview]');
   const active = document.activeElement;

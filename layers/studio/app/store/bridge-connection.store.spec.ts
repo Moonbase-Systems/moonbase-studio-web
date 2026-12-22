@@ -13,6 +13,7 @@ import {
   bridgeHello,
   devicesChanged,
   directorState,
+  hotkeysState,
   monitorState,
   overlayVoiceEnded,
   recordingState,
@@ -114,6 +115,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
     expect(store.isOnline).toBe(true);
@@ -139,6 +141,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
 
@@ -179,6 +182,14 @@ describe('useBridgeConnectionStore', () => {
       await store.setDirectorMode('auto');
       expect(fake.client.send).toHaveBeenCalledWith('director.setMode', { mode: 'auto' });
     });
+
+    it('asks for a pause with director.pause', async () => {
+      const store = useBridgeConnectionStore();
+      const fake = fakeClient();
+      store.connect(fake.client);
+      await store.pauseDirector();
+      expect(fake.client.send).toHaveBeenCalledWith('director.pause', {});
+    });
   });
 
   it('knows whether Bridge records and what the recording does', () => {
@@ -197,6 +208,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     };
     emit({
@@ -235,6 +247,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     };
     const features = (list: string[]) => ({
@@ -312,6 +325,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
 
@@ -358,6 +372,7 @@ describe('useBridgeConnectionStore', () => {
         benchmark: null,
         media: null,
         modules,
+        hotkeys: null,
         windows: null,
       }) as BridgeConnectionState;
 
@@ -375,6 +390,22 @@ describe('useBridgeConnectionStore', () => {
       const send = vi.mocked(client.send);
       await store.installDirectorModule('face');
       expect(send).toHaveBeenLastCalledWith('director.modules.install', { id: 'face' });
+    });
+
+    it('reads the global hotkeys feature and state, and sends the whole list', async () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(withModules([], null));
+      expect(store.hasGlobalHotkeys).toBe(false);
+      expect(store.hotkeys).toBeNull();
+      const connected = withModules(['global_hotkeys'], null);
+      emit({ ...connected, hotkeys: hotkeysState.payload } as BridgeConnectionState);
+      expect(store.hasGlobalHotkeys).toBe(true);
+      expect(store.hotkeys).toEqual(hotkeysState.payload);
+      const bindings = [{ action: 'scene.1', keys: { modifiers: [], code: 'F13' } }];
+      await store.setHotkeys(true, bindings);
+      expect(vi.mocked(client.send)).toHaveBeenLastCalledWith('hotkeys.set', { enabled: true, bindings });
     });
   });
 
@@ -395,6 +426,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
 
@@ -448,6 +480,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
 

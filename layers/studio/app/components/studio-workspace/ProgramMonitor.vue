@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMonitorPlaying } from '../../composables/useMonitorPlaying';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 
 const props = withDefaults(
@@ -7,20 +8,20 @@ const props = withDefaults(
     size?: 'main' | 'inset';
     /** Width over height of the Program frame. */
     aspect?: number;
+    /** Red border while on air. The Studio desk draws its own on-air frame and turns it off. */
+    tally?: boolean;
   }>(),
-  { size: 'main', aspect: 16 / 9 },
+  { size: 'main', aspect: 16 / 9, tally: true },
 );
 
 const { t } = useI18n();
 const bridge = useBridgeConnectionStore();
 const config = useRuntimeConfig();
 
-const pageVisible = ref(true);
-const inView = ref(true);
 const root = ref<HTMLElement | null>(null);
 
 const live = computed(() => bridge.rtmpState === 'live');
-const playing = computed(() => pageVisible.value && inView.value);
+const { playing } = useMonitorPlaying(root);
 
 /** Fits the Program frame in the pane, like the editor preview. */
 const frameStyle = computed(() =>
@@ -40,30 +41,6 @@ const src = computed(() => {
   url.searchParams.set('width', props.size === 'main' ? '1280' : '640');
   return url.toString();
 });
-
-function onVisibility() {
-  pageVisible.value = document.visibilityState === 'visible';
-}
-
-let observer: IntersectionObserver | null = null;
-
-onMounted(() => {
-  document.addEventListener('visibilitychange', onVisibility);
-  if (typeof IntersectionObserver === 'undefined') {
-    return;
-  }
-  observer = new IntersectionObserver((entries) => {
-    inView.value = entries.some((entry) => entry.isIntersecting);
-  });
-  if (root.value) {
-    observer.observe(root.value);
-  }
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisibility);
-  observer?.disconnect();
-});
 </script>
 
 <template>
@@ -71,7 +48,7 @@ onBeforeUnmount(() => {
     ref="root"
     :class="[
       size === 'inset' ? 'absolute inset-0' : 'relative max-h-full max-w-full',
-      live ? 'border-error' : 'border-line',
+      live && tally ? 'border-error' : 'border-line',
     ]"
     class="m-0 box-border border bg-black"
     :style="frameStyle"

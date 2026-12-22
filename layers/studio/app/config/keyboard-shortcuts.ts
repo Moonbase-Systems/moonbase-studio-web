@@ -45,6 +45,24 @@ export const KEYBOARD_SHORTCUT_BINDINGS: ShortcutBinding[] = [
   { kind: 'key', actionId: 'audio.pushToTalk', binding: { key: '`' } },
   /** Hold to mute the selected preview channel, then restore the previous mute. */
   { kind: 'key', actionId: 'audio.pushToMute', binding: { key: '\\' } },
+  /** Studio view only: back to the start view of the studio plan (both projections). */
+  { kind: 'key', actionId: 'plan.resetView', binding: { key: 'Home' } },
+];
+
+const SCENE_KEY_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+/** Studio view: 1…9 for the director's scenes, Shift with the same digit for the orbit. Editable in the options. */
+export const SCENE_SHORTCUT_DEFAULTS: ShortcutBinding[] = [
+  ...SCENE_KEY_NUMBERS.map(
+    (n): ShortcutBinding => ({ kind: 'key', actionId: `director.scene.${n}`, binding: { code: `Digit${n}` } }),
+  ),
+  ...SCENE_KEY_NUMBERS.map(
+    (n): ShortcutBinding => ({
+      kind: 'key',
+      actionId: `director.orbit.${n}`,
+      binding: { code: `Digit${n}`, modifiers: ['shift'] },
+    }),
+  ),
 ];
 
 export const shortcutBindingsForAction = (actionId: ShortcutActionId): ShortcutBinding[] =>

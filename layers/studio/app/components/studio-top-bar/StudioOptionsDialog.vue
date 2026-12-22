@@ -12,10 +12,11 @@ import {
 import { bridgeAudioPick } from '../../application/bridge-audio';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
-import type { ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
+import type { FixedShortcutActionId, ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { BRIDGE_SECTIONS, bridgeSectionAvailability } from './bridge-section-availability';
+import { ACTION_LABEL } from './shortcut-action-labels';
 import { OPTION_FIELD_CATALOG, type OptionFieldSpec, type StudioOptionSelectChoice } from './studio-option-catalog';
 import {
   optionGroupClass,
@@ -25,12 +26,13 @@ import {
   optionTextActionClass,
 } from './studio-option-classes';
 import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
-import StudioDirectorSection from './StudioDirectorSection.vue';
+import StudioGlobalHotkeys from './StudioGlobalHotkeys.vue';
 import StudioOptionField from './StudioOptionField.vue';
 import StudioOptionSelect from './StudioOptionSelect.vue';
 import StudioOutputFormatSection from './StudioOutputFormatSection.vue';
 import StudioReadoutSection from './StudioReadoutSection.vue';
 import StudioRecordingSection from './StudioRecordingSection.vue';
+import StudioSceneShortcuts from './StudioSceneShortcuts.vue';
 import StudioTransmissionSection from './StudioTransmissionSection.vue';
 
 const open = defineModel<boolean>({ required: true });
@@ -47,7 +49,6 @@ const SECTIONS = [
   'picture',
   'devices',
   'control',
-  'director',
   'readout',
   'audio',
   'recording',
@@ -57,44 +58,6 @@ const SECTIONS = [
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number];
-
-const ACTION_LABEL: Record<ShortcutActionId, string> = {
-  'history.undo': 'studio.options.actions.undo',
-  'history.redo': 'studio.options.actions.redo',
-  rename: 'studio.options.actions.rename',
-  'rename.commit': 'studio.options.actions.renameCommit',
-  'rename.cancel': 'studio.options.actions.renameCancel',
-  'reorder.up': 'studio.options.actions.reorderUp',
-  'reorder.down': 'studio.options.actions.reorderDown',
-  'selection.toggle': 'studio.options.actions.selectionToggle',
-  'selection.range': 'studio.options.actions.selectionRange',
-  'document.save': 'studio.options.actions.save',
-  'document.open': 'studio.options.actions.open',
-  'layer.delete': 'studio.options.actions.delete',
-  'layer.duplicate': 'studio.options.actions.duplicate',
-  'scene.create': 'studio.options.actions.newScene',
-  'scene.next': 'studio.options.actions.nextScene',
-  'scene.previous': 'studio.options.actions.previousScene',
-  'scene.toProgram': 'studio.options.actions.toProgram',
-  'audio.toggleMute': 'studio.options.actions.mute',
-  'audio.pushToTalk': 'studio.options.actions.pushToTalk',
-  'audio.pushToMute': 'studio.options.actions.pushToMute',
-  'layer.toggleVisibility': 'studio.options.actions.visibility',
-  'layer.toggleLock': 'studio.options.actions.lock',
-  'selection.all': 'studio.options.actions.selectAll',
-  'layer.nudgeLeft': 'studio.options.actions.nudgeLeft',
-  'layer.nudgeRight': 'studio.options.actions.nudgeRight',
-  'layer.nudgeUp': 'studio.options.actions.nudgeUp',
-  'layer.nudgeDown': 'studio.options.actions.nudgeDown',
-  'layer.nudgeLeftCoarse': 'studio.options.actions.nudgeLeftCoarse',
-  'layer.nudgeRightCoarse': 'studio.options.actions.nudgeRightCoarse',
-  'layer.nudgeUpCoarse': 'studio.options.actions.nudgeUpCoarse',
-  'layer.nudgeDownCoarse': 'studio.options.actions.nudgeDownCoarse',
-  'layer.toFront': 'studio.options.actions.toFront',
-  'layer.toBack': 'studio.options.actions.toBack',
-  'layer.group': 'studio.options.actions.group',
-  'layer.ungroup': 'studio.options.actions.ungroup',
-};
 
 const BRIDGE_SHORTCUTS = [
   { label: 'studio.options.shortcuts.start', keys: 'Ctrl+Shift+Enter' },
@@ -116,7 +79,8 @@ const shortcutRows = computed(() => {
   }
   return [...grouped].map(([actionId, keys]) => ({
     actionId,
-    label: t(ACTION_LABEL[actionId]),
+    // The fixed list holds no scene action.
+    label: t(ACTION_LABEL[actionId as FixedShortcutActionId]),
     keys: keys.join(', '),
     hold: actionId === 'audio.pushToTalk' || actionId === 'audio.pushToMute',
   }));
@@ -273,7 +237,7 @@ function formatBinding(binding: ShortcutBinding): string {
   if (mods.includes('alt')) {
     parts.push('Alt');
   }
-  parts.push(arrowLabel(binding.binding.key));
+  parts.push(arrowLabel(binding.binding.key ?? binding.binding.code));
   return parts.join('+');
 }
 
@@ -573,6 +537,8 @@ function onAssetChange(assetId: string) {
                     <span class="text-label text-on-surface-dim shrink-0 font-mono uppercase">{{ row.keys }}</span>
                   </li>
                 </ul>
+                <StudioSceneShortcuts />
+                <StudioGlobalHotkeys />
                 <div class="gap-xxx-sm flex flex-col">
                   <span class="text-label text-warning font-mono uppercase">
                     {{ t('studio.options.rebuild.bridge') }}
@@ -591,8 +557,6 @@ function onAssetChange(assetId: string) {
                   </ul>
                 </div>
               </div>
-
-              <StudioDirectorSection v-else-if="sectionId === 'director'" />
 
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"

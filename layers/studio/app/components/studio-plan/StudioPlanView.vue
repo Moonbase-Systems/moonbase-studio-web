@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { isDialogTarget, isEditableTarget } from '../../composables/useDocumentShortcuts';
+import { useSceneShortcuts } from '../../composables/useSceneShortcuts';
 import { useShortcutStore } from '../../store/shortcut.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
-import StudioPlanInspector from './StudioPlanInspector.vue';
 import StudioPlanSidebar from './StudioPlanSidebar.vue';
+import StudioPlanSidePanel from './StudioPlanSidePanel.vue';
 import StudioPlanStage from './StudioPlanStage.vue';
 
 const store = useStudioSessionStore();
 const shortcuts = useShortcutStore();
+
+useSceneShortcuts();
 
 /** Delete removes the selected plan item. The canvas takes no focus, so the listener sits on the window. */
 function onKeyDown(event: KeyboardEvent) {
@@ -44,6 +47,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
   >
     <StudioPlanSidebar class="border-line border-r" />
     <StudioPlanStage />
-    <StudioPlanInspector class="border-line border-l" />
+    <StudioPlanSidePanel class="border-line border-l" />
   </div>
 </template>
