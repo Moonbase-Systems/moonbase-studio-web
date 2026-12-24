@@ -529,6 +529,15 @@
         "ungroup": "Ungroup",
         "visibility": "Show or hide"
       },
+      "appearance": {
+        "hint": "The choice stays in this browser. It does not change the project or the broadcast picture.",
+        "theme": "Theme",
+        "themes": {
+          "dark": "Dark",
+          "light": "Light",
+          "system": "Same as system"
+        }
+      },
       "audio": {
         "monitorFromBridge": "Bridge plays the monitor on this output. Audio files, tab audio and overlay sounds still play from the browser.",
         "monitorFromBridgeSounds": "Bridge plays the monitor on this output. Tab audio and channels with a file from a web address still play from the browser.",
@@ -764,6 +773,7 @@
         "transmission": "Target, RTMP address, key, quality and encoder start only with publishing. Saving those fields does not open a stream."
       },
       "sections": {
+        "appearance": "Appearance",
         "audio": "Audio",
         "background": "Scene background",
         "connection": "Connection",

@@ -529,6 +529,15 @@
         "ungroup": "Rozgrupuj",
         "visibility": "Pokaż lub ukryj"
       },
+      "appearance": {
+        "hint": "Wybór zostaje w tej przeglądarce i nie zmienia projektu ani obrazu transmisji.",
+        "theme": "Motyw",
+        "themes": {
+          "dark": "Ciemny",
+          "light": "Jasny",
+          "system": "Jak w systemie"
+        }
+      },
       "audio": {
         "monitorFromBridge": "Odsłuch gra Bridge na tym wyjściu. Pliki audio, dźwięk karty i dźwięki nakładek gra nadal przeglądarka.",
         "monitorFromBridgeSounds": "Odsłuch gra Bridge na tym wyjściu. Dźwięk karty i kanały z plikiem z adresu internetowego gra nadal przeglądarka.",
@@ -764,6 +773,7 @@
         "transmission": "Cel, adres RTMP, klucz, jakość i koder ruszają dopiero z publikacją. Sam zapis tych pól nie otwiera strumienia."
       },
       "sections": {
+        "appearance": "Wygląd",
         "audio": "Dźwięk",
         "background": "Tło sceny",
         "connection": "Połączenie",

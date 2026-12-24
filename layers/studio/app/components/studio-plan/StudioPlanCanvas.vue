@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useTheme } from '#layers/moonbase-core/app/composables/useTheme';
+
 import { toStudioPlanModel } from '../../application/studio-plan-model';
 import { roundMeters } from '../../application/studio-plan-view';
 import type { StudioPlanRenderer } from '../../infrastructure/three/studio-plan-renderer';
@@ -11,6 +13,7 @@ const props = defineProps<{ view: 'perspective' | 'top'; showGrid: boolean; show
 
 const { t } = useI18n();
 const store = useStudioSessionStore();
+const { theme } = useTheme();
 
 const host = ref<HTMLElement | null>(null);
 const webglMissing = ref(false);
@@ -24,8 +27,9 @@ const model = computed(() =>
   toStudioPlanModel(store.studio, store.studioSelection, { showGrid: props.showGrid, showCones: props.showCones }),
 );
 
-function readColors(): StudioPlanColors | null {
-  const style = getComputedStyle(document.documentElement);
+/** Read from the host: it carries the class of the theme, so the values are new as soon as Vue has patched it. */
+function readColors(element: HTMLElement): StudioPlanColors | null {
+  const style = getComputedStyle(element);
   const read = (name: string) => rgbTripletToHex(style.getPropertyValue(`--color-${name}`));
   const colors = {
     surface: read('surface'),
@@ -92,12 +96,13 @@ function endGesture() {
 }
 
 onMounted(async () => {
-  const colors = readColors();
-  if (!colors || !host.value) {
+  if (!host.value || !readColors(host.value)) {
     return;
   }
   const { createStudioPlanRenderer } = await import('../../infrastructure/three/studio-plan-renderer');
-  if (disposed || !host.value) {
+  // Read again: the theme can change while the module loads.
+  const colors = host.value && readColors(host.value);
+  if (disposed || !host.value || !colors) {
     return;
   }
   try {
@@ -142,12 +147,23 @@ watch(
   () => props.view,
   (next) => renderer?.setView(next),
 );
+watch(
+  theme,
+  () => {
+    const colors = host.value && readColors(host.value);
+    if (colors) {
+      renderer?.setColors(colors);
+    }
+  },
+  { flush: 'post' },
+);
 </script>
 
 <template>
   <div
     ref="host"
     class="relative size-full overflow-hidden"
+    :class="theme === 'light' ? 'theme-light' : 'theme-dark'"
     role="img"
     :aria-label="
       t('studio.plan.canvasLabel', {

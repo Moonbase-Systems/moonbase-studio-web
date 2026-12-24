@@ -377,6 +377,15 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     requestRender();
   };
 
+  const setColors = (next: StudioPlanColors) => {
+    renderer.setClearColor(next.surface);
+    planScene.setColors(next);
+    if (model) {
+      planScene.sync(model);
+    }
+    requestRender();
+  };
+
   const setView = (next: StudioPlanView) => {
     if (next === view) {
       return;
@@ -413,7 +422,7 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     labelRenderer.domElement.remove();
   };
 
-  return { update, setView, dispose };
+  return { update, setView, setColors, dispose };
 }
 
 export type StudioPlanRenderer = ReturnType<typeof createStudioPlanRenderer>;

@@ -24,6 +24,7 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
+import StudioAppearanceSection from './StudioAppearanceSection.vue';
 import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
 import StudioDirectorSection from './StudioDirectorSection.vue';
 import StudioOptionField from './StudioOptionField.vue';
@@ -53,6 +54,7 @@ const SECTIONS = [
   'recording',
   'background',
   'shortcuts',
+  'appearance',
   'connection',
 ] as const;
 
@@ -593,6 +595,8 @@ function onAssetChange(assetId: string) {
               </div>
 
               <StudioDirectorSection v-else-if="sectionId === 'director'" />
+
+              <StudioAppearanceSection v-else-if="sectionId === 'appearance'" />
 
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"
