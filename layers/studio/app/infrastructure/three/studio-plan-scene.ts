@@ -17,7 +17,8 @@ type Entry = { signature: string; object: Object3D };
  * The objects of the plan, kept in step with a model. An object lives as long as its key and
  * signature stay the same: moving one camera rebuilds only that camera, not its neighbours.
  */
-export const createPlanScene = (colors: StudioPlanColors, createLabel: CreateLabel) => {
+export const createPlanScene = (initialColors: StudioPlanColors, createLabel: CreateLabel) => {
+  let colors = initialColors;
   const root = new Group();
   const entries = new Map<string, Entry>();
 
@@ -72,5 +73,11 @@ export const createPlanScene = (colors: StudioPlanColors, createLabel: CreateLab
     entries.clear();
   };
 
-  return { root, sync, dispose };
+  /** Drops every object: the next `sync` builds them in the new colours. */
+  const setColors = (next: StudioPlanColors) => {
+    colors = next;
+    dispose();
+  };
+
+  return { root, sync, setColors, dispose };
 };

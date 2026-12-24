@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
     />
     <figcaption
       v-if="size === 'main'"
-      class="text-label gap-x-tiny top-x-sm left-x-sm px-xxx-sm py-tiny pointer-events-none absolute flex items-center bg-black/70 font-mono uppercase"
+      class="theme-dark text-label gap-x-tiny top-x-sm left-x-sm px-xxx-sm py-tiny pointer-events-none absolute flex items-center bg-black/70 font-mono uppercase"
       :class="live ? 'text-error' : 'text-on-surface-dim'"
     >
       <span

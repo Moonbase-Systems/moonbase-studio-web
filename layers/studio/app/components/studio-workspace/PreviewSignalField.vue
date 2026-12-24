@@ -22,6 +22,7 @@ let settledCovers: SignalCover[] = [];
 let composition: Size = outputFrame(null);
 let letter = { scale: 1, offsetX: 0, offsetY: 0 };
 
+/** The field lies on the black of the picture, so it is the signal of the dark theme in both themes. */
 const SIGNAL = '34, 255, 134';
 const DOT = 2;
 const AREA_PER_POINT = 900;
