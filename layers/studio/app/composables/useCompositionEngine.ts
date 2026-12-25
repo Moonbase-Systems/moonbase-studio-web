@@ -1,5 +1,6 @@
 import type { InjectionKey, Ref } from 'vue';
 
+import { screenRepickReason } from '../application/bridge-portal';
 import { bridgePreviewCaptionKey } from '../application/bridge-preview-retry';
 import { bridgeScreenPick } from '../application/bridge-source-preview';
 import { windowSourceProblem } from '../application/bridge-window';
@@ -216,13 +217,14 @@ export function provideStudioCompositionEngine(audio?: {
     },
     missingScreenCaption: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);
-      if (
-        source?.type === 'screen' &&
-        bridge.isSessionUsable &&
-        source.settings?.captureTarget !== 'window' &&
-        bridgeScreenPick(source, bridge.devices) === 'missing'
-      ) {
-        return t('studio.properties.screen.displayMissing', { name: source.name });
+      if (source?.type === 'screen' && bridge.isSessionUsable) {
+        const pick = bridgeScreenPick(source, bridge.devices, bridge.canPickScreen);
+        if (pick === 'elsewhere' && bridge.canCaptureScreens) {
+          return t('studio.properties.screen.pickedElsewhere', { name: source.name });
+        }
+        if (pick === 'missing') {
+          return t('studio.properties.screen.displayMissing', { name: source.name });
+        }
       }
       if (source?.type === 'screen' && source.width && source.height) {
         return t('studio.properties.screen.notLoaded');
@@ -234,6 +236,12 @@ export function provideStudioCompositionEngine(audio?: {
     bridgePreviewCaption: (sourceId, status) => {
       // A window Bridge cannot find says why instead of "waiting".
       const source = store.project?.sources.find((item) => item.id === sourceId);
+      if (source?.type === 'screen') {
+        const pick = bridgeScreenPick(source, bridge.devices, bridge.canPickScreen);
+        if (screenRepickReason(pick, bridge.sourceErrors[sourceId]) === 'stopped') {
+          return t('studio.properties.screen.sharingStopped', { name: source.name });
+        }
+      }
       const problem = source?.type === 'screen' ? windowSourceProblem(source, bridge.sourceErrors) : null;
       if (problem && source) {
         const key = problem === 'ambiguous' ? 'windowAmbiguous' : 'windowMissing';

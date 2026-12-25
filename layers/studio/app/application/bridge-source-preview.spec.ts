@@ -98,3 +98,36 @@ describe('bridge source preview', () => {
     ).toBe('window');
   });
 });
+
+describe('screens picked in the system dialog', () => {
+  const portal = 'portal:9f2c41b7a0d8465e8c13f6a2b4d07e59';
+  const linux = { preview: true, kinds: ['screen', 'window'] as const, portal: true };
+  const screen = (extra: Partial<ScreenSource> = {}): ScreenSource => ({
+    id: 's',
+    name: 'S',
+    type: 'screen',
+    ...extra,
+  });
+
+  it('previews a portal id without a list, only on a Bridge with the dialog', () => {
+    for (const captureTarget of ['display', 'window'] as const) {
+      const source = screen({ displayId: portal, settings: { captureTarget } });
+      expect(bridgePreviewKey(source, [], linux)).toBe(portal);
+      expect(bridgePreviewKey(source, [], { preview: true, kinds: ['screen', 'window'] })).toBeNull();
+    }
+  });
+
+  it('asks a Linux Bridge for nothing picked on another system', () => {
+    const window = screen({ displayId: 'window:a.exe:C:0x1', settings: { captureTarget: 'window' } });
+    expect(bridgePreviewKey(window, [], linux)).toBeNull();
+  });
+
+  it('says where a source was picked', () => {
+    expect(bridgeScreenPick(screen(), [], true)).toBe('unset');
+    expect(bridgeScreenPick(screen({ displayId: portal }), [], true)).toBe('portal');
+    expect(bridgeScreenPick(screen({ displayId: portal }), [])).toBe('elsewhere');
+    expect(bridgeScreenPick(screen({ displayId: 'display-1' }), [], true)).toBe('elsewhere');
+    const window = screen({ displayId: 'window:a.exe:C:0x1', settings: { captureTarget: 'window' } });
+    expect(bridgeScreenPick(window, [], true)).toBe('elsewhere');
+  });
+});

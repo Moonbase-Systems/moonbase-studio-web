@@ -30,6 +30,7 @@ import { portErr, portOk } from '../../ports/result';
 import { animationSourceSettingsSchema } from '../../schemas/animation-source.schema';
 import { BROWSER_FRAME_SIZE, browserPageUrlSchema, resolveBrowserPageUrl } from '../../schemas/browser-source.schema';
 import type { CameraFormat } from '../bridge-camera';
+import { isPortalScreen } from '../bridge-portal';
 import { BRIDGE_WINDOW_PREFIX } from '../bridge-window';
 import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
@@ -179,7 +180,7 @@ const browserSourceSchema = z.object({
 });
 
 export type ScreenSourceChanges = {
-  /** Display id from Bridge's device list, or a window id from `windows.listed`. */
+  /** Display id from Bridge's device list, a window id from `windows.listed`, or a `portal:` id. */
   displayId?: string;
   /** What `displayId` names. Defaults to a display. Only read together with `displayId`. */
   captureTarget?: ScreenCaptureTarget;
@@ -219,7 +220,7 @@ export const updateScreenSource = (
   if (changes.displayId !== undefined && !changes.displayId) {
     return portErr({ kind: 'invalid-argument', message: 'Display id cannot be empty' });
   }
-  if (changes.captureTarget === 'window' && !changes.displayId?.startsWith(BRIDGE_WINDOW_PREFIX)) {
+  if (changes.captureTarget === 'window' && !isWindowId(changes.displayId)) {
     return portErr({ kind: 'invalid-argument', message: 'A window needs a window id from Bridge' });
   }
   const sized = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value > 0);
@@ -256,6 +257,10 @@ export const updateScreenSource = (
     ctx,
   );
 };
+
+/** A window from `windows.listed`, or one picked in the system dialog of Linux. */
+const isWindowId = (id: string | undefined): boolean =>
+  Boolean(id?.startsWith(BRIDGE_WINDOW_PREFIX)) || isPortalScreen(id);
 
 /** `windowTitle` as stored, at most 512 characters like the schema allows. Absent when empty. */
 const windowTitleSetting = (title: string | undefined): { windowTitle?: string } =>
@@ -312,7 +317,7 @@ export const assignScreenDisplay = (
     return portErr({ kind: 'invalid-argument', message: 'Display id cannot be empty' });
   }
   const captureTarget: ScreenCaptureTarget = choice.target ?? 'display';
-  if (captureTarget === 'window' && !choice.id.startsWith(BRIDGE_WINDOW_PREFIX)) {
+  if (captureTarget === 'window' && !isWindowId(choice.id)) {
     return portErr({ kind: 'invalid-argument', message: 'A window needs a window id from Bridge' });
   }
   const sized = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value > 0);
