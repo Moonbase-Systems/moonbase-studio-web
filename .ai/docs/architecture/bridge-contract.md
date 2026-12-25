@@ -128,11 +128,12 @@ On Linux the system assigns the keys, not Bridge. A binding of `hotkeys.state` m
 
 ## Director packages (contract 1.16)
 
-`director_modules` in `capabilities.features` means Bridge downloads analysis packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
+`director_modules` in `capabilities.features` means Bridge downloads packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
 
 - The state goes through the reducer like `media.state` (it is rare, at most twice a second while downloading): `connected.modules`, `null` until the first event and after each new handshake. The store has `hasDirectorModules`, `directorModules` and `installDirectorModule(id)`.
 - `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
 - The Packages tab of the Studio view (`StudioPlanPackagesTab`) reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the Director tab turns into a weight row.
+- Bridge on Linux x64 also lists `browser` (contract 1.23), the engine of web pages (`browserPackageView`). It has no signals. `progress` stays at 1 while Bridge unpacks it, and the state then says so. See [browser-layer.md](./browser-layer.md#on-program).
 
 ## Scene preview (contract 1.20)
 

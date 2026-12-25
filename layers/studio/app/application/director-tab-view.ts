@@ -1,5 +1,5 @@
 import type { DirectorRuleId, DirectorStatus } from './director-bar-view';
-import type { FacePackageView } from './director-modules-view';
+import type { PackageView } from './director-modules-view';
 
 /** Rows of the Director tab, in the order Bridge lists the rules. */
 export const DIRECTOR_TAB_ROWS: readonly { id: DirectorRuleId; kind: 'builtin' | 'rule' | 'package' }[] = [
@@ -49,7 +49,7 @@ export type FaceRowView =
     };
 
 /** The face row of the Director tab. `analysisReady` is `faceAnalysisReady(...)` or the demo page. */
-export const faceRowView = (face: FacePackageView, analysisReady: boolean): FaceRowView => {
+export const faceRowView = (face: PackageView, analysisReady: boolean): FaceRowView => {
   if (analysisReady) {
     return { kind: 'weights' };
   }
@@ -69,13 +69,22 @@ export const faceRowView = (face: FacePackageView, analysisReady: boolean): Face
 
 export type PackageStateView = {
   /** Key of `studio.plan.panel.packages.state`; `null` when failed (the error line says it). */
-  key: 'offline' | 'unavailable' | 'waiting' | 'missing' | 'downloading' | 'ready' | 'readyNoAnalysis' | null;
+  key:
+    | 'offline'
+    | 'unavailable'
+    | 'waiting'
+    | 'missing'
+    | 'downloading'
+    | 'unpacking'
+    | 'ready'
+    | 'readyNoAnalysis'
+    | null;
   /** A whole sentence (body text) rather than a short mono label. */
   sentence: boolean;
 };
 
-export const packageStateView = (face: FacePackageView): PackageStateView => {
-  switch (face.status) {
+export const packageStateView = (view: PackageView): PackageStateView => {
+  switch (view.status) {
     case 'failed':
       return { key: null, sentence: false };
     case 'ready-no-analysis':
@@ -83,8 +92,11 @@ export const packageStateView = (face: FacePackageView): PackageStateView => {
     case 'offline':
     case 'unavailable':
     case 'waiting':
-      return { key: face.status, sentence: true };
+      return { key: view.status, sentence: true };
+    case 'downloading':
+      // Bridge unpacks and checks the files after the last byte. For the web page engine it takes up to a minute.
+      return { key: view.percent === 100 ? 'unpacking' : 'downloading', sentence: false };
     default:
-      return { key: face.status, sentence: false };
+      return { key: view.status, sentence: false };
   }
 };

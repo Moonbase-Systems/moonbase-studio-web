@@ -116,4 +116,9 @@ describe('packageStateView', () => {
     expect(packageStateView(views.downloading)).toEqual({ key: 'downloading', sentence: false });
     expect(packageStateView(views.ready)).toEqual({ key: 'ready', sentence: false });
   });
+
+  it('says that the files are unpacked after the last byte', () => {
+    const whole = facePackageView(true, true, [face({ state: 'downloading', progress: 1 })]);
+    expect(packageStateView(whole)).toEqual({ key: 'unpacking', sentence: false });
+  });
 });

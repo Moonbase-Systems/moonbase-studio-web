@@ -1040,9 +1040,14 @@
         },
         "label": "Panel boczny",
         "packages": {
+          "browser": "Silnik stron internetowych",
+          "browserAbout": "Rysuje na programie źródła „Przeglądarka”. Strony nie mają dźwięku i nie odtwarzają filmów H.264 (MP4) ani WebGL.",
+          "browserLicence": "Chromium Embedded Framework, licencja BSD, około {size} MB.",
+          "browserLicenceNoSize": "Chromium Embedded Framework, licencja BSD.",
           "download": "Pobierz",
           "errors": {
             "archive": "w archiwum brakuje pliku",
+            "browserLoadFailed": "silnik się nie uruchamia. System może blokować jego piaskownicę albo brakuje biblioteki. Co zrobić, jest w README.txt paczki Bridge, w części „Web pages”",
             "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
             "disk": "nie da się zapisać plików na dysku",
             "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
@@ -1052,13 +1057,13 @@
           },
           "face": "Wykrywanie twarzy",
           "faceAbout": "Obniża ocenę zbliżenia albo planu średniego, którego kamera nie widzi twarzy osoby.",
+          "faceLicence": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT, razem około {size} MB.",
+          "faceLicenceNoSize": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT.",
           "failed": "Błąd: {error}.",
-          "intro": "Dodatkowe analizy realizatora. Bridge pobiera je z internetu, sprawdza sumę kontrolną każdego pliku i trzyma je w swoim folderze danych. Pobieraj przed transmisją.",
-          "licence": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT, razem około {size} MB.",
-          "licenceNoSize": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT.",
+          "intro": "Dodatki, których nie ma w paczce Bridge. Bridge pobiera je z internetu, sprawdza sumę kontrolną każdego pliku i trzyma je w swoim folderze danych. Pobieraj przed transmisją.",
           "progressLabel": "Pobieranie pakietu {name}",
           "refused": "Bridge nie przyjął polecenia.",
-          "retry": "Pobierz ponownie",
+          "retry": "Spróbuj ponownie",
           "state": {
             "downloading": "Pobieranie {percent}%",
             "missing": "Nie pobrano",
@@ -1066,6 +1071,7 @@
             "ready": "Zainstalowany",
             "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
             "unavailable": "Ten Bridge nie pobiera pakietów.",
+            "unpacking": "Rozpakowywanie…",
             "waiting": "Bridge sprawdza pakiet…"
           },
           "title": "Pakiety"
@@ -1218,6 +1224,11 @@
       "assetMissing": "Brak assetu",
       "browserNotes": {
         "crashed": "Strona przestała działać. Bridge otwiera ją ponownie.",
+        "engineDownloading": "Bridge pobiera silnik stron: {percent}%.",
+        "engineFailed": "Silnik stron nie działa. Przyczyna jest w widoku Studio, w zakładce Pakiety.",
+        "engineMissing": "Bridge potrzebuje silnika stron (około {size} MB), żeby pokazać tę stronę na programie.",
+        "engineUnpacking": "Bridge rozpakowuje silnik stron. Może to potrwać do minuty.",
+        "limitsLinux": "Na programie ta strona nie ma dźwięku, a filmy H.264 (MP4) i WebGL nie działają. Film z pliku dodaj warstwą „Animacja”.",
         "noAudio": "Na programie ta strona nie ma dźwięku.",
         "noFeature": "Ten Bridge nie pokazuje stron na programie.",
         "pageFailed": "Bridge nie może otworzyć tej strony. Próbuje ponownie."
@@ -1326,6 +1337,7 @@
         "browserAudio": "Dźwięk",
         "browserAudioConnect": "Podłącz dźwięk",
         "browserAudioHint": "Dźwięk tej karty jest w dźwiękach globalnych. Odsłuch na tym pasku puszcza go na głośniki.",
+        "browserEngineDownload": "Pobierz silnik stron",
         "browserUrl": "Adres",
         "browserUrlPlaceholder": "Podaj adres",
         "bypassCache": "Pomiń cache",
