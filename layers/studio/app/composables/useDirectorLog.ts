@@ -8,7 +8,7 @@ const log = shallowRef<DirectorLog>(EMPTY_DIRECTOR_LOG);
 let started = false;
 
 /**
- * The change log of the Studio desk (plan-K4-opus.md §3.7). The first call, from a component
+ * The change log of the Studio desk (.ai/docs/architecture/virtual-studio.md). The first call, from a component
  * setup in the browser, starts one watcher that lives as long as the tab: it reads the director
  * like the desk (Bridge, or the preview of the demo page through `inject`) and keeps the last
  * changes after the desk unmounts. Nothing is stored; a reload empties the log. The demo page and

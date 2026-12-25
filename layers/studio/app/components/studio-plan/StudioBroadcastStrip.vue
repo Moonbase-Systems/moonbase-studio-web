@@ -7,7 +7,7 @@ import { planLabelClass } from './studio-plan-classes';
 const { t, locale } = useI18n();
 const bridge = useBridgeConnectionStore();
 
-// The strip is the only part of K4 in both layouts, so the change log starts with the Studio view (plan-K4-opus.md §3.7).
+// The strip is in both layouts, so the change log starts with the Studio view.
 useDirectorLog();
 
 const now = ref(Date.now());

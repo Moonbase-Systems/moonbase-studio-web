@@ -111,7 +111,7 @@ function buildDirectorDemo(): DirectorStatePayload {
   };
 }
 
-/** The studio of the mockup (plans-stage11/makieta/Main.png), built through the real commands. */
+/** A sample studio, built through the real commands. */
 function buildMockupStudio() {
   const sourceIds: string[] = [];
   for (const name of ['Kamera USB 1', 'Kamera USB 2', 'Kamera USB 3']) {

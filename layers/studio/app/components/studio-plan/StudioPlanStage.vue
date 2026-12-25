@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The middle column of the Studio view. Places of the other parts (plan: plans-stage11/plan-K1-opus.md §3):
- * StudioBroadcastStrip, StudioMonitors, StudioDirectorLog (K4); StudioDirectorDeck, StudioDirectorDeckBar (K2);
- * StudioPlanNavigator inside StudioPlanCanvas (K5).
+ * The middle column of the Studio view (.ai/docs/architecture/virtual-studio.md). Its other parts:
+ * StudioBroadcastStrip, StudioMonitors, StudioDirectorLog; StudioDirectorDeck, StudioDirectorDeckBar;
+ * StudioPlanNavigator inside StudioPlanCanvas.
  */
 import {
   parsePlanProjection,
