@@ -64,7 +64,7 @@ const wordOf = (step: CommanderUpdateStep) => {
     </template>
     <template v-else>
       <li
-        v-for="step in update.steps"
+        v-for="step in update.shownSteps"
         :key="step.uid"
         class="border-line h-row gap-x-sm text-body-sm grid grid-cols-[minmax(0,1fr)_auto_minmax(14rem,auto)] items-center border-b"
         :data-commander-update-step="step.type"
