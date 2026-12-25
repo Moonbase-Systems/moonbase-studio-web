@@ -17,6 +17,7 @@ moonbase-core          → shared UI / tokens
 layers/core            → app infrastructure ($api, STORE_KEYS)
 layers/auth            → authentication
 layers/studio          → studio domain models, schemas, commands, session store
+layers/commander       → link with the Commander hardware and its view
 app/                   → global shell
 ```
 
