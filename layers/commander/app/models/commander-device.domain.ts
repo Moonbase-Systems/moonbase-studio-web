@@ -65,6 +65,9 @@ export type CommanderEdgeFault = 'overcurrent' | 'bus-stuck';
 
 export type CommanderTheme = 'dark' | 'light' | 'host';
 
+/** The light of the deck's keys while it has no host and nobody uses it. */
+export type CommanderDeckIdle = 'dark' | 'dim' | 'bright';
+
 /** The settings the device keeps itself. */
 export type CommanderSettings = {
   name: string;
@@ -78,6 +81,13 @@ export type CommanderSettings = {
   /** Charges the deck to 100 % instead of the limit that saves the cell. */
   deckFullCharge: boolean;
   deckSleepMinutes: number;
+  deckIdle: CommanderDeckIdle;
+  /** 0: at once. */
+  deckIdleMinutes: number;
+  /** What the deck shows next to the state of its cell. */
+  deckShowsPercent: boolean;
+  deckShowsTime: boolean;
+  deckShowsSpeed: boolean;
   rawMeasurements: boolean;
 };
 

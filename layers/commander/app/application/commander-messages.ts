@@ -2,6 +2,7 @@ import {
   type CommanderMessage,
   ControlKind,
   type ControlRef,
+  DeckIdle,
   type Diagnostics,
   Edge,
   FADER_POSITION_MAX,
@@ -21,6 +22,7 @@ import {
 import type {
   CommanderControl,
   CommanderControlEvent,
+  CommanderDeckIdle,
   CommanderDiagnostics,
   CommanderEdgeFault,
   CommanderFault,
@@ -122,6 +124,11 @@ export const toPower = (power: PowerStatus): CommanderPower => {
 };
 
 const THEMES: Record<CommanderTheme, Theme> = { dark: Theme.DARK, light: Theme.LIGHT, host: Theme.HOST };
+const DECK_IDLES: Record<CommanderDeckIdle, DeckIdle> = {
+  dark: DeckIdle.DARK,
+  dim: DeckIdle.DIM,
+  bright: DeckIdle.BRIGHT,
+};
 const LANGUAGES: Record<CommanderSettings['language'], Language> = { pl: Language.POLISH, en: Language.ENGLISH };
 
 export const toSettings = (settings: Settings): CommanderSettings => ({
@@ -133,15 +140,21 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   sounds: settings.sounds ?? false,
   deckFullCharge: settings.deckFullCharge ?? false,
   deckSleepMinutes: settings.deckSleepMinutes ?? 0,
+  deckIdle: settings.deckIdle === DeckIdle.BRIGHT ? 'bright' : settings.deckIdle === DeckIdle.DIM ? 'dim' : 'dark',
+  deckIdleMinutes: settings.deckIdleMinutes ?? 0,
+  deckShowsPercent: settings.deckShowsPercent ?? false,
+  deckShowsTime: settings.deckShowsTime ?? false,
+  deckShowsSpeed: settings.deckShowsSpeed ?? false,
   rawMeasurements: settings.rawMeasurements ?? false,
 });
 
 /** Only what is in `change` is written on the device. */
-export const fromSettings = ({ name, theme, language, ...rest }: Partial<CommanderSettings>) => ({
+export const fromSettings = ({ name, theme, language, deckIdle, ...rest }: Partial<CommanderSettings>) => ({
   ...rest,
   ...(name === undefined ? {} : { deviceName: name }),
   ...(theme === undefined ? {} : { theme: THEMES[theme] }),
   ...(language === undefined ? {} : { language: LANGUAGES[language] }),
+  ...(deckIdle === undefined ? {} : { deckIdle: DECK_IDLES[deckIdle] }),
 });
 
 export const toDiagnostics = (diagnostics: Diagnostics, latencyMs: number): CommanderDiagnostics => ({

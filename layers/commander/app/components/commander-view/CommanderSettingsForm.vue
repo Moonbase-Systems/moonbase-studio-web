@@ -30,11 +30,21 @@ const languages = [
   { value: 'en', label: 'English' },
 ];
 
-type Switch = 'brightnessAuto' | 'sounds' | 'rawMeasurements' | 'deckFullCharge';
+const IDLES = ['dark', 'dim', 'bright'] as const;
+const idles = computed(() => IDLES.map((value) => ({ value, label: t(`commander.settings.deckIdles.${value}`) })));
+
+type Switch =
+  | 'brightnessAuto'
+  | 'sounds'
+  | 'rawMeasurements'
+  | 'deckFullCharge'
+  | 'deckShowsPercent'
+  | 'deckShowsTime'
+  | 'deckShowsSpeed';
 const switches = computed<Switch[]>(() => [
   'brightnessAuto',
   'sounds',
-  ...(hasDeck.value ? (['deckFullCharge'] as const) : []),
+  ...(hasDeck.value ? (['deckFullCharge', 'deckShowsPercent', 'deckShowsTime', 'deckShowsSpeed'] as const) : []),
   'rawMeasurements',
 ]);
 
@@ -89,6 +99,23 @@ function onSwitch(event: Event, name: Switch) {
       :min="1"
       :max="120"
       @commit="change({ deckSleepMinutes: Math.round($event) })"
+    />
+    <StudioPlanSelectField
+      v-if="hasDeck"
+      :label="t('commander.settings.deckIdle')"
+      :model-value="settings.deckIdle"
+      :choices="idles"
+      @commit="change({ deckIdle: $event as CommanderSettings['deckIdle'] })"
+    />
+    <StudioPlanNumberField
+      v-if="hasDeck && settings.deckIdle !== 'bright'"
+      :label="t('commander.settings.deckIdleAfter')"
+      :model-value="settings.deckIdleMinutes"
+      suffix="min"
+      :step="1"
+      :min="0"
+      :max="240"
+      @commit="change({ deckIdleMinutes: Math.round($event) })"
     />
     <label
       v-for="name in switches"
