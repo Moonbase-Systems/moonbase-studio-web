@@ -22,7 +22,7 @@ export function useCommanderLive(): void {
   const live = createCommanderLive({ studio, tell: commander.tell });
 
   const stopEvents = commander.onControlEvent(live.handle);
-  watch(() => profiles.profile, live.setProfile, { immediate: true });
+  watch(() => profiles.saved, live.setProfile, { immediate: true });
   watch(() => commander.device, live.setDevice, { immediate: true });
   watch(studio.facts, useThrottleFn(live.refresh, STATE_EVERY_MS, true));
 
