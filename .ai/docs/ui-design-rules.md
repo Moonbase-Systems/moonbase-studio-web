@@ -66,7 +66,7 @@ Tailwind is the **only** permitted styling system. All visual output must be exp
 ### Color Usage (Orbit)
 
 - Use semantic color tokens only. Never use Tailwind's default palette (e.g. `bg-blue-500`) or hex values.
-- One dark theme. `bg-surface` is the page; a block is `border border-line`, not a filled panel. `bg-surface-container` (panel) only for overlays (menus, dialogs, popovers) and hardware keys. `bg-surface-container-high` (raised) for hover rows and unlit segments.
+- Two themes, dark (default) and light, with the same token names: never write a colour that only works in one of them. `bg-surface` is the page; a block is `border border-line`, not a filled panel. `bg-surface-container` (panel) only for overlays (menus, dialogs, popovers) and hardware keys. `bg-surface-container-high` (raised) for hover rows and unlit segments.
 - Text: `text-on-surface`; labels, units and disabled: `text-on-surface-dim`; on green fills: `text-on-accent`.
 - `accent` is the signal green: live, active, selected, focus, corner brackets. It is a stroke, dot, segment or number — a fill only for “Start / Resume” and the on-air key. Hover/pressed: `accent-dim`.
 - Semantic: `warning`, `error`, `info` (`success` equals `accent`). Every state also carries a word or icon.

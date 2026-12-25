@@ -1,9 +1,4 @@
-/* Orbit: one face (Space Grotesk), thin large sizes, white titles. Values mirror the core tokens. */
-
-/* One dark theme: native pickers, option lists and scrollbars follow it (no white popups). */
-:root {
-  color-scheme: dark;
-}
+/* Orbit: one face (Space Grotesk), thin large sizes, titles in on-surface. Values mirror the core tokens. */
 
 html,
 body {

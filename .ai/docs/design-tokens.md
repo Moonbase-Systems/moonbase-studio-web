@@ -2,7 +2,7 @@
 
 All design tokens are defined in `moonbase-core` and exposed as Tailwind utility classes. CSS custom properties live in `moonbase-core/app/assets/css/tokens.css`; the Tailwind extension is in `moonbase-core/tailwind.config.ts`. This app adds no token overrides.
 
-The design source is the **Moonbase Studio Design System** (claude.ai artifact), direction **Orbit**, `tokens.json` v2. The Moonbase Commander 7" screen uses the same values (`electronics/moonbase-commander/docs/ekran-7.md`, section 2).
+The design source is the **Moonbase Studio Design System** (claude.ai artifact), direction **Orbit**, `tokens.json` v2. The Moonbase Commander 7" screen uses the same values (`electronics/moonbase-commander/docs/screen-7.md`, section 2).
 
 `1rem = 10px` (root-font-size plugin in the core layer).
 
@@ -10,7 +10,11 @@ The design source is the **Moonbase Studio Design System** (claude.ai artifact),
 
 ## Theme
 
-One dark theme, applied on `:root`, `.theme-dark` and `html[data-theme='dark']`. There is no light or blue theme.
+Two themes with the same token names: dark (default) and light. `data-theme` on `<html>` picks one: `dark`, `light` or `system`. The person chooses in Options → Appearance (`StudioAppearanceSection.vue`); `useTheme()` from the core layer keeps the choice in the `moonbase-theme` cookie, so the server renders the right theme. The values of the light theme are in `moonbase-core/app/assets/css/tokens.css`; the table below lists the dark ones.
+
+- The picture of the broadcast stands on black in both themes. Text and badges that lie on it carry `theme-dark`; the transform overlay follows the page.
+- The 3D studio plan reads the tokens in code and gets new colours through `setColors` when the theme changes.
+- Colours of elements in a project are data. The theme never changes them.
 
 ---
 

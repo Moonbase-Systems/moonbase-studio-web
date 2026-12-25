@@ -370,10 +370,15 @@ onBeforeUnmount(() => {
           class="relative max-h-full max-w-full bg-transparent p-0"
           :style="frameStyle"
         >
+          <!-- The picture of the broadcast stands on black in both themes. The overlay below keeps the theme of the page: its outlines also run outside the picture. -->
+          <div
+            class="theme-dark bg-surface absolute inset-0"
+            aria-hidden="true"
+          />
           <PreviewSignalField />
           <ProgramTally
             v-if="editingProgram"
-            class="top-x-sm left-x-sm pointer-events-none absolute z-10"
+            class="theme-dark top-x-sm left-x-sm pointer-events-none absolute z-10"
             :label="programOnAir ? t('studio.preview.onAir') : t('studio.scene.pgm')"
             :on-air="programOnAir"
             :title="programOnAir ? t('studio.preview.onAir') : t('studio.preview.onProgram')"
@@ -390,13 +395,13 @@ onBeforeUnmount(() => {
           />
           <span
             v-if="showPlaceholder"
-            class="text-body-sm text-on-surface-dim pointer-events-none absolute inset-0 flex items-center justify-center font-sans"
+            class="theme-dark text-body-sm text-on-surface-dim pointer-events-none absolute inset-0 flex items-center justify-center font-sans"
           >
             {{ t('studio.preview.placeholder') }}
           </span>
           <span
             v-if="renderFailed"
-            class="text-body-x-sm text-on-surface-dim px-xxx-sm py-tiny absolute inset-x-0 bottom-0 font-sans"
+            class="theme-dark text-body-x-sm text-on-surface-dim px-xxx-sm py-tiny absolute inset-x-0 bottom-0 font-sans"
             :title="lastError?.kind === 'render-failed' ? lastError.message : undefined"
           >
             {{ t('studio.preview.renderFailed') }}

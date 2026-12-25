@@ -104,7 +104,7 @@ Studio domain architecture: see [architecture/overview.md](./architecture/overvi
 A separate Nuxt layer (external repo: `github:Moonbase-Systems/moonbase-core`) that provides:
 
 - **Shared UI components**: `BaseButton`, `BaseCard`, `BaseInput`, `BasePasswordInput`, `BaseFormField`, `BrandLogo`
-- **Design tokens**: CSS custom properties for colors, applied via `.theme-light`, `.theme-dark`, `.theme-blue` classes
+- **Design tokens**: CSS custom properties for colors, two themes, dark and light, picked by `data-theme` on `<html>` (`.theme-dark` / `.theme-light` for one part of a page)
 - **Tailwind config extension**: Custom spacing, font sizes, colors, border radii, transition durations
 - **Global CSS**: `base.css` (fade transitions), `tailwind.css`, `tokens.css`
 - **Utilities**: `cn()` (clsx + tailwind-merge with custom font-size groups), `getSemanticIconName()`

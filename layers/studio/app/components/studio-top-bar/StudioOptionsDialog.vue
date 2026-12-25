@@ -25,6 +25,7 @@ import {
   optionRowClass,
   optionTextActionClass,
 } from './studio-option-classes';
+import StudioAppearanceSection from './StudioAppearanceSection.vue';
 import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
 import StudioGlobalHotkeys from './StudioGlobalHotkeys.vue';
 import StudioOptionField from './StudioOptionField.vue';
@@ -54,6 +55,7 @@ const SECTIONS = [
   'recording',
   'background',
   'shortcuts',
+  'appearance',
   'connection',
 ] as const;
 
@@ -557,6 +559,8 @@ function onAssetChange(assetId: string) {
                   </ul>
                 </div>
               </div>
+
+              <StudioAppearanceSection v-else-if="sectionId === 'appearance'" />
 
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"

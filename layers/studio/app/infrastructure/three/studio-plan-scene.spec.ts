@@ -47,6 +47,20 @@ describe('createPlanScene', () => {
     expect(withRef(scene.root, 'camera')).toHaveLength(2);
   });
 
+  it('builds every object again in new colours', () => {
+    const makeLabel = vi.fn(newLabel);
+    const scene = createPlanScene(colors, makeLabel);
+    const model = toStudioPlanModel(studio(), null, options);
+    scene.sync(model);
+    const before = [...scene.root.children];
+    const labels = makeLabel.mock.calls.length;
+    scene.setColors({ ...colors, surface: 0xf7f5f6, onSurface: 0x050004 });
+    scene.sync(model);
+    expect(scene.root.children).toHaveLength(before.length);
+    expect(scene.root.children.some((child) => before.includes(child))).toBe(false);
+    expect(makeLabel.mock.calls.length).toBe(labels * 2);
+  });
+
   it('stands each label just above the top of its item', () => {
     const scene = build();
     scene.sync(toStudioPlanModel(studio(), null, options));
