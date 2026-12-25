@@ -132,9 +132,22 @@ The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeck
 - `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
 - The Packages tab of the Studio view (`StudioPlanPackagesTab`) reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the Director tab turns into a weight row.
 
+## Scene preview (contract 1.20)
+
+`scene_preview` in `capabilities.features` means Bridge draws one more scene beside Program and serves it as `GET /preview.mjpeg?fps=1..10&width=160..640`. `preview.setScene { sceneId | null }` chooses the scene. It answers `ack`, also for a scene Bridge does not know, and no event follows: the picture is the only proof.
+
+- Studio sends the desk's next scene (`useScenePreview.ts`, `scene-preview-schedule.ts`): after 300 ms without a change, at most once a second, `null` when the monitor is hidden or unmounted, and again after a reconnect.
+- Every connection has its own wish. The stream shows the one chosen last, so two tabs share one picture. A closed connection withdraws its wish.
+- Bridge sends nothing for the Program scene and nothing until the new scene is drawn. The browser then keeps the last picture, so `nextPreviewSource` replaces it with a placeholder.
+- The preview has no transitions and no sound, and it gives way to Program when time is short.
+
+## Contract 1.21 (not used by Studio)
+
+Bridge `dev` speaks 1.21. It adds `mixer.set` (feature `mixer_control`, a live fader value without a document revision) and `GET /sources/{sourceId}.jpg` (feature `source_still`, one small still) for the Commander hardware. The generated types in this repository are 1.20 (`BRIDGE_CONTRACT`), which is compatible. Run `pnpm bridge:types` when Studio needs the new messages. While a Commander moves a fader, the value is in Bridge only: it is not in the document until a client writes it there.
+
 ## Studio desk: monitors, stream strip, change log
 
-- The Program monitor of the Studio view is `ProgramMonitor` (`inset`, `/program.mjpeg` at 10 fps and 640 px) with `tally: false`; it plays only in the "Live" layout and while visible. The "Next" monitor has no picture until `scene_preview` (part K7). The logic is in `studio-monitors-view.ts`.
+- The Program monitor of the Studio view is `ProgramMonitor` (`inset`, `/program.mjpeg` at 10 fps and 640 px) with `tally: false`; it plays only while visible (`useMonitorPlaying`). The "Next" monitor shows the scene preview, see below. The logic is in `studio-monitors-view.ts`.
 - The stream strip reads `runtime.stats` and `rtmp.state` through `broadcast-strip-view.ts` (loss over the last 10 samples, link word).
 - The change log is built in Studio from `director.state.decision` (Bridge keeps only the last decision): a new entry when the Program scene changes, three entries, in the memory of the tab (`director-log.ts`, `useDirectorLog.ts`).
 - `/dev/studio-plan?director=demo&log=demo` fills the log without Bridge.

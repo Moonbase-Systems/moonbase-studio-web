@@ -90,7 +90,7 @@ Validated with Zod on import and on every committed document change. `migratePro
 **Decision:** `moonbase-studio-web` is the editor of the project document.
 
 - **Standalone.** Edit, undo, and save work with Bridge stopped. The editor preview draws the active scene in the browser. It is not Program Output. The browser does run a project audio graph for monitoring and a program `MediaStream`; that graph is specified in [audio-engine.md](./audio-engine.md) and is not the Bridge mix.
-- **Connected.** A downloaded process for Windows and Linux, Moonbase Bridge (Rust, no operator window, x64 and arm64, same features on both systems), loads the whole project and renders one Program Output. FFmpeg publishes that same picture and the program mix over RTMP. The transport is not WebRTC.
+- **Connected.** A downloaded process for Windows and Linux, Moonbase Bridge (Rust, no operator window), loads the whole project and renders one Program Output. FFmpeg publishes that same picture and the program mix over RTMP. The transport is not WebRTC. The features differ by system. On Linux Bridge has no cameras, screens, sound mix, director, web pages or global hotkeys yet, and the installer is Windows x64. Studio reads `capabilities.features` and never guesses from the system.
 - **Director.** The automatic director runs inside Moonbase Bridge on its own thread. It chooses a scene, not a camera, from signals of its analyzers (speech on microphone channels, a covered lens, later faces). It does not write the project. Studio sends the mode (`auto` or `manual`) and shows Bridge's state. A failure of the director turns automatic switching off; it does not stop Program Output or RTMP. See ADR-013.
 
 Serializable RTMP settings (target, address, key, resolution, frame rate, bitrate) belong in the document. Connection state, FFmpeg progress, device sessions, and director state (mode, decision, signals, scores) do not. Losing Studio does not stop a running program. Losing Bridge does not block edit or save. Losing one source does not stop the program.
@@ -111,7 +111,7 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 
 ## ADR-012: No alert system in Studio
 
-**Decision:** Studio has no alerts, no triggers, no cues and no overlay lab. Alert layouts come as web pages in a browser layer, and the page keeps its own audio. Global sounds are played by hand and keep their bus, effects and monitoring. The settings that only served alerts are gone: cooldown, the limits (now fixed at 4 voices per sound and 16 on the bus), the "enabled" switch, the policies `ignore` and `queue`, and the scene change `stop-scene-sounds`. The project format stays at 4. Old fields are dropped on load: `triggers` and the limits simply disappear, `ignore` and a limit of one voice become `restart`, `queue` becomes `allow`, and `stop-scene-sounds` becomes `continue`. The mapping is safe to run twice. The objects in the schema are not strict, so a file with the removed fields still opens. Do not make them strict.
+**Decision:** Studio has no alerts, no triggers, no cues and no overlay lab. Alert layouts come as web pages in a browser layer, and the page keeps its own audio. Global sounds are played by hand and keep their bus, effects and monitoring. The settings that only served alerts are gone: cooldown, the limits (now fixed at 4 voices per sound and 16 on the bus), the "enabled" switch, the policies `ignore` and `queue`, and the scene change `stop-scene-sounds`. The project format did not change for this (it was 4 then). Old fields are dropped on load: `triggers` and the limits simply disappear, `ignore` and a limit of one voice become `restart`, `queue` becomes `allow`, and `stop-scene-sounds` becomes `continue`. The mapping is safe to run twice. The objects in the schema are not strict, so a file with the removed fields still opens. Do not make them strict.
 
 **Why:** Triggers never fired outside the lab, so nothing used them in a real session. A trigger that named a scene or an element also blocked deleting it. Bridge ignores the removed fields, so an old Studio with a new Bridge and the other way round both work. A new format version would break Bridge and gain nothing. The old code is in git history. The overlay bus arrived in commit 62e8058.
 
@@ -145,3 +145,42 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 **Rejected:** (a) a fixed `/releases/latest` link only: it knows no version and no installer. (b) `/releases/latest/download/<fixed name>`: needs a second, unversioned copy of the installer on every release. (c) the browser asking `api.github.com`: every visitor's IP goes to GitHub on page load, and a shared network shares the 60 requests per hour.
 
 **Why:** The server asks GitHub about 24 times a day from one address, far below the limit of 60 per hour without a token. The visitor's browser talks to GitHub only after a click. The CSP stays as it is. The composable uses plain `$fetch`, not `useApi`: this is not the backend API, and the `$api` plugin would send it through the `/api` proxy and turn a 5xx into an error page.
+
+---
+
+## ADR-015: Studio computes the director desk from Bridge's state
+
+**Decision:** Bridge sends facts (`scores`, `decision`, `signals`, `paused`). Studio computes the next scene, the gap to the threshold, the rocket positions and the countdown in `application/director-deck-view.ts`, with the tie rule and tolerance of Bridge's `decide.rs`. The mode on screen changes only on `director.state`, never on a click or an `ack`.
+
+**Why:** No new message was needed, and the pure function is easy to test. The cost is known: after a resume from a scene outside the director the countdown can run long, because Bridge does not say when its shot lock really started. A field with Bridge's own forecast would remove that. It is not built.
+
+---
+
+## ADR-016: Scene shortcuts have two layers
+
+**Decision:** Shortcuts in the Studio view belong to the browser (`localStorage`) and work only in that view. Global hotkeys belong to Bridge, are off by default, and are edited in Studio through `hotkeys.set`. Neither is in the project. Only the 18 scene actions can be changed.
+
+**Why:** A browser cannot see a key pressed in a game or in slides, and Bridge can work with Studio closed. The keys belong to a person and a keyboard, not to a show, so a project opened on another computer must not bring them. A global key without a modifier would take a digit away from every program, so Ctrl, Alt or Win is required, except F13 to F24, which exist for controllers.
+
+---
+
+## ADR-017: The sound of a film is an ordinary channel
+
+**Decision:** A video layer with a sound track gets an `AudioChannel` whose `sourceIds` is that one source. There is no volume field on the layer. New files start at 0 dB and are heard. Projects saved before this stay silent until the operator turns the sound on.
+
+**Why:** The strip, the effects, the meters, solo and the monitor work without a second set of controls, and Bridge mixes it like any other channel. A default that made old projects louder on air was not acceptable. Details: [audio-engine.md](./audio-engine.md#the-sound-of-a-video-layer).
+
+---
+
+## ADR-018: The setup wizard proposes, from measurements when it can
+
+**Decision:** `application/stream-recommendation.ts` picks size, frame rate, bitrate and encoder. Bridge only measures. The wizard never changes the address or the key and applies everything as one undo step.
+
+- It uses 70 % of the typed upload speed. Without a speed the cap is 6000 kb/s.
+- A hardware encoder must be 1.5 times faster than needed, a software one 2 times.
+- 1440p is proposed only after a measurement and with a display that large.
+- It writes `auto` when its pick is Bridge's first encoder, so a project moves to another computer.
+
+These numbers are our own choice, not a standard. The YouTube limits are from its help page. The Twitch "good" values come from third-party summaries; the source comment says so.
+
+**Rejected:** `navigator.connection` (not upload speed), a third-party speed test (sends data to someone else), a test broadcast to YouTube. **Not built:** a test of the real link (`provenVideoKbps` is in the input for it, always `null` today) and a choice of the graphics card.

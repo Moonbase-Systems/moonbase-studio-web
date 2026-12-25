@@ -1,12 +1,14 @@
 # Project Context — moonbase-studio-web
 
+For the folder map, feature index and data flows see [README.md](./README.md).
+
 ## Overview
 
 `moonbase-studio-web` is the editor of a Moonbase project. It is a **Nuxt 4** SSR application written in **TypeScript**, using **Tailwind CSS** for styling and a custom **moonbase-core** Nuxt layer for shared UI components and design tokens.
 
-The editor owns the document: scenes, sources, layers, and save/load. A separate app for Windows and Linux, Moonbase Bridge, renders Program Output and publishes RTMP. The automatic director runs in Bridge; Studio edits the virtual studio it reads (ADR-013). Domain rules are in [architecture/decisions.md](./architecture/decisions.md) (ADR-010). Do not implement FFmpeg, device capture, or the director inside this repository.
+The editor owns the document: scenes, sources, layers, and save/load. A separate local app, Moonbase Bridge (complete on Windows, partial on Linux), renders Program Output and publishes RTMP. The automatic director runs in Bridge; Studio edits the virtual studio it reads (ADR-013). Domain rules are in [architecture/decisions.md](./architecture/decisions.md) (ADR-010). Do not implement FFmpeg, device capture, or the director inside this repository.
 
-The application is currently in early development (v0.1.0). The default locale is **Polish (pl)**, with English (en) support as well.
+The app is deployed at https://app.moonbasestudio.pl from `main`. The default locale is **Polish (pl)**, with English (en) support as well.
 
 ---
 
@@ -18,7 +20,10 @@ The application is currently in early development (v0.1.0). The default locale i
 | Language             | TypeScript (strict mode)                                                   |
 | Styling              | Tailwind CSS + custom design tokens                                        |
 | Component library    | Custom (via `moonbase-core`) + `reka-ui`                                   |
-| State management     | Pinia + `pinia-plugin-persistedstate` (stored in cookies)                  |
+| State management     | Pinia; `pinia-plugin-persistedstate` keeps only the login in cookies       |
+| Editor canvas        | PixiJS 8 (`infrastructure/pixi/`)                                          |
+| Studio plan          | Three.js, pinned to an exact version (`infrastructure/three/`)             |
+| Tests                | Vitest, node environment                                                   |
 | Form handling        | VeeValidate + Zod                                                          |
 | Routing              | `vue-router` + `nuxt-typed-router`                                         |
 | Internationalisation | `@nuxtjs/i18n` (strategy: `no_prefix`, default locale: `pl`)               |
@@ -56,6 +61,7 @@ moonbase-studio-web/
 ├── config/                     # Build-time config
 │   ├── constants.ts            # IS_DEV, CORE_LAYER_PATH, COOKIE_MAX_AGE_DAYS
 │   ├── config.utils.ts         # getFilesForLocale() helper
+│   ├── security.ts             # CSP and headers (production only)
 │   └── index.ts
 ├── i18n/
 │   └── locales/
@@ -71,10 +77,9 @@ moonbase-studio-web/
 │   │   │   ├── services/       # auth.service.ts
 │   │   │   └── store/          # user-session.store.ts (Pinia)
 │   │   └── nuxt.config.ts
-│   ├── studio/                 # Editor: models, commands, session store, IndexedDB, workspace UI
+│   ├── studio/                 # The product. Its folders are described in README.md
 │   │   ├── app/
-│   │   │   ├── models/         # Project, Scene, Source, Asset, Audio, …
-│   │   │   └── schemas/        # project-file.schema.ts
+│   │   ├── server/             # GET /bridge-release.json (ADR-014)
 │   │   └── nuxt.config.ts
 │   └── core/                   # Application-level core layer
 │       ├── app/
@@ -86,10 +91,11 @@ moonbase-studio-web/
 │       └── server/
 │           └── api/
 │               └── [...path].ts  # API proxy to backend
+├── scripts/                    # Bridge types, audio golden files
+├── docs/                       # Overview, requirements and plan in Polish
 ├── .ai/docs/
 │   ├── architecture/           # Studio domain architecture
 │   └── requirements/           # User stories
-├── moonbase-core/       # Symlink/submodule to shared UI layer
 ├── nuxt.config.ts
 ├── tailwind.config.ts
 └── package.json
@@ -103,13 +109,13 @@ Studio domain architecture: see [architecture/overview.md](./architecture/overvi
 
 A separate Nuxt layer (external repo: `github:Moonbase-Systems/moonbase-core`) that provides:
 
-- **Shared UI components**: `BaseButton`, `BaseCard`, `BaseInput`, `BasePasswordInput`, `BaseFormField`, `BrandLogo`
+- **Shared UI components**: the `Base*` set of the Orbit design system, for example `BaseFrame`, `BaseTransportControl`, `BaseScrubField`, `BaseLevelMeter` (`app/components/base/` in that repository)
 - **Design tokens**: CSS custom properties for colors, two themes, dark and light, picked by `data-theme` on `<html>` (`.theme-dark` / `.theme-light` for one part of a page)
 - **Tailwind config extension**: Custom spacing, font sizes, colors, border radii, transition durations
 - **Global CSS**: `base.css` (fade transitions), `tailwind.css`, `tokens.css`
 - **Utilities**: `cn()` (clsx + tailwind-merge with custom font-size groups), `getSemanticIconName()`
 
-In development, resolved from the local path (`../moonbase-core` or `CORE_LAYER_PATH` env). In production, pulled directly from GitHub.
+In development, resolved from the local path (`../moonbase-core` or `CORE_LAYER_PATH` env), next to this repository, not inside it. In production, pulled directly from GitHub with `NUXT_LAYER_GITHUB_TOKEN`. So a change in Core must be pushed there before a Studio release that needs it.
 
 ---
 
@@ -124,6 +130,11 @@ Environment variables:
 - `PUBLIC_SITE_BASE_URL` — public site base URL
 - `ENVIRONMENT` — `development` | `production`
 - `CORE_LAYER_PATH` — override for core layer path in dev
+- `PUBLIC_BRIDGE_URL` — address of Bridge, default `http://127.0.0.1:9473`. Read at build time, because the security headers name it
+- `PUBLIC_BRIDGE_DOWNLOAD_URL` — optional https override of the "Download Bridge" link (ADR-014)
+- `NUXT_LAYER_GITHUB_TOKEN` — read access to the Core repository for a production build
+
+Bridge is not behind this proxy. The browser talks to it directly over WebSocket and HTTP on the loopback address.
 
 ---
 

@@ -1,50 +1,64 @@
 # Plan prac
 
-Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja na Windows i Linux, rysuje jeden Program Output i publikuje go przez RTMP (FFmpeg). Automatyczny realizator działa w Bridge i nie zapisuje dokumentu. Termin zakresu FR-02–FR-20 to 18 grudnia 2026. Zadania są w Linearze, w projektach MoonBase Studio Web, MoonBase Bridge i MoonBase AI.
+Stan na 25 grudnia 2026, sprawdzony w kodzie gałęzi `dev`. Zadania są w Linearze. Wymagania: [requirements.md](./requirements.md). Gdzie co leży w kodzie: [mapa projektu](../.ai/docs/README.md).
 
-W tym repozytorium działa model, komendy, undo/redo, lista scen i inspektor. Zapis JSON schodzi do IndexedDB. Podgląd w `ScenePreviewFrame` jest placeholderem edytora, nie Program Output. Porty `CompositionEngine` i `SourceProvider` nie mają implementacji. `layers/core` i pakiet `moonbase-core` to wspólna warstwa UI Nuxt, nie silnik mediów.
+Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja, rysuje jeden Program, miksuje dźwięk, publikuje przez RTMP, nagrywa i prowadzi automatycznego realizatora. Realizator działa w Bridge i nie zapisuje dokumentu. Studio jest wdrożone pod https://app.moonbasestudio.pl.
 
-Testy: 78/78. Typecheck i build przechodzą. Stylelint: pusta linia przed regułą w `InspectorCardHeader.vue` i `InspectorMarqueeLabel.vue`. Prettier: `.code-workspace`, `app/constants/page-title.ts`, `layers/auth/app/models/auth-api.domain.ts`.
+## Wymagania i stan
 
-## Ścieżka krytyczna
+„Działa” znaczy: jest w kodzie. Większość transmisji i realizatora wymaga Bridge na Windows.
 
-- [x] Model projektu: `Source` i element sceny osobno, kolejność to indeks `scene.elements` (0 na spodzie), grupy biorą kolejność z tej tablicy (`moveLayer`, `syncGroupMemberOrder`). Historia sesji nie wchodzi do pliku. Format v2, Zod, migracja v1→v2. Model i komendy nie trzymają `MediaStream` ani DOM.
-- [x] `StudioService`: sceny, warstwy, grupy, źródła, assety, undo/redo snapshotem dokumentu. UI idzie przez store. Skróty undo/redo są podpięte w studio.
-- [x] Lista scen i warstw: wiele scen, przełączenie edytowanej sceny, kolejność, widoczność, blokada, grupy, transform w inspektorze (FR-05, FR-06 jako dokument).
-- [~] Zapis i odczyt konfiguracji w IndexedDB: nowy, otwórz, zapisz, `markSaved`, znacznik brudnego dokumentu (FR-18). Po odczycie zostaje JSON. Bajty obrazu i animacji są `blob:` w pamięci (`holdImagePreviewUrl`, `holdAnimationPreviewUrl`), w projekcie jest samo `storageKey`.
-- [ ] Tryb Standalone i Connected. Edycja, undo i zapis działają bez Bridge. Transmisja, klatka programu, monitoring i reżyser włączają się przy gotowej sesji Bridge.
-- [ ] Ustawienia transmisji w dokumencie: cel, adres RTMP, klucz, rozdzielczość, klatki, bitrate (FR-02). Jeszcze bez połączenia. Dziś `ProjectOutputSettings` to opcjonalne `profile`.
-- [ ] Podgląd warstw w edytorze (FR-05): `ScenePreviewFrame` maluje aktywną scenę. To podgląd Standalone, nie Program Output.
-- [ ] Źródła w dokumencie (FR-04): kamera, ekran, plik wideo, obraz, źródło strumieniowe. Włączenie i wyłączenie bez kasowania definicji. Urządzenie na Programie otwiera Bridge.
-- [ ] Bridge: kontrakt localhost, proces bez okna, jeden Program Output w kolejności `scene.elements`, źródła, miks, RTMP. Pauza rozłącza publikację i zostawia proces oraz projekt.
-- [ ] Start, stop, pauza i wznowienie z Studio (FR-03). Studio pokazuje stan, który Bridge raportuje. Projekt zostaje.
-- [ ] Przełączenie sceny na żywo (FR-06). Strumień RTMP zostaje.
+| Wymaganie                         | Stan      | Uwagi                                                                                                                                                                                     |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-02 konfiguracja transmisji     | działa    | Adres, klucz, bitrate, koder, format obrazu. Kreator automatycznej konfiguracji z pomiarem komputera                                                                                      |
+| FR-03 zarządzanie transmisją      | działa    | Start, wznowienie po błędzie, stop. Przycisku pauzy celowo nie ma: pauza rozłącza RTMP i serwis kończy transmisję u widzów                                                                |
+| FR-04 źródła                      | częściowo | Kamera, ekran, okno, obraz, film, animacja, dźwięk, strona internetowa. Brak źródła sieciowego (RTMP, SRT). Strona na Programie nie ma dźwięku                                            |
+| FR-05 warstwy                     | działa    | Kolejność, grupy, blokada, widoczność, kadr, obrót                                                                                                                                        |
+| FR-06 sceny                       | działa    | Przełączanie bez zrywania transmisji. Przejście: cięcie albo fade                                                                                                                         |
+| FR-07 przestrzeń studia           | działa    | Widok Studio z planem 3D                                                                                                                                                                  |
+| FR-08 kamery fizyczne i wirtualne | działa    | Kamera planu wskazuje źródło kamery w projekcie                                                                                                                                           |
+| FR-09 obecność w obrazie          | częściowo | Tylko twarz w zbliżeniu i planie średnim, po pobraniu pakietu                                                                                                                             |
+| FR-10 zachowanie osoby            | częściowo | Tylko kto mówi (poziom mikrofonu). Brak wzroku i gestów                                                                                                                                   |
+| FR-11 jakość kadru                | brak      |                                                                                                                                                                                           |
+| FR-12 zasłonięcie kamery          | działa    | Tylko w trybie Automat                                                                                                                                                                    |
+| FR-13 wybór ujęcia                | działa    | Próby z pomiarem na żywym programie jeszcze nie było                                                                                                                                      |
+| FR-14 priorytety kamer            | działa    |                                                                                                                                                                                           |
+| FR-15 ręczne nadpisanie           | działa    | Wybór sceny, pauza automatu, tryb ręczny, skróty także globalne                                                                                                                           |
+| FR-16 dźwięk                      | działa    | Głośność, balans, korektor, kompresor, limiter, bramka                                                                                                                                    |
+| FR-17 monitoring                  | częściowo | Są klatki, bitrate, prędkość kodera, zgubione klatki, procesor, pamięć. Brak opóźnienia transmisji                                                                                        |
+| FR-18 zapis i odczyt              | działa    | IndexedDB przeglądarki, razem z plikami. Otwarty dokument wraca po odświeżeniu strony                                                                                                     |
+| FR-19 import i eksport            | działa    | Paczka `.moonbase`: projekt i pliki. Klucz transmisji też w niej jest                                                                                                                     |
+| FR-20 elementy dodatkowe          | częściowo | Tekst, kształt, obraz, dźwięki. Alerty usunięte: robi je strona w warstwie browser ([ADR-012](../.ai/docs/architecture/decisions.md)). Warstwy overlay (podpis, licznik) panel nie dodaje |
 
-## Równolegle
+## Otwarte
 
-- [ ] Magazyn bajtów pod `storageKey`, żeby zapisany projekt otwierał obraz, wideo i animację (domknięcie FR-18).
-- [ ] Import i eksport pliku projektu. `serializeProjectFile` już zwraca JSON, UI nie pobiera ani nie wczytuje pliku (FR-19).
-- [~] Odtwarzacz animacji poza inspektorem: GIF, WebP, APNG, WebM i MP4 są rozpoznawane, konfiguracja once/loop, tempo, trigger i koniec jest w źródle i w pliku. Odtwarzacz obrazu nie pauzuje, nie zmienia tempa i nie zgłasza końca. Odtwarzacz wideo ma tempo, seek i koniec, głośność jest wyzerowana. Sterowanie działa, gdy otwarty jest podgląd inspektora.
-- [~] Overlay, tekst, licznik (FR-20). Tekst, kształt i obraz dodają się z panelu. `OverlayElement` (`lower-third`, `counter`) jest w modelu i w schemacie, panel go nie tworzy i nie ma komend treści. Rysunek na Programie robi Bridge.
-- [ ] Schemat studia: pozycje kamer w projekcie, potem `deviceId` urządzenia z Bridge (FR-07, FR-08). Etap 11: `plans-stage11/plan-stage11-fable.md`.
-- [ ] Panel dźwięku: głośność, mute, balans, equalizer, kompresor, limiter, bramka (FR-16). Przetworzenie robi miks Bridge.
-- [ ] Stylelint i Prettier z listy wyżej. Nie ruszają modelu.
-- [x] Testy modelu, komend, serializacji, skrótów i wykrywania pliku animacji. Nie pokrywają urządzeń, klatki programu ani transmisji.
+### Do sprawdzenia ręcznie
 
-## Później w tym samym terminie
+- [ ] Próba realizatora: dwie osoby, trzy kamery, czas reakcji i błędne przełączenia. Dopiero po niej wartości domyślne progów mają podstawę.
+- [ ] Koszt podglądu następnej sceny na Windows.
+- [ ] Dwa mikrofony i dźwięk systemu naraz, zmiana słuchawek w trakcie, echo, zablokowane urządzenia.
+- [ ] Instalator na Windows ARM.
+- [ ] Czas rysowania klatki wyjścia w przeglądarce ([output-frame.md](../.ai/docs/architecture/output-frame.md#pomiar-rendertexture)).
 
-- [ ] Monitoring FPS, bitrate, opóźnienia, zasobów i jakości łącza (FR-17). Liczby przychodzą z Bridge. Puste pole zostaje puste.
-- [ ] AI: detekcja, wzrok, mowa, gest, jakość kadru, zasłonięcie, priorytet, automat i ręka operatora (FR-09–FR-15). Awaria modułu nie gasi RTMP. Etap 11: `plans-stage11/plan-stage11-fable.md`.
-- [ ] Przejścia między scenami na programie. Typy cut, fade, dissolve, slide i zoom są w modelu, nic ich nie wykonuje.
-- [ ] Efekty wizualne na pikselach. Typy są (chroma, korekcja, blur, maska, cień, obrys). `InspectorCardEffects` nie dodaje efektu.
-- [ ] Własny silnik animacji, klatki kluczowe, timeline, Lottie, Rive, SVG i CSS jako system animacji. Poza zakresem do 18 grudnia.
+### Do zrobienia
 
-## Bramki
+- [ ] Odliczanie na pulpicie realizatora bywa za długie po wznowieniu. Poprawka wymaga pola od Bridge ([ADR-015](../.ai/docs/architecture/decisions.md)).
+- [ ] Pola liczbowe `BaseScrubField` gubią przecinek („4,9” daje 49). Poprawka w `moonbase-core`.
+- [ ] Dźwięk stron internetowych na Programie.
+- [ ] Przejścia dissolve, slide i zoom. Są w modelu, nic ich nie odtwarza. Tak samo animacje wejścia i wyjścia sceny.
+- [ ] Efekty obrazu poza rozmyciem i maską. Inspektor pokazuje je jako nieaktywne.
+- [ ] Dopasowanie scen przy ręcznej zmianie formatu obrazu. Dziś skaluje je tylko kreator.
+- [ ] W kreatorze: test prawdziwego łącza i wybór karty graficznej.
+- [ ] Pola opcji oznaczone jako nieczynne: spis w [ustawienia-dostepnosc.md](../.ai/docs/ustawienia-dostepnosc.md).
+- [ ] Urządzenia w Bridge na Linuksie (`moonbase-bridge/docs/linux-plan.md`).
 
-- Kolejność warstw zostaje indeksem `scene.elements`. Program Output nie dostaje drugiej listy.
-- Undo zostaje snapshotem dokumentu. Nie wchodzi do transportu.
-- Bridge dostaje cały projekt przy starcie sesji. Przyrosty schodzą później.
-- Kamera i miks są na tym samym Program Output, zanim jest start RTMP.
-- Zapis niesie sceny, transmisję, źródła, audio i kamery, zanim import uznajemy za przeniesienie projektu.
-- Studio dostaje rzeczywisty stan RTMP, zanim panel pokazuje FPS i bitrate.
-- Klatki kamer są, zanim jest detekcja. Oceny są, zanim jest automat. Ręka operatora jest, zanim zamykamy FR-15.
+Poza zakresem: własny silnik animacji, klatki kluczowe, oś czasu, Lottie, Rive, wspólna edycja projektu przez wiele osób.
+
+## Zasady, które zostają
+
+- Kolejność warstw to indeks w `scene.elements`. Program nie dostaje drugiej listy.
+- Cofanie przywraca cały dokument. Do Bridge idzie dokument po cofnięciu, nie operacja.
+- Bridge dostaje zawsze cały projekt.
+- Studio pokazuje stan, który zgłosił Bridge, nigdy skutek kliknięcia z góry. Brak pomiaru to puste pole, nie zero.
+- Awaria realizatora albo jednego źródła nie zatrzymuje transmisji.
+- Edycja i zapis działają bez Bridge.

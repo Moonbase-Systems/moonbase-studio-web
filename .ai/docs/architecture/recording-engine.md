@@ -16,13 +16,13 @@ Wideo przy 1080p: Low 4, Standard 8, High 12, Very High 20 Mb/s. Inny rozmiar ka
 
 ## Plik
 
-Jakość to cztery presety bitrate wideo, skalowane liczbą pikseli kadru. Kontener to `auto`, WebM albo MP4, z typów, które `MediaRecorder` zgłasza. Nazwa jest wzorcem `{name}` `{date}` `{time}` i reszty daty. Rozszerzenie dokłada wybrany kontener. Katalog zostaje wyłączony do Bridge.
+Jakość to cztery presety bitrate wideo, skalowane liczbą pikseli kadru. Kontener to `auto`, WebM albo MP4, z typów, które `MediaRecorder` zgłasza. Nazwa jest wzorcem `{name}` `{date}` `{time}` i reszty daty. Rozszerzenie dokłada wybrany kontener. Katalogu nie da się wybrać: lokalnie robi to okno zapisu przeglądarki, a w Bridge opcja `--recording-dir`.
 
 Gdy przeglądarka ma `showSaveFilePicker`, fragmenty idą do strumienia pliku. W przeciwnym razie powstaje Blob i pobranie, a adres obiektu jest zwalniany. Anulowanie wyboru pliku nie jest zapisem.
 
 Domyślna nazwa: oczyszczona nazwa projektu, data `RRRRMMDD-ggmmss` i rozszerzenie MIME.
 
-Metadane (`id`, `projectId`, `fileName`, `mimeType`, `sizeBytes`, `durationMs`, `width`, `height`, `frameRate`, `createdAt`) idą do store IndexedDB `recordings` w bazie `moonbase-studio` (wersja 4). Nie ma ich w `ProjectFile` i nie ma ich w PostgreSQL. `FileSystemFileHandle` zostaje tylko tam, gdzie przeglądarka umie go odtworzyć. Brak uchwytu oznacza wpis, którego nie da się otworzyć ponownie. UI mówi to wprost.
+Metadane (`id`, `projectId`, `fileName`, `mimeType`, `sizeBytes`, `durationMs`, `width`, `height`, `frameRate`, `createdAt`) idą do store IndexedDB `recordings` w bazie `moonbase-studio`. Nie ma ich w `ProjectFile` i nie ma ich w PostgreSQL. `FileSystemFileHandle` zostaje tylko tam, gdzie przeglądarka umie go odtworzyć. Brak uchwytu oznacza wpis, którego nie da się otworzyć ponownie. UI mówi to wprost.
 
 ## Dwa nagrania
 
@@ -32,6 +32,7 @@ Są dwa różne nagrania i nie wolno ich mylić.
 | --------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
 | Nagrywa         | aktywną scenę edytora i dźwięk przeglądarki, przez `MediaRecorder` | Program i miks Bridge, do pliku MKV                      |
 | Zamknięta karta | kończy nagranie                                                    | nagranie trwa                                            |
+| Warstwa strony  | plansza zamiast strony                                             | prawdziwa strona, gdy Bridge ma `browser_source`         |
 | Pauza           | tak                                                                | nie                                                      |
 | Plik            | picker albo pobranie, wpis w IndexedDB                             | folder Bridge (`--recording-dir`), bez wpisu w IndexedDB |
 
@@ -46,7 +47,7 @@ Reguły (`application/recording-controls.ts`, `composables/useBridgeRecording.ts
 
 ## UI
 
-Przycisk Record w górnym pasku uruchamia ten silnik, gdy Bridge nie nagrywa (patrz wyżej). Stream zostaje wyłączony, dopóki nie ma Bridge. Zakładka Nagranie w opcjach ma kategorię Plik: jakość, kontener i nazwa. Katalog jest wyłączony. Niżej jest stan, czas, wymiary profilu, FPS żądane i zmierzone oraz MIME. Nie ma procentu zapisu. Koder sprzętowy i nadpisywanie pliku czekają na Bridge.
+Przycisk Record w górnym pasku uruchamia ten silnik, gdy Bridge nie nagrywa (patrz wyżej). Zakładka Nagranie w opcjach ma u góry odczyt nagrania Bridge (gdy trwa) i kategorię Plik: jakość, kontener i nazwa, tylko dla nagrania lokalnego. Niżej jest stan, czas, wymiary profilu, FPS żądane i zmierzone oraz MIME. Nie ma procentu zapisu. Kodera i nadpisywania pliku nie da się ustawić.
 
 Usunięcie warstwy aktywnej sceny w trakcie nagrania pyta, czy zatrzymać nagranie. Reszta edytora działa.
 

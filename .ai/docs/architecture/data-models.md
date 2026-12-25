@@ -382,12 +382,12 @@ Axes: (0, 0) is a room corner, `x` grows to `room.width`, `z` to `room.depth`, a
 
 ### HistoryEntry
 
-| Field       | Type                               | Required | Notes                   |
-| ----------- | ---------------------------------- | -------- | ----------------------- |
-| `id`        | `HistoryEntryId`                   | yes      |                         |
-| `label`     | `string`                           | yes      | i18n key or short label |
-| `timestamp` | ISO `string`                       | yes      |                         |
-| `patch`     | serializable inverse/forward patch | yes      | no UI/runtime refs      |
+| Field       | Type                                                | Required | Notes                   |
+| ----------- | --------------------------------------------------- | -------- | ----------------------- |
+| `id`        | `HistoryEntryId`                                    | yes      |                         |
+| `label`     | `string`                                            | yes      | i18n key or short label |
+| `timestamp` | ISO `string`                                        | yes      |                         |
+| `patch`     | `{ forward, inverse }`, two whole `HistorySnapshot` | yes      | no UI/runtime refs      |
 
 ---
 

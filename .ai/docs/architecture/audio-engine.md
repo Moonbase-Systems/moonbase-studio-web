@@ -1,6 +1,6 @@
 # Browser audio engine
 
-The project document owns the mix. The browser engine in `layers/studio/app/infrastructure/audio/` only plays that document. It is not MoonBase Bridge and it does not publish RTMP. Bridge still renders Program Output. This graph is the editor's program audio: one `MediaStream` after the master, plus a separate headphone bus.
+The project document owns the mix. The browser engine in `layers/studio/app/infrastructure/audio/` only plays that document. It is not MoonBase Bridge and it does not publish RTMP. Bridge still renders Program Output. With Bridge connected, Bridge mixes what goes to the stream and to its own recording. This graph then serves the local recording, and the headphones only for what Bridge does not play (see [Who plays the headphones](#who-plays-the-headphones)). It has one program `MediaStream` after the master, plus a separate headphone bus.
 
 Domain types stay free of Web Audio nodes ([ADR-009](./decisions.md)). Field lists are in [data-models.md](./data-models.md).
 
@@ -12,7 +12,7 @@ Domain types stay free of Web Audio nodes ([ADR-009](./decisions.md)). Field lis
 
 `trimDb` (−24…+24) and `faderDb` (−60…+12, unity at 0) are separate. `pan`, `muted`, `solo`, and `monitoring` (`off` | `monitor` | `monitor-and-output`) are on the channel. `syncOffsetMs` (−1000…1000) is stored and this engine does not apply it. Bridge delays the channel on the program by 0 to 1000 ms and plays a negative value as 0. `filters` stay in the file and the engine ignores them. `effects` is the typed insert: `eq-band`, `high-pass`, `compressor`, `noise-gate`, `limiter`. One EQ band is one effect, so the array order is the chain order. A disabled effect is a bypass.
 
-`AudioMaster` has `effects` as well, defaulting to an empty list when an older file omits it. The file stays format 3. User presets live on `audioMixer.presets` and do not move to another project by themselves. System presets stay in code until someone applies one.
+`AudioMaster` has `effects` as well, defaulting to an empty list when an older file omits it. User presets live on `audioMixer.presets` and do not move to another project by themselves. System presets stay in code until someone applies one.
 
 ## Graph
 
@@ -61,6 +61,7 @@ An MP4 or WebM layer (`animation` source with `mediaKind: 'video'`, or a `video`
 - **Browser.** The `<video>` that draws the layer (one per source: key `file:${sourceId}:${url}`) goes through `createMediaElementSource` once, under the source id (`AudioEngine.armVideo`). It starts muted and is unmuted only when the context runs and the page has had a click or key. Without a channel it is muted again and the node is kept. The inspector preview stays muted. Studio keeps all scenes, so a hidden scene's video goes on playing silently; pausing it is not done yet.
 - **Monitor.** With `visual_audio` (contract 1.11) a file Bridge has, and proof that Bridge delivers the film, Bridge monitors the source and the browser's strip does not (`MonitorSplit.visualAudio`, `sourceMonitorsOnBridge`). Otherwise the browser keeps it, so a film is never silent.
 - **Transport (`playback/film-transport.ts`).** A registry by source id of the canvas `<video>` (attached from `onVideoSound`). Play, Pause, Stop and Restart in the inspector act on that element, so the Pixi picture and the browser's sound move together, and on the small preview. Nothing is written to the document. A hold ends on Play, Restart or a new element; the engine does not call `play()` on a held or ended Once film (a second layer would restart it), follows Once/Loop through `video.loop`, and uploads the frame on `seeked` because a paused seek does not wake `requestVideoFrameCallback`.
+- **Picture in step (`film-sync.ts`).** When Bridge plays the film's sound, the canvas film follows it by `positionMs` of `audio.levels` (contract 1.12). Small errors are corrected with the playback rate (dead band 20 ms, released under 8 ms, at most ±10 %). A seek is a visible jump, so it needs an error over 200 ms on two readings, and then rests for 1.5 s. A film that has just started may use ±50 % to catch up. Without `positionMs` nothing is corrected. The delay of Bluetooth headphones is not known to Bridge, so the picture is in step only on wired outputs. A local recording contains these small changes of speed. Playing the film's sound in the browser instead was rejected: the operator would not hear what the stream sends.
 - **Proof (`film-sound-proof.ts`).** Bridge's renderer may sleep, a Once film may have ended, the decoder may fail: metadata alone does not prove sound. A film channel is Bridge's only after Bridge's level for it rose above the floor (contract 1.11), or while `live` is true (contract 1.12, which replaces the level when present). Without the flag a proven film stays Bridge's through a quiet passage, and goes back to the browser when the browser's own reading (taken before the monitor send) hears sound 1.5 s after Bridge's level was last above the floor. Losing Bridge (not connected, other project, no readings for 500 ms) clears the proof at once. The monitor send is ramped over 20 ms, so a hand-over has no click; for about one level interval both play. While the browser plays a film channel, `AudioLevels.preview` lists it, its meter is the browser's reading, and the mixer says it is a preview, not on Program. A connected Bridge without the feature gets a note on the layer and under the meters: the stream will not have this sound.
 
 ## Monitor and solo
@@ -80,6 +81,28 @@ Solo outside the active scene does not steal the headphones. `sceneHasSolo` coun
 
 The overlay bus uses the same monitoring values. Its program send also enters the master input, before master effects, volume, mute, and the program meter. Its headphone send enters the monitor sum and skips the master. Mute on the bus is in front of that split, so it silences both. Solo on the bus does not remove channels from the headphones. A soloed channel removes the bus from the headphones unless the bus is solo too. Neither solo changes a program send.
 
+## Who plays the headphones
+
+Two programs can play the same sound, so `application/bridge-monitor.ts` decides who does. Bridge plays the monitor when it has `audio_monitor` **and** has this tab's project loaded. Otherwise the browser plays everything.
+
+| Sound, while Bridge plays the monitor    | Headphones                                                                       | Program                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
+| Microphone                               | Bridge                                                                           | Bridge                           |
+| System audio                             | Bridge with `system_audio`, else the browser                                     | Bridge, only with `system_audio` |
+| Overlay sound or audio file kept locally | Bridge with `overlay_sounds`, else the browser                                   | Bridge, only with the feature    |
+| Sound that is only a web address         | browser                                                                          | none                             |
+| Film layer (MP4, WebM)                   | Bridge with `visual_audio` and proof that it delivers the film, else the browser | Bridge, only with the feature    |
+| Browser tab (`getDisplayMedia`)          | browser                                                                          | none                             |
+
+- The browser's channel is only cut from **its own** headphone send (`channelMonitorsInBrowser`). Its program send stays, because the local recording uses it.
+- A channel that mixes both kinds goes to Bridge whole. The file or tab part is then missing in the headphones. That was preferred over hearing a microphone twice.
+- **10 seconds.** Bridge closes its monitor that long after the last Studio leaves (`MONITOR_HOLD_MS`). During a short break neither side takes over; after a failed probe the browser does.
+- A chosen output that disappears stays **silent**. Bridge never falls back to the default output, which could be speakers next to an open microphone.
+- Bridge's monitor follows the scene on Program. The browser's follows the edited scene.
+- An echo is possible when Bridge has to capture system audio from the same output it plays on. Bridge reports `echoRisk` and Options shows it.
+
+**Overlay sounds** start in both places: Bridge for Program and the headphones, the browser for the local recording. The voice ends when Bridge says so. When Bridge refuses, fails or disappears, the browser voice takes over (`bridge-overlay-port.ts`).
+
 ## Overlay sounds
 
 Overlay sounds are project data on `audioMixer.overlay`. The operator plays them by hand from the inspector: Play, Stop, Stop all. Playback is session state: one `AudioBuffer` per asset signature and many `AudioBufferSourceNode` voices. A second start of the same asset does not decode again. The buffer stays while a sound still points at that asset or a voice is still playing. A local file is a session object URL. `storageKey` is not a disk path. A missing file is a playback error. The preview mixer only shows the overlay meter. The sound list sits under the scene list, and the selected sound opens in the inspector together with the shared bus output. That selection is editor state and is not written into the project file.
@@ -94,7 +117,7 @@ A browser layer has a sound switch. Turning it on asks the browser to share this
 
 ## Where the controls live
 
-The preview mixer meters channels, the overlay bus, and the master. It does not edit the overlay library, and it does not pick the headphone device. `setMonitorSink` remains on the engine for a later options screen.
+The preview mixer meters channels, the overlay bus, and the master. It does not edit the overlay library, and it does not pick the headphone device. That is Options → Audio, "monitor output", from the outputs Bridge lists. `useMonitorOutput` finds the browser output with the same name.
 
 Global microphones, system or app audio, and overlay sounds are listed under the scene list. Selecting one opens the inspector. A layer selection hides that inspector. Selecting any layer clears the overlay-sound selection and the global-channel selection. Those two ids are editor state and are not written into the project file.
 
@@ -130,7 +153,7 @@ Each analyser reports RMS and peak in dB, floored at −60. Channel meters and t
 
 ## Migration
 
-`ProjectFile` is format 3. A v2 file is upgraded in memory. Scene strips for the same source become one channel when they agree. When they differ, the channel is written neutral (`monitoring: 'off'` included) and the session keeps a conflict report. Save stays blocked until that report is dismissed. The migration does not write the file.
+This is the step from format 2 to 3; the file is at format 5 today. A v2 file is upgraded in memory. Scene strips for the same source become one channel when they agree. When they differ, the channel is written neutral (`monitoring: 'off'` included) and the session keeps a conflict report. Save stays blocked until that report is dismissed. The migration does not write the file.
 
 ## Not in this graph
 
