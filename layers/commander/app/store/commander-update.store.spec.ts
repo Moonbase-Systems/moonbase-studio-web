@@ -160,9 +160,12 @@ describe('commander update', () => {
     void update.start();
     await vi.advanceTimersByTimeAsync(3000);
     expect(update.phase).toBe('sending');
+    expect(update.shownSteps[0]?.state).toBe('waiting');
     await vi.advanceTimersByTimeAsync(3000);
     expect(core.installs).toEqual([0x000300]);
     core.say(UpdateState.WAITING);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(update.shownSteps).toMatchObject([{ state: 'waiting', percent: 100 }]);
     core.say(UpdateState.RESTARTING, 100);
     await vi.advanceTimersByTimeAsync(0);
     core.restart();

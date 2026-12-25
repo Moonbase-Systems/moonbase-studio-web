@@ -13,7 +13,7 @@ const places = computed(() => placesOf(update.modules));
 const planned = computed(() => new Set(update.phase === 'choosing' ? update.chosen : []));
 
 const stepOf = (uid: string): CommanderUpdateStep | null => {
-  const step = update.steps.find((item) => item.uid === uid);
+  const step = update.shownSteps.find((item) => item.uid === uid);
   const choice = update.choices.find((item) => item.uid === uid);
   if (step || !choice || !planned.value.has(uid)) {
     return step ?? null;

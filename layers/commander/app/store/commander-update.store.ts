@@ -30,6 +30,8 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
   const phase = ref<'choosing' | 'sending' | 'installing' | 'over'>('choosing');
   const steps = shallowRef<CommanderUpdateStep[]>([]);
   const sent = ref(0);
+  /** The image that is on its way, and how much of it has arrived. */
+  const sending = shallowRef<{ type: CommanderFirmware['type']; share: number } | null>(null);
   /** The set as it was, for the picture while the device is away. */
   const modules = shallowRef<CommanderModule[]>([]);
   let watchdog: ReturnType<typeof setTimeout> | undefined;
@@ -65,6 +67,20 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
 
   const choices = computed(() => updateChoices(modules.value, firmwares.value));
   const progress = computed(() => updateProgress(steps.value, firmwares.value, sent.value));
+  /** The steps for the eye. The module on the cable writes its image while it comes, before its own step begins. */
+  const shownSteps = computed(() =>
+    steps.value.map((step) => {
+      if (step.uid !== direct.value || step.state !== 'waiting') {
+        return step;
+      }
+      if (phase.value === 'installing') {
+        return { ...step, percent: 100 };
+      }
+      return sending.value?.type === step.type
+        ? { ...step, state: 'writing' as const, percent: Math.floor(sending.value.share * 100) }
+        : step;
+    }),
+  );
   const failed = computed(() => steps.value.filter((step) => isOver(step) && step.state !== 'done'));
 
   const patch = (which: (step: CommanderUpdateStep) => boolean, change: Partial<CommanderUpdateStep>) => {
@@ -143,6 +159,7 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
     for (let left = BUSY_RETRIES; ; left -= 1) {
       const result = await commander.sendFirmware(firmware, (done) => {
         sent.value = before + done;
+        sending.value = { type: firmware.type, share: done / firmware.content.length };
       });
       if (result.ok || result.reason !== 'busy' || left === 0) {
         return result;
@@ -181,6 +198,7 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
         fail(({ type }) => type === firmware.type, result.reason);
       }
     }
+    sending.value = null;
     phase.value = 'installing';
     for (const step of steps.value.filter((item) => !isOver(item))) {
       const firmware = firmwares.value.find(({ type }) => type === step.type);
@@ -205,6 +223,7 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
     chosen,
     phase,
     steps,
+    shownSteps,
     modules,
     running,
     direct,

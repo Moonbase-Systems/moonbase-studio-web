@@ -25,12 +25,13 @@ const width = computed(() => shape.value[0] * STEP + CELL);
 const height = computed(() => shape.value[1] * STEP + CELL);
 
 const state = computed(() => props.step?.state ?? null);
+const bad = computed(() => state.value === 'failed' || state.value === 'rolled-back');
 const active = computed(() => state.value === 'writing' || state.value === 'restarting');
 const cells = computed(() => {
   const [columns, rows] = shape.value;
   const total = columns * rows;
   const full = state.value === 'done' || state.value === 'restarting';
-  const lit = full ? total : state.value === 'writing' ? Math.round(((props.step?.percent ?? 0) / 100) * total) : 0;
+  const lit = full ? total : bad.value ? 0 : Math.round(((props.step?.percent ?? 0) / 100) * total);
   return Array.from({ length: total }, (_, index) => ({
     index,
     x: STEP / 2 + CELL / 2 + (index % columns) * STEP - 1,
@@ -38,7 +39,6 @@ const cells = computed(() => {
     lit: index < lit,
   }));
 });
-const bad = computed(() => state.value === 'failed' || state.value === 'rolled-back');
 </script>
 
 <template>
