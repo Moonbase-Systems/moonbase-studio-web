@@ -148,6 +148,16 @@ Only the Commander layer (`layers/commander/`) uses these two, and only when `ca
 - `mixer.set` (feature `mixer_control`): one fader value at once, without a document revision. `controlsMixer` in `bridge-connection.store.ts`, sent by `commander-mixer.ts`.
 - `GET /sources/{sourceId}.jpg` (feature `source_still`): one small still of a source, for the pictures on the keys. `givesSourceStills` in the store, asked for by `useCommanderStills.ts`.
 
+## Screens and windows on Linux (contract 1.22)
+
+`screen_pick` in `capabilities.features` means Bridge picks a screen or a window in the system's own dialog (Linux, ScreenCast portal). Bridge lists no displays and no windows there.
+
+- `screen.pick { target: 'display' | 'window' }` answers `ack`, then one `screen.picked { commandId, outcome, displayId?, captureTarget?, width?, height?, code?, message? }` with `outcome` `picked`, `cancelled`, `busy` or `failed`. The operator can take minutes, so `BridgeClient.pickScreen` has no time limit: a lost connection ends the wait.
+- `screen.picked` goes to every connection. Command ids of Studio count from one in every tab, so a pick has its own id (`pick-…`) and only the tab that sent it acts.
+- The screen inspector offers the button "Choose in the system" instead of the two lists (`useSystemScreenPick.ts`, `application/bridge-portal.ts`). `picked` is one step of undo: `displayId`, `captureTarget`, `width`, `height` (the output frame when the system gives no size) and no `windowTitle`. `cancelled` changes nothing. `busy`, `failed` and a lost connection show a message. The waiting state and the message live in the connection store (`systemPick`), because the inspector may be gone when the answer comes.
+- `displayId` is `portal:` and 32 hex digits. The restore token of the portal stays in Bridge and is never in the document.
+- `bridgeScreenPick` answers `elsewhere` for an id of another system (a `portal:` id on Windows, any other id on Linux): the inspector and the canvas say to pick again on this computer. A `portal:` source with `source.error` `permission_denied` says that sharing was stopped or has to be picked again.
+
 ## Studio desk: monitors, stream strip, change log
 
 - The Program monitor of the Studio view is `ProgramMonitor` (`inset`, `/program.mjpeg` at 10 fps and 640 px) with `tally: false`; it plays only while visible (`useMonitorPlaying`). The "Next" monitor shows the scene preview, see below. The logic is in `studio-monitors-view.ts`.
