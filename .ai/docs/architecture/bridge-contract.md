@@ -124,6 +124,8 @@ The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeck
 - Opcje → Skróty (`StudioGlobalHotkeys`, logic in `global-hotkeys-view.ts`) sends the whole list with `hotkeys.set` on every change and waits for the next `hotkeys.state`. `enabled` with `registered: false` means another program holds the keys. Without the feature Studio sends nothing.
 - The keys are checked before sending with the rules of Bridge. The default list in Studio is compared with the example `hotkeys-state-default.json` in a test, and `studio-room` numbers the scenes the same way on both sides.
 
+On Linux the system assigns the keys, not Bridge. From 1.22 a binding of `hotkeys.state` may carry `systemKeys`, a text for display only, absent on Windows. Studio then shows it as the keys of the action, with a note when it reads differently from the asked keys. When Bridge runs on Linux (`hello.os`), an enabled binding with `registered: false` says that the system has not assigned keys and that they are set in its keyboard settings; on Windows it still says another program holds them. Until the generated types have the field, it is typed in one place, `HotkeyBindingStateWithSystemKeys` in `global-hotkeys-view.ts`.
+
 ## Director packages (contract 1.16)
 
 `director_modules` in `capabilities.features` means Bridge downloads analysis packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.

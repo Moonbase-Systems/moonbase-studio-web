@@ -37,7 +37,8 @@ const isHotkeysState = (payload: Record<string, unknown>): boolean =>
       Array.isArray(binding.keys.modifiers) &&
       binding.keys.modifiers.every(isText) &&
       isText(binding.keys.code) &&
-      typeof binding.registered === 'boolean',
+      typeof binding.registered === 'boolean' &&
+      isOptionalText(binding.systemKeys),
   );
 
 /** `screen.picked` as the screen inspector reads it. */
