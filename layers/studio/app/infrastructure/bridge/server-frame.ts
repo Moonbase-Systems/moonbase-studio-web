@@ -40,6 +40,18 @@ const isHotkeysState = (payload: Record<string, unknown>): boolean =>
       typeof binding.registered === 'boolean',
   );
 
+/** `screen.picked` as the screen inspector reads it. */
+const isScreenPicked = (payload: Record<string, unknown>): boolean =>
+  isText(payload.commandId) &&
+  ['picked', 'cancelled', 'busy', 'failed'].includes(payload.outcome as string) &&
+  isOptionalText(payload.displayId) &&
+  isOptionalText(payload.code) &&
+  (payload.captureTarget === undefined ||
+    payload.captureTarget === null ||
+    payload.captureTarget === 'display' ||
+    payload.captureTarget === 'window') &&
+  [payload.width, payload.height].every((size) => size === undefined || size === null || isFiniteNumber(size));
+
 /** The parts of `director.state` the director bar reads. Anything else in the payload is trusted. */
 const isDirectorState = (payload: Record<string, unknown>): boolean => {
   if (payload.mode !== 'auto' && payload.mode !== 'manual') {
@@ -118,6 +130,11 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
       break;
     case 'error':
       if (typeof payload.code !== 'string') {
+        return null;
+      }
+      break;
+    case 'screen.picked':
+      if (!isScreenPicked(payload)) {
         return null;
       }
       break;
