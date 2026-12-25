@@ -6,7 +6,7 @@ Moonbase Studio is a video scene composition application. Users manage multiple 
 
 `moonbase-studio-web` edits that document. Moonbase Bridge renders Program Output and publishes RTMP. The director in Bridge picks scenes and does not write the project. See [ADR-010](./decisions.md) and ADR-013.
 
-This document describes the domain data architecture implemented in `layers/studio`. It does not describe the Bridge render or audio runtime.
+This document describes the domain data architecture implemented in `layers/studio`. It does not describe the Bridge render or audio runtime. For a map of the whole repository start with the [README](../README.md).
 
 ## Layer placement
 
@@ -37,9 +37,10 @@ studioSession
 │   ├── assets[]            → Asset (files only)
 │   ├── audioMixer          → AudioMixer
 │   ├── transitions[]       → Transition
+│   ├── studio              → VirtualStudio (optional: room, cameras, people, microphones)
 │   ├── history             → session only (stripped on save)
 │   └── metadata
-└── editor → EditorState    # selection, viewport, tool; not in ProjectFile
+└── editor → EditorState    # selection, viewport, tool, workspace view; not in ProjectFile
 ```
 
 **Ownership vs references**
@@ -65,7 +66,9 @@ Sources and assets are **not** children of a scene. Elements and animations only
 
 ## Related docs
 
+- [../README.md](../README.md) — map of the project
 - [bridge-contract.md](./bridge-contract.md) — generated Studio ↔ Bridge frame types
+- [virtual-studio.md](./virtual-studio.md) — Studio view: plan of the room, director desk, monitors, scene shortcuts
 - [data-models.md](./data-models.md) — field-level model spec
 - [output-frame.md](./output-frame.md) — output profile, editor viewport, and output canvas
 - [output-capture.md](./output-capture.md) — profile-sized canvas and program-mix audio

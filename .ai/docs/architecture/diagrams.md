@@ -13,6 +13,15 @@ erDiagram
   Project ||--|| AudioMixer : audioMixer
   Project ||--o{ Transition : transitions
   Project ||--|| ProjectHistory : history
+  Project ||--o| VirtualStudio : studio
+
+  VirtualStudio ||--o{ StudioCamera : cameras
+  VirtualStudio ||--o{ StudioPerson : people
+  VirtualStudio ||--o{ StudioMicrophone : microphones
+  StudioCamera }o--|| Source : sourceId
+  StudioCamera }o--o{ StudioPerson : targetPersonIds
+  StudioMicrophone }o--|| AudioChannel : channelId
+  StudioMicrophone }o--o| StudioPerson : personId
 
   Scene ||--o{ SceneElement : elements
   Scene ||--o{ SceneGroup : groups
@@ -46,6 +55,7 @@ flowchart TB
   Project --> AudioMixer
   Project --> Transitions["transitions[]"]
   Project --> History["history session"]
+  Project --> Studio["studio room cameras people microphones"]
 
   Scenes --> Scene
   Scene --> Elements["elements[]"]
@@ -73,7 +83,7 @@ flowchart LR
   UI["UI components"] --> Session["studioSession store"]
   Session -->|"actions"| Service["createStudioService"]
   Service -->|"commands"| Project["Project + EditorState"]
-  Service -->|"toProjectFile"| ProjectFile["ProjectFile formatVersion 4"]
+  Service -->|"toProjectFile"| ProjectFile["ProjectFile formatVersion 5"]
   ProjectFile -->|"parseProjectFile"| Service
   ProjectFile --> Repository["SceneRepository"]
 ```
@@ -98,42 +108,45 @@ sequenceDiagram
   participant User
   participant Editor as studioSession
   participant Project as Project
-  participant SceneA as Scene A
-  participant Trans as Transition
-  participant SceneB as Scene B
+  participant Pixi as Pixi preview
+  participant Bridge as Bridge
 
-  User->>Editor: request switch to Scene B
-  Editor->>Project: resolve defaultTransitionId or edge
-  Project->>SceneA: play animations.onExit media if set
-  Project->>Trans: run Transition type/duration/easing
-  Project->>SceneB: play animations.onEnter media if set
+  User->>Editor: edit Scene B
+  Editor->>Project: Scene B settings.defaultTransitionId
   Editor->>Editor: activeSceneId = Scene B
+  Editor->>Pixi: cut or fade in the preview
+  User->>Bridge: Scene B on Program (program.setScene)
+  Bridge->>Project: the same defaultTransitionId, from its copy
+  Bridge->>Bridge: cut or fade on Program
+  Bridge-->>Editor: session.state.programSceneId
 ```
 
 Notes:
 
+- The edited scene and the scene on Program are two different things. Editing Scene B does not change Program.
+- The transition belongs to the scene that comes in. Only cut and fade have a player, in the preview and in Bridge. `dissolve`, `slide` and `zoom` exist in the model and play as a cut.
 - `Transition` = inter-scene effect from `Project.transitions[]`.
-- `SceneAnimation` = GIF/video asset on enter/exit — not the same model as `Transition`.
+- `SceneAnimation` = GIF/video asset on enter/exit, not the same model as `Transition`. Nothing plays it yet: `animations.onEnter` and `onExit` are only stored.
 
 ## 5. Undo / Redo flow
 
 ```mermaid
 flowchart LR
   UI["Editor action"] --> Cmd["History command"]
-  Cmd --> Apply["Apply forward patch to Project"]
-  Apply --> Push["Push inverse to history.past"]
+  Cmd --> Apply["Commit the new Project"]
+  Apply --> Push["Push both snapshots to history.past"]
   Push --> Clear["Clear history.future"]
 
   Undo["undo"] --> Past["Pop history.past"]
-  Past --> Inv["Apply inverse patch"]
+  Past --> Inv["Restore the inverse snapshot"]
   Inv --> Future["Push to history.future"]
 
   Redo["redo"] --> Fut["Pop history.future"]
-  Fut --> Fwd["Apply forward patch"]
+  Fut --> Fwd["Restore the forward snapshot"]
   Fwd --> Past2["Push to history.past"]
 ```
 
-History is session-scoped on `Project.history` and omitted from `ProjectFile`.
+History is session-scoped on `Project.history` and omitted from `ProjectFile`. An entry holds two whole snapshots (document, active scene, selection), named `patch.forward` and `patch.inverse`. It is not a list of changed fields.
 
 ## 6. Hand play to the one graph
 

@@ -1,6 +1,6 @@
 # Ustawienia poza edytorem
 
-Katalog pól, których nie da się zmienić w edytorze warstw. Porównanie: OBS Studio (Stream, Output, Audio, Video, Hotkeys, Advanced) i vMix (Streaming Quality, szyny audio, opóźnienie wyjścia). Z OBS i vMix dochodzą propozycje oznaczone **Propozycja**. Reszta jest w issue Linear FR-02–FR-20.
+Katalog pól, których nie da się zmienić w edytorze warstw. Porównanie: OBS Studio (Stream, Output, Audio, Video, Hotkeys, Advanced) i vMix (Streaming Quality, szyny audio, opóźnienie wyjścia). Z OBS i vMix dochodzą propozycje oznaczone **Propozycja**. Reszta jest w issue Linear FR-02–FR-20. Stan sprawdzony w kodzie 25 grudnia 2026.
 
 Z katalogu wypadły kontrolki, które edytor już ma: nazwa projektu i sceny, kolejność, widoczność, blokada i grupa warstw, transformacja i kadr, tekst, kształt, obraz, dopasowanie ekranu i kamery, odtwarzanie wideo i animacji, przeglądarka (adres, zoom, odświeżanie, dźwięk karty) oraz miks kanału (głośność, wzmocnienie, mute, solo, balans, monitoring, przesunięcie, equalizer, kompresor, limiter, bramka, presety, mikrofony z przeglądarki, szyna nakładek).
 
@@ -25,48 +25,48 @@ Kolejność idzie od tego, co operator ustawia przed startem, do pól, które zw
 
 Zerwanie Bridge zostawia wartości w pliku i chowa pola `Po Bridge`.
 
-**Wdrożenie** mówi, czy skutek da się uzyskać na kodzie studia z tego repozytorium. To osobna oś od **Dostępu**: pole może być „od razu” w dokumencie i jednocześnie czekać na przebudowę potoku.
+**Wdrożenie** mówi, jak jest dziś w kodzie. To osobna oś od **Dostępu**.
 
-- `Działa` — mechanizm już chodzi. Zostaje wystawić go w oknie albo pod skrót.
-- `Od razu` — skutek da się dopiąć do podglądu, dokumentu albo istniejącej komendy, bez potoku Bridge.
-- `Przebudowa` — skutek wymaga nowego potoku. Sam zapis w pliku go nie uruchamia.
+- `Działa` — operator może tego użyć, a skutek jest prawdziwy.
+- `Nieczynne` — pole widać w Opcjach jako wyłączone, żeby było wiadomo, czego brakuje. Spis tych pól jest w `components/studio-top-bar/studio-option-catalog.ts`.
+- `Nie ma` — nie ma nawet pola.
 
-Podgląd czyta wymiary kanwy i rysuje `SceneBackground`. Ekran ma żywy strumień `getDisplayMedia`, mikrofon przeglądarki jest w inspektorze. `updateProject` zapisuje ustawienia wideo i audio. Pasek trzyma `bridgeOnline` na `false`. Nie ma klienta RTMP, kodera, nagrywania programu ani odczytu procesu. `AudioContext` startuje bez częstotliwości z projektu. `syncOffsetMs` jest w mikserze i graf go nie stosuje. Kamera w Pixi jest placeholderem, żywy obraz ma tylko ekran.
+Pola, które działają, mają własne komponenty: `StudioTransmissionSection.vue`, `StudioOutputFormatSection.vue`, `StudioReadoutSection.vue`, `StudioRecordingSection.vue`. Sekcje Transmisja, Urządzenia, Odczyt i Połączenie są ukryte bez Bridge (`bridge-section-availability.ts`). Opcje mają też sekcję Wygląd (motyw jasny i ciemny).
 
 ## 1. Transmisja
 
-Pola z [STU-8](https://linear.app/moonbase-systems/issue/STU-8/fr-02-ustawienia-transmisji-w-dokumencie), uzupełnione o koder z OBS i vMix. Zapis nie otwiera połączenia. Start jest w sterowaniu.
+Pola z [STU-8](https://linear.app/moonbase-systems/issue/STU-8/fr-02-ustawienia-transmisji-w-dokumencie), uzupełnione o koder z OBS i vMix. Zapis nie otwiera połączenia. Start jest w sterowaniu. Zmiana w trakcie transmisji działa od następnego startu.
 
 ### Cel
 
-| Właściwość  | Typ   | Zakres                                    | Domyślnie | Dostęp  | Wdrożenie                                                             |
-| ----------- | ----- | ----------------------------------------- | --------- | ------- | --------------------------------------------------------------------- |
-| `target`    | enum  | `custom`, `twitch`, `youtube`, `kick`     | `custom`  | Od razu | Przebudowa. Nie ma modelu celu ani listy ingestów.                    |
-| `serverUrl` | tekst | adres RTMP, na przykład `rtmp://host/app` | pusty     | Od razu | Przebudowa. Brak klienta RTMP, który by ten adres otworzył.           |
-| `streamKey` | tekst | klucz z panelu platformy                  | pusty     | Od razu | Przebudowa. Brak klienta RTMP. Klucz zostaje poza podglądem i logiem. |
+| Właściwość  | Typ   | Zakres                                          | Domyślnie | Dostęp  | Wdrożenie                                                                                                                         |
+| ----------- | ----- | ----------------------------------------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `target`    | enum  | `custom`, `youtube`, `twitch`                   | `custom`  | Od razu | Działa. Podpowiada adres. Kick nie ma na liście: można wpisać jego adres jako własny serwer.                                      |
+| `serverUrl` | tekst | adres `rtmp://` albo `rtmps://`, do 2048 znaków | pusty     | Od razu | Działa (`destination.url`). Klucza nie wpisuje się w adres.                                                                       |
+| `streamKey` | tekst | klucz z panelu platformy                        | pusty     | Od razu | Działa. Domyślnie ukryty. Jest w pliku projektu i w paczce `.moonbase`, więc paczki z prawdziwym kluczem nie wolno oddawać innym. |
 
 `custom` to własny serwer RTMP. Dla platformy z listy `serverUrl` można wypełnić z wybranego ingestu, a operator i tak może go nadpisać. Klucz nie wchodzi do podglądu ani do logu sesji.
 
 ### Jakość
 
-| Właściwość             | Typ          | Zakres                     | Domyślnie | Dostęp  | Wdrożenie                                                                              |
-| ---------------------- | ------------ | -------------------------- | --------- | ------- | -------------------------------------------------------------------------------------- |
-| `videoBitrateKbps`     | liczba, kb/s | 1…20000                    | 6000      | Od razu | Przebudowa. Nic w studiu nie koduje obrazu.                                            |
-| `frameRate`            | liczba, kl/s | zgodne z kanwą albo niższe | 30        | Od razu | Przebudowa. To klatki strumienia. Sufit przechwycenia ekranu jest osobno, przy kanwie. |
-| `enforceServiceLimits` | bool         | tak / nie                  | tak       | Od razu | Przebudowa. Nie ma sufitów platform ani kodera, który by je zastosował.                |
-| `rateControl`          | enum         | `cbr`                      | `cbr`     | Od razu | Przebudowa. Wartość jest jedna i nie ma kodera, który trzymałby CBR.                   |
-| `keyframeIntervalSec`  | liczba, s    | 1–4                        | 2         | Od razu | Przebudowa. Interwał należy do kodera.                                                 |
+| Właściwość             | Typ          | Zakres                     | Domyślnie | Dostęp  | Wdrożenie                                                                          |
+| ---------------------- | ------------ | -------------------------- | --------- | ------- | ---------------------------------------------------------------------------------- |
+| `videoBitrateKbps`     | liczba, kb/s | 100…100000                 | 4500      | Od razu | Działa (`video.bitrateKbps`).                                                      |
+| `frameRate`            | liczba, kl/s | zgodne z kanwą albo niższe | 30        | Od razu | Działa. Osobnego pola nie ma: strumień bierze klatki z formatu wyjścia (sekcja 2). |
+| `enforceServiceLimits` | bool         | tak / nie                  | tak       | Od razu | Nieczynne, pole widać jako wyłączone. Limity usług zna tylko kreator.              |
+| `rateControl`          | enum         | `cbr`                      | `cbr`     | Od razu | Nieczynne, pole widać jako wyłączone. Zawsze CBR.                                  |
+| `keyframeIntervalSec`  | liczba, s    | 0,5–20                     | 2         | Od razu | Działa.                                                                            |
 
-`cbr` trzyma stały bitrate, którego wymagają Twitch, YouTube i Kick. Interwał klatek kluczowych 2 s jest wspólnym wymaganiem tych platform. `enforceServiceLimits` obcina bitrate do sufitu wybranego `target`.
+`cbr` trzyma stały bitrate, którego wymagają Twitch, YouTube i Kick. Interwał klatek kluczowych 2 s jest wspólnym wymaganiem tych platform.
 
 ### Koder
 
-| Właściwość      | Typ  | Zakres                                                  | Domyślnie                        | Dostęp    | Wdrożenie                                          |
-| --------------- | ---- | ------------------------------------------------------- | -------------------------------- | --------- | -------------------------------------------------- |
-| `encoder`       | enum | `auto`, `x264`, `nvenc`, `amf`, `qsv`, `videotoolbox`   | `auto`                           | Po Bridge | Przebudowa. Lista koderów jest na maszynie Bridge. |
-| `encoderPreset` | enum | `ultrafast`…`slow` dla x264; preset jakości dla sprzętu | `veryfast` / odpowiednik jakości | Po Bridge | Przebudowa. Preset idzie razem z koderem Bridge.   |
+| Właściwość      | Typ  | Zakres                                                  | Domyślnie                        | Dostęp    | Wdrożenie                                                                                         |
+| --------------- | ---- | ------------------------------------------------------- | -------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `encoder`       | enum | `auto` albo identyfikator z listy Bridge                | `auto`                           | Po Bridge | Działa. Lista przychodzi z Bridge i zawiera tylko kodery, które przeszły próbę na tym komputerze. |
+| `encoderPreset` | enum | `ultrafast`…`slow` dla x264; preset jakości dla sprzętu | `veryfast` / odpowiednik jakości | Po Bridge | Nieczynne, pole widać jako wyłączone.                                                             |
 
-`auto` bierze pierwszy koder sprzętowy, a w razie braku schodzi na x264. Lista koderów zależy od maszyny, na której stoi Bridge, dlatego wybór czeka na sesję.
+`auto` bierze pierwszy koder z listy Bridge. Lista koderów zależy od maszyny, na której stoi Bridge, dlatego wybór czeka na sesję.
 
 ### Automatyczna konfiguracja
 
@@ -86,88 +86,88 @@ Zastosowanie to jedna komenda (`applyAutoSetup`) i jeden krok historii: profil w
 
 ### Kanwa
 
-Źródło: model `ProjectVideoSettings`. Podgląd czyta te liczby, edytor ich nie wystawia. Kanwa jest ramką kompozycji. Warstwy układają się w tych wymiarach.
+Źródło: `settings.outputProfile` ([output-frame.md](./architecture/output-frame.md)). Kanwa jest ramką kompozycji. Warstwy układają się w tych wymiarach.
 
-| Właściwość  | Typ          | Zakres | Domyślnie | Dostęp  | Wdrożenie                                                                                                                                                                                   |
-| ----------- | ------------ | ------ | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `width`     | liczba, px   | > 0    | 1920      | Od razu | Od razu. `updateProject` zapisuje szerokość, ramka podglądu liczy z niej proporcje. Render Pixi trzeba odpalić także przy zmianie `settings.video`, bo dziś idzie tylko przy zmianie sceny. |
-| `height`    | liczba, px   | > 0    | 1080      | Od razu | Od razu. Tak samo jak `width`.                                                                                                                                                              |
-| `frameRate` | liczba, kl/s | > 0    | 30        | Od razu | Od razu jako sufit klatek `getDisplayMedia`. Kompozycja rysuje się w takt przeglądarki.                                                                                                     |
+| Właściwość  | Typ          | Zakres | Domyślnie | Dostęp  | Wdrożenie                                           |
+| ----------- | ------------ | ------ | --------- | ------- | --------------------------------------------------- |
+| `width`     | liczba, px   | > 0    | 1920      | Od razu | Działa. Format wyjścia: preset albo własne wymiary. |
+| `height`    | liczba, px   | > 0    | 1080      | Od razu | Działa. Tak samo jak `width`.                       |
+| `frameRate` | liczba, kl/s | > 0    | 30        | Od razu | Działa. Tempo Programu i obu nagrań.                |
 
 ### Rozdzielczość wyjścia
 
-**Propozycja** z OBS (Output / Scaled Resolution) i vMix (Encode Size). Osobna od kanwy, żeby 1080p w edytorze mogło zejść do 720p na strumieniu. Skutek na obrazie programu jest po Bridge. Wartość zapisuje się wcześniej.
+**Propozycja** z OBS (Output / Scaled Resolution) i vMix (Encode Size). Osobna od kanwy, żeby 1080p w edytorze mogło zejść do 720p na strumieniu. Tego podziału nie wprowadzono: do zejścia na 720p służy zmiana formatu albo kreator, który skaluje też sceny.
 
-| Właściwość     | Typ        | Zakres               | Domyślnie      | Dostęp  | Wdrożenie                                                               |
-| -------------- | ---------- | -------------------- | -------------- | ------- | ----------------------------------------------------------------------- |
-| `outputWidth`  | liczba, px | > 0, proporcje kanwy | równe `width`  | Od razu | Przebudowa. Podgląd zna tylko kanwę. Skala wyjścia jest krokiem kodera. |
-| `outputHeight` | liczba, px | > 0, proporcje kanwy | równe `height` | Od razu | Przebudowa. Tak samo jak `outputWidth`.                                 |
+| Właściwość     | Typ        | Zakres               | Domyślnie      | Dostęp  | Wdrożenie                                                                             |
+| -------------- | ---------- | -------------------- | -------------- | ------- | ------------------------------------------------------------------------------------- |
+| `outputWidth`  | liczba, px | > 0, proporcje kanwy | równe `width`  | Od razu | Nie ma. Projekt ma jedną ramkę: kompozycja, strumień i nagranie mają ten sam rozmiar. |
+| `outputHeight` | liczba, px | > 0, proporcje kanwy | równe `height` | Od razu | Nie ma. Tak samo jak `outputWidth`.                                                   |
 
 ### Kolor
 
 `colorSpace` jest w modelu projektu. Format i zakres to **propozycja** z OBS Advanced. Dotyczą kodera RTMP, nie podglądu w przeglądarce. `partial` to zakres ograniczony, którego oczekują Twitch, YouTube i Kick. `full` rozjaśnia czerń i biel, gdy odbiorca też czyta pełny zakres.
 
-| Właściwość    | Typ   | Zakres                 | Domyślnie | Dostęp  | Wdrożenie                                                                                  |
-| ------------- | ----- | ---------------------- | --------- | ------- | ------------------------------------------------------------------------------------------ |
-| `colorSpace`  | tekst | dowolny identyfikator  | puste     | Od razu | Pole jest w pliku i podgląd go nie czyta. Skutek na obrazie programu to przebudowa kodera. |
-| `colorFormat` | enum  | `NV12`, `I420`, `I444` | `NV12`    | Od razu | Przebudowa. Format należy do ramki kodera.                                                 |
-| `colorRange`  | enum  | `partial`, `full`      | `partial` | Od razu | Przebudowa. Zakres należy do ramki kodera.                                                 |
+| Właściwość    | Typ   | Zakres                 | Domyślnie | Dostęp  | Wdrożenie                                                                       |
+| ------------- | ----- | ---------------------- | --------- | ------- | ------------------------------------------------------------------------------- |
+| `colorSpace`  | tekst | dowolny identyfikator  | puste     | Od razu | Nieczynne, pole widać jako wyłączone. Wartość jest w pliku, nikt jej nie czyta. |
+| `colorFormat` | enum  | `NV12`, `I420`, `I444` | `NV12`    | Od razu | Nieczynne, pole widać jako wyłączone.                                           |
+| `colorRange`  | enum  | `partial`, `full`      | `partial` | Od razu | Nieczynne, pole widać jako wyłączone.                                           |
 
 ## 3. Urządzenia
 
-Lista pochodzi z Bridge. Definicja źródła (nazwa, typ, włączenie) zostaje w dokumencie. Wybór fizycznego urządzenia czeka na sesję.
+Sekcja Urządzenia w Opcjach pokazuje listę urządzeń Bridge. Wybór urządzenia jest w inspektorze źródła. Lista pochodzi z Bridge. Definicja źródła (nazwa, typ, włączenie) zostaje w dokumencie. Wybór fizycznego urządzenia czeka na sesję.
 
 ### Mikrofon programu
 
-[STU-29](https://linear.app/moonbase-systems/issue/STU-29/fr-16-miks-programu). Inspektor już wybiera mikrofon przeglądarki do podglądu. To pole jest wejściem miksu programu w Bridge. Utrata mikrofonu nie zatrzymuje obrazu.
+[STU-29](https://linear.app/moonbase-systems/issue/STU-29/fr-16-miks-programu). Utrata mikrofonu nie zatrzymuje obrazu.
 
-| Właściwość           | Typ   | Zakres                       | Domyślnie | Dostęp    | Wdrożenie                                                                                                        |
-| -------------------- | ----- | ---------------------------- | --------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
-| `programMicDeviceId` | tekst | wejście audio z listy Bridge | puste     | Po Bridge | Przebudowa. Mikrofon podglądu już działa przez `getUserMedia` w inspektorze. To pole jest wejściem miksu Bridge. |
+| Właściwość           | Typ   | Zakres                       | Domyślnie | Dostęp    | Wdrożenie                                                                                  |
+| -------------------- | ----- | ---------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------ |
+| `programMicDeviceId` | tekst | wejście audio z listy Bridge | puste     | Po Bridge | Nieczynne tutaj. Mikrofony dodaje się pod listą scen jako źródła, z listy urządzeń Bridge. |
 
 ### Kamera
 
 [STU-26](https://linear.app/moonbase-systems/issue/STU-26/fr-04-zrodla-na-programie), [STU-65](https://linear.app/moonbase-systems/issue/STU-65/linux-kamera-v4l2). Źródło kamery na scenie 2D. Lista urządzeń przychodzi z Bridge. Na Linuxie `deviceId` to ścieżka `/dev/v4l/by-id/...`. Brak urządzenia jest błędem źródła, program jedzie dalej.
 
-| Właściwość           | Typ   | Zakres                                        | Domyślnie | Dostęp    | Wdrożenie                                                                              |
-| -------------------- | ----- | --------------------------------------------- | --------- | --------- | -------------------------------------------------------------------------------------- |
-| `deviceId`           | tekst | pozycja z listy kamer Bridge                  | puste     | Po Bridge | Przebudowa. Model ma `deviceId`, Pixi rysuje placeholder. Żywego obrazu kamery nie ma. |
-| `audioInputDeviceId` | tekst | wejście audio tej kamery albo osobny mikrofon | puste     | Po Bridge | Przebudowa. To dźwięk kamery z Bridge. Mikrofon przeglądarki jest osobną ścieżką.      |
+| Właściwość           | Typ   | Zakres                                        | Domyślnie | Dostęp    | Wdrożenie                                                                                                                          |
+| -------------------- | ----- | --------------------------------------------- | --------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `deviceId`           | tekst | pozycja z listy kamer Bridge                  | puste     | Po Bridge | Działa w inspektorze warstwy kamery: lista z Bridge, a bez niego z przeglądarki. Pole w Opcjach (`cameraDeviceId`) jest nieczynne. |
+| `audioInputDeviceId` | tekst | wejście audio tej kamery albo osobny mikrofon | puste     | Po Bridge | Nieczynne. Dźwięk kamery dodaje się jako osobny mikrofon.                                                                          |
 
 ### Ekran
 
 [STU-26](https://linear.app/moonbase-systems/issue/STU-26/fr-04-zrodla-na-programie), [STU-66](https://linear.app/moonbase-systems/issue/STU-66/linux-ekran-przez-portal-screencast-i-pipewire). `captureTarget` jest wskazówką w dokumencie. Konkretny ekran wybiera się z listy. `restoreToken` pomija dialog zgody przy kolejnej sesji na Linuxie.
 
-| Właściwość      | Typ   | Zakres                         | Domyślnie | Dostęp    | Wdrożenie                                                                                            |
-| --------------- | ----- | ------------------------------ | --------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| `captureTarget` | enum  | `display`, `window`            | `display` | Od razu   | Od razu jako zapis w `ScreenSourceSettings`. `getDisplayMedia` i tak otwiera własny wybór operatora. |
-| `displayId`     | tekst | ekran albo okno z listy Bridge | puste     | Po Bridge | Przebudowa. Żywy ekran w studiu to strumień trzymany przy inspektorze, nie `displayId`.              |
-| `restoreToken`  | tekst | token portalu, tylko Linux     | pusty     | Po Bridge | Przebudowa. Token portalu należy do Bridge na Linuxie.                                               |
+| Właściwość      | Typ   | Zakres                         | Domyślnie | Dostęp    | Wdrożenie                                                                       |
+| --------------- | ----- | ------------------------------ | --------- | --------- | ------------------------------------------------------------------------------- |
+| `captureTarget` | enum  | `display`, `window`            | `display` | Od razu   | Działa w inspektorze warstwy ekranu. Bridge przechwytuje ekran albo jedno okno. |
+| `displayId`     | tekst | ekran albo okno z listy Bridge | puste     | Po Bridge | Działa w inspektorze warstwy ekranu, z listy Bridge.                            |
+| `restoreToken`  | tekst | token portalu, tylko Linux     | pusty     | Po Bridge | Nieczynne. Bridge na Linuksie nie przechwytuje jeszcze ekranu.                  |
 
 ## 4. Sterowanie
 
 Akcje, nie pola dokumentu. [STU-19](https://linear.app/moonbase-systems/issue/STU-19/fr-03-sterowanie-transmisja). Wszystkie `Po Bridge`. Przycisk pokazuje stan zgłoszony przez Bridge (`connected` albo `error`), nie samo kliknięcie.
 
-| Akcja              | Skutek                                                           | Wdrożenie                                                                                                 |
-| ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Start              | Publikuje Program Output i miks na `serverUrl` oraz `streamKey`. | Przebudowa. Przycisk Stream jest na pasku, `bridgeOnline` stoi na `false`, wywołania publikacji nie ma.   |
-| Pauza              | Rozłącza publikację, zostawia proces i projekt.                  | Przebudowa. Nie ma sesji publikacji, którą da się rozłączyć.                                              |
-| Wznowienie         | Łączy się tym samym adresem i kluczem.                           | Przebudowa. Wraz ze startem.                                                                              |
-| Stop               | Zostawia proces i dokument. Adres i klucz zostają.               | Przebudowa. Wraz ze startem.                                                                              |
-| Przełączenie sceny | Zmienia kompozycję programu bez zrywania RTMP.                   | Zmiana sceny w edytorze działa (`setActiveScene`). Przełączenie programu bez zrywania RTMP to przebudowa. |
+| Akcja              | Skutek                                                           | Wdrożenie                                                                         |
+| ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Start              | Publikuje Program Output i miks na `serverUrl` oraz `streamKey`. | Działa. Przycisk Stream na pasku.                                                 |
+| Pauza              | Rozłącza publikację, zostawia proces i projekt.                  | Nie ma, celowo. Rozłączenie RTMP kończy transmisję u widzów na Twitchu i YouTube. |
+| Wznowienie         | Łączy się tym samym adresem i kluczem.                           | Działa po błędzie RTMP albo po pauzie wywołanej przez innego klienta Bridge.      |
+| Stop               | Zostawia proces i dokument. Adres i klucz zostają.               | Działa.                                                                           |
+| Przełączenie sceny | Zmienia kompozycję programu bez zrywania RTMP.                   | Działa: przycisk PGM, dwuklik nazwy, menu sceny, skróty i pulpit realizatora.     |
 
 ## 5. Odczyt
 
 [STU-18](https://linear.app/moonbase-systems/issue/STU-18/fr-17-panel-monitorowania), [STU-31](https://linear.app/moonbase-systems/issue/STU-31/fr-17-liczby-z-wykonania). Studio ich nie wpisuje. Brak pomiaru zostaje pustym polem. Dostęp: `Po Bridge`.
 
-| Odczyt            | Jednostka                    | Źródło        | Wdrożenie                                                          |
-| ----------------- | ---------------------------- | ------------- | ------------------------------------------------------------------ |
-| Jakość połączenia | skala zgłoszona przez Bridge | stan RTMP     | Przebudowa. Nie ma sesji RTMP, z której da się wziąć skalę.        |
-| Bitrate           | kb/s                         | postęp FFmpeg | Przebudowa. Nie ma postępu FFmpeg.                                 |
-| FPS renderu       | kl/s                         | proces Bridge | Przebudowa. Podgląd w przeglądarce ma własny takt, to inna liczba. |
-| Opóźnienie        | ms                           | postęp FFmpeg | Przebudowa. Nie ma postępu FFmpeg.                                 |
-| CPU               | procent                      | proces        | Przebudowa. Studio nie czyta procesu Bridge.                       |
-| Pamięć            | MB                           | proces        | Przebudowa. Studio nie czyta procesu Bridge.                       |
+| Odczyt            | Jednostka                    | Źródło        | Wdrożenie                                                                                                                            |
+| ----------------- | ---------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Jakość połączenia | skala zgłoszona przez Bridge | stan RTMP     | Nieczynne w Opcjach. Pasek nad planem w widoku Studio ma słowo o łączu (`broadcast-strip-view.ts`): stabilne, niestabilne, utracone. |
+| Bitrate           | kb/s                         | postęp FFmpeg | Działa, z wykresem z ostatniej minuty.                                                                                               |
+| FPS renderu       | kl/s                         | proces Bridge | Działa. Obok jest wartość docelowa.                                                                                                  |
+| Opóźnienie        | ms                           | postęp FFmpeg | Nieczynne. Bridge go nie mierzy.                                                                                                     |
+| CPU               | procent                      | proces        | Działa.                                                                                                                              |
+| Pamięć            | MB                           | proces        | Działa.                                                                                                                              |
 
 ## 6. Dźwięk
 
@@ -175,59 +175,59 @@ Akcje, nie pola dokumentu. [STU-19](https://linear.app/moonbase-systems/issue/ST
 
 **Propozycja** z OBS (Audio Bitrate) i vMix (Audio Bit Rate). Linear mówi o jednym bitrate transmisji. To pole jest osobno od wideo. 160 kb/s to sufit Twitcha dla AAC. vMix przyjmuje od 64 kb/s.
 
-| Właściwość         | Typ          | Zakres | Domyślnie | Dostęp  | Wdrożenie                                                          |
-| ------------------ | ------------ | ------ | --------- | ------- | ------------------------------------------------------------------ |
-| `audioBitrateKbps` | liczba, kb/s | 64–320 | 160       | Od razu | Przebudowa. Bitrate AAC należy do kodera, graf podglądu go nie ma. |
-| `audioCodec`       | enum         | `aac`  | `aac`     | Od razu | Przebudowa. Kodek należy do kodera.                                |
+| Właściwość         | Typ          | Zakres | Domyślnie | Dostęp  | Wdrożenie                                         |
+| ------------------ | ------------ | ------ | --------- | ------- | ------------------------------------------------- |
+| `audioBitrateKbps` | liczba, kb/s | 32–512 | 160       | Od razu | Działa, w sekcji Transmisja.                      |
+| `audioCodec`       | enum         | `aac`  | `aac`     | Od razu | Nieczynne, pole widać jako wyłączone. Zawsze AAC. |
 
 ### Format sygnału
 
-Źródło: model `ProjectAudioSettings`. Brak kontrolki w edytorze.
+Źródło: model `ProjectAudioSettings`.
 
-| Właściwość   | Typ        | Zakres           | Domyślnie | Dostęp  | Wdrożenie                                                                                                                                                                                                           |
-| ------------ | ---------- | ---------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sampleRate` | liczba, Hz | 44100 albo 48000 | 48000     | Od razu | Liczba jest w `ProjectAudioSettings` i da się ją zapisać przez `updateProject`. `AudioContext` startuje bez niej, więc przeglądarka zostawia własną częstotliwość. Pewny skutek na strumieniu to przebudowa kodera. |
-| `channels`   | liczba     | 1 albo 2         | 2         | Od razu | Liczba jest w modelu. Graf nie ustawia `channelCount`. Mono na wyjściu to przebudowa grafu.                                                                                                                         |
+| Właściwość   | Typ        | Zakres           | Domyślnie | Dostęp  | Wdrożenie                                                      |
+| ------------ | ---------- | ---------------- | --------- | ------- | -------------------------------------------------------------- |
+| `sampleRate` | liczba, Hz | 44100 albo 48000 | 48000     | Od razu | Nieczynne, pole widać jako wyłączone. Bridge miksuje w 48 kHz. |
+| `channels`   | liczba     | 1 albo 2         | 2         | Od razu | Nieczynne, pole widać jako wyłączone. Miks jest stereo.        |
 
 ### Wyjście odsłuchu
 
 **Propozycja** z OBS (Audio Monitoring Device). Monitoring kanału jest już w inspektorze. Tu wybiera się urządzenie, na które ten odsłuch idzie.
 
-| Właściwość        | Typ                      | Zakres                     | Domyślnie         | Dostęp    | Wdrożenie                                                     |
-| ----------------- | ------------------------ | -------------------------- | ----------------- | --------- | ------------------------------------------------------------- |
-| `monitorDeviceId` | identyfikator urządzenia | lista wyjść audio z Bridge | wyjście systemowe | Po Bridge | Przebudowa. Odsłuch idzie na domyślne wyjście `AudioContext`. |
+| Właściwość        | Typ                      | Zakres                     | Domyślnie         | Dostęp    | Wdrożenie                                                                                                                           |
+| ----------------- | ------------------------ | -------------------------- | ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `monitorDeviceId` | identyfikator urządzenia | lista wyjść audio z Bridge | wyjście systemowe | Po Bridge | Działa, gdy Bridge podaje listę wyjść. Kto gra odsłuch: [audio-engine.md](./architecture/audio-engine.md#who-plays-the-headphones). |
 
 ### Opóźnienie względem obrazu
 
 **Propozycja** z vMix (External Output → Audio Delay). Przesunięcie kanału jest już w inspektorze. To pole przesuwa cały miks względem obrazu programu. Dodatnia wartość opóźnia dźwięk, gdy głos wyprzedza usta.
 
-| Właściwość            | Typ        | Zakres     | Domyślnie | Dostęp  | Wdrożenie                                                                                                                                                                 |
-| --------------------- | ---------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `programAudioDelayMs` | liczba, ms | −1000…1000 | 0         | Od razu | Przebudowa grafu. `syncOffsetMs` kanału silnik przeglądarki pomija, a Bridge stosuje na programie (0…1000 ms). Opóźnienie całego miksu to osobny stopień, którego nie ma. |
+| Właściwość            | Typ        | Zakres     | Domyślnie | Dostęp  | Wdrożenie                                                                                                                                        |
+| --------------------- | ---------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `programAudioDelayMs` | liczba, ms | −1000…1000 | 0         | Od razu | Nieczynne, pole widać jako wyłączone. Opóźnienie jednego kanału (`syncOffsetMs`) działa na Programie, od 0 do 1000 ms. Wartość ujemna gra jak 0. |
 
 ## 7. Nagranie
 
 Lokalne nagranie idzie przez `MediaRecorder` w tej przeglądarce, bez Bridge. Z Bridge, który ma flagę `recording` (kontrakt 1.9), przycisk Record nagrywa Program do pliku MKV w folderze Bridge: folder wybiera Bridge (`--recording-dir`), żadna komenda nie niesie ścieżki, a poniższe ustawienia Pliku dotyczą tylko nagrania lokalnego. Od kontraktu 1.13 zakładka Nagranie pokazuje u góry odczyt nagrania Bridge (stan, folder, plik, rozmiar, wolne miejsce, klatki na sekundę, prędkość, pominięte klatki, dodaną ciszę i odrzucony dźwięk, tylko w czasie nagrywania) oraz przycisk Otwórz folder (flaga `recording_open_folder`, tylko Windows). Przycisk nie niesie ścieżki, a odmowa (folder powstaje przy pierwszym nagraniu) ma własny komunikat pod przyciskiem. Wiersz `recordingPath` jest wtedy ukryty. Kategoria Plik w zakładce Nagranie ustawia jakość, kontener i nazwę. Katalog, `mkv`, `mov`, nadpisywanie i koder sprzętowy zostają przy Bridge.
 
-| Właściwość             | Typ          | Zakres                                   | Domyślnie                | Dostęp    | Wdrożenie                                                                       |
-| ---------------------- | ------------ | ---------------------------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------- |
-| `quality`              | enum         | `low`, `standard`, `high`, `veryHigh`    | `standard`               | Od razu   | Działa. Bitrate wideo skaluje się liczbą pikseli kadru. Audio zostaje 128 kb/s. |
-| `recordingPath`        | ścieżka      | katalog zapisu na maszynie Bridge        | katalog domowy operatora | Po Bridge | Wyłączone. Wybór katalogu czeka na Bridge.                                      |
-| `container`            | enum         | `auto`, `webm`, `mp4`                    | `auto`                   | Od razu   | Działa. Lista jest obcięta do typów, które zgłasza `MediaRecorder`.             |
-| `filenamePattern`      | tekst        | `{name}` `{date}` `{time}` i części daty | `{name}-{date}-{time}`   | Od razu   | Działa. Rozszerzenie dokłada kontener.                                          |
-| `overwrite`            | bool         | tak / nie                                | nie                      | Od razu   | Przebudowa. Wraz z koderem Bridge.                                              |
-| `recordingBitrateKbps` | liczba, kb/s | używane, gdy jakość nie jest presetem    | 15000                    | Od razu   | Przebudowa. Lokalnie bitrate wynika z presetu jakości.                          |
-| `recordingEncoder`     | enum         | te same kodery co transmisja             | `auto`                   | Po Bridge | Przebudowa. Ta sama lista koderów co transmisja, na maszynie Bridge.            |
+| Właściwość             | Typ          | Zakres                                   | Domyślnie                | Dostęp    | Wdrożenie                                                                                                |
+| ---------------------- | ------------ | ---------------------------------------- | ------------------------ | --------- | -------------------------------------------------------------------------------------------------------- |
+| `quality`              | enum         | `low`, `standard`, `high`, `veryHigh`    | `standard`               | Od razu   | Działa. Bitrate wideo skaluje się liczbą pikseli kadru. Audio zostaje 128 kb/s.                          |
+| `recordingPath`        | ścieżka      | katalog zapisu na maszynie Bridge        | katalog domowy operatora | Po Bridge | Nie da się wybrać w Studiu. Bridge zapisuje w swoim folderze (`--recording-dir`), a przycisk go otwiera. |
+| `container`            | enum         | `auto`, `webm`, `mp4`                    | `auto`                   | Od razu   | Działa. Lista jest obcięta do typów, które zgłasza `MediaRecorder`.                                      |
+| `filenamePattern`      | tekst        | `{name}` `{date}` `{time}` i części daty | `{name}-{date}-{time}`   | Od razu   | Działa. Rozszerzenie dokłada kontener.                                                                   |
+| `overwrite`            | bool         | tak / nie                                | nie                      | Od razu   | Nieczynne, pole widać jako wyłączone.                                                                    |
+| `recordingBitrateKbps` | liczba, kb/s | używane, gdy jakość nie jest presetem    | 15000                    | Od razu   | Nieczynne. Lokalnie bitrate wynika z jakości.                                                            |
+| `recordingEncoder`     | enum         | te same kodery co transmisja             | `auto`                   | Po Bridge | Nieczynne, pole widać jako wyłączone.                                                                    |
 
 ## 8. Tło sceny
 
-Model `SceneBackground`. Renderer je rysuje, panelu nie ma.
+Model `SceneBackground`. Rysuje je podgląd i Bridge.
 
-| Właściwość | Typ                         | Zakres                   | Domyślnie | Dostęp  | Wdrożenie                                                                                       |
-| ---------- | --------------------------- | ------------------------ | --------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `kind`     | enum                        | `none`, `color`, `image` | `none`    | Od razu | Od razu. Pixi rysuje `SceneBackground` przy renderze sceny. Brakuje komendy, która zapisze tło. |
-| `color`    | kolor                       | gdy `kind` = `color`     | —         | Od razu | Od razu. Wraz z `kind`.                                                                         |
-| `assetId`  | identyfikator assetu obrazu | gdy `kind` = `image`     | —         | Od razu | Od razu. Renderer bierze adres assetu tą samą ścieżką co obraz warstwy.                         |
+| Właściwość | Typ                         | Zakres                   | Domyślnie | Dostęp  | Wdrożenie                                                             |
+| ---------- | --------------------------- | ------------------------ | --------- | ------- | --------------------------------------------------------------------- |
+| `kind`     | enum                        | `none`, `color`, `image` | `none`    | Od razu | Działa: Opcje → Tło sceny (`setSceneBackground`), dla aktywnej sceny. |
+| `color`    | kolor                       | gdy `kind` = `color`     | —         | Od razu | Działa. Wraz z `kind`.                                                |
+| `assetId`  | identyfikator assetu obrazu | gdy `kind` = `image`     | —         | Od razu | Działa. Lista obrazów z projektu.                                     |
 
 ### Przejście wejściowe
 
@@ -272,57 +272,55 @@ Skróty scen zmienia się w Opcje → Skróty (Backspace albo Delete w trakcie p
 
 Skróty globalne (Opcje → Skróty, „Skróty globalne (Bridge)”) przełączają te same sceny z dowolnego programu, także przy zamkniętym Studiu. Obsługuje je Bridge na Windows z cechą `global_hotkeys` (kontrakt 1.19) i to on je trzyma; Studio niczego z nich u siebie nie zapisuje. Domyślnie są wyłączone. Domyślnie: Ctrl+Alt+1…9 dla scen realizatora i Ctrl+Alt+Shift+1…9 dla scen z orbity. Potrzebny jest Ctrl, Alt albo Win (F13–F24 mogą stać same), a dozwolone klawisze to cyfry, litery, F1–F24 i klawiatura numeryczna. Zarejestrowany skrót zabiera klawisze innym programom; na polskiej klawiaturze prawy Alt to Ctrl+Alt. Skrót, który trzyma inny program, jest oznaczony w wierszu. Kombinacji, która jest właśnie zarejestrowana, system nie przekazuje przeglądarce, więc żeby przenieść ją do innego wiersza, trzeba najpierw wyłączyć przełącznik.
 
-### Brakuje w edytorze
+### Skróty dokumentu i warstw
 
-Akcja jest w menu, na liście albo na pasku. Klawisza nie ma. Proponowany skrót da się później podmienić w tym samym pliku wiązań.
+Te same akcje są w menu, na liście albo na pasku. Wiązania są w tym samym pliku. Skróty warstw nie działają w widoku Studio, bo warstw tam nie widać.
 
-| Akcja                           | Proponowany skrót                   | Dostęp  | Wdrożenie                                                   |
-| ------------------------------- | ----------------------------------- | ------- | ----------------------------------------------------------- |
-| Zapisz projekt                  | `mod`+S                             | Od razu | Od razu. `saveProject` już jest.                            |
-| Otwórz projekt                  | `mod`+O                             | Od razu | Od razu. `requestOpen` już jest.                            |
-| Usuń zaznaczoną warstwę         | Delete                              | Od razu | Od razu. `removeLayer` już jest.                            |
-| Duplikuj warstwę                | `mod`+D                             | Od razu | Od razu. `duplicateLayer` już jest.                         |
-| Nowa scena                      | `mod`+Shift+N                       | Od razu | Od razu. `createScene` już jest.                            |
-| Wycisz / włącz kanał audio      | `mod`+Shift+M                       | Od razu | Od razu. `updateAudioChannel` przyjmuje `muted`.            |
-| Pokaż / ukryj warstwę           | `mod`+Shift+H                       | Od razu | Od razu. `setLayerVisibility` już jest.                     |
-| Zablokuj / odblokuj warstwę     | `mod`+Shift+L                       | Od razu | Od razu. `setLayerLocked` już jest.                         |
-| Zaznacz wszystkie warstwy sceny | `mod`+A                             | Od razu | Od razu. `setSelectedLayers` już jest.                      |
-| Przesuń o 1 px                  | strzałki, gdy fokus jest na płótnie | Od razu | Od razu. `updateLayer` zmienia transform. Brakuje klawisza. |
-| Przesuń o 10 px                 | Alt+strzałki                        | Od razu | Od razu. Wraz z przesunięciem o 1 px.                       |
-| Na wierzch                      | `mod`+Shift+]                       | Od razu | Od razu. `moveLayerRelative` ma kierunek `top`.             |
-| Pod spód                        | `mod`+Shift+[                       | Od razu | Od razu. `moveLayerRelative` ma kierunek `bottom`.          |
-| Grupuj                          | `mod`+G                             | Od razu | Od razu. `createGroupFromElements` już jest.                |
-| Rozgrupuj                       | `mod`+Shift+G                       | Od razu | Od razu. `dissolveGroup` już jest.                          |
+| Akcja                           | Skrót                               | Dostęp  | Wdrożenie                                               |
+| ------------------------------- | ----------------------------------- | ------- | ------------------------------------------------------- |
+| Zapisz projekt                  | `mod`+S                             | Od razu | Działa                                                  |
+| Otwórz projekt                  | `mod`+O                             | Od razu | Działa                                                  |
+| Usuń zaznaczoną warstwę         | Delete                              | Od razu | Działa. W widoku Studio usuwa zaznaczony element planu. |
+| Duplikuj warstwę                | `mod`+D                             | Od razu | Działa                                                  |
+| Nowa scena                      | `mod`+Shift+N                       | Od razu | Działa                                                  |
+| Wycisz / włącz kanał audio      | `mod`+Shift+M                       | Od razu | Działa                                                  |
+| Pokaż / ukryj warstwę           | `mod`+Shift+H                       | Od razu | Działa                                                  |
+| Zablokuj / odblokuj warstwę     | `mod`+Shift+L                       | Od razu | Działa                                                  |
+| Zaznacz wszystkie warstwy sceny | `mod`+A                             | Od razu | Działa                                                  |
+| Przesuń o 1 px                  | strzałki, gdy fokus jest na płótnie | Od razu | Działa                                                  |
+| Przesuń o 10 px                 | Alt+strzałki                        | Od razu | Działa                                                  |
+| Na wierzch                      | `mod`+Shift+]                       | Od razu | Działa                                                  |
+| Pod spód                        | `mod`+Shift+[                       | Od razu | Działa                                                  |
+| Grupuj                          | `mod`+G                             | Od razu | Działa                                                  |
+| Rozgrupuj                       | `mod`+Shift+G                       | Od razu | Działa                                                  |
 
-### Transmisja
+### Transmisja i kanały
 
-Tych akcji nie ma w edytorze. Działają po sesji Bridge.
-
-| Akcja                            | Proponowany skrót                   | Dostęp    | Wdrożenie                                                                                                   |
-| -------------------------------- | ----------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
-| Start transmisji                 | `mod`+Shift+Enter                   | Po Bridge | Przebudowa. Nie ma akcji publikacji, do której da się podpiąć klawisz.                                      |
-| Stop transmisji                  | `mod`+Shift+Backspace               | Po Bridge | Przebudowa. Wraz ze startem.                                                                                |
-| Pauza / wznowienie               | `mod`+Shift+P                       | Po Bridge | Przebudowa. Wraz ze startem.                                                                                |
-| Przełączenie na następną scenę   | `mod`+→                             | Po Bridge | Skrót edytora jest od razu (`setActiveScene` i lista scen). Scena programu bez zrywania RTMP to przebudowa. |
-| Przełączenie na poprzednią scenę | `mod`+←                             | Po Bridge | Tak samo jak następna scena.                                                                                |
-| Start / stop nagrania            | `mod`+Shift+R                       | Po Bridge | Przebudowa. Nie ma nagrywania, do którego da się podpiąć klawisz.                                           |
-| Push-to-talk zaznaczonego kanału | przytrzymanie przypisanego klawisza | Po Bridge | Od razu na kanale podglądu, bo `muted` już jest. Tor programu Bridge to przebudowa.                         |
-| Push-to-mute zaznaczonego kanału | przytrzymanie przypisanego klawisza | Po Bridge | Od razu na kanale podglądu, tak samo jak push-to-talk.                                                      |
+| Akcja                            | Skrót                               | Dostęp    | Wdrożenie                                                |
+| -------------------------------- | ----------------------------------- | --------- | -------------------------------------------------------- |
+| Start transmisji                 | `mod`+Shift+Enter                   | Po Bridge | Nie ma. Opcje pokazują ten skrót jako przyszły.          |
+| Stop transmisji                  | `mod`+Shift+Backspace               | Po Bridge | Nie ma. Tak samo.                                        |
+| Pauza / wznowienie               | `mod`+Shift+P                       | Po Bridge | Nie ma. Pauzy nie ma też na pasku (sekcja 4).            |
+| Przełączenie na następną scenę   | `mod`+→                             | Od razu   | Działa w edytorze: zmienia edytowaną scenę, nie Program. |
+| Przełączenie na poprzednią scenę | `mod`+←                             | Od razu   | Działa, tak samo jak następna.                           |
+| Start / stop nagrania            | `mod`+Shift+R                       | Po Bridge | Nie ma. Opcje pokazują ten skrót jako przyszły.          |
+| Push-to-talk zaznaczonego kanału | przytrzymanie przypisanego klawisza | Od razu   | Działa: przytrzymanie klawisza `` ` ``.                  |
+| Push-to-mute zaznaczonego kanału | przytrzymanie przypisanego klawisza | Od razu   | Działa: przytrzymanie klawisza `\`.                      |
 
 ## 10. Połączenie
 
-**Propozycja** z OBS Advanced. Działa w trakcie sesji RTMP. Tu trafiają pola, których domyślne wartości wystarczają, dopóki strumień nie zrywa albo obraz nie wychodzi za wcześnie.
+**Propozycja** z OBS Advanced. Żadne z tych pól jeszcze nie działa: Bridge nie wznawia RTMP sam, robi to operator przyciskiem. Tu trafiają pola, których domyślne wartości wystarczają, dopóki strumień nie zrywa albo obraz nie wychodzi za wcześnie.
 
 ### Ponowne łączenie
 
 Błąd serwera zostaje osobnym stanem. Kolejne próby nie zamieniają się w potwierdzenie, że strumień żyje.
 
-| Właściwość         | Typ       | Zakres                     | Domyślnie | Dostęp  | Wdrożenie                                                        |
-| ------------------ | --------- | -------------------------- | --------- | ------- | ---------------------------------------------------------------- |
-| `reconnectEnabled` | bool      | tak / nie                  | tak       | Od razu | Przebudowa. Nie ma sesji RTMP, która by wznawiała połączenie.    |
-| `retryDelaySec`    | liczba, s | 1–60                       | 2         | Od razu | Przebudowa. Wraz ze wznawianiem.                                 |
-| `maxRetries`       | liczba    | 0–100, 0 znaczy bez limitu | 20        | Od razu | Przebudowa. Wraz ze wznawianiem.                                 |
-| `dynamicBitrate`   | bool      | tak / nie                  | nie       | Od razu | Przebudowa. Schodzenie z bitrate wymaga kodera i pomiaru zatoru. |
+| Właściwość         | Typ       | Zakres                     | Domyślnie | Dostęp  | Wdrożenie                             |
+| ------------------ | --------- | -------------------------- | --------- | ------- | ------------------------------------- |
+| `reconnectEnabled` | bool      | tak / nie                  | tak       | Od razu | Nieczynne, pole widać jako wyłączone. |
+| `retryDelaySec`    | liczba, s | 1–60                       | 2         | Od razu | Nieczynne, pole widać jako wyłączone. |
+| `maxRetries`       | liczba    | 0–100, 0 znaczy bez limitu | 20        | Od razu | Nieczynne, pole widać jako wyłączone. |
+| `dynamicBitrate`   | bool      | tak / nie                  | nie       | Od razu | Nieczynne, pole widać jako wyłączone. |
 
 `dynamicBitrate` schodzi z `videoBitrateKbps` przy zatorze zamiast gubić klatki i wraca do ustawionej wartości, gdy łącze nadąża.
 
@@ -330,18 +328,18 @@ Błąd serwera zostaje osobnym stanem. Kolejne próby nie zamieniają się w pot
 
 0 wyłącza opóźnienie. Wartość powyżej 0 trzyma obraz i dźwięk w pamięci Bridge, zanim wyjdą na RTMP. `preserveDelayOnReconnect` nie skraca opóźnienia po powrocie połączenia. Zmiana wymaga nowego startu.
 
-| Właściwość                 | Typ       | Zakres    | Domyślnie | Dostęp  | Wdrożenie                                                         |
-| -------------------------- | --------- | --------- | --------- | ------- | ----------------------------------------------------------------- |
-| `streamDelaySec`           | liczba, s | 0–1800    | 0         | Od razu | Przebudowa. Bufor emisji jest w pamięci Bridge, studio go nie ma. |
-| `preserveDelayOnReconnect` | bool      | tak / nie | tak       | Od razu | Przebudowa. Wraz z buforem emisji.                                |
+| Właściwość                 | Typ       | Zakres    | Domyślnie | Dostęp  | Wdrożenie                             |
+| -------------------------- | --------- | --------- | --------- | ------- | ------------------------------------- |
+| `streamDelaySec`           | liczba, s | 0–1800    | 0         | Od razu | Nieczynne, pole widać jako wyłączone. |
+| `preserveDelayOnReconnect` | bool      | tak / nie | tak       | Od razu | Nieczynne, pole widać jako wyłączone. |
 
 ### Interfejs sieciowy
 
 Puste `bindAddress` zostawia wybór interfejsu systemowi. Lista adresów przychodzi z Bridge.
 
-| Właściwość    | Typ   | Zakres                                | Domyślnie | Dostęp    | Wdrożenie                                                              |
-| ------------- | ----- | ------------------------------------- | --------- | --------- | ---------------------------------------------------------------------- |
-| `bindAddress` | tekst | adres lokalnego interfejsu albo puste | puste     | Po Bridge | Przebudowa. Lista interfejsów i wiązanie gniazda są po stronie Bridge. |
+| Właściwość    | Typ   | Zakres                                | Domyślnie | Dostęp    | Wdrożenie                             |
+| ------------- | ----- | ------------------------------------- | --------- | --------- | ------------------------------------- |
+| `bindAddress` | tekst | adres lokalnego interfejsu albo puste | puste     | Po Bridge | Nieczynne, pole widać jako wyłączone. |
 
 ## 11. Realizator
 

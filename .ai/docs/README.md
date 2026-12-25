@@ -1,0 +1,154 @@
+# MoonBase Studio: map of the project
+
+Start here. This page says what lives where, how data moves, how to run and ship the app, and which document has the details. The code is the truth: when a document and the code differ, fix the document.
+
+## The parts of MoonBase
+
+| Part                         | Repository            | Job                                                                                                                                                       |
+| ---------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Studio** (this repository) | `moonbase-studio-web` | Web editor of the project document: scenes, layers, sound, room plan. Works without Bridge.                                                               |
+| **Bridge**                   | `moonbase-bridge`     | Rust program on the operator's computer. Draws Program, mixes sound, streams over RTMP, records, runs the automatic director. Studio talks to it on `ws`. |
+| **Core**                     | `moonbase-core`       | Shared Nuxt layer: Orbit components (`Base*`), tokens, two themes. Not a media engine.                                                                    |
+| **Commander**                | `moonbase-commander`  | Hardware controller. It uses Bridge directly, not Studio.                                                                                                 |
+
+Rule of the split (ADR-010): **Studio edits, Bridge executes.** The document holds what was authored. Connection state, device sessions, the director's mode and scores never enter it.
+
+## Folders
+
+```
+app/                 shell: pages/index.vue (the workspace), layouts, app.vue
+config/              constants.ts (core layer path, IS_DEV), security.ts (CSP and headers)
+i18n/locales/{pl,en} all texts; almost everything is in studio.json
+layers/core/         $api, store keys, the /api proxy (server/api/[...path].ts)
+layers/auth/         login logic, no pages yet
+layers/studio/       the product, see below
+scripts/             Bridge types, audio golden files
+.github/workflows/   ci.yaml: checks, images, deploy
+docs/                overview, requirements (FR-02 to FR-20), plan: in Polish
+.ai/docs/            technical documents: this folder
+```
+
+Inside `layers/studio/app/`, from the pure core outwards:
+
+| Folder            | What lives there                                                                                                                         | Must not contain                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `models/`         | Domain types and defaults (`*.domain.ts`). `models/bridge/` is generated, do not edit                                                    | Vue, Pinia, Pixi, Three, DOM          |
+| `schemas/`        | Zod schema of the project file                                                                                                           | UI                                    |
+| `serialization/`  | `ProjectFile` read and write, migrations v1 to v5, the `.moonbase` package, fixtures for Bridge                                          | UI                                    |
+| `application/`    | Pure logic. `commands/` change the document; `*-view.ts` turn state into what a component shows; reducers of the connection and sync     | Vue, I/O                              |
+| `ports/`          | Interfaces: `BridgeClient`, `BridgeAssetUploader`, `CompositionEngine`, `SceneRepository`, `SourceProvider` (type only, not implemented) | implementations                       |
+| `infrastructure/` | Implementations: `bridge/`, `pixi/`, `three/`, `audio/`, `recording/`, `output/`, `assets/`, `camera/`, `working-copy/`, IndexedDB       | document decisions                    |
+| `playback/`       | Players of films and animations in the editor                                                                                            |                                       |
+| `store/`          | Pinia: `studio-session` (document and editor), `bridge-connection`, `bridge-project-sync`, `shortcut`                                    | a second copy of the project          |
+| `composables/`    | Wiring: watches, timers, lifecycle, provide and inject                                                                                   | logic that a pure function could hold |
+| `components/`     | Drawing and events only                                                                                                                  | domain rules                          |
+| `config/`         | `keyboard-shortcuts.ts`                                                                                                                  |                                       |
+| `pages/dev/`      | Preview pages, for example `/dev/studio-plan?director=demo&log=demo` (director without Bridge)                                           |                                       |
+
+Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-boundary.spec.ts`. `domain-isolation.spec.ts` guards the models.
+
+Outside `app/`: `layers/studio/server/` answers `GET /bridge-release.json` (ADR-014).
+
+## Where to look for a feature
+
+Paths are relative to `layers/studio/app/`.
+
+| Feature                          | Component                                                                       | Composable or store                                           | Logic (`application/`) and model                                                                         | Document                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace, everything mounted    | `studio-workspace/StudioWorkspace.vue`                                          | all `provide*` calls are there                                |                                                                                                          | [stores](./architecture/stores.md)                                                                                                |
+| Scenes and layers                | `scenes-sidebar/`, `scene-element-list/`, `add-element-panel/`                  | `studio-session.store`, `useSceneElementActions`              | `commands/scene-commands`, `layer-commands`, `group-commands`                                            | [data-models](./architecture/data-models.md)                                                                                      |
+| Editor canvas                    | `studio-workspace/ScenePreviewFrame.vue`, `SceneTransformOverlay.vue`           | `useCompositionEngine`                                        | `infrastructure/pixi/pixi-composition-engine.ts`                                                         | [output-frame](./architecture/output-frame.md)                                                                                    |
+| Inspector                        | `properties-inspector/` (`inspectors/` per type, `cards/` shared)               | `useElementInspectorUpdate`                                   | `inspector-sections`                                                                                     | [ui-design-rules](./ui-design-rules.md)                                                                                           |
+| Undo and redo                    |                                                                                 | `useHistoryShortcuts`                                         | `history-snapshot`, `history-apply`                                                                      | [decisions](./architecture/decisions.md) ADR-002                                                                                  |
+| Save, open, export, import       | `studio-top-bar/ProjectDocumentActions.vue`                                     | `useProjectDocument`, `useWorkingCopy`                        | `scene-repository`, `working-copy`; `serialization/`                                                     | [data-models](./architecture/data-models.md)                                                                                      |
+| Bridge connection                | `studio-top-bar/StudioTopBar.vue`                                               | `useBridgeConnection`, `bridge-connection.store`              | `bridge-connection`; `infrastructure/bridge/websocket-bridge-client.ts`                                  | [bridge-contract](./architecture/bridge-contract.md)                                                                              |
+| Sending the project and files    |                                                                                 | `useBridgeProjectSync`, `useBridgeAssetUpload`                | `bridge-project-sync`, `bridge-asset-upload`                                                             | [bridge-contract](./architecture/bridge-contract.md)                                                                              |
+| Camera and screen previews       | `studio-workspace/ScenePreviewFrame.vue`                                        | `useBridgeSourcePreviews`                                     | `bridge-source-preview`, `bridge-preview-demand`, `bridge-preview-retry`                                 | [bridge-contract](./architecture/bridge-contract.md)                                                                              |
+| Stream: settings, start, numbers | `StudioTransmissionSection.vue`, `StudioReadoutSection.vue`                     | `bridge-connection.store`                                     | `stream-settings`, `stream-controls`, `stream-errors`, `runtime-monitor`                                 | [settings](./ustawienia-dostepnosc.md)                                                                                            |
+| Setup wizard                     | `studio-auto-setup/`                                                            | `useAutoSetup`                                                | `auto-setup`, `auto-setup-measure`, `stream-recommendation`, `commands/scale-layout`                     | [settings](./ustawienia-dostepnosc.md) section 1                                                                                  |
+| Recording, local and Bridge      | `StudioRecordingSection.vue`, `StudioBridgeRecording.vue`                       | `useStudioRecording`, `useBridgeRecording`                    | `recording-controls`, `recording-errors`, `recording-readout`                                            | [recording-engine](./architecture/recording-engine.md)                                                                            |
+| Mixer, effects, headphones       | `PreviewMixerMeters.vue`, `GlobalChannelInspector.vue`                          | `useStudioAudioEngine`, `useBridgeMonitor`                    | `audio-routing`, `bridge-monitor`; `infrastructure/audio/`                                               | [audio-engine](./architecture/audio-engine.md)                                                                                    |
+| Overlay sounds                   | `OverlaySoundList.vue`, `OverlaySoundInspector.vue`                             | `useStudioOverlayPlayback`                                    | `overlay-playback-session`, `bridge-overlay-port`                                                        | [audio-engine](./architecture/audio-engine.md)                                                                                    |
+| Films: sound, buttons, sync      | `cards/InspectorCardAnimation.vue`                                              | `useFilmControl`                                              | `visual-sound`, `film-sound-proof`, `film-control`, `film-sync`; `playback/film-transport.ts`            | [audio-engine](./architecture/audio-engine.md)                                                                                    |
+| Web page layers                  | `SceneBrowserFrames.vue`, `cards/InspectorCardBrowser.vue`                      |                                                               | `bridge-browser-source`                                                                                  | [browser-layer](./architecture/browser-layer.md)                                                                                  |
+| Scene transitions                | `scenes-sidebar/SceneContextMenu.vue`                                           |                                                               | `scene-transition-choices`, `commands/transition-commands`; `infrastructure/pixi/transition-playback.ts` | [settings](./ustawienia-dostepnosc.md) section 8                                                                                  |
+| Studio view: 3D plan             | `studio-plan/`                                                                  | `useStoredChoice`                                             | `models/studio.domain`, `studio-geometry`, `studio-plan-*`; `infrastructure/three/`                      | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
+| Director desk, options, packages | `StudioDirector*.vue`, `StudioPlanDirectorTab.vue`, `StudioPlanPackagesTab.vue` | `useDirector`, `useDirectorDeck`, `useDirectorLog`            | `director-bar-view`, `director-deck-view`, `director-settings-view`, `director-modules-view`             | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
+| Program and Next monitors        | `StudioMonitors.vue`, `ProgramMonitor.vue`                                      | `useScenePreview`, `useMonitorPlaying`                        | `studio-monitors-view`, `scene-preview-schedule`                                                         | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
+| Shortcuts                        | `StudioSceneShortcuts.vue`, `StudioGlobalHotkeys.vue`                           | `shortcut.store`, `useDocumentShortcuts`, `useSceneShortcuts` | `shortcut-bindings`, `shortcut-match`, `global-hotkeys-view`                                             | [virtual-studio](./architecture/virtual-studio.md#two-kinds-of-scene-shortcuts), [settings](./ustawienia-dostepnosc.md) section 9 |
+| Bridge download and update       | `StudioBridgeDownloadLink.vue`                                                  | `useBridgeRelease`                                            | `bridge-download`, `bridge-version`; `layers/studio/server/`                                             | [decisions](./architecture/decisions.md) ADR-014                                                                                  |
+
+## How data moves
+
+**An edit.** Component → action of `studio-session.store.ts` → `application/studio.service.ts` → a command in `application/commands/` → a new frozen `Project` and a history entry with whole snapshots (`history-snapshot.ts`). Nothing patches the document in place.
+
+**Saving.** `useWorkingCopyAutosave` writes the open document to IndexedDB 300 ms after a change, so a reload brings it back. "Save" goes through `useProjectDocument` → `scene-repository.ts` → `indexed-db-project-backend.ts`. Export writes a `.moonbase` package (a ZIP with the project JSON and the files). There is no server storage of projects.
+
+**To Bridge.** Every committed change → `bridge-project-sync.ts` → the **whole** document as `session.load` or `project.update` with a revision. There are no small operations. Local files go separately over HTTP by SHA-256 (`bridge-asset-upload.ts`).
+
+**From Bridge.** `websocket-bridge-client.ts` → `parseServerFrame` (`server-frame.ts`, drops malformed frames) → the reducer in `bridge-connection.ts` → `bridge-connection.store.ts`. Three frequent events skip the reducer: `audio.levels`, `overlay.voice.ended`, `director.state`. A button never predicts its effect: the state changes when Bridge says so.
+
+**Feature flags.** Studio asks `capabilities.features`, not the version. Only two places compare the contract number: `pickKeepsAuto` (1.17) and `bridgePausesDirector` (1.18), because those additions came without a flag.
+
+**Picture.** The Pixi canvas in the editor is a preview of the edited scene. Program is drawn by Bridge and comes back as `/program.mjpeg`. Two renderers draw one document; `bridge-layout.spec.ts` compares their placement on shared fixtures.
+
+## Run, test, build
+
+Node 22 and pnpm. `moonbase-core` must stand next to this repository (`../moonbase-core`), or set `CORE_LAYER_PATH`. Copy `.env.example` to `.env`.
+
+| Command                     | What it does                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                  | Studio on `http://localhost:3000`                                                                            |
+| `pnpm test`                 | Vitest, no browser. WebGL, devices and real playback are not covered: check them by hand                     |
+| `pnpm typecheck`            | Also runs before each push (Husky)                                                                           |
+| `pnpm lint`                 | ESLint, Stylelint, Prettier                                                                                  |
+| `pnpm build`, `pnpm start`  | Production build and server                                                                                  |
+| `pnpm bridge:types`         | Generates `models/bridge/` from `../moonbase-bridge`. With `--check` it only checks the committed files (CI) |
+| `pnpm bridge:fixtures`      | Writes sample projects into the Bridge repository. Only after a change of the document format                |
+| `pnpm bridge:audio-goldens` | Golden files of the browser's audio effects for the Bridge tests                                             |
+
+`docker-helper.sh dev|prod --up` runs the same in Docker.
+
+To try Bridge features, start Bridge on the same computer (default `http://127.0.0.1:9473`, `PUBLIC_BRIDGE_URL`). Bridge accepts a page only from the origins it knows; its README describes `--origin`.
+
+**Contract version.** The types here are contract **1.20** (`BRIDGE_CONTRACT`). Bridge `dev` is at 1.21. That version adds `mixer.set` and `GET /sources/{id}.jpg` for the Commander hardware; Studio does not use them. A higher minor version is compatible.
+
+## Deployment
+
+A push to `main` deploys **https://app.moonbasestudio.pl**. `ci.yaml` runs lint, typecheck (with `bridge:types --check`) and tests, builds images for amd64 and arm64 to `ghcr.io`, then restarts the stack on the server over SSH. CI does not run on `dev`, so run the checks locally before merging there.
+
+`main` takes rebase merges only. Release Bridge **before** a Studio that needs something new from it. The project format matters most: a Bridge that does not know the format refuses the document, and with it streaming and recording.
+
+`PUBLIC_*` values are read at build time (the security headers name the Bridge address).
+
+## Traps
+
+- **Format 5 does not open in an older Studio.** Everything on `localhost:3000` shares one IndexedDB, so a Studio from an old branch meets projects it cannot read. Export first or use another browser profile.
+- **The stream key is in the project.** It is in the saved document and in an exported `.moonbase` file. Do not share a package with a real key.
+- **The editor columns stay mounted in the Studio view** (`v-show`): the local recording draws the Pixi canvas. Do not turn that into `v-if`. The Studio view is `v-if`, so leaving it frees its WebGL context.
+- **An MJPEG `<img>` keeps its connection** until `src` is removed. Remove it before unmount, as `StudioMonitors.vue` does.
+- **Decimal comma.** `BaseScrubField` in `moonbase-core` drops the comma: "4,9" becomes 49. The number fields of the studio plan (`StudioPlanNumberField.vue`) and the mixer meters use it. The Director tab has its own fields with `parseDecimal`, which takes a comma. Not fixed in Core yet.
+- **Tailwind does not read `infrastructure/three/`.** Label classes come from a `.vue` file.
+- **COEP stays off** in `config/security.ts`: with it, foreign pages in browser layers would not load.
+
+## Which document covers what
+
+| Document                                                                                                                                                                | Content                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [project-context](./project-context.md)                                                                                                                                 | Stack, Core layer, environment, login, translations                   |
+| [architecture/overview](./architecture/overview.md)                                                                                                                     | Ownership tree and principles of the document                         |
+| [architecture/data-models](./architecture/data-models.md)                                                                                                               | Every field of the project                                            |
+| [architecture/stores](./architecture/stores.md), [diagrams](./architecture/diagrams.md)                                                                                 | State and flows                                                       |
+| [architecture/bridge-contract](./architecture/bridge-contract.md)                                                                                                       | How Studio uses each part of the contract                             |
+| [architecture/virtual-studio](./architecture/virtual-studio.md)                                                                                                         | Studio view, plan, director desk, next-scene monitor, scene shortcuts |
+| [architecture/audio-engine](./architecture/audio-engine.md)                                                                                                             | Browser mix, who plays the headphones, films                          |
+| [architecture/browser-layer](./architecture/browser-layer.md)                                                                                                           | Web pages in a scene                                                  |
+| [architecture/output-frame](./architecture/output-frame.md), [output-capture](./architecture/output-capture.md), [recording-engine](./architecture/recording-engine.md) | Frame size, local recording, Bridge recording                         |
+| [architecture/decisions](./architecture/decisions.md)                                                                                                                   | ADRs: what was decided, why, what was rejected                        |
+| [ustawienia-dostepnosc](./ustawienia-dostepnosc.md)                                                                                                                     | Catalogue of the options and whether each works (Polish)              |
+| [ui-design-rules](./ui-design-rules.md), [design-tokens](./design-tokens.md)                                                                                            | Look and tokens                                                       |
+| [coding-rules](./coding-rules.md), [architectire-patterns](./architectire-patterns.md), [ai-behavior](./ai-behavior.md)                                                 | How to write code here                                                |
+| [requirements/user-stories](./requirements/user-stories.md), [docs/requirements](../../docs/requirements.md)                                                            | Requirements                                                          |
+| [docs/plan](../../docs/plan.md)                                                                                                                                         | What is done and what is open (Polish)                                |
+
+Bridge has its own documents in `moonbase-bridge/docs/`: `contract.md` is the wire protocol, `stage-11-director.md` the rules of the director, `stage-10-browser.md` the pages on Program.

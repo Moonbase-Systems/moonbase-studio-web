@@ -1,6 +1,6 @@
 # Browser layer
 
-A browser layer is a page inside the scene preview. The source owns the address and the page viewport. The element owns the transform: position, size, rotation, and crop. Pixi does not draw the page. `SceneBrowserFrames` paints one clipped iframe per visible browser element, with `pointer-events: none` and `allow="autoplay"`. A transparent part of that page shows the layers underneath. The output copy draws a plate in the layer box instead, because a foreign page's pixels are not read.
+A browser layer is a page inside the scene preview. The source owns the address and the page viewport. The element owns the transform: position, size, rotation, and crop. Pixi does not draw the page. `SceneBrowserFrames` paints one clipped iframe per visible browser element, with `pointer-events: none` and `allow="autoplay"`. A transparent part of that page shows the layers underneath. The output copy draws a plate in the layer box instead, because a foreign page's pixels are not read. That plate is only in the local recording: on Program, Bridge draws the real page (see [On Program](#on-program)).
 
 Field lists are in [data-models.md](./data-models.md). Tab audio joins the graph in [audio-engine.md](./audio-engine.md).
 
@@ -37,6 +37,16 @@ Monitoring on the new channel stays `off`. The meter can move while the speakers
 `getDisplayMedia` is missing outside a secure context. `http://` on a LAN address cannot prompt. `localhost` can.
 
 A parent cannot read audio or events out of a cross-origin iframe with `captureStream` or `createMediaElementSource`. Tab share is the browser path for a page such as StreamElements. See the foreign-page section in [audio-engine.md](./audio-engine.md).
+
+## On Program
+
+Bridge draws the page itself, in WebView2, when it advertises `browser_source` (contract 1.14, Windows only). The iframe in the editor is a **second copy** of the same page: another session with its own login and state. A widget can therefore look different in the two places, and an alert page connects twice.
+
+- The page has **no sound on Program**. `browser_audio` is a name Studio knows (`playsBrowserAudio`), not a feature Bridge has. Tab audio through `getDisplayMedia` reaches the headphones and the local recording only.
+- `application/bridge-browser-source.ts` picks one note for the inspector: Bridge cannot draw pages, the page failed (`page_failed`), the browser process crashed (`browser_crashed`), or the sound switch is on but Program will not have it. The note never names the address, because such an address often carries a secret token.
+- A page with `refreshOnActivate` reloads each time it comes back on Program and is empty until it is drawn. An automatic director that cuts often makes that happen often. When the "Next" monitor draws the scene first, the page reloads there, and not again on entering Program.
+
+An earlier plan used CEF. It was dropped for WebView2, which Windows already has. The reasons, limits and measurements are in `moonbase-bridge/docs/stage-10-browser.md`.
 
 ## What stays on the element
 
