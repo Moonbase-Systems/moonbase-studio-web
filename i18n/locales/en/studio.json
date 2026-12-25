@@ -1575,7 +1575,7 @@
       "editor": "Editor",
       "label": "View",
       "locked": {
-        "body": "The studio plan and the automatic director run on a computer with MoonBase Bridge. The switch unlocks by itself once it connects.",
+        "body": "The studio plan and the automatic director run on a computer with Moonbase Bridge. The switch unlocks by itself once it connects.",
         "bodyIncompatible": "The installed Bridge {version} does not match this Studio. Update Bridge to open the virtual studio.",
         "bodyNoDirector": "This Bridge has no director yet. Update Bridge to open the virtual studio.",
         "close": "Close",

@@ -1,8 +1,8 @@
-# MoonBase Studio: map of the project
+# Moonbase Studio: map of the project
 
 Start here. This page says what lives where, how data moves, how to run and ship the app, and which document has the details. The code is the truth: when a document and the code differ, fix the document.
 
-## The parts of MoonBase
+## The parts of Moonbase
 
 | Part                         | Repository            | Job                                                                                                                                                       |
 | ---------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

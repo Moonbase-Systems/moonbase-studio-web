@@ -1575,7 +1575,7 @@
       "editor": "Edytor",
       "label": "Widok",
       "locked": {
-        "body": "Plan studia i automatyczny realizator działają na komputerze z MoonBase Bridge. Po połączeniu przełącznik odblokuje się sam.",
+        "body": "Plan studia i automatyczny realizator działają na komputerze z Moonbase Bridge. Po połączeniu przełącznik odblokuje się sam.",
         "bodyIncompatible": "Zainstalowany Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge, żeby otworzyć wirtualne studio.",
         "bodyNoDirector": "Ten Bridge nie ma jeszcze realizatora. Zaktualizuj Bridge, żeby otworzyć wirtualne studio.",
         "close": "Zamknij",
