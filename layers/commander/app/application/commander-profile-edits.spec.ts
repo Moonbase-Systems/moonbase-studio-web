@@ -7,10 +7,14 @@ import { commanderProject } from '../test-utils/commander-fixtures';
 import {
   actionFits,
   findMapping,
+  missingCameras,
   missingMappings,
   newAction,
+  newFace,
   newProfile,
   suggestedStrips,
+  withFace,
+  withFollowingFace,
   withKeyPages,
   withMapping,
   withoutMapping,
@@ -54,6 +58,30 @@ describe('commander profile edits', () => {
     expect(missing).toBeDefined();
     const fixed = withTarget(profile, missing!.action, 'left');
     expect(missingMappings(fixed, commanderProject())).toEqual([]);
+  });
+
+  it('keeps the picture of a camera key with the camera it switches to', () => {
+    const project = commanderProject();
+    const camera = project.sources.find(({ type }) => type === 'camera')!;
+    const other = { ...camera, id: 'other' as typeof camera.id };
+    const withBoth = { ...project, sources: [...project.sources, other] };
+    const shows = (profile: CommanderProfile, sourceId: string) =>
+      withFace(profile, place(0), newFace(place(0), { kind: 'camera', sourceId, refreshMs: 1000 }));
+    const switches = (profile: CommanderProfile, targetId: string) =>
+      withMapping(profile, place(0), { action: newAction('camera-to-program', targetId) });
+
+    // Gone from the project: one choice repairs the action and the picture.
+    const gone = shows(switches(empty, 'gone'), 'gone');
+    expect(missingCameras(gone, withBoth)).toHaveLength(1);
+    const fixed = withTarget(gone, newAction('camera-to-program', 'gone'), camera.id);
+    expect(missingCameras(fixed, withBoth)).toEqual([]);
+    expect(missingMappings(fixed, withBoth)).toEqual([]);
+
+    // Another camera for the action: the picture follows, unless it showed something else.
+    const follow = (before: CommanderProfile) =>
+      withFollowingFace(before, switches(before, other.id), place(0)).faces[0]?.sourceId;
+    expect(follow(fixed)).toBe(other.id);
+    expect(follow(shows(fixed, 'third'))).toBe('third');
   });
 
   it('spreads the channels over the strips and leaves what is set', () => {

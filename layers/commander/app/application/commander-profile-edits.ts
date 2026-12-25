@@ -113,7 +113,13 @@ export const withKeyPages = (profile: CommanderProfile, keyPages: number): Comma
 export const missingMappings = (profile: CommanderProfile, project: Project | null): CommanderMapping[] =>
   profile.mappings.filter(({ action }) => action.targetId !== '' && targetMissing(action, project));
 
-/** Gives every mapping of a gone target a new one. */
+/** Key screens whose camera is gone from the open project. */
+export const missingCameras = (profile: CommanderProfile, project: Project | null): CommanderKeyFace[] =>
+  profile.faces.filter(
+    ({ kind, sourceId }) => kind === 'camera' && targetMissing(newAction('camera-to-program', sourceId), project),
+  );
+
+/** Gives every mapping of a gone target a new one, and with a camera also the keys that show it. */
 export const withTarget = (profile: CommanderProfile, from: CommanderAction, targetId: string): CommanderProfile => {
   const { target } = ACTIONS[from.kind];
   return {
@@ -123,7 +129,25 @@ export const withTarget = (profile: CommanderProfile, from: CommanderAction, tar
         ? { ...mapping, action: { ...mapping.action, targetId } }
         : mapping,
     ),
+    faces: profile.faces.map((face) =>
+      target === 'camera' && face.kind === 'camera' && face.sourceId === from.targetId
+        ? { ...face, sourceId: targetId }
+        : face,
+    ),
   };
+};
+
+/** A key that shows the camera it switches to goes on showing the one it switches to now. */
+export const withFollowingFace = (before: CommanderProfile, after: CommanderProfile, place: MappingPlace) => {
+  const cameraOf = (profile: CommanderProfile) => {
+    const action = findMapping(profile, place)?.action;
+    return action?.kind === 'camera-to-program' ? action.targetId : null;
+  };
+  const [from, to] = [cameraOf(before), cameraOf(after)];
+  const face = findFace(after, place.control, place.page);
+  return from && to && from !== to && face?.kind === 'camera' && face.sourceId === from
+    ? withFace(after, place, { ...face, sourceId: to })
+    : after;
 };
 
 /**
