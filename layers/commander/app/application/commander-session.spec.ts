@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import type { CommanderControlEvent, CommanderDevice } from '../models/commander-device.domain';
+import type { CommanderProfile } from '../models/commander-profile.domain';
 import {
   type CommanderTransport,
   CommanderTransportError,
@@ -217,5 +218,108 @@ describe('commander session', () => {
     await connecting;
     expect(closed).toHaveBeenCalledOnce();
     expect(session.getState()).toEqual({ status: 'idle' });
+  });
+
+  describe('profiles', () => {
+    const read = async (id: number): Promise<CommanderProfile> => {
+      const result = await session.readProfile(id);
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      return result.value;
+    };
+
+    it('reads, changes and writes a profile, and gets its new revision', async () => {
+      const virtual = new VirtualCommander();
+      await session.connect(createVirtualTransport(virtual));
+      await settle();
+
+      const factory = await read(1);
+      expect(factory).toMatchObject({ id: 1, name: 'Fabryczny', revision: 1, keyPages: 1, layout: 'factory' });
+      expect(factory.mappings[4]).toMatchObject({
+        control: { kind: 'key', index: 4 },
+        gesture: 'hold',
+        action: { kind: 'recording-toggle', targetId: '' },
+        holdMs: 1000,
+        range: null,
+      });
+
+      const changed = { ...factory, name: 'Koncert', mappings: factory.mappings.slice(0, 2) };
+      expect(await session.writeProfile(changed)).toEqual({ ok: true, value: 2 });
+      await settle();
+      expect(deviceOf(session).profiles).toEqual([{ id: 1, name: 'Koncert', revision: 2 }]);
+      expect(await read(1)).toEqual({ ...changed, revision: 2 });
+    });
+
+    it('refuses to write over a change made since the read', async () => {
+      await session.connect(createVirtualTransport(new VirtualCommander()));
+      await settle();
+      const factory = await read(1);
+      await session.writeProfile(factory);
+      expect(await session.writeProfile(factory)).toEqual({ ok: false, reason: 'conflict' });
+    });
+
+    it('adds, activates and deletes a profile', async () => {
+      await session.connect(createVirtualTransport(new VirtualCommander()));
+      await settle();
+      const copy = { ...(await read(1)), id: 2, name: 'Kopia', revision: 0 };
+      expect(await session.writeProfile(copy)).toEqual({ ok: true, value: 1 });
+      expect(await session.activateProfile(2)).toEqual({ ok: true, value: undefined });
+      await settle();
+      expect(deviceOf(session).activeProfileId).toBe(2);
+      expect(await session.deleteProfile(2)).toEqual({ ok: false, reason: 'not-allowed' });
+      expect(await session.deleteProfile(1)).toEqual({ ok: true, value: undefined });
+      expect(await session.readProfile(1)).toEqual({ ok: false, reason: 'not-found' });
+    });
+
+    it('refuses an identifier the device would cut', async () => {
+      await session.connect(createVirtualTransport(new VirtualCommander()));
+      await settle();
+      const factory = await read(1);
+      const mappings = factory.mappings.map((mapping) => ({
+        ...mapping,
+        action: { ...mapping.action, targetId: 'x'.repeat(41) },
+      }));
+      expect(await session.writeProfile({ ...factory, mappings })).toEqual({ ok: false, reason: 'too-long' });
+    });
+
+    it('answers a read that the lost link cuts', async () => {
+      const { transport, hello, lose } = handmade();
+      await session.connect(transport);
+      hello(PROTOCOL_VERSION);
+      const pending = session.readProfile(1);
+      lose();
+      expect(await pending).toEqual({ ok: false, reason: 'no-connection' });
+      expect(await session.readProfile(1)).toEqual({ ok: false, reason: 'no-connection' });
+    });
+  });
+
+  describe('a port that another tab is letting go', () => {
+    const busyFor = (times: number): CommanderTransport => {
+      const virtual = createVirtualTransport(new VirtualCommander());
+      let left = times;
+      return {
+        open: async (handlers) => {
+          if (left > 0) {
+            left -= 1;
+            throw new CommanderTransportError('port-busy');
+          }
+          return virtual.open(handlers);
+        },
+      };
+    };
+
+    it('is tried again after a take-over', async () => {
+      const connecting = session.connect(busyFor(3), { waitForPort: true });
+      await vi.advanceTimersByTimeAsync(1000);
+      await connecting;
+      await settle();
+      expect(session.getState().status).toBe('connected');
+    });
+
+    it('is not tried again without one', async () => {
+      await session.connect(busyFor(1));
+      expect(session.getState()).toEqual({ status: 'failed', reason: 'port-busy' });
+    });
   });
 });

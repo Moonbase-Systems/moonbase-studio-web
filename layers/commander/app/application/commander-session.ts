@@ -1,15 +1,45 @@
-import { type CommanderMessage, Link, ModuleState, PROTOCOL_VERSION } from '@moonbase/commander-protocol';
+import {
+  type CommanderMessage,
+  Link,
+  LinkError,
+  type MessageBody,
+  ModuleState,
+  PROTOCOL_VERSION,
+  ResultCode,
+} from '@moonbase/commander-protocol';
 
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
 import type { CommanderControlEvent, CommanderDevice } from '../models/commander-device.domain';
+import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
 import { firmwareText, toControlEvent, toModule, toPower, uidText } from './commander-messages';
+import { decodeProfile, encodeProfile, profileFits, uidBytes } from './commander-profile-messages';
 
 /** The device repeats `Hello` every second, so three of them can be lost. */
 const HELLO_TIMEOUT_MS = 4000;
 /** The device gives a host up after 5 s without a frame. */
 const PING_MS = 2000;
 const SILENCE_MS = 5000;
+/** A tab that has just lost the Commander needs a moment to let the port go. */
+const BUSY_RETRY_MS = 150;
+const BUSY_RETRIES = 10;
+const READ_TIMEOUT_MS = 5000;
+const IDENTIFY_MS = 3000;
+
+const REFUSALS: Partial<Record<ResultCode, CommanderRefusal>> = {
+  [ResultCode.CONFLICT]: 'conflict',
+  [ResultCode.NO_SPACE]: 'no-space',
+  [ResultCode.NOT_FOUND]: 'not-found',
+  [ResultCode.NOT_ALLOWED]: 'not-allowed',
+  [ResultCode.BAD_LENGTH]: 'too-long',
+};
+
+const refusal = (error: unknown): CommanderRefusal => {
+  if (!(error instanceof LinkError)) {
+    return 'failed';
+  }
+  return error.reason === 'refused' ? (REFUSALS[error.code] ?? 'failed') : 'no-connection';
+};
 
 export type CommanderSession = {
   getState(): CommanderConnectionState;
@@ -17,11 +47,32 @@ export type CommanderSession = {
   /** Events of the controls bypass the state: a fader sends tens of them a second. */
   subscribeEvents(listener: (event: CommanderControlEvent) => void): () => void;
   /** Opens the way and waits for the device. The outcome is in the state. A call while open does nothing. */
-  connect(transport: CommanderTransport): Promise<void>;
+  connect(transport: CommanderTransport, options?: { waitForPort?: boolean }): Promise<void>;
   disconnect(): Promise<void>;
+  readProfile(id: number): Promise<CommanderResult<CommanderProfile>>;
+  /** Writes over the revision the profile was read with. The value is the new revision. */
+  writeProfile(
+    profile: CommanderProfile,
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<CommanderResult<number>>;
+  activateProfile(id: number): Promise<CommanderResult>;
+  deleteProfile(id: number): Promise<CommanderResult>;
+  /** Makes the module blink. */
+  identify(moduleUid: string): Promise<CommanderResult>;
+  /** A message without an answer: state, levels. Dropped without a connection. */
+  tell(body: MessageBody): void;
 };
 
-type Open = { link: Link; wire: CommanderWire | null; heardAt: number; timers: ReturnType<typeof setInterval>[] };
+type Open = {
+  link: Link;
+  wire: CommanderWire | null;
+  /** Frames from before the wire was there: a device can say hello while the port still opens. */
+  early: Uint8Array[];
+  heardAt: number;
+  timers: ReturnType<typeof setInterval>[];
+  /** Profiles asked for, by id. */
+  reads: Map<number, (result: CommanderResult<CommanderProfile>) => void>;
+};
 
 /** The host end of one Commander: the handshake, the watch over the link and what the device says of itself. */
 export const createCommanderSession = (): CommanderSession => {
@@ -51,6 +102,10 @@ export const createCommanderSession = (): CommanderSession => {
     open = null;
     session.timers.forEach(clearInterval);
     session.link.close();
+    for (const answer of session.reads.values()) {
+      answer({ ok: false, reason: 'no-connection' });
+    }
+    session.reads.clear();
     setState(next);
     await session.wire?.close();
   };
@@ -125,29 +180,60 @@ export const createCommanderSession = (): CommanderSession => {
     }
   };
 
-  const connect = async (transport: CommanderTransport) => {
+  const openWire = async (transport: CommanderTransport, session: Open, retries: number): Promise<CommanderWire> => {
+    for (let left = retries; ; left -= 1) {
+      try {
+        return await transport.open({
+          onBytes: (chunk) => session.link.receive(chunk),
+          onLost: () => void fail(session, 'lost'),
+        });
+      } catch (error) {
+        const busy = error instanceof CommanderTransportError && error.reason === 'port-busy';
+        if (!busy || left === 0 || open !== session) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_MS));
+      }
+    }
+  };
+
+  const connect = async (transport: CommanderTransport, { waitForPort = false } = {}) => {
     if (open) {
       return;
     }
     const session: Open = {
       link: new Link({
         side: 'host',
-        write: (frame) => session.wire?.write(frame),
+        write: (frame) => (session.wire ? session.wire.write(frame) : session.early.push(frame)),
         onMessage: (message) => receive(session, message),
+        onTransferBegin: ({ content }) =>
+          content.case === 'profile' && session.reads.has(content.value.id) ? ResultCode.OK : ResultCode.NOT_ALLOWED,
+        onTransfer: ({ content }, data) => {
+          if (content.case !== 'profile') {
+            return ResultCode.NOT_ALLOWED;
+          }
+          const answer = session.reads.get(content.value.id);
+          try {
+            answer?.({ ok: true, value: decodeProfile(data) });
+            return ResultCode.OK;
+          } catch {
+            answer?.({ ok: false, reason: 'failed' });
+            return ResultCode.UNKNOWN_MESSAGE;
+          }
+        },
       }),
       wire: null,
+      early: [],
       heardAt: Date.now(),
       timers: [],
+      reads: new Map(),
     };
     open = session;
     setState({ status: 'connecting' });
 
     let wire: CommanderWire;
     try {
-      wire = await transport.open({
-        onBytes: (chunk) => session.link.receive(chunk),
-        onLost: () => void fail(session, 'lost'),
-      });
+      wire = await openWire(transport, session, waitForPort ? BUSY_RETRIES : 0);
     } catch (error) {
       await fail(session, error instanceof CommanderTransportError ? error.reason : 'failed');
       return;
@@ -158,6 +244,7 @@ export const createCommanderSession = (): CommanderSession => {
       return;
     }
     session.wire = wire;
+    session.early.splice(0).forEach((frame) => wire.write(frame));
 
     const openedAt = Date.now();
     let frames = 0;
@@ -187,7 +274,76 @@ export const createCommanderSession = (): CommanderSession => {
     );
   };
 
+  const command = async (body: MessageBody): Promise<CommanderResult> => {
+    if (!open || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    try {
+      await open.link.command(body);
+      return { ok: true, value: undefined };
+    } catch (error) {
+      return { ok: false, reason: refusal(error) };
+    }
+  };
+
+  const readProfile = async (id: number): Promise<CommanderResult<CommanderProfile>> => {
+    const session = open;
+    if (!session || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    if (session.reads.has(id)) {
+      return { ok: false, reason: 'failed' };
+    }
+    return new Promise((resolve) => {
+      const answer = (result: CommanderResult<CommanderProfile>) => {
+        clearTimeout(timer);
+        session.reads.delete(id);
+        resolve(result);
+      };
+      const timer = setTimeout(() => answer({ ok: false, reason: 'no-connection' }), READ_TIMEOUT_MS);
+      session.reads.set(id, answer);
+      // The answer to the command says only that the content is on the way.
+      void command({ case: 'profileRead', value: { id } }).then((asked) => {
+        if (!asked.ok) {
+          answer(asked);
+        }
+      });
+    });
+  };
+
+  const writeProfile: CommanderSession['writeProfile'] = async (profile, onProgress) => {
+    if (!open || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    if (!profileFits(profile)) {
+      return { ok: false, reason: 'too-long' };
+    }
+    try {
+      const code = await open.link.transfer(
+        { case: 'profile', value: { id: profile.id, baseRevision: profile.revision } },
+        encodeProfile(profile),
+        onProgress,
+      ).done;
+      return code === ResultCode.OK
+        ? { ok: true, value: profile.revision + 1 }
+        : { ok: false, reason: REFUSALS[code] ?? 'failed' };
+    } catch (error) {
+      return { ok: false, reason: refusal(error) };
+    }
+  };
+
   return {
+    readProfile,
+    writeProfile,
+    activateProfile: (id) => command({ case: 'profileActivate', value: { id } }),
+    deleteProfile: (id) => command({ case: 'profileDelete', value: { id } }),
+    identify: (moduleUid) =>
+      command({ case: 'identify', value: { moduleUid: uidBytes(moduleUid), durationMs: IDENTIFY_MS } }),
+    tell: (body) => {
+      if (state.status === 'connected') {
+        open?.link.send(body);
+      }
+    },
     getState: () => state,
     subscribe: (listener) => {
       listeners.add(listener);
