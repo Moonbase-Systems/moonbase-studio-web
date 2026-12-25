@@ -49,7 +49,7 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
       return;
     }
     ownership = owner;
-    await session.connect(transport);
+    await session.connect(transport, { waitForPort: options.take });
   }
 
   async function disconnect() {
@@ -62,5 +62,20 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     return session.subscribeEvents(listener);
   }
 
-  return { state, status, isConnected, device, otherTab, connect, disconnect, onControlEvent };
+  return {
+    state,
+    status,
+    isConnected,
+    device,
+    otherTab,
+    connect,
+    disconnect,
+    onControlEvent,
+    readProfile: session.readProfile,
+    writeProfile: session.writeProfile,
+    activateProfile: session.activateProfile,
+    deleteProfile: session.deleteProfile,
+    identify: session.identify,
+    tell: session.tell,
+  };
 });
