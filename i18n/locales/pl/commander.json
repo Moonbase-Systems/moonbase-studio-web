@@ -130,6 +130,13 @@
       },
       "watts": "{state}, {watts} W"
     },
+    "edge": {
+      "bus-stuck": "moduł zablokował łącze",
+      "left": "Lewa strona nie ma zasilania: {reason}.",
+      "overcurrent": "za duży prąd",
+      "right": "Prawa strona nie ma zasilania: {reason}.",
+      "unknown": "przyczyna nieznana"
+    },
     "face": {
       "active": "Aktywny",
       "animated": "Animacja",
@@ -161,6 +168,12 @@
       "title": "Ekran klawisza",
       "too-big": "Ten fragment nie mieści się w pamięci klawisza. Wybierz krótszy.",
       "unreadable": "Przeglądarka nie odczytała tego pliku. Wybierz GIF, WebP, JPEG, PNG, MP4 albo WebM."
+    },
+    "fault": {
+      "address-conflict": "Dwa moduły mają ten sam adres",
+      "bay-fuse": "Bezpiecznik wnęki wyłączył moduł",
+      "bus-errors": "Zakłócenia na łączu",
+      "fader-stall": "Suwak się zaciął"
     },
     "gesture": {
       "hold": "Przytrzymanie",
@@ -394,6 +407,7 @@
       "title": "Ustawienia"
     },
     "status": {
+      "attention": "wymaga uwagi",
       "connected": "połączony",
       "connecting": "łączenie",
       "failed": "brak łącza",

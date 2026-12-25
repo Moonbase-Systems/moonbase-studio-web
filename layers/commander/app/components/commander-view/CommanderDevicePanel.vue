@@ -39,6 +39,17 @@ const rows = computed(() => {
   ];
 });
 
+const cuts = computed(() => {
+  const fault = commander.device?.edgeFault;
+  const weak = power.value?.state === 'pd-required' || power.value?.state === 'pd-too-weak';
+  // A weak supply alone has its own line.
+  if (!power.value || (weak && !fault)) {
+    return [];
+  }
+  const reason = t(`commander.edge.${fault ?? 'unknown'}`);
+  return power.value.cutEdges.map((edge) => t(`commander.edge.${edge}`, { reason }));
+});
+
 const storage = computed(() => commander.device?.storage ?? null);
 const kilobytes = (bytes: number) => Math.round(bytes / 1024);
 const cleaning = ref(false);
@@ -75,6 +86,14 @@ async function clean() {
       class="text-body-x-sm text-warning"
     >
       {{ t('commander.device.needs', { watts: power.neededWatts }) }}
+    </p>
+    <p
+      v-for="cut in cuts"
+      :key="cut"
+      class="text-body-x-sm text-warning"
+      role="status"
+    >
+      {{ cut }}
     </p>
     <p
       v-if="commander.device?.chainBroken"

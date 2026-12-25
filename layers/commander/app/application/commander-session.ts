@@ -28,6 +28,7 @@ import {
   fromSettings,
   toControlEvent,
   toDiagnostics,
+  toEdgeFault,
   toKeyFile,
   toModule,
   toPower,
@@ -185,6 +186,7 @@ export const createCommanderSession = (): CommanderSession => {
                 profiles: [],
                 activeProfileId: null,
                 power: null,
+                edgeFault: null,
                 settings: null,
                 storage: null,
                 keyPages: {},
@@ -211,19 +213,37 @@ export const createCommanderSession = (): CommanderSession => {
       }
       return;
     }
+    const before = state.device.modules;
     switch (body.case) {
       case 'inventory':
-        patchDevice({ modules: body.value.modules.map(toModule), chainBroken: body.value.chainBroken });
+        // The inventory has no reasons, so a module that has not changed its state keeps the one it gave.
+        patchDevice({
+          modules: body.value.modules.map((item) => {
+            const module = toModule(item);
+            const known = before.find(({ uid, state }) => uid === module.uid && state === module.state);
+            return { ...module, fault: known?.fault ?? null };
+          }),
+          chainBroken: body.value.chainBroken,
+        });
         askForFiles(session);
         break;
       case 'moduleEvent': {
-        const { module } = body.value;
-        if (module) {
-          const changed = toModule(module);
-          const others = state.device.modules.filter(({ uid }) => uid !== changed.uid);
-          patchDevice({ modules: module.state === ModuleState.DETACHED ? others : [...others, changed] });
-          askForFiles(session);
+        const { module, fault } = body.value;
+        if (!module) {
+          patchDevice({ edgeFault: toEdgeFault(fault) });
+          break;
         }
+        const changed = toModule(module, fault);
+        const isIt = ({ uid }: { uid: string }) => uid === changed.uid;
+        patchDevice({
+          modules:
+            module.state === ModuleState.DETACHED
+              ? before.filter((item) => !isIt(item))
+              : before.some(isIt)
+                ? before.map((item) => (isIt(item) ? changed : item))
+                : [...before, changed],
+        });
+        askForFiles(session);
         break;
       }
       case 'profileList':
@@ -240,9 +260,11 @@ export const createCommanderSession = (): CommanderSession => {
         }
         break;
       }
-      case 'powerStatus':
-        patchDevice({ power: toPower(body.value) });
+      case 'powerStatus': {
+        const power = toPower(body.value);
+        patchDevice({ power, edgeFault: power.cutEdges.length > 0 ? state.device.edgeFault : null });
         break;
+      }
       case 'settings': {
         const settings = toSettings(body.value);
         patchDevice({ settings, name: settings.name || state.device.name });
