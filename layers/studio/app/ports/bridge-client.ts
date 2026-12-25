@@ -5,6 +5,8 @@ import type {
   DirectorStatePayload,
   ErrorCode,
   OverlayVoiceEnded,
+  ScreenPickedPayload,
+  ScreenPickTarget,
 } from '../models/bridge/contract.generated';
 import type { PortResult } from './result';
 
@@ -49,6 +51,11 @@ export type BridgeClient = {
    * delivered only while connected. Bridge repeats the newest one after each handshake.
    */
   subscribeDirectorState(listener: (state: DirectorStatePayload) => void): () => void;
+  /**
+   * `screen.pick`: the system dialog of Linux. Resolves with the `screen.picked` that answers this
+   * command, which can take minutes. It has no time limit: a lost connection ends the wait.
+   */
+  pickScreen(target: ScreenPickTarget): Promise<PortResult<ScreenPickedPayload, BridgeCommandError>>;
   /** Resolves on `ack`. The effect of the command arrives later as an event. */
   send<T extends BridgeCommandType>(
     type: T,

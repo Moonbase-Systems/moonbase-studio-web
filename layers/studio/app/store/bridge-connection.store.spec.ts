@@ -18,6 +18,7 @@ import {
   overlayVoiceEnded,
   recordingState,
   rtmpState,
+  screenPicked,
   sessionState,
 } from '../models/bridge/examples.generated';
 import type { BridgeClient } from '../ports/bridge-client';
@@ -52,6 +53,7 @@ const fakeClient = () => {
       return () => directorListeners.delete(listener);
     },
     send: vi.fn(() => Promise.resolve(portOk(undefined))),
+    pickScreen: vi.fn(() => Promise.resolve(portOk(screenPicked.payload))),
   };
   function emit(next: BridgeConnectionState) {
     state = next;
@@ -125,6 +127,37 @@ describe('useBridgeConnectionStore', () => {
     expect(store.canPreviewProgram).toBe(true);
     expect(store.rtmpState).toBe(rtmpState.payload.state);
     expect(store.devices).toEqual(devicesChanged.payload.devices);
+  });
+
+  it('picks in the system dialog only through a client, and knows the feature', async () => {
+    const store = useBridgeConnectionStore();
+    await expect(store.pickScreen('display')).resolves.toEqual(portErr({ kind: 'not-connected' }));
+    expect(store.canPickScreen).toBe(false);
+
+    const { client, emit } = fakeClient();
+    store.connect(client);
+    await expect(store.pickScreen('window')).resolves.toEqual(portOk(screenPicked.payload));
+    expect(client.pickScreen).toHaveBeenCalledWith('window');
+    emit({
+      status: 'connected',
+      hello: {
+        ...bridgeHello.payload,
+        capabilities: { ...bridgeHello.payload.capabilities, features: ['screen_pick'] },
+      },
+      session: sessionState.payload,
+      rtmp: null,
+      devices: [],
+      stats: [],
+      sourceErrors: {},
+      monitor: null,
+      recording: null,
+      benchmark: null,
+      media: null,
+      modules: null,
+      hotkeys: null,
+      windows: null,
+    });
+    expect(store.canPickScreen).toBe(true);
   });
 
   describe('director', () => {

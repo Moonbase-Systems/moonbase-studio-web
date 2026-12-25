@@ -9,6 +9,7 @@ import {
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
+import type { ScreenPickProblem } from '../application/bridge-portal';
 import type {
   AudioLevels,
   DirectorMode,
@@ -16,9 +17,14 @@ import type {
   HotkeyBinding,
   MediaAction,
   OverlayVoiceEnded,
+  ScreenPickedPayload,
+  ScreenPickTarget,
 } from '../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
+
+/** The last pick in the system dialog from this tab, for the screen layer that asked. */
+export type SystemScreenPick = { elementId: string; state: 'waiting' | ScreenPickProblem };
 
 /**
  * Connection to the local Bridge process.
@@ -109,6 +115,20 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canCaptureWindows = computed(
     () => connected.value?.hello.capabilities.features.includes('window_capture') ?? false,
   );
+  /** Screens and windows are picked in the system dialog (`screen_pick`, contract 1.22, Linux). */
+  const canPickScreen = computed(() => connected.value?.hello.capabilities.features.includes('screen_pick') ?? false);
+  /** Written by `useSystemScreenPick`. It outlives the inspector: the dialog can stay open for minutes. */
+  const systemPick = shallowRef<SystemScreenPick | null>(null);
+
+  function setSystemPick(next: SystemScreenPick | null) {
+    systemPick.value = next;
+  }
+
+  /** Opens the system dialog of Bridge. Resolves when the operator has answered it. */
+  function pickScreen(target: ScreenPickTarget): Promise<PortResult<ScreenPickedPayload, BridgeCommandError>> {
+    return client ? client.pickScreen(target) : Promise.resolve(portErr({ kind: 'not-connected' }));
+  }
+
   /** Last window list Bridge sent, `null` until `requestWindows` was answered. */
   const windows = computed(() => connected.value?.windows ?? null);
   /** Bridge captures cameras itself (`camera_capture`). */
@@ -360,6 +380,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     setPreviewScene,
     canCaptureScreens,
     canCaptureWindows,
+    canPickScreen,
+    systemPick,
+    setSystemPick,
+    pickScreen,
     windows,
     canCaptureCameras,
     bridgeAudioInputs,
