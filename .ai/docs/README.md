@@ -9,7 +9,7 @@ Start here. This page says what lives where, how data moves, how to run and ship
 | **Studio** (this repository) | `moonbase-studio-web` | Web editor of the project document: scenes, layers, sound, room plan. Works without Bridge.                                                               |
 | **Bridge**                   | `moonbase-bridge`     | Rust program on the operator's computer. Draws Program, mixes sound, streams over RTMP, records, runs the automatic director. Studio talks to it on `ws`. |
 | **Core**                     | `moonbase-core`       | Shared Nuxt layer: Orbit components (`Base*`), tokens, two themes. Not a media engine.                                                                    |
-| **Commander**                | `moonbase-commander`  | Hardware controller. It uses Bridge directly, not Studio.                                                                                                 |
+| **Commander**                | `moonbase-commander`  | Hardware controller. Studio talks to it over a USB cable (Web Serial), in `layers/commander/`.                                                            |
 
 Rule of the split (ADR-010): **Studio edits, Bridge executes.** The document holds what was authored. Connection state, device sessions, the director's mode and scores never enter it.
 
@@ -22,6 +22,7 @@ i18n/locales/{pl,en} all texts; almost everything is in studio.json
 layers/core/         $api, store keys, the /api proxy (server/api/[...path].ts)
 layers/auth/         login logic, no pages yet
 layers/studio/       the product, see below
+layers/commander/    the link with the Commander and its view, see below
 scripts/             Bridge types, audio golden files
 .github/workflows/   ci.yaml: checks, images, deploy
 docs/                overview, requirements (FR-02 to FR-20), plan: in Polish
@@ -46,6 +47,13 @@ Inside `layers/studio/app/`, from the pure core outwards:
 | `pages/dev/`      | Preview pages, for example `/dev/studio-plan?director=demo&log=demo` (director without Bridge)                                           |                                       |
 
 Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-boundary.spec.ts`. `domain-isolation.spec.ts` guards the models.
+
+**The Commander layer.** `layers/commander/app/` has the same folders and may import from `layers/studio/`; Studio does not import from it. `app/pages/index.vue` joins the two through the slots of `StudioWorkspace`. Its view is the third one of the workspace (`workspaceView: 'controller'`).
+
+- The protocol is the package `@moonbase/commander-protocol`, pinned to a tag in `package.json`.
+- `application/commander-session.ts` is the handshake and the watch over the link, `commander-live.ts` turns moves of the hand into commands of Studio, and `composables/useCommanderStudio.ts` is the only place that knows the stores of Studio.
+- Two transports: `web-serial-transport.ts` for the device and `virtual-transport.ts` for a Commander without hardware. A Web Lock lets one tab own the device.
+- The security headers allow `serial` only for Studio itself (`config/security.ts`).
 
 Outside `app/`: `layers/studio/server/` answers `GET /bridge-release.json` (ADR-014).
 
@@ -111,7 +119,7 @@ Node 22 and pnpm. `moonbase-core` must stand next to this repository (`../moonba
 
 To try Bridge features, start Bridge on the same computer (default `http://127.0.0.1:9473`, `PUBLIC_BRIDGE_URL`). Bridge accepts a page only from the origins it knows; its README describes `--origin`.
 
-**Contract version.** The types here are contract **1.20** (`BRIDGE_CONTRACT`). Bridge `dev` is at 1.21. That version adds `mixer.set` and `GET /sources/{id}.jpg` for the Commander hardware; Studio does not use them. A higher minor version is compatible.
+**Contract version.** The types here are contract **1.21** (`BRIDGE_CONTRACT`), the same as Bridge `dev`. From 1.21 the Commander layer uses `mixer.set` and `GET /sources/{id}.jpg`, each only when Bridge advertises its feature. A higher minor version is compatible.
 
 ## Deployment
 

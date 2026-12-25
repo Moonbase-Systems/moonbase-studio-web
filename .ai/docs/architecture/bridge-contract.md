@@ -141,9 +141,12 @@ The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeck
 - Bridge sends nothing for the Program scene and nothing until the new scene is drawn. The browser then keeps the last picture, so `nextPreviewSource` replaces it with a placeholder.
 - The preview has no transitions and no sound, and it gives way to Program when time is short.
 
-## Contract 1.21 (not used by Studio)
+## Live mixer values and source stills (contract 1.21)
 
-Bridge `dev` speaks 1.21. It adds `mixer.set` (feature `mixer_control`, a live fader value without a document revision) and `GET /sources/{sourceId}.jpg` (feature `source_still`, one small still) for the Commander hardware. The generated types in this repository are 1.20 (`BRIDGE_CONTRACT`), which is compatible. Run `pnpm bridge:types` when Studio needs the new messages. While a Commander moves a fader, the value is in Bridge only: it is not in the document until a client writes it there.
+Only the Commander layer (`layers/commander/`) uses these two, and only when `capabilities.features` names them:
+
+- `mixer.set` (feature `mixer_control`): one fader value at once, without a document revision. `controlsMixer` in `bridge-connection.store.ts`, sent by `commander-mixer.ts`.
+- `GET /sources/{sourceId}.jpg` (feature `source_still`): one small still of a source, for the pictures on the keys. `givesSourceStills` in the store, asked for by `useCommanderStills.ts`.
 
 ## Studio desk: monitors, stream strip, change log
 
