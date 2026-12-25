@@ -1,6 +1,6 @@
 # Bridge contract types
 
-Studio does not hand-write the frames it exchanges with MoonBase Bridge. The source of truth is the Rust crate `bridge-contract` in `moonbase-bridge`. That crate generates JSON Schema into `moonbase-bridge/schema/`.
+Studio does not hand-write the frames it exchanges with Moonbase Bridge. The source of truth is the Rust crate `bridge-contract` in `moonbase-bridge`. That crate generates JSON Schema into `moonbase-bridge/schema/`.
 
 `pnpm bridge:types` copies that schema, and the JSON examples next to it, into `layers/studio/app/models/bridge/schema/`. It then writes `layers/studio/app/models/bridge/contract.generated.ts` and `examples.generated.ts`. The copy is committed because Studio CI does not have the Bridge repository. The examples file keeps each sample as a const object so TypeScript still sees the `type` discriminant. A JSON import would widen those strings.
 

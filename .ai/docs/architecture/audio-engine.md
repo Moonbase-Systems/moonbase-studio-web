@@ -1,6 +1,6 @@
 # Browser audio engine
 
-The project document owns the mix. The browser engine in `layers/studio/app/infrastructure/audio/` only plays that document. It is not MoonBase Bridge and it does not publish RTMP. Bridge still renders Program Output. With Bridge connected, Bridge mixes what goes to the stream and to its own recording. This graph then serves the local recording, and the headphones only for what Bridge does not play (see [Who plays the headphones](#who-plays-the-headphones)). It has one program `MediaStream` after the master, plus a separate headphone bus.
+The project document owns the mix. The browser engine in `layers/studio/app/infrastructure/audio/` only plays that document. It is not Moonbase Bridge and it does not publish RTMP. Bridge still renders Program Output. With Bridge connected, Bridge mixes what goes to the stream and to its own recording. This graph then serves the local recording, and the headphones only for what Bridge does not play (see [Who plays the headphones](#who-plays-the-headphones)). It has one program `MediaStream` after the master, plus a separate headphone bus.
 
 Domain types stay free of Web Audio nodes ([ADR-009](./decisions.md)). Field lists are in [data-models.md](./data-models.md).
 

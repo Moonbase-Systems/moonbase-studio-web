@@ -1044,7 +1044,7 @@ export const recordingStateError = {
   "payload": {
     "state": "error",
     "since": "2026-12-16T14:40:00Z",
-    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "folder": "C:\\Users\\ola\\Videos\\Moonbase",
     "file": "Wywiad-20261216-143012.mkv",
     "lowDisk": false,
     "error": {
@@ -1064,7 +1064,7 @@ export const recordingState = {
   "payload": {
     "state": "recording",
     "since": "2026-12-16T14:30:12Z",
-    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "folder": "C:\\Users\\ola\\Videos\\Moonbase",
     "file": "Wywiad-20261216-143012.mkv",
     "lowDisk": false
   }
