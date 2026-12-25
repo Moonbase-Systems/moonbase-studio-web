@@ -554,7 +554,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 21
+    "minor": 22
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -567,7 +567,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 21
+      "minor": 22
     },
     "client": {
       "name": "studio",
@@ -1243,6 +1243,34 @@ export const runtimeStats = {
     "previews": null,
     "audio": null,
     "recording": null
+  }
+} as const satisfies ServerFrame;
+
+export const screenPick = {
+  "type": "screen.pick",
+  "id": "c-31",
+  "payload": {
+    "target": "window"
+  }
+} as const satisfies ClientFrame;
+
+export const screenPickedCancelled = {
+  "type": "screen.picked",
+  "payload": {
+    "commandId": "c-31",
+    "outcome": "cancelled"
+  }
+} as const satisfies ServerFrame;
+
+export const screenPicked = {
+  "type": "screen.picked",
+  "payload": {
+    "commandId": "c-31",
+    "outcome": "picked",
+    "displayId": "portal:9f2c41b7a0d8465e8c13f6a2b4d07e59",
+    "captureTarget": "window",
+    "width": 1280,
+    "height": 720
   }
 } as const satisfies ServerFrame;
 

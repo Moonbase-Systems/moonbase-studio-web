@@ -494,6 +494,34 @@
       "description": "Scene id from the project document.",
       "type": "string"
     },
+    "ScreenPick": {
+      "description": "Payload of `screen.pick`.",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/ScreenPickTarget",
+          "description": "What the dialog offers."
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    },
+    "ScreenPickTarget": {
+      "description": "What the dialog offers: the values of `screen.settings.captureTarget`.",
+      "oneOf": [
+        {
+          "const": "display",
+          "description": "A whole screen.",
+          "type": "string"
+        },
+        {
+          "const": "window",
+          "description": "One window.",
+          "type": "string"
+        }
+      ]
+    },
     "SessionLoad": {
       "description": "Body of `session.load`.",
       "properties": {
@@ -543,9 +571,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.21",
+  "$id": "bridge-contract://client-frame/1.22",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.21.",
+  "description": "Commands Studio sends to Bridge. Contract 1.22.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -1062,6 +1090,27 @@
         },
         "type": {
           "const": "mixer.set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Open the system's dialog that picks a screen or a window. `ack` means the dialog was asked\nfor; `screen.picked` carries the answer. Sent with `screen_pick` only. Added in 1.22.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/ScreenPick"
+        },
+        "type": {
+          "const": "screen.pick",
           "type": "string"
         }
       },

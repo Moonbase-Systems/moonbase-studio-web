@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 21 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 22 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.21.
+ * Commands Studio sends to Bridge. Contract 1.22.
  */
 export type ClientFrame =
   | {
@@ -133,6 +133,11 @@ export type ClientFrame =
       id: RequestId;
       payload: MixerSet;
       type: "mixer.set";
+    }
+  | {
+      id: RequestId;
+      payload: ScreenPick;
+      type: "screen.pick";
     };
 
 /**
@@ -176,6 +181,11 @@ export type HotkeyModifier = "ctrl" | "alt" | "shift" | "win";
  * The strip `mixer.set` changes.
  */
 export type MixerTarget = "channel" | "master" | "overlay";
+
+/**
+ * What the dialog offers: the values of `screen.settings.captureTarget`.
+ */
+export type ScreenPickTarget = "display" | "window";
 
 /**
  * Body of the `hello` command.
@@ -463,7 +473,14 @@ export interface MixerSet {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.21.
+ * Payload of `screen.pick`.
+ */
+export interface ScreenPick {
+  target: ScreenPickTarget;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.22.
  */
 export type ServerFrame =
   | {
@@ -543,6 +560,10 @@ export type ServerFrame =
   | {
       payload: HotkeysStatePayload;
       type: "hotkeys.state";
+    }
+  | {
+      payload: ScreenPickedPayload;
+      type: "screen.picked";
     };
 
 /**
@@ -630,6 +651,11 @@ export type SignalSubjectType = "person" | "camera";
  * Where a package is.
  */
 export type ModuleState = "missing" | "downloading" | "ready" | "failed";
+
+/**
+ * How a `screen.pick` ended.
+ */
+export type ScreenPickOutcome = "picked" | "cancelled" | "busy" | "failed";
 
 /**
  * Body of an `error` frame.
@@ -1651,7 +1677,39 @@ export interface HotkeyBindingState {
 }
 
 /**
- * Body of GET /health. Contract 1.21.
+ * Payload of `screen.picked`.
+ */
+export interface ScreenPickedPayload {
+  /**
+   * What was picked. With `picked`.
+   */
+  captureTarget?: ScreenPickTarget | null;
+  /**
+   * A `source.error` code. With `failed`.
+   */
+  code?: string | null;
+  commandId: RequestId;
+  /**
+   * The value for `screen.displayId`, `portal:` and 32 hex digits. With `picked`.
+   */
+  displayId?: string | null;
+  /**
+   * Height in pixels, when the system says it. With `picked`.
+   */
+  height?: number | null;
+  /**
+   * For the operator and the log. With `failed`.
+   */
+  message?: string | null;
+  outcome: ScreenPickOutcome;
+  /**
+   * Width in pixels, when the system says it. With `picked`.
+   */
+  width?: number | null;
+}
+
+/**
+ * Body of GET /health. Contract 1.22.
  */
 export interface HealthResponse {
   /**
@@ -1670,7 +1728,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.21.
+ * Body of POST /assets/missing, request and response. Contract 1.22.
  */
 export interface AssetList {
   /**
