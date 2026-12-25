@@ -2,6 +2,8 @@
 import { cn } from '~/utils/index';
 
 import { browserSourceNote } from '../../../application/bridge-browser-source';
+import { BROWSER_PACKAGE_ID, browserPackageView } from '../../../application/director-modules-view';
+import { useBridgePackageInstall } from '../../../composables/useBridgePackageInstall';
 import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
 import type { BrowserElement } from '../../../models/scene-elements';
 import { BROWSER_TAB_AUDIO_DEVICE_ID } from '../../../models/source.domain';
@@ -19,7 +21,7 @@ const props = defineProps<{
   element: BrowserElement;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const devices = useStudioAudioDevices();
@@ -35,13 +37,23 @@ const source = computed(() => {
 });
 
 const pageAudio = computed(() => source.value?.audio === true);
+const engine = computed(() => browserPackageView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules));
+const {
+  installing: engineInstalling,
+  refused: engineRefused,
+  install: installEngine,
+} = useBridgePackageInstall(BROWSER_PACKAGE_ID);
+const engineSize = computed(() =>
+  new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format((engine.value?.sizeBytes ?? 0) / 1_000_000),
+);
 const note = computed(() =>
   source.value
     ? browserSourceNote({
         sessionUsable: bridge.isSessionUsable,
         drawsBrowserSources: bridge.drawsBrowserSources,
         playsBrowserAudio: bridge.playsBrowserAudio,
-        pageAudio: pageAudio.value,
+        onLinux: bridge.hello?.os === 'linux',
+        engine: engine.value,
         error: bridge.sourceErrors[source.value.id],
       })
     : null,
@@ -272,7 +284,33 @@ function toggleClass(active: boolean) {
       class="text-label text-on-surface-dim"
       role="status"
     >
-      {{ t(`studio.properties.browserNotes.${note}`) }}
+      {{ t(`studio.properties.browserNotes.${note}`, { percent: engine?.percent ?? 0, size: engineSize }) }}
     </p>
+    <p
+      v-if="engineRefused"
+      class="text-label text-error"
+      role="alert"
+    >
+      {{ t('studio.plan.panel.packages.refused') }}
+    </p>
+    <div
+      v-if="engine?.canInstall"
+      :class="rowClass"
+    >
+      <button
+        type="button"
+        :class="toggleClass(false)"
+        :disabled="engineInstalling"
+        @click="installEngine"
+      >
+        {{
+          t(
+            engine.status === 'failed'
+              ? 'studio.plan.panel.packages.retry'
+              : 'studio.properties.labels.browserEngineDownload',
+          )
+        }}
+      </button>
+    </div>
   </div>
 </template>

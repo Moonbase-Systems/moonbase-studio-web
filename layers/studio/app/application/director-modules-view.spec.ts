@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DirectorModule } from '../models/bridge/contract.generated';
-import { faceAnalysisReady, facePackageView } from './director-modules-view';
+import { browserPackageView, faceAnalysisReady, facePackageView } from './director-modules-view';
 
 const face = (patch: Partial<DirectorModule> = {}): DirectorModule => ({
   id: 'face',
@@ -70,6 +70,29 @@ describe('facePackageView', () => {
       false,
       true,
     ]);
+  });
+});
+
+describe('browserPackageView', () => {
+  const engine = (patch: Partial<DirectorModule> = {}) =>
+    face({ id: 'browser', version: '158.0.7', sizeBytes: 339_832_832, ...patch });
+
+  it('is absent where Bridge does not offer the engine', () => {
+    expect(browserPackageView(false, true, [engine()])).toBeNull();
+    expect(browserPackageView(true, false, [engine()])).toBeNull();
+    expect(browserPackageView(true, true, null)).toBeNull();
+    expect(browserPackageView(true, true, [face()])).toBeNull();
+  });
+
+  it('reads its own entry and needs no signal to be ready', () => {
+    expect(browserPackageView(true, true, [face({ state: 'ready' }), engine()])).toEqual({
+      status: 'missing',
+      percent: null,
+      sizeBytes: 339_832_832,
+      errorKey: null,
+      canInstall: true,
+    });
+    expect(browserPackageView(true, true, [engine({ state: 'ready' })])?.status).toBe('ready');
   });
 });
 

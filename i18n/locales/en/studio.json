@@ -1040,9 +1040,14 @@
         },
         "label": "Side panel",
         "packages": {
+          "browser": "Web page engine",
+          "browserAbout": "Draws the \"Browser\" sources on Program. Pages have no sound and play no H.264 (MP4) video and no WebGL.",
+          "browserLicence": "Chromium Embedded Framework, BSD licence, about {size} MB.",
+          "browserLicenceNoSize": "Chromium Embedded Framework, BSD licence.",
           "download": "Download",
           "errors": {
             "archive": "a file is missing from the archive",
+            "browserLoadFailed": "the engine does not start. The system may block its sandbox, or a library is missing. README.txt of the Bridge package says what to do, under \"Web pages\"",
             "checksumMismatch": "a downloaded file does not match its checksum",
             "disk": "the files cannot be written to disk",
             "loadFailed": "the library or the model does not load (on Windows check the Microsoft Visual C++ Redistributable)",
@@ -1052,13 +1057,13 @@
           },
           "face": "Face detection",
           "faceAbout": "Lowers the score of a close or medium shot whose camera sees no face of its person.",
+          "faceLicence": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence, about {size} MB together.",
+          "faceLicenceNoSize": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence.",
           "failed": "Failed: {error}.",
-          "intro": "Extra analyses for the director. Bridge downloads them, checks the checksum of every file and keeps them in its data folder. Download them before you go live.",
-          "licence": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence, about {size} MB together.",
-          "licenceNoSize": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence.",
+          "intro": "Add-ons that are not in the Bridge package. Bridge downloads them, checks the checksum of every file and keeps them in its data folder. Download them before you go live.",
           "progressLabel": "Downloading the {name} package",
           "refused": "Bridge refused the command.",
-          "retry": "Download again",
+          "retry": "Try again",
           "state": {
             "downloading": "Downloading {percent}%",
             "missing": "Not downloaded",
@@ -1066,6 +1071,7 @@
             "ready": "Installed",
             "readyNoAnalysis": "Downloaded. The face analysis is loading, or this Bridge does not run it.",
             "unavailable": "This Bridge does not download packages.",
+            "unpacking": "Unpacking…",
             "waiting": "Bridge checks the package…"
           },
           "title": "Packages"
@@ -1218,6 +1224,11 @@
       "assetMissing": "Missing asset",
       "browserNotes": {
         "crashed": "The page stopped working. Bridge is opening it again.",
+        "engineDownloading": "Bridge is downloading the web page engine: {percent}%.",
+        "engineFailed": "The web page engine does not work. The Packages tab of the Studio view says why.",
+        "engineMissing": "Bridge needs the web page engine (about {size} MB) to show this page on Program.",
+        "engineUnpacking": "Bridge is unpacking the web page engine. It can take up to a minute.",
+        "limitsLinux": "On Program this page has no sound, and H.264 (MP4) video and WebGL do not work. Add a video file with an \"Animation\" layer.",
         "noAudio": "This page has no sound on Program.",
         "noFeature": "This Bridge does not show web pages on Program.",
         "pageFailed": "Bridge cannot open this page. It keeps trying."
@@ -1326,6 +1337,7 @@
         "browserAudio": "Sound",
         "browserAudioConnect": "Connect sound",
         "browserAudioHint": "This tab's sound is in global sounds. Monitor on that strip plays it through the speakers.",
+        "browserEngineDownload": "Download the web page engine",
         "browserUrl": "URL",
         "browserUrlPlaceholder": "Enter an address",
         "bypassCache": "Bypass cache",
