@@ -543,7 +543,8 @@
       "save": "Zapisz",
       "saveAs": "Zapisz jako",
       "saveFailed": "Nie udało się zapisać projektu.",
-      "saved": "Zapisano"
+      "saved": "Zapisano",
+      "streamKeyNeeded": "Projekt nie ma klucza transmisji. Wpisz go w opcjach."
     },
     "exitConfirm": {
       "message": "Przejdziesz na stronę moonbasestudio.pl.",
@@ -828,7 +829,8 @@
           "missing_destination": "Ustaw adres RTMP, żeby nadawać.",
           "missing_url": "Ustaw adres RTMP, żeby nadawać."
         },
-        "keyHint": "Klucz zapisuje się w pliku projektu.",
+        "keyHint": "Klucz zapisuje się w projekcie w tej przeglądarce. Plik z eksportu go nie zawiera.",
+        "keyMissing": "Wpisz klucz transmisji z panelu platformy.",
         "nextStart": "Transmisja trwa. Zmiany wejdą przy następnym starcie.",
         "showKey": "Pokaż klucz"
       },

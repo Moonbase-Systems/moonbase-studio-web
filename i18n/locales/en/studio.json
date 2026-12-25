@@ -543,7 +543,8 @@
       "save": "Save",
       "saveAs": "Save as",
       "saveFailed": "Could not save the project.",
-      "saved": "Saved"
+      "saved": "Saved",
+      "streamKeyNeeded": "The project has no stream key. Enter it in the options."
     },
     "exitConfirm": {
       "message": "You are going to moonbasestudio.pl.",
@@ -828,7 +829,8 @@
           "missing_destination": "Set an RTMP address to stream.",
           "missing_url": "Set an RTMP address to stream."
         },
-        "keyHint": "The key is saved in the project file.",
+        "keyHint": "The key is saved with the project in this browser. An exported file does not contain it.",
+        "keyMissing": "Enter the stream key from your platform.",
         "nextStart": "The stream is running. Changes apply on the next start.",
         "showKey": "Show key"
       },

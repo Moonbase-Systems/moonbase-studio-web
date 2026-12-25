@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_STREAM_AUDIO, DEFAULT_STREAM_VIDEO } from '../models/stream-output.domain';
-import { resolveStreamSettings, streamSettingsIssue } from './stream-settings';
+import { resolveStreamSettings, streamKeyMissing, streamSettingsIssue } from './stream-settings';
 
 describe('stream settings', () => {
   it('fills missing parts with the Bridge defaults', () => {
@@ -29,5 +29,16 @@ describe('stream settings', () => {
     [{ destination: { service: 'custom', url: 'RTMPS://ingest.example/app', streamKey: '' } }, null],
   ] as const)('%j → %s', (output, issue) => {
     expect(streamSettingsIssue(output)).toBe(issue);
+  });
+});
+
+describe('streamKeyMissing', () => {
+  const destination = { service: 'youtube' as const, url: 'rtmp://a.rtmp.youtube.com/live2', streamKey: '' };
+
+  it('is true only for an address without a key', () => {
+    expect(streamKeyMissing({ destination })).toBe(true);
+    expect(streamKeyMissing({ destination: { ...destination, streamKey: 'abc' } })).toBe(false);
+    expect(streamKeyMissing({ destination: { ...destination, url: ' ' } })).toBe(false);
+    expect(streamKeyMissing(undefined)).toBe(false);
   });
 });
