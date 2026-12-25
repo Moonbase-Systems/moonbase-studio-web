@@ -1,0 +1,11 @@
+{
+  "type": "screen.picked",
+  "payload": {
+    "commandId": "c-31",
+    "outcome": "picked",
+    "displayId": "portal:9f2c41b7a0d8465e8c13f6a2b4d07e59",
+    "captureTarget": "window",
+    "width": 1280,
+    "height": 720
+  }
+}

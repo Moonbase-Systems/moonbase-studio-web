@@ -1764,6 +1764,114 @@
       ],
       "type": "object"
     },
+    "ScreenPickOutcome": {
+      "description": "How a `screen.pick` ended.",
+      "oneOf": [
+        {
+          "const": "picked",
+          "description": "The operator picked. `displayId` and `captureTarget` are set.",
+          "type": "string"
+        },
+        {
+          "const": "cancelled",
+          "description": "The operator closed the dialog.",
+          "type": "string"
+        },
+        {
+          "const": "busy",
+          "description": "Another pick is waiting for its answer. No dialog was shown for this one.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The pick did not work. `code` and `message` are set.",
+          "type": "string"
+        }
+      ]
+    },
+    "ScreenPickTarget": {
+      "description": "What the dialog offers: the values of `screen.settings.captureTarget`.",
+      "oneOf": [
+        {
+          "const": "display",
+          "description": "A whole screen.",
+          "type": "string"
+        },
+        {
+          "const": "window",
+          "description": "One window.",
+          "type": "string"
+        }
+      ]
+    },
+    "ScreenPickedPayload": {
+      "description": "Payload of `screen.picked`.",
+      "properties": {
+        "captureTarget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScreenPickTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What was picked. With `picked`."
+        },
+        "code": {
+          "description": "A `source.error` code. With `failed`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commandId": {
+          "$ref": "#/$defs/RequestId",
+          "description": "The `id` of the `screen.pick` this answers."
+        },
+        "displayId": {
+          "description": "The value for `screen.displayId`, `portal:` and 32 hex digits. With `picked`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "description": "Height in pixels, when the system says it. With `picked`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "For the operator and the log. With `failed`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "$ref": "#/$defs/ScreenPickOutcome",
+          "description": "How it ended."
+        },
+        "width": {
+          "description": "Width in pixels, when the system says it. With `picked`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "commandId",
+        "outcome"
+      ],
+      "type": "object"
+    },
     "SessionState": {
       "description": "Lifecycle of the loaded project inside Bridge.",
       "oneOf": [
@@ -2190,9 +2298,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.21",
+  "$id": "bridge-contract://server-frame/1.22",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.21.",
+  "description": "Frames Bridge sends to Studio. Contract 1.22.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -2522,6 +2630,23 @@
         },
         "type": {
           "const": "hotkeys.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "How a `screen.pick` ended. Sent with `screen_pick` only, not in the snapshot.\nAdded in 1.22.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/ScreenPickedPayload"
+        },
+        "type": {
+          "const": "screen.picked",
           "type": "string"
         }
       },
