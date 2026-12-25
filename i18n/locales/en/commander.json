@@ -54,6 +54,11 @@
       "title": "Actions",
       "value": "value"
     },
+    "area": {
+      "label": "View",
+      "screen": "7″ screen",
+      "set": "Set"
+    },
     "cancel": "Cancel",
     "connect": {
       "cable": "Connect over USB",
@@ -245,6 +250,17 @@
       "factory": "Factory",
       "scenes": "Scenes"
     },
+    "link": {
+      "check": "Check the link",
+      "errors": "Transmission errors",
+      "latency": "Latency",
+      "left": "left",
+      "moduleErrors": "{errors} errors, {retries} retries",
+      "right": "right",
+      "title": "Link",
+      "uptime": "Uptime",
+      "uptimeText": "{h} h {min} min"
+    },
     "listen": {
       "label": "Listen",
       "title": "Touch a control on the device to choose it here"
@@ -313,7 +329,12 @@
       "dirty": "Unsaved changes",
       "dirtyOnAir": "On air: saving changes the controls at once",
       "discard": "Discard changes",
+      "export": "Save to a file",
+      "exportMissing": "Pictures this browser does not have, missing from the file: {n}",
       "full": "The Commander holds {n} profiles. Delete one of them.",
+      "import": "Load from a file",
+      "importLeftOut": "Assignments left out, no matching module: {n}",
+      "importUnreadable": "This is not a Commander profile file.",
       "keepDevice": "Take the device’s",
       "keepDraft": "Save my draft",
       "loading": "Loading",
@@ -340,6 +361,37 @@
       "not-allowed": "The Commander does not allow it now",
       "not-found": "This profile is gone",
       "too-long": "The profile is too big for the Commander"
+    },
+    "screen": {
+      "add": "Add an element",
+      "column": "Column",
+      "columns": "Width",
+      "edit": "Arrange the 7″ screen",
+      "empty": "Empty layout. Commander will show the factory one.",
+      "hint": "Drag an element or its corner. Arrows move it, Shift with an arrow resizes it, Delete removes it.",
+      "layout": "Screen layout",
+      "readyHint": "A ready layout. Choose “Custom” to change it.",
+      "remove": "Remove",
+      "row": "Row",
+      "rows": "Height",
+      "taken": "The element does not fit there.",
+      "widgetAt": "{name}, column {column}, row {row}, width {columns}, height {rows}"
+    },
+    "settings": {
+      "brightness": "Brightness",
+      "brightnessAuto": "Match the brightness to the room",
+      "deckFullCharge": "Charge the deck to 100%",
+      "deckSleep": "Put the deck to sleep after",
+      "language": "Language",
+      "rawMeasurements": "Raw measurements",
+      "sounds": "Sounds",
+      "theme": "Theme",
+      "themes": {
+        "dark": "Dark",
+        "host": "As in Studio",
+        "light": "Light"
+      },
+      "title": "Settings"
     },
     "status": {
       "connected": "connected",
@@ -375,6 +427,28 @@
       "right": "Turn right",
       "saveFirst": "Unsaved changes do not work yet.",
       "title": "Virtual hand"
+    },
+    "widget": {
+      "battery": "Battery",
+      "director": "Director",
+      "levels": "Levels",
+      "link": "Link",
+      "power": "Power",
+      "profile": "Profile",
+      "recording": "Recording",
+      "scenes": "Scenes",
+      "stream": "Stream"
+    },
+    "widgetAbout": {
+      "battery": "Charge of the deck",
+      "director": "Mode and the reason of the next cut",
+      "levels": "Meters of the mixer channels",
+      "link": "The way to Studio",
+      "power": "Whether the supply is enough",
+      "profile": "Name of the active profile",
+      "recording": "State and time of the recording",
+      "scenes": "The scene on air and the next one",
+      "stream": "State and time of the stream"
     }
   }
 }

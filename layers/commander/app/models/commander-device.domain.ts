@@ -54,6 +54,33 @@ export type CommanderPower = {
   neededWatts: number | null;
 };
 
+export type CommanderTheme = 'dark' | 'light' | 'host';
+
+/** The settings the device keeps itself. */
+export type CommanderSettings = {
+  name: string;
+  /** `host`: the theme of Studio. */
+  theme: CommanderTheme;
+  language: 'pl' | 'en';
+  brightnessPercent: number;
+  /** The light sensor corrects the brightness. */
+  brightnessAuto: boolean;
+  sounds: boolean;
+  /** Charges the deck to 100 % instead of the limit that saves the cell. */
+  deckFullCharge: boolean;
+  deckSleepMinutes: number;
+  rawMeasurements: boolean;
+};
+
+/** One look at the link, taken on request. */
+export type CommanderDiagnostics = {
+  /** There and back. */
+  latencyMs: number;
+  uptimeSeconds: number;
+  crcErrors: number;
+  modules: { uid: string; frames: number; crcErrors: number; retries: number }[];
+};
+
 /** What the device has told about itself. Session state, never in the project document (ADR-010). */
 export type CommanderDevice = {
   uid: string;
@@ -64,6 +91,8 @@ export type CommanderDevice = {
   profiles: CommanderProfileInfo[];
   activeProfileId: number | null;
   power: CommanderPower | null;
+  /** `null` until the device has told them. */
+  settings: CommanderSettings | null;
   /** The pictures in the memory of the deck. `null` until it has listed them. */
   storage: CommanderStorage | null;
   /** The page of keys each deck shows now, by the UID of the deck. */

@@ -83,6 +83,8 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     sendPicture: session.sendPicture,
     deletePicture: session.deletePicture,
     sendStill: session.sendStill,
+    changeSettings: session.changeSettings,
+    diagnose: session.diagnose,
     identify: session.identify,
     tell: session.tell,
   };

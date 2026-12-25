@@ -14,11 +14,26 @@ import {
 } from '@moonbase/commander-protocol';
 
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
-import type { CommanderControlEvent, CommanderDevice } from '../models/commander-device.domain';
+import type {
+  CommanderControlEvent,
+  CommanderDevice,
+  CommanderDiagnostics,
+  CommanderSettings,
+} from '../models/commander-device.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
-import { firmwareText, toControlEvent, toKeyFile, toModule, toPower, uidText } from './commander-messages';
+import {
+  firmwareText,
+  fromSettings,
+  toControlEvent,
+  toDiagnostics,
+  toKeyFile,
+  toModule,
+  toPower,
+  toSettings,
+  uidText,
+} from './commander-messages';
 import { decodeProfile, encodeProfile, profileFits, uidBytes } from './commander-profile-messages';
 
 /** The device repeats `Hello` every second, so three of them can be lost. */
@@ -68,6 +83,10 @@ export type CommanderSession = {
   deletePicture(id: string): Promise<CommanderResult>;
   /** One picture of a camera, for the keys that show it. A picture with a lower number is thrown away. */
   sendStill(sourceId: string, number: number, jpeg: Uint8Array): Promise<CommanderResult>;
+  /** Writes the settings that are in `change`. The device answers with all of them, into the state. */
+  changeSettings(change: Partial<CommanderSettings>): Promise<CommanderResult>;
+  /** Measures the link now. A second call while one runs gets the same answer. */
+  diagnose(): Promise<CommanderResult<CommanderDiagnostics>>;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -86,6 +105,17 @@ type Open = {
   /** The list of pictures comes in parts. */
   files: CommanderKeyFile[];
   askedForFiles: boolean;
+  /** Number of the last ping. */
+  pings: number;
+  diagnosis: Diagnosis | null;
+};
+
+type Diagnosis = {
+  ping: number;
+  sentAt: number;
+  latencyMs: number | null;
+  answer: (result: CommanderResult<CommanderDiagnostics>) => void;
+  result: Promise<CommanderResult<CommanderDiagnostics>>;
 };
 
 /** The host end of one Commander: the handshake, the watch over the link and what the device says of itself. */
@@ -120,6 +150,7 @@ export const createCommanderSession = (): CommanderSession => {
       answer({ ok: false, reason: 'no-connection' });
     }
     session.reads.clear();
+    session.diagnosis?.answer({ ok: false, reason: 'no-connection' });
     setState(next);
     await session.wire?.close();
   };
@@ -154,6 +185,7 @@ export const createCommanderSession = (): CommanderSession => {
                 profiles: [],
                 activeProfileId: null,
                 power: null,
+                settings: null,
                 storage: null,
                 keyPages: {},
               },
@@ -164,6 +196,9 @@ export const createCommanderSession = (): CommanderSession => {
         case: 'helloAck',
         value: { protocolVersion: PROTOCOL_VERSION, accepted, unixTimeMs: BigInt(Date.now()) },
       });
+      if (accepted) {
+        session.link.send({ case: 'request', value: { kind: RequestKind.SETTINGS } });
+      }
       return;
     }
     if (state.status !== 'connected') {
@@ -207,6 +242,22 @@ export const createCommanderSession = (): CommanderSession => {
       }
       case 'powerStatus':
         patchDevice({ power: toPower(body.value) });
+        break;
+      case 'settings': {
+        const settings = toSettings(body.value);
+        patchDevice({ settings, name: settings.name || state.device.name });
+        break;
+      }
+      case 'ping':
+        // The request goes after the ping, so its answer cannot come first.
+        if (session.diagnosis?.ping === body.value.number) {
+          session.diagnosis.latencyMs = performance.now() - session.diagnosis.sentAt;
+        }
+        break;
+      case 'diagnostics':
+        if (session.diagnosis?.latencyMs != null) {
+          session.diagnosis.answer({ ok: true, value: toDiagnostics(body.value, session.diagnosis.latencyMs) });
+        }
         break;
       case 'keyPage':
         patchDevice({
@@ -268,6 +319,8 @@ export const createCommanderSession = (): CommanderSession => {
       reads: new Map(),
       files: [],
       askedForFiles: false,
+      pings: 0,
+      diagnosis: null,
     };
     open = session;
     setState({ status: 'connecting' });
@@ -289,7 +342,6 @@ export const createCommanderSession = (): CommanderSession => {
 
     const openedAt = Date.now();
     let frames = 0;
-    let number = 0;
     session.timers.push(
       setInterval(() => {
         const now = Date.now();
@@ -308,8 +360,8 @@ export const createCommanderSession = (): CommanderSession => {
       setInterval(() => {
         // An incompatible device stays on the line too: the update goes over this link.
         if (state.status === 'connected' || state.status === 'incompatible') {
-          number += 1;
-          session.link.send({ case: 'ping', value: { number } });
+          session.pings += 1;
+          session.link.send({ case: 'ping', value: { number: session.pings } });
         }
       }, PING_MS),
     );
@@ -422,6 +474,28 @@ export const createCommanderSession = (): CommanderSession => {
     return result;
   };
 
+  const diagnose: CommanderSession['diagnose'] = async () => {
+    const session = open;
+    if (!session || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    if (session.diagnosis) {
+      return session.diagnosis.result;
+    }
+    const { promise, resolve } = Promise.withResolvers<CommanderResult<CommanderDiagnostics>>();
+    const answer: Diagnosis['answer'] = (result) => {
+      clearTimeout(timer);
+      session.diagnosis = null;
+      resolve(result);
+    };
+    const timer = setTimeout(() => answer({ ok: false, reason: 'no-connection' }), READ_TIMEOUT_MS);
+    session.pings += 1;
+    session.diagnosis = { ping: session.pings, sentAt: performance.now(), latencyMs: null, answer, result: promise };
+    session.link.send({ case: 'ping', value: { number: session.pings } });
+    session.link.send({ case: 'request', value: { kind: RequestKind.DIAGNOSTICS } });
+    return promise;
+  };
+
   return {
     readProfile,
     writeProfile,
@@ -430,6 +504,8 @@ export const createCommanderSession = (): CommanderSession => {
     sendStill: (sourceId, number, jpeg) => transfer({ case: 'still', value: { sourceId, number } }, jpeg),
     activateProfile: (id) => command({ case: 'profileActivate', value: { id } }),
     deleteProfile: (id) => command({ case: 'profileDelete', value: { id } }),
+    changeSettings: (change) => command({ case: 'settings', value: fromSettings(change) }),
+    diagnose,
     identify: (moduleUid) =>
       command({ case: 'identify', value: { moduleUid: uidBytes(moduleUid), durationMs: IDENTIFY_MS } }),
     tell: (body) => {

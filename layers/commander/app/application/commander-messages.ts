@@ -2,24 +2,31 @@ import {
   type CommanderMessage,
   ControlKind,
   type ControlRef,
+  type Diagnostics,
   Edge,
   FADER_POSITION_MAX,
   FileFormat,
   type KeyFile,
+  Language,
   type Module,
   ModuleState,
   ModuleType,
   PowerState,
   type PowerStatus,
+  type Settings,
+  Theme,
 } from '@moonbase/commander-protocol';
 
 import type {
   CommanderControl,
   CommanderControlEvent,
+  CommanderDiagnostics,
   CommanderModule,
   CommanderModuleState,
   CommanderModuleType,
   CommanderPower,
+  CommanderSettings,
+  CommanderTheme,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile } from '../models/commander-picture.domain';
 
@@ -88,6 +95,41 @@ export const toPower = (power: PowerStatus): CommanderPower => ({
   state: POWER_STATES[power.state] ?? 'unknown',
   watts: ((power.contract?.millivolts ?? 0) * (power.contract?.milliamps ?? 0)) / 1_000_000,
   neededWatts: power.minSupplyWatts || null,
+});
+
+const THEMES: Record<CommanderTheme, Theme> = { dark: Theme.DARK, light: Theme.LIGHT, host: Theme.HOST };
+const LANGUAGES: Record<CommanderSettings['language'], Language> = { pl: Language.POLISH, en: Language.ENGLISH };
+
+export const toSettings = (settings: Settings): CommanderSettings => ({
+  name: settings.deviceName ?? '',
+  theme: settings.theme === Theme.LIGHT ? 'light' : settings.theme === Theme.HOST ? 'host' : 'dark',
+  language: settings.language === Language.ENGLISH ? 'en' : 'pl',
+  brightnessPercent: settings.brightnessPercent ?? 0,
+  brightnessAuto: settings.brightnessAuto ?? false,
+  sounds: settings.sounds ?? false,
+  deckFullCharge: settings.deckFullCharge ?? false,
+  deckSleepMinutes: settings.deckSleepMinutes ?? 0,
+  rawMeasurements: settings.rawMeasurements ?? false,
+});
+
+/** Only what is in `change` is written on the device. */
+export const fromSettings = ({ name, theme, language, ...rest }: Partial<CommanderSettings>) => ({
+  ...rest,
+  ...(name === undefined ? {} : { deviceName: name }),
+  ...(theme === undefined ? {} : { theme: THEMES[theme] }),
+  ...(language === undefined ? {} : { language: LANGUAGES[language] }),
+});
+
+export const toDiagnostics = (diagnostics: Diagnostics, latencyMs: number): CommanderDiagnostics => ({
+  latencyMs,
+  uptimeSeconds: diagnostics.uptimeS,
+  crcErrors: diagnostics.crcErrors,
+  modules: diagnostics.modules.map(({ moduleUid, frames, crcErrors, retries }) => ({
+    uid: uidText(moduleUid),
+    frames,
+    crcErrors,
+    retries,
+  })),
 });
 
 const toControl = (control: ControlRef | undefined): CommanderControl | null => {

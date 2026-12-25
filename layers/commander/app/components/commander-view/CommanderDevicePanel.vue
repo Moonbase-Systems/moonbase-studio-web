@@ -8,6 +8,8 @@ import { useCommanderConnection } from '../../composables/useCommanderConnection
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
+import CommanderLinkCheck from './CommanderLinkCheck.vue';
+import CommanderSettingsForm from './CommanderSettingsForm.vue';
 
 const { t } = useI18n();
 const commander = useCommanderStore();
@@ -23,7 +25,6 @@ const rows = computed(() => {
   }
   const now = power.value;
   return [
-    { label: t('commander.device.name'), text: device.name },
     { label: t('commander.device.firmware'), text: device.firmware },
     { label: t('commander.device.modules'), text: String(device.modules.length) },
     {
@@ -82,9 +83,10 @@ async function clean() {
     >
       {{ t('commander.device.chainBroken') }}
     </p>
+    <CommanderSettingsForm />
     <div
       v-if="storage"
-      class="gap-xxx-sm flex flex-col"
+      class="border-line gap-xxx-sm pt-md flex flex-col border-t"
     >
       <span :class="planLabelClass">{{ t('commander.storage.title') }}</span>
       <p class="text-body-sm text-on-surface">
@@ -106,6 +108,7 @@ async function clean() {
         {{ cleaned }}
       </p>
     </div>
+    <CommanderLinkCheck />
     <button
       type="button"
       :class="planButtonClass"
