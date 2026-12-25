@@ -4,6 +4,8 @@ import { useShortcutStore } from '../../../../studio/app/store/shortcut.store';
 import { provideCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
+import { useCommanderUpdateStore } from '../../store/commander-update.store';
+import { CommanderUpdate } from '../commander-update';
 import CommanderActionList from './CommanderActionList.vue';
 import CommanderConnect from './CommanderConnect.vue';
 import CommanderMissingTargets from './CommanderMissingTargets.vue';
@@ -14,6 +16,7 @@ import CommanderToolbar from './CommanderToolbar.vue';
 
 const commander = useCommanderStore();
 const profiles = useCommanderProfileStore();
+const update = useCommanderUpdateStore();
 const shortcuts = useShortcutStore();
 const editor = provideCommanderEditor();
 
@@ -39,7 +42,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
     class="bg-surface text-on-surface flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     data-commander-view
   >
-    <CommanderConnect v-if="!commander.isConnected" />
+    <CommanderUpdate v-if="update.open" />
+    <CommanderConnect v-else-if="!commander.isConnected" />
     <template v-else>
       <CommanderToolbar />
       <div class="grid min-h-0 min-w-0 flex-1 grid-cols-[26rem_minmax(0,1fr)_30rem] overflow-hidden">

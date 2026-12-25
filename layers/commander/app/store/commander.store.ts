@@ -87,5 +87,8 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     diagnose: session.diagnose,
     identify: session.identify,
     tell: session.tell,
+    sendFirmware: session.sendFirmware,
+    installFirmware: session.installFirmware,
+    onUpdateStatus: session.subscribeUpdates,
   };
 });

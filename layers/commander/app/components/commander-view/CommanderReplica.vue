@@ -1,27 +1,13 @@
 <script setup lang="ts">
 import { planLabelClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
-import type { CommanderModule } from '../../models/commander-device.domain';
+import { placesOf } from '../../application/commander-places';
 import { useCommanderStore } from '../../store/commander.store';
 import CommanderModuleBlock from './CommanderModuleBlock.vue';
 
-/** The modules as they stand on the desk: the left side from the outside in, `core`, the right side. */
 const { t } = useI18n();
 const commander = useCommanderStore();
 
-type Place = { module: CommanderModule; inside: CommanderModule[] };
-
-const places = computed<Place[]>(() => {
-  const modules = commander.device?.modules ?? [];
-  const inBay = (bayUid: string) =>
-    modules
-      .filter(({ bay }) => bay?.uid === bayUid)
-      .sort((left, right) => (left.bay?.slot ?? 0) - (right.bay?.slot ?? 0));
-  const side = ({ edge, position }: CommanderModule) => (edge === 'left' ? -position : edge === 'right' ? position : 0);
-  return modules
-    .filter(({ bay }) => bay === null)
-    .sort((left, right) => side(left) - side(right))
-    .map((module) => ({ module, inside: inBay(module.uid) }));
-});
+const places = computed(() => placesOf(commander.device?.modules ?? []));
 </script>
 
 <template>

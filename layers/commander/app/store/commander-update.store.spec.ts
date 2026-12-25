@@ -1,0 +1,235 @@
+import { Link, ModuleType, Role, UpdateState } from '@moonbase/commander-protocol';
+import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { readFirmwareFile } from '../application/commander-firmware-file';
+import { compareVersions, updateChoices, updateProgress } from '../application/commander-update';
+import { createVirtualFirmware } from '../infrastructure/virtual-firmware';
+import { createVirtualTransport } from '../infrastructure/virtual-transport';
+import type { CommanderUpdateStep } from '../models/commander-update.domain';
+import type { CommanderTransport, CommanderWireHandlers } from '../ports/commander-transport';
+import { useCommanderStore } from './commander.store';
+import { useCommanderUpdateStore } from './commander-update.store';
+
+const owner = { claim: () => Promise.resolve(true), release: () => {} };
+const UID = Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8);
+
+/** A `core` that speaks another version of the protocol, and can restart. */
+const oldCore = (answers: { busy?: number; protocolVersion?: number } = {}) => {
+  let handlers: CommanderWireHandlers | null = null;
+  let busy = answers.busy ?? 0;
+  const installs: number[] = [];
+  const make = () =>
+    new Link({
+      side: 'device',
+      write: (frame) => queueMicrotask(() => handlers?.onBytes(frame)),
+      onMessage: ({ body }, seq) => {
+        if (body.case === 'firmwareInstall') {
+          installs.push(body.value.fwVersion);
+          link.send({ case: 'result', value: { requestSeq: seq, code: 1 } });
+        }
+      },
+      onTransferBegin: () => (busy-- > 0 ? 9 : 1),
+      onTransfer: () => 1,
+    });
+  let link = make();
+  const transport: CommanderTransport = {
+    open: async (given) => {
+      handlers = given;
+      return { write: (frame) => queueMicrotask(() => link.receive(frame)), close: async () => undefined };
+    },
+  };
+  const hello = (protocolVersion: number, fwVersion: number) =>
+    link.send({
+      case: 'hello',
+      value: { role: Role.CORE, deviceUid: UID, name: 'Old', fwVersion, protocolVersion },
+    });
+  const say = (state: UpdateState, percent = 0) =>
+    link.send({ case: 'firmwareStatus', value: { moduleUid: UID, state, percent, fwVersion: 0x000300 } });
+  const restart = () => {
+    handlers?.onLost();
+    link = make();
+  };
+  return { transport, hello, say, restart, installs };
+};
+
+describe('commander update', () => {
+  let commander: ReturnType<typeof useCommanderStore>;
+  let update: ReturnType<typeof useCommanderUpdateStore>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setActivePinia(createPinia());
+    commander = useCommanderStore();
+    update = useCommanderUpdateStore();
+  });
+  afterEach(async () => {
+    await commander.disconnect();
+    vi.useRealTimers();
+  });
+
+  const virtual = async () => {
+    const device = new VirtualCommander();
+    await commander.connect(createVirtualTransport(device), owner);
+    await vi.advanceTimersByTimeAsync(0);
+    return device;
+  };
+
+  it('compares versions by number', () => {
+    expect(compareVersions('0.10.0', '0.9.9')).toBeGreaterThan(0);
+    expect(compareVersions('1.0.0', '1.0.1')).toBeLessThan(0);
+    expect(compareVersions('1.2.3', '1.2.3')).toBe(0);
+  });
+
+  it('refuses a file that is something else', () => {
+    expect(readFirmwareFile(new TextEncoder().encode('{"profile": 1}'))).toBeNull();
+  });
+
+  it('says what a file means for each module', () => {
+    const image = { signature: new Uint8Array(64), content: new Uint8Array(1) };
+    const at = (type: 'core' | 'deck' | 'bay' | 'strip-master', firmware: string) => ({
+      uid: type,
+      type,
+      firmware,
+      bay: null,
+    });
+    const choices = updateChoices(
+      [at('core', '0.1.0'), at('deck', '0.2.0'), at('strip-master', '0.3.0'), at('bay', '0.1.0')],
+      (['core', 'deck', 'strip-master'] as const).map((type) => ({ ...image, type, version: '0.2.0' })),
+    );
+    expect(choices.map(({ relation }) => relation)).toEqual(['newer', 'same', 'older', 'missing']);
+  });
+
+  it('updates the whole set, core last, with a bar that never goes back', async () => {
+    const device = await virtual();
+    update.show();
+    update.choose(createVirtualFirmware(update.modules));
+    expect(update.chosen.size).toBe(9);
+    const seen: number[] = [];
+    const running = update.start();
+    for (let tick = 0; tick < 400 && update.phase !== 'over'; tick += 1) {
+      await vi.advanceTimersByTimeAsync(50);
+      seen.push(update.progress);
+    }
+    await running;
+    expect(update.phase).toBe('over');
+    expect(update.failed).toEqual([]);
+    expect(update.steps.at(-1)?.type).toBe('core');
+    expect(seen).toEqual(seen.toSorted((left, right) => left - right));
+    expect(seen.at(-1)).toBe(1);
+    expect(new Set(device.inventory.map(({ fwVersion }) => fwVersion))).toEqual(new Set([0x000300]));
+    expect(update.choices.every(({ relation }) => relation === 'same')).toBe(true);
+  });
+
+  it('goes on when one module fails, and tries only that one again', async () => {
+    const device = await virtual();
+    const strip = device.inventory.find(({ type }) => type === ModuleType.STRIP_MASTER);
+    update.choose(createVirtualFirmware(update.modules));
+    void update.start();
+    const master = () => update.steps.find(({ type }) => type === 'strip-master');
+    for (let tick = 0; tick < 400 && master()?.state !== 'writing'; tick += 1) {
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    if (strip) {
+      device.detach(strip.uid);
+    }
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(update.phase).toBe('over');
+    expect(update.failed.map(({ type }) => type)).toEqual(['strip-master']);
+    if (strip) {
+      device.attach(strip);
+    }
+    await vi.advanceTimersByTimeAsync(100);
+    void update.retry();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(update.steps.map(({ type, state }) => [type, state])).toEqual([['strip-master', 'done']]);
+  });
+
+  it('brings back a device of another protocol, right after its start and over its restart', async () => {
+    const core = oldCore({ busy: 2 });
+    const opening = commander.connect(core.transport, owner);
+    await vi.advanceTimersByTimeAsync(0);
+    core.hello(99, 0x000100);
+    await opening;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(commander.status).toBe('incompatible');
+    expect(update.modules).toMatchObject([{ type: 'core', firmware: '0.1.0' }]);
+
+    update.choose([{ type: 'core', version: '0.3.0', signature: new Uint8Array(64), content: new Uint8Array(5000) }]);
+    void update.start();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(update.phase).toBe('sending');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(core.installs).toEqual([0x000300]);
+    core.say(UpdateState.WAITING);
+    core.say(UpdateState.RESTARTING, 100);
+    await vi.advanceTimersByTimeAsync(0);
+    core.restart();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(commander.status).toBe('failed');
+    expect(update.steps[0]?.state).toBe('restarting');
+
+    const again = commander.connect(core.transport, owner);
+    await vi.advanceTimersByTimeAsync(0);
+    core.hello(99, 0x000300);
+    await again;
+    core.say(UpdateState.DONE, 100);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(update.phase).toBe('over');
+    expect(update.failed).toEqual([]);
+  });
+
+  it('gives a device up that does not come back', async () => {
+    const core = oldCore();
+    const opening = commander.connect(core.transport, owner);
+    await vi.advanceTimersByTimeAsync(0);
+    core.hello(99, 0x000100);
+    await opening;
+    await vi.advanceTimersByTimeAsync(0);
+    update.choose([{ type: 'core', version: '0.3.0', signature: new Uint8Array(64), content: new Uint8Array(5000) }]);
+    void update.start();
+    await vi.advanceTimersByTimeAsync(500);
+    core.say(UpdateState.RESTARTING, 100);
+    await vi.advanceTimersByTimeAsync(0);
+    core.restart();
+    await vi.advanceTimersByTimeAsync(121_000);
+    expect(update.steps).toMatchObject([{ state: 'failed', reason: 'no-connection' }]);
+    expect(update.phase).toBe('over');
+  });
+
+  it('shows an update that something else has started', async () => {
+    const core = oldCore();
+    const opening = commander.connect(core.transport, owner);
+    await vi.advanceTimersByTimeAsync(0);
+    core.hello(99, 0x000100);
+    await opening;
+    core.say(UpdateState.WRITING, 40);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(update.open).toBe(true);
+    expect(update.steps).toMatchObject([{ type: 'core', from: '0.1.0', to: '0.3.0', state: 'writing', percent: 40 }]);
+  });
+
+  it('weighs the slow way into a bay', () => {
+    const step = (type: 'deck' | 'core', inBay: boolean, state: 'done' | 'waiting'): CommanderUpdateStep => ({
+      uid: type,
+      type,
+      inBay,
+      from: '',
+      to: '',
+      state,
+      percent: 0,
+      reason: null,
+    });
+    const images = (['deck', 'core'] as const).map((type) => ({
+      type,
+      version: '1.0.0',
+      signature: new Uint8Array(64),
+      content: new Uint8Array(1_400_000),
+    }));
+    const part = (inBay: boolean) =>
+      updateProgress([step('deck', inBay, 'waiting'), step('core', false, 'done')], images, 2_800_000);
+    expect(part(true)).toBeLessThan(0.15);
+    expect(part(false)).toBeGreaterThan(0.75);
+  });
+});

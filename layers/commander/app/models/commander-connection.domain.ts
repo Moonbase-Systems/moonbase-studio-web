@@ -16,5 +16,12 @@ export type CommanderConnectionState =
   | { status: 'connecting' }
   | { status: 'connected'; device: CommanderDevice }
   /** The device speaks another version of the protocol. The link stays open for an update. */
-  | { status: 'incompatible'; name: string; firmware: string; protocol: number }
+  | {
+      status: 'incompatible';
+      uid: string;
+      type: 'core' | 'deck';
+      name: string;
+      firmware: string;
+      protocol: number;
+    }
   | { status: 'failed'; reason: CommanderFailure };

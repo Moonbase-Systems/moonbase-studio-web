@@ -9,6 +9,7 @@ export const STORE_KEYS = {
   COMMANDER: 'commander',
   COMMANDER_PROFILE: 'commanderProfile',
   COMMANDER_PICTURES: 'commanderPictures',
+  COMMANDER_UPDATE: 'commanderUpdate',
 };
 
 export type StoreKeys = typeof STORE_KEYS;
