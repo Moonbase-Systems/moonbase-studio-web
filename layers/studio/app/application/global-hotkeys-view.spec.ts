@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hotkeysState, hotkeysStateDefault } from '../models/bridge/examples.generated';
+import { hotkeysState, hotkeysStateDefault, hotkeysStateSystemKeys } from '../models/bridge/examples.generated';
 import {
   duplicateOf,
   GLOBAL_HOTKEY_DEFAULTS,
@@ -89,14 +89,18 @@ describe('global hotkeys view', () => {
     expect(globalHotkeyRows(off, orbit, true)[0]?.problem).toBeNull();
   });
 
-  it('shows the keys the system assigned, and says so when they read differently', () => {
+  it('shows the keys the system assigned, and that only its settings change them', () => {
+    expect(globalHotkeyRows(hotkeysStateSystemKeys.payload, ['scene.1', 'orbit.1'], true)).toMatchObject([
+      { systemKeys: 'Meta+1', assignedBySystem: true, problem: null },
+      { systemKeys: null, assignedBySystem: false, problem: 'unassigned' },
+    ]);
     const keys = { modifiers: ['ctrl' as const, 'alt' as const], code: 'Digit1' };
     const row = (systemKeys?: string) => {
       const binding = { action: 'scene.1', keys, registered: true, systemKeys };
       return globalHotkeyRows({ enabled: true, bindings: [binding] }, ['scene.1'], true)[0];
     };
-    expect(row('Meta+1')).toMatchObject({ systemKeys: 'Meta+1', assignedBySystem: true, problem: null });
-    expect(row('Ctrl+Alt+1')).toMatchObject({ systemKeys: 'Ctrl+Alt+1', assignedBySystem: false });
+    // Also when they read like the asked ones: changing them in Studio does not reach the system.
+    expect(row('Ctrl+Alt+1')).toMatchObject({ systemKeys: 'Ctrl+Alt+1', assignedBySystem: true });
     expect(row('')).toMatchObject({ systemKeys: null, assignedBySystem: false });
     expect(row()).toMatchObject({ systemKeys: null, assignedBySystem: false });
   });

@@ -8,6 +8,7 @@ import {
   devicesChanged,
   health,
   hotkeysState,
+  hotkeysStateSystemKeys,
   mediaState,
   monitorState,
   recordingState,
@@ -141,6 +142,16 @@ describe('bridge connection', () => {
       hotkeys: null,
       windows: null,
     });
+  });
+
+  it('takes the newest hotkeys.state, also one sent after the system dialog is answered', () => {
+    const waiting = { ...hotkeysStateSystemKeys.payload, bindings: [] };
+    const { state } = run([
+      ...handshake,
+      { kind: 'frame', frame: { type: 'hotkeys.state', payload: waiting } },
+      { kind: 'frame', frame: hotkeysStateSystemKeys },
+    ]);
+    expect(state.status === 'connected' && state.hotkeys).toEqual(hotkeysStateSystemKeys.payload);
   });
 
   it('ignores snapshot frames before the handshake ends', () => {

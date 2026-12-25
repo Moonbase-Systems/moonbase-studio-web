@@ -786,7 +786,7 @@
       "shortcuts": {
         "click": "klik",
         "global": {
-          "assignedBySystem": "Klawisze przydzielił system",
+          "assignedBySystem": "Klawisze przydzielił system. Zmienisz je w jego ustawieniach klawiatury.",
           "description": "Działają w każdym programie, także gdy Studio jest zamknięte. Zabierają te klawisze innym programom. Na polskiej klawiaturze prawy Alt to Ctrl+Alt.",
           "enable": "Skróty globalne",
           "failed": "Bridge nie zapisał skrótów",
@@ -796,7 +796,7 @@
           "title": "Skróty globalne (Bridge)",
           "unassigned": "System nie przydzielił klawiszy. Ustaw je w ustawieniach klawiatury systemu.",
           "unknownKey": "Ten klawisz nie jest obsługiwany",
-          "unsupported": "Ten Bridge nie ma skrótów globalnych. Działają w Bridge na Windows od wersji z kontraktem 1.19."
+          "unsupported": "Ten Bridge nie ma skrótów globalnych. Na Windows potrzebny jest Bridge z kontraktem 1.19 lub nowszym, a na Linuksie także pulpit, który obsługuje skróty globalne."
         },
         "hold": "przytrzymanie",
         "pause": "Pauza lub wznowienie",

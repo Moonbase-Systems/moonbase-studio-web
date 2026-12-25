@@ -99,7 +99,7 @@ An older Bridge gets a text in place of the picture.
 | Works   | only in this view of this tab                      | in any program, also with Studio closed             |
 | Default | 1–9 director's scenes, Shift+1–9 orbit             | Ctrl+Alt+1–9, Ctrl+Alt+Shift+1–9, switched off      |
 | Kept    | `localStorage`, key `moonbase.studio.shortcuts.v1` | in Bridge's data folder                             |
-| Needs   | a Bridge that runs this project                    | Bridge on Windows with `global_hotkeys` (1.19)      |
+| Needs   | a Bridge that runs this project                    | a Bridge with `global_hotkeys` (1.19)               |
 | Code    | `useSceneShortcuts.ts`, `shortcut-bindings.ts`     | `global-hotkeys-view.ts`, `StudioGlobalHotkeys.vue` |
 
 - Keys are matched by physical `code`, so Shift and the keyboard layout do not matter.

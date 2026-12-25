@@ -819,6 +819,39 @@ export const hotkeysStateDefault = {
   }
 } as const satisfies ServerFrame;
 
+export const hotkeysStateSystemKeys = {
+  "type": "hotkeys.state",
+  "payload": {
+    "enabled": true,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        },
+        "registered": true,
+        "systemKeys": "Meta+1"
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit1"
+        },
+        "registered": false
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const hotkeysState = {
   "type": "hotkeys.state",
   "payload": {

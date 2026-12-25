@@ -117,14 +117,14 @@ The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeck
 
 ## Global hotkeys (contract 1.19)
 
-`global_hotkeys` in `capabilities.features` means Bridge switches Program on a key pressed in any program (Windows only). Bridge is the source of truth: it keeps the list in its data folder and Studio stores nothing of it, neither in the project nor in the browser.
+`global_hotkeys` in `capabilities.features` means Bridge switches Program on a key pressed in any program (Windows, and Linux desktops with the GlobalShortcuts portal). Bridge is the source of truth: it keeps the list in its data folder and Studio stores nothing of it, neither in the project nor in the browser.
 
 - `hotkeys.state` goes through the reducer: `connected.hotkeys`, `null` until the first event and after each new handshake. It arrives after the snapshot and after every accepted `hotkeys.set`, to every tab.
 - `parseServerFrame` checks `enabled` and each binding (`action`, `keys`, `registered`); a malformed frame is dropped.
-- Opcje → Skróty (`StudioGlobalHotkeys`, logic in `global-hotkeys-view.ts`) sends the whole list with `hotkeys.set` on every change and waits for the next `hotkeys.state`. `enabled` with `registered: false` means another program holds the keys. Without the feature Studio sends nothing.
+- Opcje → Skróty (`StudioGlobalHotkeys`, logic in `global-hotkeys-view.ts`) sends the whole list with `hotkeys.set` on every change and waits for the next `hotkeys.state`. `enabled` with `registered: false` means on Windows that another program holds the keys. Without the feature Studio sends nothing.
 - The keys are checked before sending with the rules of Bridge. The default list in Studio is compared with the example `hotkeys-state-default.json` in a test, and `studio-room` numbers the scenes the same way on both sides.
 
-On Linux the system assigns the keys, not Bridge. From 1.22 a binding of `hotkeys.state` may carry `systemKeys`, a text for display only, absent on Windows. Studio then shows it as the keys of the action, with a note when it reads differently from the asked keys. When Bridge runs on Linux (`hello.os`), an enabled binding with `registered: false` says that the system has not assigned keys and that they are set in its keyboard settings; on Windows it still says another program holds them. Until the generated types have the field, it is typed in one place, `HotkeyBindingStateWithSystemKeys` in `global-hotkeys-view.ts`.
+On Linux the system assigns the keys, not Bridge. A binding of `hotkeys.state` may then carry `systemKeys` (1.22), a text for display only, absent on Windows. Studio shows it as the keys of the action and, when Bridge runs on Linux (`hello.os`), says that they are changed in the keyboard settings of the system: new keys set in Studio do not reach an action the system already knows. An enabled binding with `registered: false` says there that the system has not assigned keys. The system may ask the user in a dialog, so Bridge can send `hotkeys.state` again after the answer; Studio keeps the newest one.
 
 ## Director packages (contract 1.16)
 
