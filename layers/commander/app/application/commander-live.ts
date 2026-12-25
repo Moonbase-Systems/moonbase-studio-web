@@ -1,6 +1,11 @@
 import { LIMITS, type MessageBody } from '@moonbase/commander-protocol';
 
-import type { CommanderControl, CommanderControlEvent, CommanderDevice } from '../models/commander-device.domain';
+import {
+  type CommanderControl,
+  type CommanderControlEvent,
+  type CommanderDevice,
+  controlKey,
+} from '../models/commander-device.domain';
 import type { CommanderInput, CommanderStudio } from '../models/commander-live.domain';
 import {
   type CommanderGesture,
@@ -29,8 +34,6 @@ export type CommanderLive = {
   letGo(): void;
 };
 
-const keyOf = ({ moduleUid, kind, index }: CommanderControl) => `${moduleUid}/${kind}/${index}`;
-
 /** The gesture whose action a control shows: first the value, then the press, then the hold. */
 const SHOWN_FIRST: readonly CommanderGesture[] = ['move', 'turn', 'press', 'hold'];
 
@@ -38,6 +41,8 @@ const SHOWN_FIRST: readonly CommanderGesture[] = ['move', 'turn', 'press', 'hold
 export const createCommanderLive = (deps: {
   studio: CommanderStudio;
   tell(body: MessageBody): void;
+  /** Everything the controls show now, for the picture of the set in Studio. */
+  onShown?(shown: ReadonlyMap<string, ControlShown>): void;
   now?: () => number;
 }): CommanderLive => {
   const { studio, tell, now = Date.now } = deps;
@@ -108,7 +113,7 @@ export const createCommanderLive = (deps: {
 
   const handle = (event: CommanderControlEvent) => {
     const { control } = event;
-    const key = keyOf(control);
+    const key = controlKey(control);
     switch (event.type) {
       case 'key':
         if (event.phase === 'down') {
@@ -168,7 +173,7 @@ export const createCommanderLive = (deps: {
       .sort((left, right) => SHOWN_FIRST.indexOf(left.gesture) - SHOWN_FIRST.indexOf(right.gesture));
     const controls = new Map<string, ControlShown>();
     for (const { control, page, action, range } of mappings) {
-      const key = keyOf(control);
+      const key = controlKey(control);
       if (!controls.has(key)) {
         controls.set(key, { control, page, shown: shownOf(action, range, facts) });
       }
@@ -188,7 +193,9 @@ export const createCommanderLive = (deps: {
       return;
     }
     const changed: ControlShown[] = [];
-    for (const [key, shown] of shownControls()) {
+    const controls = shownControls();
+    deps.onShown?.(controls);
+    for (const [key, shown] of controls) {
       if (shown.control.kind === 'fader' && moving.has(key)) {
         continue;
       }

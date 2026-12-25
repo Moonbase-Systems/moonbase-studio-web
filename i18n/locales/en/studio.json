@@ -1516,7 +1516,6 @@
         "offline": "Bridge is not running on this computer",
         "stopped": "Bridge is not being checked"
       },
-      "controller": "Controller",
       "group": "Broadcast",
       "notConfigured": "Set an RTMP address to stream.",
       "pause": "Pause",

@@ -13,6 +13,9 @@ export type SerialLike = {
   requestPort(): Promise<SerialPortLike>;
   /** The ports this page may open without asking again. */
   getPorts(): Promise<SerialPortLike[]>;
+  /** `connect`: an allowed port was plugged in. */
+  addEventListener(type: 'connect', listener: () => void): void;
+  removeEventListener(type: 'connect', listener: () => void): void;
 };
 
 /** `null` in a browser without Web Serial (Firefox, Safari) and on the server. */

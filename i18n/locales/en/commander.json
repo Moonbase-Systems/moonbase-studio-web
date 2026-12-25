@@ -1,0 +1,296 @@
+{
+  "commander": {
+    "action": {
+      "brightness": "Brightness",
+      "camera-to-program": "Camera to Program",
+      "channel-monitor": "Monitor channel",
+      "channel-mute": "Mute channel",
+      "channel-pan": "Channel pan",
+      "channel-solo": "Channel solo",
+      "channel-trim": "Channel trim",
+      "channel-volume": "Channel volume",
+      "director-mode-toggle": "Auto / manual",
+      "director-pause-toggle": "Pause auto",
+      "director-scene": "Director scene",
+      "director-switch-now": "Switch now",
+      "effect-parameter": "Effect parameter",
+      "effect-toggle": "Effect on / off",
+      "encoder-bank-next": "Next encoder bank",
+      "key-page": "Key page",
+      "key-page-next": "Next page",
+      "layer-toggle": "Show / hide layer",
+      "master-mute": "Mute master",
+      "master-volume": "Master volume",
+      "orbit-scene": "Orbit scene",
+      "overlay-mute": "Mute sounds",
+      "overlay-volume": "Sounds volume",
+      "preview-to-program": "Preview to Program",
+      "profile": "Open profile",
+      "profile-next": "Next profile",
+      "push-to-mute": "Push to mute",
+      "push-to-talk": "Push to talk",
+      "recording-start": "Start recording",
+      "recording-stop": "Stop recording",
+      "recording-toggle": "Recording start / stop",
+      "scene-next": "Next scene",
+      "scene-previous": "Previous scene",
+      "scene-to-preview": "Scene to preview",
+      "scene-to-program": "Scene to Program",
+      "screen-view": "Screen view",
+      "session-layout": "Screen layout",
+      "sound-toggle": "Sound start / stop",
+      "stream-resume": "Resume stream",
+      "stream-start": "Start stream",
+      "stream-stop": "Stop stream",
+      "stream-toggle": "Stream start / stop",
+      "video-restart": "Restart film",
+      "video-toggle": "Film play / pause"
+    },
+    "actions": {
+      "hintAssign": "Click an action to put it on the chosen control.",
+      "hintSelect": "Choose a control of the Commander, or drag an action onto it.",
+      "none": "No such action.",
+      "search": "Search actions",
+      "title": "Actions",
+      "value": "value"
+    },
+    "cancel": "Cancel",
+    "connect": {
+      "cable": "Connect over USB",
+      "connecting": {
+        "body": "Waiting for the device to answer.",
+        "title": "Connecting to the Commander"
+      },
+      "disconnect": "Disconnect",
+      "failed": {
+        "body": "Unplug the cable, plug it in again and retry.",
+        "title": "Could not connect"
+      },
+      "incompatible": {
+        "body": "Firmware {firmware} does not match this version of Studio. Update the Commander.",
+        "title": "The Commander has another version"
+      },
+      "lost": {
+        "body": "Plug the cable in again. Studio connects by itself and keeps the unsaved draft of the profile.",
+        "title": "The link is lost"
+      },
+      "no-answer": {
+        "body": "Check that the port you picked belongs to the Commander.",
+        "title": "This device does not answer"
+      },
+      "noSerial": {
+        "body": "The Commander works in Chrome and Edge on a computer. Here you can try the virtual set.",
+        "title": "This browser cannot use the cable"
+      },
+      "none": {
+        "body": "Plug the main module in with a USB cable and pick it from the browser’s list.",
+        "title": "Connect the Commander"
+      },
+      "otherTab": {
+        "body": "One tab of Studio steers it at a time.",
+        "title": "Another tab has the Commander"
+      },
+      "port-busy": {
+        "body": "Close the program that uses this port and connect again.",
+        "title": "The port is in use"
+      },
+      "take": "Take it here",
+      "taken": {
+        "body": "You can take it back.",
+        "title": "Another tab took the Commander"
+      },
+      "virtual": "Try the virtual set",
+      "virtualHint": "The virtual set works in this tab and steers the open project. Its changes are gone once you disconnect."
+    },
+    "control": {
+      "empty": "No action",
+      "encoder": "Encoder {n}",
+      "fader": "Fader {n}",
+      "key": "Key {n}"
+    },
+    "device": {
+      "chainBroken": "One of the modules does not answer. Push the modules together.",
+      "firmware": "Firmware",
+      "modules": "Modules",
+      "name": "Name",
+      "needs": "It needs a {watts} W supply",
+      "power": "Power",
+      "powerUnknown": "No data",
+      "state": {
+        "full": "Full power",
+        "limited": "Limited power",
+        "pd-required": "Plug in a USB-C PD supply",
+        "pd-too-weak": "The supply is too weak",
+        "unknown": "No data"
+      },
+      "watts": "{state}, {watts} W"
+    },
+    "gesture": {
+      "hold": "Hold",
+      "move": "Move",
+      "press": "Press",
+      "turn": "Turn"
+    },
+    "group": {
+      "audio": "Audio",
+      "commander": "Commander",
+      "director": "Director",
+      "media": "Media and layers",
+      "output": "Stream and recording",
+      "scenes": "Scenes"
+    },
+    "inspector": {
+      "action": "Action",
+      "clear": "Remove action",
+      "color": "Colour",
+      "colorAuto": "Colour of the action",
+      "colorOfAction": "Colour of the action",
+      "empty": "Choose a key, an encoder or a fader. You can also turn listening on and touch it on the device.",
+      "free": "No action. Pick one from the list on the left.",
+      "gesture": "Gesture",
+      "holdTime": "Hold time",
+      "label": "Label",
+      "labelTooLong": "The label is too long. It holds 24 characters, and an accented letter counts twice.",
+      "local": "The Commander does it by itself, also without Studio.",
+      "missing": "This target is no longer in the project. Pick another one.",
+      "noTargets": "This project has no matching target yet.",
+      "pickTarget": "Pick the target of this action.",
+      "rangeFull": "Full range",
+      "rangeMax": "To",
+      "rangeMin": "From",
+      "targetGone": "Deleted target",
+      "unavailable": "Not available now. Actions on Program need a link with Bridge."
+    },
+    "layout": {
+      "audio": "Audio",
+      "custom": "Custom",
+      "director": "Director",
+      "factory": "Factory",
+      "scenes": "Scenes"
+    },
+    "listen": {
+      "label": "Listen",
+      "title": "Touch a control on the device to choose it here"
+    },
+    "missing": {
+      "item": "{target} for: {labels}",
+      "title": "Missing targets: {n}"
+    },
+    "module": {
+      "bay": "Bay",
+      "bayEmpty": "No module",
+      "core": "Core",
+      "deck": "Deck",
+      "encoder-deck": "Encoder deck",
+      "identify": "Show on the desk",
+      "identifyTitle": "The module blinks on the desk",
+      "screen": "7″ screen",
+      "strip-channel": "Channel strip",
+      "strip-master": "Master strip",
+      "unknown": "Unknown module"
+    },
+    "moduleState": {
+      "fault": "Fault",
+      "incompatible": "Other version",
+      "limited": "Limited power",
+      "over-limit": "Too many modules",
+      "starting": "Starting",
+      "unknown": "Unknown state",
+      "updating": "Updating"
+    },
+    "pages": {
+      "add": "Add a page",
+      "label": "Key pages",
+      "page": "Page {n}",
+      "remove": "Remove the last page"
+    },
+    "panel": {
+      "control": "Control",
+      "device": "Device",
+      "label": "Details",
+      "profile": "Profile"
+    },
+    "parameter": {
+      "attackMs": "Attack (ms)",
+      "ceilingDb": "Ceiling (dB)",
+      "frequencyHz": "Frequency (Hz)",
+      "gainDb": "Gain (dB)",
+      "holdMs": "Hold (ms)",
+      "kneeDb": "Knee (dB)",
+      "lookaheadMs": "Lookahead (ms)",
+      "makeupDb": "Makeup (dB)",
+      "q": "Q",
+      "rangeDb": "Range (dB)",
+      "ratio": "Ratio",
+      "releaseMs": "Release (ms)",
+      "thresholdDb": "Threshold (dB)"
+    },
+    "profile": {
+      "conflictMessage": "Your draft comes from an older version. Only one of them stays.",
+      "conflictTitle": "The profile changed on the device",
+      "copy": "Copy",
+      "copyOf": "{name} copy",
+      "delete": "Delete",
+      "deleteMessage": "It goes from the device. The Commander opens another profile.",
+      "deleteTitle": "Delete the profile “{name}”?",
+      "dirty": "Unsaved changes",
+      "dirtyOnAir": "On air: saving changes the controls at once",
+      "discard": "Discard changes",
+      "full": "The Commander holds {n} profiles. Delete one of them.",
+      "keepDevice": "Take the device’s",
+      "keepDraft": "Save my draft",
+      "loading": "Loading",
+      "name": "Name of the profile",
+      "new": "New",
+      "newName": "New profile",
+      "redo": "Redo",
+      "save": "Save",
+      "saved": "Saved on the device",
+      "saving": "Saving",
+      "spread": "Spread channels",
+      "spreadTitle": "Put the channels of the mixer on the free faders and encoders",
+      "title": "Profile",
+      "undo": "Undo",
+      "unsavedMessage": "This profile has changes that are not on the device.",
+      "unsavedTitle": "Save the changes of the profile?"
+    },
+    "refusal": {
+      "conflict": "The profile changed on the device",
+      "failed": "It did not work. Try again.",
+      "no-connection": "No connection",
+      "no-space": "No space on the device",
+      "not-allowed": "The Commander does not allow it now",
+      "not-found": "This profile is gone",
+      "too-long": "The profile is too big for the Commander"
+    },
+    "status": {
+      "connected": "connected",
+      "connecting": "connecting",
+      "failed": "no link",
+      "incompatible": "other version",
+      "offline": "not connected",
+      "title": "Commander: {state}",
+      "virtual": "virtual set"
+    },
+    "target": {
+      "camera": "Camera",
+      "channel": "Channel",
+      "effect": "Effect",
+      "film": "Film",
+      "layer": "Layer",
+      "number": "Number",
+      "parameter": "Parameter",
+      "scene": "Scene",
+      "sound": "Sound"
+    },
+    "title": "Controller",
+    "try": {
+      "fader": "Position of the fader",
+      "left": "Turn left",
+      "press": "Press",
+      "right": "Turn right",
+      "saveFirst": "Unsaved changes do not work yet.",
+      "title": "Virtual hand"
+    }
+  }
+}

@@ -5,6 +5,9 @@ export type CommanderControl = {
   index: number;
 };
 
+/** One text for a control, as a key of maps. */
+export const controlKey = ({ moduleUid, kind, index }: CommanderControl): string => `${moduleUid}/${kind}/${index}`;
+
 export type CommanderModuleType =
   | 'core'
   | 'deck'

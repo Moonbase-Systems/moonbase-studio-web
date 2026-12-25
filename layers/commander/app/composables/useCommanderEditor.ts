@@ -1,0 +1,212 @@
+import { fitText, LIMITS } from '@moonbase/commander-protocol';
+import { computed, inject, type InjectionKey, onScopeDispose, provide, reactive, ref, shallowRef, watch } from 'vue';
+
+import { useStudioSessionStore } from '../../../studio/app/store/studio-session.store';
+import { ACTIONS } from '../application/commander-actions';
+import {
+  actionFits,
+  findMapping,
+  gesturesOf,
+  newAction,
+  withMapping,
+  withoutMapping,
+} from '../application/commander-profile-edits';
+import { targetChoices, targetName } from '../application/commander-targets';
+import { type CommanderControl, controlKey } from '../models/commander-device.domain';
+import type {
+  CommanderAction,
+  CommanderActionKind,
+  CommanderGesture,
+  CommanderMapping,
+} from '../models/commander-profile.domain';
+import { useCommanderStore } from '../store/commander.store';
+import { useCommanderProfileStore } from '../store/commander-profile.store';
+
+export type CommanderPanel = 'control' | 'profile' | 'device';
+
+/** How long a control stays lit after the hand has left it. */
+const TOUCH_MS = 400;
+
+/** What the person has open in the Commander view: the chosen control, its gesture and the page of each deck. */
+function createCommanderEditor() {
+  const { t } = useI18n();
+  const commander = useCommanderStore();
+  const profiles = useCommanderProfileStore();
+  const studio = useStudioSessionStore();
+
+  const selected = shallowRef<CommanderControl | null>(null);
+  const gesture = ref<CommanderGesture>('press');
+  /** A touch on the device chooses the control here. */
+  const listening = ref(false);
+  /** The open tab of the side panel. */
+  const panel = ref<CommanderPanel>('control');
+  /** What waits for an answer about unsaved changes. */
+  const waiting = shallowRef<(() => unknown) | null>(null);
+  const pages = reactive<Record<string, number>>({});
+  const touched = reactive(new Map<string, ReturnType<typeof setTimeout>>());
+
+  const isDeck = (moduleUid: string) =>
+    commander.device?.modules.some(({ uid, type }) => uid === moduleUid && type === 'deck') ?? false;
+  /** Only the keys of a deck have pages. */
+  const pageOf = (control: CommanderControl) => (isDeck(control.moduleUid) ? (pages[control.moduleUid] ?? 0) : 0);
+
+  const mappingOf = (control: CommanderControl, of: CommanderGesture): CommanderMapping | null =>
+    profiles.draft && findMapping(profiles.draft, { control, page: pageOf(control), gesture: of });
+
+  const place = computed(
+    () => selected.value && { control: selected.value, page: pageOf(selected.value), gesture: gesture.value },
+  );
+  const mapping = computed(() => selected.value && mappingOf(selected.value, gesture.value));
+
+  function select(control: CommanderControl, wanted?: CommanderGesture) {
+    selected.value = control;
+    panel.value = 'control';
+    const possible = gesturesOf(control.kind);
+    gesture.value =
+      wanted ?? possible.find((candidate) => mappingOf(control, candidate)) ?? possible[0] ?? gesture.value;
+  }
+
+  /** The label a mapping gets until the person writes another one: the target, or the name of the action. */
+  const autoLabel = (action: CommanderAction) =>
+    fitText(targetName(action, studio.project) ?? t(`commander.action.${action.kind}`), LIMITS.label);
+
+  function setMapping(changes: Partial<CommanderMapping>) {
+    const at = place.value;
+    const before = mapping.value;
+    const action = changes.action ?? before?.action;
+    if (!at || !action) {
+      return;
+    }
+    const written = before !== null && before.label !== '' && before.label !== autoLabel(before.action);
+    const label = changes.label ?? (written ? before.label : autoLabel(action));
+    profiles.edit((profile) => withMapping(profile, at, { ...changes, action, label }));
+  }
+
+  /** Puts an action on a control, on the first gesture that can do it. `false`: none can. */
+  function assign(kind: CommanderActionKind, control = selected.value): boolean {
+    if (!control) {
+      return false;
+    }
+    const possible = gesturesOf(control.kind).filter((candidate) => actionFits(kind, candidate));
+    const chosen = possible.includes(gesture.value) ? gesture.value : possible[0];
+    if (!chosen) {
+      return false;
+    }
+    select(control, chosen);
+    const [first] = targetChoices(kind, studio.project);
+    const kept = mapping.value && ACTIONS[mapping.value.action.kind].target === ACTIONS[kind].target;
+    setMapping({
+      action: kept ? { ...mapping.value!.action, kind } : newAction(kind, first?.id),
+      range: null,
+    });
+    return true;
+  }
+
+  /** Runs what would lose the draft, after the person has decided about it. */
+  function guard(next: () => unknown) {
+    if (profiles.dirty) {
+      waiting.value = next;
+    } else {
+      next();
+    }
+  }
+
+  async function answer(save: boolean) {
+    const next = waiting.value;
+    waiting.value = null;
+    if (save) {
+      const result = await profiles.save();
+      if (!result.ok) {
+        return;
+      }
+    } else {
+      profiles.discard();
+    }
+    next?.();
+  }
+
+  function clear() {
+    const at = place.value;
+    if (at) {
+      profiles.edit((profile) => withoutMapping(profile, at));
+    }
+  }
+
+  const stopEvents = commander.onControlEvent((event) => {
+    const key = controlKey(event.control);
+    const before = touched.get(key);
+    clearTimeout(before);
+    touched.set(
+      key,
+      setTimeout(() => touched.delete(key), TOUCH_MS),
+    );
+    // The first event of a touch is enough: a fader sends tens of them.
+    if (listening.value && before === undefined) {
+      select(event.control);
+    }
+  });
+
+  // The picture turns the page with the deck.
+  watch(
+    () => commander.device?.keyPages,
+    (keyPages) => {
+      for (const [uid, { page }] of Object.entries(keyPages ?? {})) {
+        pages[uid] = page;
+      }
+    },
+    { immediate: true },
+  );
+
+  // A module that is gone takes the choice with it.
+  watch(
+    () => commander.device?.modules,
+    (modules) => {
+      if (selected.value && !modules?.some(({ uid }) => uid === selected.value?.moduleUid)) {
+        selected.value = null;
+      }
+    },
+  );
+
+  onScopeDispose(() => {
+    stopEvents();
+    touched.forEach(clearTimeout);
+  });
+
+  return {
+    selected,
+    gesture,
+    listening,
+    panel,
+    waiting,
+    guard,
+    answer,
+    pages,
+    touched,
+    mapping,
+    pageOf,
+    mappingOf,
+    select,
+    setMapping,
+    assign,
+    clear,
+  };
+}
+
+export type CommanderEditor = ReturnType<typeof createCommanderEditor>;
+
+const EDITOR_KEY: InjectionKey<CommanderEditor> = Symbol('commander-editor');
+
+/** Call once, in the Commander view. */
+export function provideCommanderEditor(): CommanderEditor {
+  const editor = createCommanderEditor();
+  provide(EDITOR_KEY, editor);
+  return editor;
+}
+
+export function useCommanderEditor(): CommanderEditor {
+  const editor = inject(EDITOR_KEY);
+  if (!editor) {
+    throw new Error('useCommanderEditor() needs provideCommanderEditor() above it');
+  }
+  return editor;
+}

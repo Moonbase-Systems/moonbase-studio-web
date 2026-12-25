@@ -19,7 +19,13 @@ export function useCommanderLive(): void {
   const profiles = useCommanderProfileStore();
   const bridge = useBridgeConnectionStore();
   const studio = useCommanderStudio();
-  const live = createCommanderLive({ studio, tell: commander.tell });
+  const live = createCommanderLive({
+    studio,
+    tell: commander.tell,
+    onShown: (controls) => {
+      commander.shown = new Map([...controls].map(([key, { shown }]) => [key, shown]));
+    },
+  });
 
   const stopEvents = commander.onControlEvent(live.handle);
   watch(() => profiles.saved, live.setProfile, { immediate: true });
@@ -36,5 +42,6 @@ export function useCommanderLive(): void {
     stopEvents();
     stopLevels();
     live.setDevice(null);
+    commander.shown = new Map();
   });
 }
