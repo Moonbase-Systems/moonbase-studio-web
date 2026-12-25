@@ -90,7 +90,7 @@ Paths are relative to `layers/studio/app/`.
 
 **An edit.** Component → action of `studio-session.store.ts` → `application/studio.service.ts` → a command in `application/commands/` → a new frozen `Project` and a history entry with whole snapshots (`history-snapshot.ts`). Nothing patches the document in place.
 
-**Saving.** `useWorkingCopyAutosave` writes the open document to IndexedDB 300 ms after a change, so a reload brings it back. "Save" goes through `useProjectDocument` → `scene-repository.ts` → `indexed-db-project-backend.ts`. Export writes a `.moonbase` package (a ZIP with the project JSON and the files). There is no server storage of projects.
+**Saving.** `useWorkingCopyAutosave` writes the open document to IndexedDB 300 ms after a change, so a reload brings it back. "Save" goes through `useProjectDocument` → `scene-repository.ts` → `indexed-db-project-backend.ts`. Export writes a `.moonbase` package (a ZIP with the project JSON without the stream key, and the files). There is no server storage of projects.
 
 **To Bridge.** Every committed change → `bridge-project-sync.ts` → the **whole** document as `session.load` or `project.update` with a revision. There are no small operations. Local files go separately over HTTP by SHA-256 (`bridge-asset-upload.ts`).
 
@@ -132,7 +132,7 @@ A push to `main` deploys **https://app.moonbasestudio.pl**. `ci.yaml` runs lint,
 ## Traps
 
 - **Format 5 does not open in an older Studio.** Everything on `localhost:3000` shares one IndexedDB, so a Studio from an old branch meets projects it cannot read. Export first or use another browser profile.
-- **The stream key is in the project.** It is in the saved document and in an exported `.moonbase` file. Do not share a package with a real key.
+- **The stream key is in the saved project, not in an export.** Export goes through `serializeExportedProjectFile`, which empties the key, and Studio asks for it after an import. Use that function for every file that leaves the browser. Packages exported before this change still hold the key.
 - **The editor columns stay mounted in the Studio view** (`v-show`): the local recording draws the Pixi canvas. Do not turn that into `v-if`. The Studio view is `v-if`, so leaving it frees its WebGL context.
 - **An MJPEG `<img>` keeps its connection** until `src` is removed. Remove it before unmount, as `StudioMonitors.vue` does.
 - **Decimal comma.** `BaseScrubField` in `moonbase-core` drops the comma: "4,9" becomes 49. The number fields of the studio plan (`StudioPlanNumberField.vue`) and the mixer meters use it. The Director tab has its own fields with `parseDecimal`, which takes a comma. Not fixed in Core yet.

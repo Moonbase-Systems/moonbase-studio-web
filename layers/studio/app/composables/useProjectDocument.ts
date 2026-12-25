@@ -1,4 +1,5 @@
 import { createSceneRepository } from '../application/scene-repository';
+import { streamKeyMissing } from '../application/stream-settings';
 import { withAssetDigests } from '../infrastructure/assets/asset-digest';
 import { clearAssetSession } from '../infrastructure/assets/asset-session';
 import { createIndexedDbAssetByteStore } from '../infrastructure/assets/indexed-db-asset-byte-store';
@@ -14,7 +15,7 @@ import { createIndexedDbProjectBackend } from '../infrastructure/indexed-db-proj
 import type { ProjectId } from '../models/ids.domain';
 import type { Project, ProjectMeta } from '../models/project.domain';
 import type { SceneRepositoryError } from '../ports/scene-repository';
-import { parseProjectFile, serializeProjectFile } from '../serialization/project-file';
+import { parseProjectFile, serializeExportedProjectFile } from '../serialization/project-file';
 import { decodeProjectPackage, encodeProjectPackage, projectPackageFilename } from '../serialization/project-package';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
@@ -46,6 +47,15 @@ export function useProjectDocument() {
     () => store.isDirty,
     (dirty) => {
       if (dirty && statusMessage.value === t('studio.document.saved')) {
+        statusMessage.value = null;
+      }
+    },
+  );
+
+  watch(
+    () => streamKeyMissing(store.project?.settings.output),
+    (missing) => {
+      if (!missing && statusMessage.value === t('studio.document.streamKeyNeeded')) {
         statusMessage.value = null;
       }
     },
@@ -200,7 +210,7 @@ export function useProjectDocument() {
       return;
     }
     const assets = await collectPackageAssets(project);
-    const body = encodeProjectPackage(serializeProjectFile(project), assets);
+    const body = encodeProjectPackage(serializeExportedProjectFile(project), assets);
     const packed = body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer;
     downloadBlob(new Blob([packed]), projectPackageFilename(project.name));
   }
@@ -257,6 +267,9 @@ export function useProjectDocument() {
       return;
     }
     await openLoaded(project, parsed.conflicts);
+    if (!statusMessage.value && streamKeyMissing(project.settings.output)) {
+      statusMessage.value = t('studio.document.streamKeyNeeded');
+    }
   }
 
   async function openProject(id: ProjectId) {

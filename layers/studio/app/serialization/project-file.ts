@@ -72,6 +72,26 @@ export const serializeProjectFile = (project: Project): string => {
   return JSON.stringify(toProjectFile(project));
 };
 
+/** The key is the password to a channel, so it never goes into a file made to be handed over. */
+export const withoutStreamKey = (project: Project): Project => {
+  const destination = project.settings.output?.destination;
+  if (!destination?.streamKey) {
+    return project;
+  }
+  return {
+    ...project,
+    settings: {
+      ...project.settings,
+      output: { ...project.settings.output, destination: { ...destination, streamKey: '' } },
+    },
+  };
+};
+
+/** Project JSON for a file that leaves this browser. `serializeProjectFile` keeps the key. */
+export const serializeExportedProjectFile = (project: Project): string => {
+  return serializeProjectFile(withoutStreamKey(project));
+};
+
 const EXPORT_FILENAME_FALLBACK = 'project';
 
 /** Download payload for the current document. Does not write the catalog or clear the dirty flag. */
@@ -82,7 +102,7 @@ export const projectExportPayload = (project: Project): { filename: string; body
     .replace(/^-+|-+$/g, '');
   return {
     filename: `${safe || EXPORT_FILENAME_FALLBACK}.json`,
-    body: serializeProjectFile(project),
+    body: serializeExportedProjectFile(project),
   };
 };
 

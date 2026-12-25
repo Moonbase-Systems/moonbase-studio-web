@@ -39,11 +39,11 @@ Pola z [STU-8](https://linear.app/moonbase-systems/issue/STU-8/fr-02-ustawienia-
 
 ### Cel
 
-| Właściwość  | Typ   | Zakres                                          | Domyślnie | Dostęp  | Wdrożenie                                                                                                                         |
-| ----------- | ----- | ----------------------------------------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `target`    | enum  | `custom`, `youtube`, `twitch`                   | `custom`  | Od razu | Działa. Podpowiada adres. Kick nie ma na liście: można wpisać jego adres jako własny serwer.                                      |
-| `serverUrl` | tekst | adres `rtmp://` albo `rtmps://`, do 2048 znaków | pusty     | Od razu | Działa (`destination.url`). Klucza nie wpisuje się w adres.                                                                       |
-| `streamKey` | tekst | klucz z panelu platformy                        | pusty     | Od razu | Działa. Domyślnie ukryty. Jest w pliku projektu i w paczce `.moonbase`, więc paczki z prawdziwym kluczem nie wolno oddawać innym. |
+| Właściwość  | Typ   | Zakres                                          | Domyślnie | Dostęp  | Wdrożenie                                                                                                                           |
+| ----------- | ----- | ----------------------------------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `target`    | enum  | `custom`, `youtube`, `twitch`                   | `custom`  | Od razu | Działa. Podpowiada adres. Kick nie ma na liście: można wpisać jego adres jako własny serwer.                                        |
+| `serverUrl` | tekst | adres `rtmp://` albo `rtmps://`, do 2048 znaków | pusty     | Od razu | Działa (`destination.url`). Klucza nie wpisuje się w adres.                                                                         |
+| `streamKey` | tekst | klucz z panelu platformy                        | pusty     | Od razu | Działa. Domyślnie ukryty. Zapisuje się w przeglądarce, a eksport do paczki `.moonbase` go pomija. Po imporcie Studio prosi o klucz. |
 
 `custom` to własny serwer RTMP. Dla platformy z listy `serverUrl` można wypełnić z wybranego ingestu, a operator i tak może go nadpisać. Klucz nie wchodzi do podglądu ani do logu sesji.
 
