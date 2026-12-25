@@ -287,11 +287,14 @@
     "bridgeDownload": {
       "download": "Download Bridge",
       "downloadVersion": "Download Bridge {version}",
+      "linuxInstall": "On Linux, unpack the package and run ./install.sh.",
+      "linuxMissing": "This release has no Bridge package for this computer.",
       "newer": "Bridge {version} is available.",
       "opensGithub": "(opens GitHub)",
       "opensNewTab": "(opens in a new tab)",
       "update": "Update to {version}",
       "updateUnknown": "Update Bridge",
+      "windowsAndLinux": "Bridge is for Windows x64 and Linux.",
       "windowsOnly": "Bridge is only available for Windows x64 for now."
     },
     "bridgeRecording": {

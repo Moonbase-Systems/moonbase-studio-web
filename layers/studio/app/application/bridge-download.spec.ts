@@ -17,6 +17,13 @@ const release: BridgeRelease = {
   version: '0.2.0',
   pageUrl: 'https://github.com/Moonbase-Systems/moonbase-bridge/releases/tag/v0.2.0',
   installerUrl: 'https://github.com/Moonbase-Systems/moonbase-bridge/releases/download/v0.2.0/setup.exe',
+  linuxX64Url: null,
+  linuxArm64Url: null,
+};
+const withLinux: BridgeRelease = {
+  ...release,
+  linuxX64Url: 'https://github.com/Moonbase-Systems/moonbase-bridge/releases/download/v0.2.0/x64.tar.gz',
+  linuxArm64Url: 'https://github.com/Moonbase-Systems/moonbase-bridge/releases/download/v0.2.0/arm64.tar.gz',
 };
 
 describe('bridgeDownloadLink', () => {
@@ -24,15 +31,38 @@ describe('bridgeDownloadLink', () => {
     expect(bridgeDownloadLink('', release, 'windows-x64')).toEqual({
       href: release.installerUrl,
       version: '0.2.0',
-      packaged: true,
+      note: null,
     });
+    expect(bridgeDownloadLink('', withLinux, 'windows-x64')).toEqual(bridgeDownloadLink('', release, 'windows-x64'));
+  });
+
+  it('leads Linux to the package of its architecture, with the install line', () => {
+    expect(bridgeDownloadLink('', withLinux, 'linux-x64')).toMatchObject({
+      href: withLinux.linuxX64Url,
+      note: 'linux-install',
+    });
+    expect(bridgeDownloadLink('', withLinux, 'linux-arm64')).toMatchObject({
+      href: withLinux.linuxArm64Url,
+      note: 'linux-install',
+    });
+  });
+
+  it('leads Linux to the release page when there is no package for it', () => {
+    expect(bridgeDownloadLink('', release, 'linux-x64')).toMatchObject({ href: release.pageUrl, note: 'windows-only' });
+    expect(bridgeDownloadLink('', { ...withLinux, linuxArm64Url: null }, 'linux-arm64')).toMatchObject({
+      href: release.pageUrl,
+      note: 'linux-missing',
+    });
+    expect(bridgeDownloadLink('', null, 'linux-x64')).toMatchObject({ href: BRIDGE_RELEASES_PAGE_URL, note: null });
+    expect(bridgeDownloadLink('https://example.org/x', withLinux, 'linux-x64').note).toBeNull();
+    expect(bridgeDownloadLink('', withLinux, 'other').note).toBe('windows-and-linux');
   });
 
   it('leads other systems to the release page and says Bridge is Windows only', () => {
     expect(bridgeDownloadLink('', release, 'other')).toEqual({
       href: release.pageUrl,
       version: '0.2.0',
-      packaged: false,
+      note: 'windows-only',
     });
   });
 
@@ -40,7 +70,7 @@ describe('bridgeDownloadLink', () => {
     expect(bridgeDownloadLink('', release, 'unknown')).toEqual({
       href: release.pageUrl,
       version: '0.2.0',
-      packaged: true,
+      note: null,
     });
   });
 
@@ -52,7 +82,7 @@ describe('bridgeDownloadLink', () => {
     expect(bridgeDownloadLink('', null, 'windows-x64')).toEqual({
       href: BRIDGE_RELEASES_PAGE_URL,
       version: null,
-      packaged: true,
+      note: null,
     });
   });
 
@@ -72,15 +102,27 @@ describe('bridgeDownloadLink', () => {
 describe('bridgePlatform', () => {
   it("trusts Bridge's hello when connected", () => {
     expect(bridgePlatform({ os: 'windows', arch: 'x86_64' }, 'Mozilla/5.0 (X11; Linux x86_64)')).toBe('windows-x64');
-    expect(bridgePlatform({ os: 'linux', arch: 'x86_64' }, 'Mozilla/5.0 (Windows NT 10.0)')).toBe('other');
+    expect(bridgePlatform({ os: 'linux', arch: 'x86_64' }, 'Mozilla/5.0 (Windows NT 10.0)')).toBe('linux-x64');
+    expect(bridgePlatform({ os: 'linux', arch: 'aarch64' }, null)).toBe('linux-arm64');
+    expect(bridgePlatform({ os: 'linux', arch: 'arm' }, null)).toBe('other');
     expect(bridgePlatform({ os: 'windows', arch: 'aarch64' }, null)).toBe('other');
   });
 
   it('falls back to the user agent', () => {
     expect(bridgePlatform(null, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows-x64');
     expect(bridgePlatform(null, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe('other');
-    expect(bridgePlatform(null, 'Mozilla/5.0 (X11; Linux x86_64)')).toBe('other');
+    expect(bridgePlatform(null, 'Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux-x64');
+    expect(bridgePlatform(null, 'Mozilla/5.0 (X11; Linux aarch64; rv:140.0)')).toBe('linux-arm64');
+    expect(bridgePlatform(null, 'Mozilla/5.0 (X11; Linux i686)')).toBe('other');
     expect(bridgePlatform(null, 'Mozilla/5.0 (Linux; Android 14)')).toBe('other');
+  });
+
+  it("believes the processor hint over Chrome's fixed x86_64", () => {
+    const chrome = 'Mozilla/5.0 (X11; Linux x86_64)';
+    expect(bridgePlatform(null, chrome, { architecture: 'arm', bitness: '64' })).toBe('linux-arm64');
+    expect(bridgePlatform(null, chrome, { architecture: 'x86', bitness: '64' })).toBe('linux-x64');
+    expect(bridgePlatform(null, chrome, { architecture: 'arm', bitness: '32' })).toBe('other');
+    expect(bridgePlatform(null, chrome, {})).toBe('linux-x64');
   });
 
   it('is unknown without a user agent', () => {
