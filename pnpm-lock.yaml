@@ -55,6 +55,9 @@ importers:
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
+      gifenc:
+        specifier: 1.0.3
+        version: 1.0.3
       http-status-codes:
         specifier: ^2.3.0
         version: 2.3.0
@@ -4690,6 +4693,10 @@ packages:
   get-tsconfig@4.13.6:
     resolution:
       { integrity: sha512-shZT/QMiSHc/YBLxxOkMtgSid5HFoauqCE3/exfsEcwg1WkeqjG+V40yBbBrsD+jW2HDXcs28xOfcbm2jI8Ddw== }
+
+  gifenc@1.0.3:
+    resolution:
+      { integrity: sha512-xdr6AdrfGBcfzncONUOlXMBuc5wJDtOueE3c5rdG0oNgtINLD+f2iFZltrBRZYzACRbKr+mSVU/x98zv2u3jmw== }
 
   gifuct-js@2.1.2:
     resolution:
@@ -11871,6 +11878,8 @@ snapshots:
   get-tsconfig@4.13.6:
     dependencies:
       resolve-pkg-maps: 1.0.0
+
+  gifenc@1.0.3: {}
 
   gifuct-js@2.1.2:
     dependencies:

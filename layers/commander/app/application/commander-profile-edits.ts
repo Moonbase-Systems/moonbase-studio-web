@@ -80,6 +80,27 @@ export const withFace = (
   faces: [...profile.faces.filter((item) => !sameFace(item, place)), ...(face ? [face] : [])],
 });
 
+/** The pictures a profile shows, each once. */
+export const pictureIds = (profile: CommanderProfile): string[] => [
+  ...new Set(profile.faces.flatMap(({ fileOff, fileOn }) => [fileOff, fileOn]).filter(Boolean)),
+];
+
+export const newFace = (
+  place: Pick<CommanderKeyFace, 'control' | 'page'>,
+  changes: Pick<CommanderKeyFace, 'kind'> & Partial<CommanderKeyFace>,
+): CommanderKeyFace => ({
+  label: '',
+  fileOff: '',
+  fileOn: '',
+  playback: 'loop',
+  sourceId: '',
+  refreshMs: 0,
+  color: 0,
+  ...changes,
+  control: place.control,
+  page: place.page,
+});
+
 /** A page that goes away takes its mappings and faces with it. */
 export const withKeyPages = (profile: CommanderProfile, keyPages: number): CommanderProfile => ({
   ...profile,

@@ -5,9 +5,11 @@ import { useStudioSessionStore } from '../../../studio/app/store/studio-session.
 import { ACTIONS } from '../application/commander-actions';
 import {
   actionFits,
+  findFace,
   findMapping,
   gesturesOf,
   newAction,
+  withFace,
   withMapping,
   withoutMapping,
 } from '../application/commander-profile-edits';
@@ -17,6 +19,7 @@ import type {
   CommanderAction,
   CommanderActionKind,
   CommanderGesture,
+  CommanderKeyFace,
   CommanderMapping,
 } from '../models/commander-profile.domain';
 import { useCommanderStore } from '../store/commander.store';
@@ -57,6 +60,38 @@ function createCommanderEditor() {
     () => selected.value && { control: selected.value, page: pageOf(selected.value), gesture: gesture.value },
   );
   const mapping = computed(() => selected.value && mappingOf(selected.value, gesture.value));
+
+  const faceOf = (control: CommanderControl): CommanderKeyFace | null =>
+    profiles.draft && control.kind === 'key' ? findFace(profiles.draft, control, pageOf(control)) : null;
+  const face = computed(() => selected.value && faceOf(selected.value));
+  /** The key with a screen that is open now, as text. `null` for every other control. */
+  const facePlace = computed(() => {
+    const control = selected.value;
+    return control?.kind === 'key' && isDeck(control.moduleUid) ? `${controlKey(control)}:${pageOf(control)}` : null;
+  });
+  /** The first action of the open key gives its screen the label, the color and an icon. */
+  const keyMapping = computed(
+    () => selected.value && (mappingOf(selected.value, 'press') ?? mappingOf(selected.value, 'hold')),
+  );
+  const keyAction = computed(() => keyMapping.value?.action ?? null);
+  const keyLabel = computed(() => keyMapping.value?.label ?? '');
+
+  type FacePlace = Pick<CommanderKeyFace, 'control' | 'page'>;
+  /** Changes the screen of the key that is open now, also later, when another one is open. */
+  function faceSetter() {
+    const control = selected.value;
+    if (!control || facePlace.value === null) {
+      return null;
+    }
+    const at: FacePlace = { control, page: pageOf(control) };
+    const profileId = profiles.draft?.id;
+    return (change: (place: FacePlace, before: CommanderKeyFace | null) => CommanderKeyFace | null) => {
+      if (profiles.draft?.id === profileId) {
+        profiles.edit((profile) => withFace(profile, at, change(at, findFace(profile, at.control, at.page))));
+      }
+    };
+  }
+  const setFace = (next: CommanderKeyFace | null) => faceSetter()?.(() => next);
 
   function select(control: CommanderControl, wanted?: CommanderGesture) {
     selected.value = control;
@@ -185,6 +220,13 @@ function createCommanderEditor() {
     mapping,
     pageOf,
     mappingOf,
+    faceOf,
+    face,
+    facePlace,
+    keyAction,
+    keyLabel,
+    faceSetter,
+    setFace,
     select,
     setMapping,
     assign,

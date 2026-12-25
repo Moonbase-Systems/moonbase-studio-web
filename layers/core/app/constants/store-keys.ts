@@ -8,6 +8,7 @@ export const STORE_KEYS = {
   BRIDGE_PROJECT_SYNC: 'bridgeProjectSync',
   COMMANDER: 'commander',
   COMMANDER_PROFILE: 'commanderProfile',
+  COMMANDER_PICTURES: 'commanderPictures',
 };
 
 export type StoreKeys = typeof STORE_KEYS;

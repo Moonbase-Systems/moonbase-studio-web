@@ -4,6 +4,8 @@ import {
   type ControlRef,
   Edge,
   FADER_POSITION_MAX,
+  FileFormat,
+  type KeyFile,
   type Module,
   ModuleState,
   ModuleType,
@@ -19,6 +21,7 @@ import type {
   CommanderModuleType,
   CommanderPower,
 } from '../models/commander-device.domain';
+import type { CommanderKeyFile } from '../models/commander-picture.domain';
 
 /** The one place where messages of the device become Studio's own types. */
 
@@ -72,6 +75,13 @@ export const toModule = (module: Module): CommanderModule => ({
   keys: module.keyCount,
   encoders: module.encoderCount,
   faders: module.faderCount,
+});
+
+export const toKeyFile = ({ id, format, name, length }: KeyFile): CommanderKeyFile => ({
+  id: uidText(id),
+  format: format === FileFormat.JPEG ? 'jpeg' : 'gif',
+  name,
+  length,
 });
 
 export const toPower = (power: PowerStatus): CommanderPower => ({
