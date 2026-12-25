@@ -193,6 +193,11 @@ describe('commander session', () => {
       sounds: false,
       deckFullCharge: false,
       deckSleepMinutes: 10,
+      deckIdle: 'dark',
+      deckIdleMinutes: 2,
+      deckShowsPercent: true,
+      deckShowsTime: true,
+      deckShowsSpeed: true,
       rawMeasurements: false,
     });
 
@@ -202,6 +207,16 @@ describe('commander session', () => {
     expect(deviceOf(session)).toMatchObject({
       name: 'Reżyserka',
       settings: { theme: 'host', brightnessPercent: 70, language: 'pl' },
+    });
+
+    const deck = session.changeSettings({ deckIdle: 'dim', deckIdleMinutes: 0, deckShowsTime: false });
+    await settle();
+    expect(await deck).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session).settings).toMatchObject({
+      deckIdle: 'dim',
+      deckIdleMinutes: 0,
+      deckShowsPercent: true,
+      deckShowsTime: false,
     });
 
     const refused = session.changeSettings({ brightnessPercent: 101 });

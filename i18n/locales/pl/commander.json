@@ -394,6 +394,16 @@
       "brightness": "Jasność",
       "brightnessAuto": "Jasność dopasowana do otoczenia",
       "deckFullCharge": "Ładuj deck do 100%",
+      "deckIdle": "Klawisze decka bez Studio",
+      "deckIdleAfter": "Po czasie bez użycia",
+      "deckIdles": {
+        "bright": "Świecą",
+        "dark": "Gasną",
+        "dim": "Przygasają"
+      },
+      "deckShowsPercent": "Deck w ładowaniu pokazuje procent",
+      "deckShowsSpeed": "Deck w ładowaniu pokazuje szybkość",
+      "deckShowsTime": "Deck w ładowaniu pokazuje czas do końca",
       "deckSleep": "Uśpij deck po",
       "language": "Język",
       "rawMeasurements": "Pomiary surowe",

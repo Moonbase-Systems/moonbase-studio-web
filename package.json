@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
-    "@moonbase/commander-protocol": "github:Moonbase-Systems/moonbase-commander-protocol#v0.2.1&path:/ts",
+    "@moonbase/commander-protocol": "github:Moonbase-Systems/moonbase-commander-protocol#v0.2.3&path:/ts",
     "@nuxt/fonts": "^0.13.0",
     "@nuxt/icon": "^2.2.1",
     "@nuxt/image": "^2.0.0",

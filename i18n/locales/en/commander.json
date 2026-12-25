@@ -394,6 +394,16 @@
       "brightness": "Brightness",
       "brightnessAuto": "Match the brightness to the room",
       "deckFullCharge": "Charge the deck to 100%",
+      "deckIdle": "Deck keys without Studio",
+      "deckIdleAfter": "After no use for",
+      "deckIdles": {
+        "bright": "Stay on",
+        "dark": "Go dark",
+        "dim": "Go dim"
+      },
+      "deckShowsPercent": "A charging deck shows the percent",
+      "deckShowsSpeed": "A charging deck shows the speed",
+      "deckShowsTime": "A charging deck shows the time left",
       "deckSleep": "Put the deck to sleep after",
       "language": "Language",
       "rawMeasurements": "Raw measurements",
