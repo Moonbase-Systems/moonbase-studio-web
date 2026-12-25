@@ -2,9 +2,11 @@ import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { newAction, newProfile, withMapping } from '../application/commander-profile-edits';
+import { newAction, newFace, newProfile, withFace, withMapping } from '../application/commander-profile-edits';
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
+import { pictureOf } from '../models/commander-picture.domain';
 import { useCommanderStore } from './commander.store';
+import { useCommanderPicturesStore } from './commander-pictures.store';
 import { useCommanderProfileStore } from './commander-profile.store';
 
 const owner = { claim: () => Promise.resolve(true), release: () => {} };
@@ -131,6 +133,57 @@ describe('commander profile store', () => {
     await vi.waitFor(() => expect(store.draft?.name).toBe('Podcast'));
     expect(store.draft?.mappings).toHaveLength(1);
     expect(device.activeProfile).toBe(2);
+  });
+
+  describe('pictures of the keys', () => {
+    const place = () => ({
+      control: {
+        moduleUid: commander.device!.modules.find(({ type }) => type === 'deck')!.uid,
+        kind: 'key',
+        index: 0,
+      } as const,
+      page: 0,
+    });
+    const show = async (text: string) => {
+      const picture = await pictureOf('gif', `${text}.gif`, new TextEncoder().encode(text));
+      useCommanderPicturesStore().add(picture);
+      store.edit((before) => withFace(before, place(), newFace(place(), { kind: 'gif', fileOff: picture.id })));
+      return picture;
+    };
+
+    it('sends a picture before the profile, once', async () => {
+      const { id, length } = await show('first');
+      const send = vi.spyOn(commander, 'sendPicture');
+      expect(await store.save()).toMatchObject({ ok: true });
+      expect(device.files.get(id)).toMatchObject({ name: 'first.gif' });
+      expect(device.profiles.get(1)?.faces).toHaveLength(1);
+      expect(commander.device?.storage?.files).toEqual([{ id, format: 'gif', name: 'first.gif', length }]);
+
+      rename('Again');
+      await store.save();
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the profile alone when a picture has no place', async () => {
+      await show('too big');
+      vi.spyOn(commander, 'sendPicture').mockResolvedValue({ ok: false, reason: 'no-space' });
+      expect(await store.save()).toEqual({ ok: false, reason: 'no-space' });
+      expect(store.status).toEqual({ kind: 'failed', reason: 'no-space' });
+      expect(device.profiles.get(1)?.faces).toHaveLength(0);
+      expect(store.dirty).toBe(true);
+    });
+
+    it('finds and deletes the ones no profile shows', async () => {
+      const first = await show('first');
+      await store.save();
+      const second = await show('second');
+      await store.save();
+      expect(await store.unusedPictures()).toEqual([first.id]);
+      await commander.deletePicture(first.id);
+      expect([...device.files.keys()]).toEqual([second.id]);
+      expect(commander.device?.storage?.files.map(({ id }) => id)).toEqual([second.id]);
+      expect(commander.device?.storage?.freeBytes).toBe(device.freeBytes);
+    });
   });
 
   it('forgets an unchanged profile with the device', async () => {

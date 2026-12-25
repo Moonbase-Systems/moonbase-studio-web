@@ -2,8 +2,10 @@ import { defineStore } from 'pinia';
 import { computed, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
+import { pictureIds } from '../application/commander-profile-edits';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { useCommanderStore } from './commander.store';
+import { useCommanderPicturesStore } from './commander-pictures.store';
 
 /** Steps the person can take back before the save. */
 const UNDO_STEPS = 50;
@@ -12,7 +14,8 @@ export type ProfileStatus =
   | { kind: 'none' }
   | { kind: 'loading' }
   | { kind: 'ready' }
-  | { kind: 'saving' }
+  /** `progress` of the pictures, 0 to 1. `null` while the profile itself is written. */
+  | { kind: 'saving'; progress: number | null }
   /** The profile changed on the device while it was edited here. The person chooses. */
   | { kind: 'conflict' }
   | { kind: 'failed'; reason: CommanderRefusal };
@@ -23,6 +26,7 @@ export type ProfileStatus =
  */
 export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE, () => {
   const commander = useCommanderStore();
+  const pictures = useCommanderPicturesStore();
   /** As the device has it. Studio steers by this one. */
   const saved = shallowRef<CommanderProfile | null>(null);
   const draft = shallowRef<CommanderProfile | null>(null);
@@ -106,6 +110,27 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     }
   }
 
+  /** The pictures go first, so a key never points at one that is not there. */
+  async function sendPictures(profile: CommanderProfile): Promise<CommanderResult> {
+    const there = new Set(commander.device?.storage?.files.map(({ id }) => id));
+    const found = await Promise.all(pictureIds(profile).map((id) => (there.has(id) ? null : pictures.find(id))));
+    const missing = found.filter((picture) => picture !== null);
+    const total = missing.reduce((sum, { length }) => sum + length, 0);
+    let sent = 0;
+    for (const picture of missing) {
+      const before = sent;
+      const result = await commander.sendPicture(picture, (done) => {
+        status.value = { kind: 'saving', progress: (before + done) / total };
+      });
+      if (!result.ok) {
+        return result;
+      }
+      sent += picture.length;
+    }
+    status.value = { kind: 'saving', progress: null };
+    return { ok: true, value: undefined };
+  }
+
   /** Writes the draft to the device. From then on the controls work by it. */
   async function save(): Promise<CommanderResult> {
     const sent = draft.value;
@@ -115,7 +140,12 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     if (!dirty.value) {
       return { ok: true, value: undefined };
     }
-    status.value = { kind: 'saving' };
+    status.value = { kind: 'saving', progress: null };
+    const pictured = await sendPictures(sent);
+    if (!pictured.ok) {
+      status.value = { kind: 'failed', reason: pictured.reason };
+      return pictured;
+    }
     const running = commander.writeProfile(sent);
     writing = running;
     const result = await running;
@@ -133,6 +163,19 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     future.value = future.value.map((step) => ({ ...step, revision }));
     status.value = { kind: 'ready' };
     return { ok: true, value: undefined };
+  }
+
+  /** Pictures on the device that no profile shows. `null` when a profile could not be read. */
+  async function unusedPictures(): Promise<string[] | null> {
+    const used = new Set(draft.value ? pictureIds(draft.value) : []);
+    for (const { id } of commander.device?.profiles ?? []) {
+      const result = await commander.readProfile(id);
+      if (!result.ok) {
+        return null;
+      }
+      pictureIds(result.value).forEach((picture) => used.add(picture));
+    }
+    return (commander.device?.storage?.files ?? []).map(({ id }) => id).filter((id) => !used.has(id));
   }
 
   /** `draft`: the draft goes over the version of the device. `device`: the draft is lost. */
@@ -195,6 +238,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     discard,
     save,
     resolveConflict,
+    unusedPictures,
     activate: commander.activateProfile,
     create,
   };

@@ -28,6 +28,7 @@ import type { CommanderAction, CommanderActionKind, CommanderRange } from '../..
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 import { textActionClass } from './commander-classes';
+import CommanderFaceEditor from './CommanderFaceEditor.vue';
 import CommanderTryControl from './CommanderTryControl.vue';
 
 const { t } = useI18n();
@@ -367,6 +368,8 @@ const setColor = (value: string) => editor.setMapping({ color: Number.parseInt(v
       >
         {{ t('commander.inspector.free') }}
       </p>
+
+      <CommanderFaceEditor v-if="editor.facePlace.value !== null" />
 
       <CommanderTryControl
         v-if="virtualDevice"

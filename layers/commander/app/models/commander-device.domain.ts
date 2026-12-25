@@ -1,3 +1,5 @@
+import type { CommanderStorage } from './commander-picture.domain';
+
 /** A physical control as Studio names it. The UID belongs to the module, so a control keeps its mapping in any place of the row. */
 export type CommanderControl = {
   moduleUid: string;
@@ -62,6 +64,8 @@ export type CommanderDevice = {
   profiles: CommanderProfileInfo[];
   activeProfileId: number | null;
   power: CommanderPower | null;
+  /** The pictures in the memory of the deck. `null` until it has listed them. */
+  storage: CommanderStorage | null;
   /** The page of keys each deck shows now, by the UID of the deck. */
   keyPages: Record<string, { page: number; visible: boolean }>;
 };

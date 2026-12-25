@@ -39,6 +39,10 @@ const status = computed<{ word: string; tone: string }>(() => {
   if (now.kind === 'failed') {
     return { word: t(`commander.refusal.${now.reason}`), tone: 'text-error' };
   }
+  if (now.kind === 'saving' && now.progress !== null) {
+    const percent = Math.round(now.progress * 100);
+    return { word: t('commander.profile.sending', { percent }), tone: 'text-on-surface-dim' };
+  }
   if (now.kind === 'saving' || now.kind === 'loading') {
     return { word: t(`commander.profile.${now.kind}`), tone: 'text-on-surface-dim' };
   }

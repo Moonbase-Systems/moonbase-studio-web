@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { planButtonClass, planLabelClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
+import {
+  planButtonClass,
+  planCaptionClass,
+  planLabelClass,
+} from '../../../../studio/app/components/studio-plan/studio-plan-classes';
 import { useCommanderConnection } from '../../composables/useCommanderConnection';
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
+import { useCommanderProfileStore } from '../../store/commander-profile.store';
 
 const { t } = useI18n();
 const commander = useCommanderStore();
 const editor = useCommanderEditor();
+const profiles = useCommanderProfileStore();
 const { disconnect } = useCommanderConnection();
 
 const power = computed(() => commander.device?.power ?? null);
@@ -31,6 +37,24 @@ const rows = computed(() => {
     },
   ];
 });
+
+const storage = computed(() => commander.device?.storage ?? null);
+const kilobytes = (bytes: number) => Math.round(bytes / 1024);
+const cleaning = ref(false);
+const cleaned = ref<string | null>(null);
+
+/** Pictures stay on the device when a key stops showing them, because another profile may still do. */
+async function clean() {
+  cleaning.value = true;
+  const unused = await profiles.unusedPictures();
+  const results = [];
+  for (const id of unused ?? []) {
+    results.push(await commander.deletePicture(id));
+  }
+  const failed = unused === null || results.some(({ ok }) => !ok);
+  cleaned.value = failed ? t('commander.refusal.failed') : t('commander.storage.cleaned', { n: results.length });
+  cleaning.value = false;
+}
 </script>
 
 <template>
@@ -58,6 +82,30 @@ const rows = computed(() => {
     >
       {{ t('commander.device.chainBroken') }}
     </p>
+    <div
+      v-if="storage"
+      class="gap-xxx-sm flex flex-col"
+    >
+      <span :class="planLabelClass">{{ t('commander.storage.title') }}</span>
+      <p class="text-body-sm text-on-surface">
+        {{ t('commander.storage.state', { n: storage.files.length, free: kilobytes(storage.freeBytes) }) }}
+      </p>
+      <button
+        type="button"
+        :class="planButtonClass"
+        :disabled="cleaning || storage.files.length === 0"
+        @click="clean"
+      >
+        {{ t('commander.storage.clean') }}
+      </button>
+      <p
+        v-if="cleaned"
+        :class="planCaptionClass"
+        role="status"
+      >
+        {{ cleaned }}
+      </p>
+    </div>
     <button
       type="button"
       :class="planButtonClass"

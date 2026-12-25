@@ -1,18 +1,24 @@
 import {
   type CommanderMessage,
+  FileFormat,
+  fitText,
+  LIMITS,
   Link,
   LinkError,
   type MessageBody,
   ModuleState,
   PROTOCOL_VERSION,
+  RequestKind,
   ResultCode,
+  type TransferContent,
 } from '@moonbase/commander-protocol';
 
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
 import type { CommanderControlEvent, CommanderDevice } from '../models/commander-device.domain';
+import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
-import { firmwareText, toControlEvent, toModule, toPower, uidText } from './commander-messages';
+import { firmwareText, toControlEvent, toKeyFile, toModule, toPower, uidText } from './commander-messages';
 import { decodeProfile, encodeProfile, profileFits, uidBytes } from './commander-profile-messages';
 
 /** The device repeats `Hello` every second, so three of them can be lost. */
@@ -57,6 +63,11 @@ export type CommanderSession = {
   ): Promise<CommanderResult<number>>;
   activateProfile(id: number): Promise<CommanderResult>;
   deleteProfile(id: number): Promise<CommanderResult>;
+  /** Puts a picture in the memory of the deck. */
+  sendPicture(picture: CommanderPicture, onProgress?: (done: number, total: number) => void): Promise<CommanderResult>;
+  deletePicture(id: string): Promise<CommanderResult>;
+  /** One picture of a camera, for the keys that show it. A picture with a lower number is thrown away. */
+  sendStill(sourceId: string, number: number, jpeg: Uint8Array): Promise<CommanderResult>;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -72,6 +83,9 @@ type Open = {
   timers: ReturnType<typeof setInterval>[];
   /** Profiles asked for, by id. */
   reads: Map<number, (result: CommanderResult<CommanderProfile>) => void>;
+  /** The list of pictures comes in parts. */
+  files: CommanderKeyFile[];
+  askedForFiles: boolean;
 };
 
 /** The host end of one Commander: the handshake, the watch over the link and what the device says of itself. */
@@ -112,6 +126,15 @@ export const createCommanderSession = (): CommanderSession => {
 
   const fail = (session: Open, reason: CommanderFailure) => close(session, { status: 'failed', reason });
 
+  /** The pictures live in the deck, so there is nothing to ask for until one is there. */
+  const askForFiles = (session: Open) => {
+    const hasDeck = state.status === 'connected' && state.device.modules.some(({ type }) => type === 'deck');
+    if (hasDeck && !session.askedForFiles) {
+      session.link.send({ case: 'request', value: { kind: RequestKind.KEY_FILE_LIST } });
+    }
+    session.askedForFiles = hasDeck;
+  };
+
   const receive = (session: Open, message: CommanderMessage) => {
     const { body } = message;
     if (body.case === 'hello') {
@@ -131,6 +154,7 @@ export const createCommanderSession = (): CommanderSession => {
                 profiles: [],
                 activeProfileId: null,
                 power: null,
+                storage: null,
                 keyPages: {},
               },
             }
@@ -155,6 +179,7 @@ export const createCommanderSession = (): CommanderSession => {
     switch (body.case) {
       case 'inventory':
         patchDevice({ modules: body.value.modules.map(toModule), chainBroken: body.value.chainBroken });
+        askForFiles(session);
         break;
       case 'moduleEvent': {
         const { module } = body.value;
@@ -162,6 +187,7 @@ export const createCommanderSession = (): CommanderSession => {
           const changed = toModule(module);
           const others = state.device.modules.filter(({ uid }) => uid !== changed.uid);
           patchDevice({ modules: module.state === ModuleState.DETACHED ? others : [...others, changed] });
+          askForFiles(session);
         }
         break;
       }
@@ -171,6 +197,14 @@ export const createCommanderSession = (): CommanderSession => {
           activeProfileId: body.value.activeId || null,
         });
         break;
+      case 'keyFileList': {
+        const { files, offset, total, freeBytes } = body.value;
+        session.files = [...session.files.slice(0, offset), ...files.map(toKeyFile)];
+        if (session.files.length >= total) {
+          patchDevice({ storage: { files: session.files, freeBytes } });
+        }
+        break;
+      }
       case 'powerStatus':
         patchDevice({ power: toPower(body.value) });
         break;
@@ -232,6 +266,8 @@ export const createCommanderSession = (): CommanderSession => {
       heardAt: Date.now(),
       timers: [],
       reads: new Map(),
+      files: [],
+      askedForFiles: false,
     };
     open = session;
     setState({ status: 'connecting' });
@@ -291,6 +327,24 @@ export const createCommanderSession = (): CommanderSession => {
     }
   };
 
+  const transfer = async (
+    content: TransferContent,
+    data: Uint8Array,
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<CommanderResult> => {
+    if (!open || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    try {
+      const code = await open.link.transfer(content, data, onProgress).done;
+      return code === ResultCode.OK
+        ? { ok: true, value: undefined }
+        : { ok: false, reason: REFUSALS[code] ?? 'failed' };
+    } catch (error) {
+      return { ok: false, reason: refusal(error) };
+    }
+  };
+
   const readProfile = async (id: number): Promise<CommanderResult<CommanderProfile>> => {
     const session = open;
     if (!session || state.status !== 'connected') {
@@ -323,23 +377,57 @@ export const createCommanderSession = (): CommanderSession => {
     if (!profileFits(profile)) {
       return { ok: false, reason: 'too-long' };
     }
-    try {
-      const code = await open.link.transfer(
-        { case: 'profile', value: { id: profile.id, baseRevision: profile.revision } },
-        encodeProfile(profile),
-        onProgress,
-      ).done;
-      return code === ResultCode.OK
-        ? { ok: true, value: profile.revision + 1 }
-        : { ok: false, reason: REFUSALS[code] ?? 'failed' };
-    } catch (error) {
-      return { ok: false, reason: refusal(error) };
+    const result = await transfer(
+      { case: 'profile', value: { id: profile.id, baseRevision: profile.revision } },
+      encodeProfile(profile),
+      onProgress,
+    );
+    return result.ok ? { ok: true, value: profile.revision + 1 } : result;
+  };
+
+  const sendPicture: CommanderSession['sendPicture'] = async (picture, onProgress) => {
+    const { id, name, format, length, content } = picture;
+    const result = await transfer(
+      {
+        case: 'keyFile',
+        value: {
+          id: uidBytes(id),
+          name: fitText(name, LIMITS.keyFileName),
+          format: format === 'jpeg' ? FileFormat.JPEG : FileFormat.GIF,
+          length,
+        },
+      },
+      content,
+      onProgress,
+    );
+    if (result.ok && state.status === 'connected' && state.device.storage) {
+      const { files, freeBytes } = state.device.storage;
+      if (!files.some((file) => file.id === id)) {
+        const storage = { files: [...files, { id, name, format, length }], freeBytes: Math.max(0, freeBytes - length) };
+        patchDevice({ storage });
+      }
     }
+    return result;
+  };
+
+  const deletePicture: CommanderSession['deletePicture'] = async (id) => {
+    const result = await command({ case: 'keyFileDelete', value: { id: uidBytes(id) } });
+    if (result.ok && state.status === 'connected' && state.device.storage) {
+      const { files, freeBytes } = state.device.storage;
+      const gone = files.find((file) => file.id === id);
+      patchDevice({
+        storage: { files: files.filter((file) => file !== gone), freeBytes: freeBytes + (gone?.length ?? 0) },
+      });
+    }
+    return result;
   };
 
   return {
     readProfile,
     writeProfile,
+    sendPicture,
+    deletePicture,
+    sendStill: (sourceId, number, jpeg) => transfer({ case: 'still', value: { sourceId, number } }, jpeg),
     activateProfile: (id) => command({ case: 'profileActivate', value: { id } }),
     deleteProfile: (id) => command({ case: 'profileDelete', value: { id } }),
     identify: (moduleUid) =>

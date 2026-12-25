@@ -80,6 +80,9 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     writeProfile: session.writeProfile,
     activateProfile: session.activateProfile,
     deleteProfile: session.deleteProfile,
+    sendPicture: session.sendPicture,
+    deletePicture: session.deletePicture,
+    sendStill: session.sendStill,
     identify: session.identify,
     tell: session.tell,
   };

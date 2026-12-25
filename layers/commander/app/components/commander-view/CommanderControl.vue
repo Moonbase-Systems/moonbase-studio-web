@@ -9,6 +9,7 @@ import type { CommanderActionKind, CommanderMapping } from '../../models/command
 import { useCommanderStore } from '../../store/commander.store';
 import { ACTION_DRAG_TYPE } from './action-drag';
 import { controlClass } from './commander-classes';
+import CommanderKeyPicture from './CommanderKeyPicture.vue';
 
 const props = defineProps<{ control: CommanderControl }>();
 
@@ -29,6 +30,12 @@ const shown = computed(() => commander.shown.get(key.value) ?? null);
 const selected = computed(() => editor.selected.value !== null && controlKey(editor.selected.value) === key.value);
 /** Lit under an action dragged from the list. */
 const over = ref(false);
+
+/** The deck shows a picture on this key. */
+const face = computed(() => {
+  const found = editor.faceOf(props.control);
+  return found && found.kind !== 'text' ? found : null;
+});
 
 const label = computed(() => {
   const mapping = first.value;
@@ -99,7 +106,18 @@ function onDragOver(event: DragEvent) {
         :style="{ height: `${(level ?? 0) * 100}%` }"
       />
     </span>
-    <span class="text-body-x-sm line-clamp-2 w-full hyphens-auto break-words">{{ label || '–' }}</span>
+    <CommanderKeyPicture
+      v-if="face"
+      class="absolute inset-0"
+      :face="face"
+      :label="first ? label : ''"
+      :active="shown?.state === 'active'"
+    />
+    <span
+      v-else
+      class="text-body-x-sm line-clamp-2 w-full hyphens-auto break-words"
+      >{{ label || '–' }}</span
+    >
     <span
       v-if="shown?.text"
       class="text-label w-full truncate font-mono uppercase tabular-nums"
