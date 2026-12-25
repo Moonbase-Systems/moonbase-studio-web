@@ -81,6 +81,11 @@ export type PixiCompositionEngineOptions = {
   bridgePreviewCaption?: (sourceId: SourceId, status: BridgePreviewStatus) => string;
   /** Shown when a saved screen capture was not restored. */
   missingScreenCaption?: (sourceId: SourceId) => string;
+  /**
+   * Why a screen shows no picture, when the preview feed cannot say it (`source.error`), else `null`.
+   * A change of it draws the layer's content again, like the issue of a camera.
+   */
+  screenProblem?: (sourceId: SourceId) => string | null;
   /** Highest rate a capture texture is uploaded at. Null redraws on every new capture frame. */
   getCapturePreviewFrameRate?: () => number | null;
   /** Device request for a capture track. Independent of the preview upload cap. */
@@ -1586,9 +1591,13 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     if (element.type === 'screen') {
       const feed = options.resolveSourceFeed?.(element.sourceId);
       if (feed) {
-        return feed.id;
+        return `${feed.id}:${options.screenProblem?.(element.sourceId) ?? ''}`;
       }
-      return options.resolveScreenStream(element.sourceId)?.id ?? null;
+      // Without a picture the caption is the content, so a new caption is new content.
+      return (
+        options.resolveScreenStream(element.sourceId)?.id ??
+        `:${options.missingScreenCaption?.(element.sourceId) ?? ''}`
+      );
     }
     if (element.type === 'camera') {
       const issue = options.cameraIssue?.(element.sourceId)?.token ?? '';

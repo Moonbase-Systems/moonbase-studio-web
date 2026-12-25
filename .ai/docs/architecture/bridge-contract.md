@@ -101,7 +101,7 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 
 ## Director (contract 1.15)
 
-`director` in `capabilities.features` means Bridge runs the automatic director (it is advertised only with `audio_mix`, so only on Windows). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
+`director` in `capabilities.features` means Bridge runs the automatic director (it is advertised only with `audio_mix`). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
 
 - `director.state` goes beside the connection state like `audio.levels`: `subscribeDirectorState` on the port, delivered only while `connected`, and the store keeps the last one in its own `shallowRef` `director` (cleared when the connection leaves `connected`). Through the reducer it would wake every Bridge computed 5 times a second.
 - `parseServerFrame` checks the parts of the payload the bar reads and drops the whole frame when they are malformed. `failed` and `decision` may be missing: read them as `false` and `null`.

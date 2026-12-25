@@ -10,7 +10,7 @@ import { peekScreenPreviewStream } from '../components/properties-inspector/scre
 import { sessionUrlForAsset } from '../infrastructure/assets/asset-session';
 import { peekBridgePreview } from '../infrastructure/bridge/bridge-preview-feed';
 import type { PixiCompositionEngineOptions } from '../infrastructure/pixi/pixi-composition-engine';
-import type { ElementId } from '../models/ids.domain';
+import type { ElementId, SourceId } from '../models/ids.domain';
 import { outputFrame } from '../models/output-profile.domain';
 import { sourceCaptureFrameRate } from '../models/project-frame-rates';
 import type { Scene } from '../models/scene.domain';
@@ -201,6 +201,24 @@ export function provideStudioCompositionEngine(audio?: {
   const clocks = useFrameClocks();
   const { fitLayersToPicture } = useScreenLayerFraming();
 
+  /** A screen Bridge may not show, or a window it cannot find, says why instead of "waiting". */
+  const screenProblem = (sourceId: SourceId): string | null => {
+    const source = store.project?.sources.find((item) => item.id === sourceId);
+    if (source?.type !== 'screen') {
+      return null;
+    }
+    const pick = bridgeScreenPick(source, bridge.devices, bridge.canPickScreen);
+    if (screenRepickReason(pick, bridge.sourceErrors[sourceId]) === 'stopped') {
+      return t('studio.properties.screen.sharingStopped', { name: source.name });
+    }
+    const problem = windowSourceProblem(source, bridge.sourceErrors);
+    if (!problem) {
+      return null;
+    }
+    const key = problem === 'ambiguous' ? 'windowAmbiguous' : 'windowMissing';
+    return t(`studio.properties.screen.${key}`, { name: source.name });
+  };
+
   const handle = useCompositionEngine({
     getCompositionSize: () => outputFrame(store.project),
     getRetainedSceneIds: () => store.project?.scenes.map((scene) => scene.id) ?? [],
@@ -233,22 +251,8 @@ export function provideStudioCompositionEngine(audio?: {
     },
     resolveScreenStream: (sourceId) => peekScreenPreviewStream(sourceId) ?? null,
     resolveSourceFeed: (sourceId) => peekBridgePreview(sourceId),
-    bridgePreviewCaption: (sourceId, status) => {
-      // A window Bridge cannot find says why instead of "waiting".
-      const source = store.project?.sources.find((item) => item.id === sourceId);
-      if (source?.type === 'screen') {
-        const pick = bridgeScreenPick(source, bridge.devices, bridge.canPickScreen);
-        if (screenRepickReason(pick, bridge.sourceErrors[sourceId]) === 'stopped') {
-          return t('studio.properties.screen.sharingStopped', { name: source.name });
-        }
-      }
-      const problem = source?.type === 'screen' ? windowSourceProblem(source, bridge.sourceErrors) : null;
-      if (problem && source) {
-        const key = problem === 'ambiguous' ? 'windowAmbiguous' : 'windowMissing';
-        return t(`studio.properties.screen.${key}`, { name: source.name });
-      }
-      return t(bridgePreviewCaptionKey(status));
-    },
+    screenProblem,
+    bridgePreviewCaption: (sourceId, status) => screenProblem(sourceId) ?? t(bridgePreviewCaptionKey(status)),
     resolveCameraStream: (sourceId) => peekCameraPreviewStream(sourceId) ?? null,
     cameraIssue: (sourceId) => {
       const source = store.project?.sources.find((item) => item.id === sourceId);

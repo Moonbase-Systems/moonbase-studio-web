@@ -8,7 +8,7 @@ Paths below are relative to `layers/studio/app/`.
 
 `StudioViewSwitch.vue` changes `editor.workspaceView`. It is session state: not in the file, not in history.
 
-- Entering needs a connected Bridge (`studio-view-availability.ts`). It does not need the `director` feature, because editing the plan needs no director and Bridge advertises `director` only on Windows. The switch for a stricter rule is `STUDIO_VIEW_REQUIRES_DIRECTOR`, off.
+- Entering needs a connected Bridge (`studio-view-availability.ts`). It does not need the `director` feature, because editing the plan needs no director and a Bridge without the audio mix does not advertise `director`. The switch for a stricter rule is `STUDIO_VIEW_REQUIRES_DIRECTOR`, off.
 - Losing Bridge inside the view does not throw the operator out. The plan stays editable, the desk says why it is idle.
 - The editor columns stay mounted (`v-show`), because the local recording draws the Pixi canvas. Their source previews pause: Bridge serves at most 8 previews at once. Layer shortcuts are off, so Delete cannot remove a layer nobody sees.
 - The Studio view itself is `v-if`: leaving it frees its WebGL context.
