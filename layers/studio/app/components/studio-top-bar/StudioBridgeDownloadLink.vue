@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { bridgeDownloadHref, bridgeDownloadLink, bridgePlatform } from '../../application/bridge-download';
+import {
+  bridgeDownloadHref,
+  bridgeDownloadLink,
+  type BridgeDownloadNote,
+  bridgePlatform,
+  type CpuHint,
+} from '../../application/bridge-download';
 import { isBridgeOutdated } from '../../application/bridge-version';
-import { useBridgeRelease } from '../../composables/useBridgeRelease';
+import { readCpuHint, useBridgeRelease } from '../../composables/useBridgeRelease';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 
 interface Props {
@@ -21,13 +27,21 @@ const { release, load } = useBridgeRelease();
 const userAgent = ref<string | null>(
   import.meta.client && !useNuxtApp().isHydrating ? globalThis.navigator.userAgent : null,
 );
+const cpu = ref<CpuHint | null>(null);
 onMounted(() => {
   userAgent.value = globalThis.navigator.userAgent;
   void load();
+  void readCpuHint(globalThis.navigator).then((hint) => {
+    cpu.value = hint;
+  });
 });
 
 const link = computed(() =>
-  bridgeDownloadLink(config.public.bridgeDownloadUrl, release.value, bridgePlatform(bridge.hello, userAgent.value)),
+  bridgeDownloadLink(
+    config.public.bridgeDownloadUrl,
+    release.value,
+    bridgePlatform(bridge.hello, userAgent.value, cpu.value),
+  ),
 );
 
 const outdated = computed(() => isBridgeOutdated(bridge.bridgeVersion, release.value?.version ?? null));
@@ -42,7 +56,13 @@ const label = computed(() => {
   return version ? t('studio.bridgeDownload.downloadVersion', { version }) : t('studio.bridgeDownload.download');
 });
 
-const windowsOnly = computed(() => (link.value.packaged ? null : t('studio.bridgeDownload.windowsOnly')));
+const noteKeys: Record<BridgeDownloadNote, string> = {
+  'windows-only': 'studio.bridgeDownload.windowsOnly',
+  'windows-and-linux': 'studio.bridgeDownload.windowsAndLinux',
+  'linux-missing': 'studio.bridgeDownload.linuxMissing',
+  'linux-install': 'studio.bridgeDownload.linuxInstall',
+};
+const note = computed(() => (link.value.note ? t(noteKeys[link.value.note]) : null));
 
 /** What a screen reader hears: the label, and where the link opens. An override may lead elsewhere than GitHub. */
 const ariaLabel = computed(() =>
@@ -62,8 +82,8 @@ const anchorClass =
     target="_blank"
     rel="noopener noreferrer"
     :class="[anchorClass, 'text-label shrink-0 font-mono uppercase']"
-    :title="windowsOnly ?? undefined"
-    :aria-description="windowsOnly ?? undefined"
+    :title="note ?? undefined"
+    :aria-description="note ?? undefined"
     :aria-label="ariaLabel"
   >
     {{ label }}
@@ -80,10 +100,10 @@ const anchorClass =
     </a>
     <!-- Full width: in a flex row with `flex-wrap` the sentence takes its own line below the link. -->
     <p
-      v-if="windowsOnly"
+      v-if="note"
       class="text-body-sm text-on-surface-dim order-last w-full font-sans"
     >
-      {{ windowsOnly }}
+      {{ note }}
     </p>
   </template>
 </template>

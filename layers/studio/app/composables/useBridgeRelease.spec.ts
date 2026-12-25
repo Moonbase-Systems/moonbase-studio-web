@@ -22,7 +22,7 @@ describe('useBridgeRelease', () => {
     await start();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/bridge-release.json');
-    expect(release.value).toEqual(good);
+    expect(release.value).toEqual({ ...good, linuxX64Url: null, linuxArm64Url: null });
   });
 
   it('stays null when the request fails', async () => {
@@ -36,5 +36,18 @@ describe('useBridgeRelease', () => {
     const { release, load: start } = await load(() => Promise.resolve({ release: bad }));
     await start();
     expect(release.value).toBeNull();
+  });
+});
+
+describe('readCpuHint', () => {
+  it('asks the browser for the processor, and says nothing when it cannot', async () => {
+    const { readCpuHint } = await import('./useBridgeRelease');
+    const hint = { architecture: 'arm', bitness: '64' };
+    const getHighEntropyValues = vi.fn().mockResolvedValue(hint);
+    await expect(readCpuHint({ userAgentData: { getHighEntropyValues } })).resolves.toEqual(hint);
+    expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
+    await expect(readCpuHint({})).resolves.toBeNull();
+    getHighEntropyValues.mockRejectedValue(new Error('denied'));
+    await expect(readCpuHint({ userAgentData: { getHighEntropyValues } })).resolves.toBeNull();
   });
 });

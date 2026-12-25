@@ -12,26 +12,35 @@ export type BridgeRelease = {
   pageUrl: string;
   /** The Windows x64 installer, `null` when the release has none. */
   installerUrl: string | null;
+  /** The Linux package of each architecture, `null` when the release has none. */
+  linuxX64Url: string | null;
+  linuxArm64Url: string | null;
 };
 
 export type BridgeReleaseResponse = { release: BridgeRelease | null };
 
 const GITHUB_PREFIX = `https://github.com/${BRIDGE_REPO}/releases/`;
 
+const isOwnAsset = (url: unknown): url is string | null =>
+  url === null || (typeof url === 'string' && url.startsWith(GITHUB_PREFIX));
+
 /** The browser checks the server's answer again: only this repository's GitHub addresses become links. */
 export const readBridgeRelease = (value: unknown): BridgeRelease | null => {
   if (typeof value !== 'object' || value === null) {
     return null;
   }
-  const { version, pageUrl, installerUrl } = value as Record<string, unknown>;
+  const record = value as Record<string, unknown>;
+  const { version, pageUrl, installerUrl } = record;
+  // An answer from before the Linux packages has no such fields.
+  const { linuxX64Url = null, linuxArm64Url = null } = record;
   if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
     return null;
   }
   if (typeof pageUrl !== 'string' || !pageUrl.startsWith(GITHUB_PREFIX)) {
     return null;
   }
-  if (installerUrl !== null && (typeof installerUrl !== 'string' || !installerUrl.startsWith(GITHUB_PREFIX))) {
+  if (!isOwnAsset(installerUrl) || !isOwnAsset(linuxX64Url) || !isOwnAsset(linuxArm64Url)) {
     return null;
   }
-  return { version, pageUrl, installerUrl };
+  return { version, pageUrl, installerUrl, linuxX64Url, linuxArm64Url };
 };
