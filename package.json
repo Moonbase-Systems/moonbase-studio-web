@@ -3,6 +3,7 @@
   "type": "module",
   "private": true,
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "bridge:types": "node --experimental-strip-types scripts/bridge-contract.ts",

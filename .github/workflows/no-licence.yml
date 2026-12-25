@@ -1,0 +1,37 @@
+name: No licence
+
+# The authors keep this repository without a licence on purpose (STU-94, 25 Dec 2026).
+# This check fails when somebody adds a licence file or declares one in a package manifest.
+# To add a licence: the authors decide it together, then remove this workflow in the same pull request.
+
+on:
+  pull_request:
+  push:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+jobs:
+  no-licence:
+    name: No licence
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look for licence files and declarations
+        run: |
+          failed=0
+          # Code of others keeps its own licence in third_party/.
+          files="$(git ls-files | grep -iE '(^|/)(licen[sc]es?|copying|unlicen[sc]e)([._-][^/]*)?$' | grep -vE '(^|/)third_party/' || true)"
+          if [ -n "$files" ]; then
+            echo "::error::Licence files are not allowed here: $files"
+            failed=1
+          fi
+          while IFS= read -r manifest; do
+            licence="$(jq -r '.license // "missing"' "$manifest")"
+            if [ "$licence" != "UNLICENSED" ]; then
+              echo "::error file=$manifest::\"license\" must be \"UNLICENSED\", found: $licence"
+              failed=1
+            fi
+          done < <(git ls-files 'package.json' '**/package.json')
+          exit "$failed"
