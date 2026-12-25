@@ -68,17 +68,37 @@ describe('global hotkeys view', () => {
   it('lists every action and marks the keys another program holds only while turned on', () => {
     const rows = globalHotkeyRows(hotkeysState.payload, lanes);
     expect(rows.map((row) => row.action)).toEqual(lanes);
-    expect(rows[0]?.taken).toBe(false);
+    expect(rows[0]?.problem).toBeNull();
     expect(globalHotkeyRows(hotkeysState.payload, orbit)[0]).toEqual({
       action: 'orbit.1',
       keys: { modifiers: [], code: 'F13' },
-      taken: true,
+      systemKeys: null,
+      assignedBySystem: false,
+      problem: 'taken',
     });
     const off = globalHotkeyRows(hotkeysStateDefault.payload, orbit);
-    expect(off.every((row) => !row.taken && row.keys !== null)).toBe(true);
+    expect(off.every((row) => !row.problem && row.keys !== null)).toBe(true);
     expect(globalHotkeyRows({ enabled: true, bindings: [] }, ['scene.1'])).toEqual([
-      { action: 'scene.1', keys: null, taken: false },
+      { action: 'scene.1', keys: null, systemKeys: null, assignedBySystem: false, problem: null },
     ]);
+  });
+
+  it('says on Linux that the system has not assigned the keys, only while turned on', () => {
+    expect(globalHotkeyRows(hotkeysState.payload, orbit, true)[0]?.problem).toBe('unassigned');
+    const off = { ...hotkeysState.payload, enabled: false };
+    expect(globalHotkeyRows(off, orbit, true)[0]?.problem).toBeNull();
+  });
+
+  it('shows the keys the system assigned, and says so when they read differently', () => {
+    const keys = { modifiers: ['ctrl' as const, 'alt' as const], code: 'Digit1' };
+    const row = (systemKeys?: string) => {
+      const binding = { action: 'scene.1', keys, registered: true, systemKeys };
+      return globalHotkeyRows({ enabled: true, bindings: [binding] }, ['scene.1'], true)[0];
+    };
+    expect(row('Meta+1')).toMatchObject({ systemKeys: 'Meta+1', assignedBySystem: true, problem: null });
+    expect(row('Ctrl+Alt+1')).toMatchObject({ systemKeys: 'Ctrl+Alt+1', assignedBySystem: false });
+    expect(row('')).toMatchObject({ systemKeys: null, assignedBySystem: false });
+    expect(row()).toMatchObject({ systemKeys: null, assignedBySystem: false });
   });
 
   it('spells the keys in a fixed order', () => {

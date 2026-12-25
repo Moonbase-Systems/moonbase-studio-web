@@ -63,6 +63,16 @@ const sameKeys = (a: HotkeyKeys, b: HotkeyKeys): boolean =>
 export const duplicateOf = (bindings: HotkeyBinding[], keys: HotkeyKeys, exceptAction: string): string | null =>
   bindings.find((binding) => binding.action !== exceptAction && sameKeys(binding.keys, keys))?.action ?? null;
 
+/**
+ * A binding of `hotkeys.state` with `systemKeys` of contract 1.22: the keys the system assigned,
+ * as text for display only. Linux sends it, Windows does not.
+ *
+ * TODO(STU-66): remove this type once the generated `HotkeyBindingState` has `systemKeys`.
+ */
+export type HotkeyBindingStateWithSystemKeys = HotkeysStatePayload['bindings'][number] & {
+  systemKeys?: string | null;
+};
+
 /** The list without the states, as `hotkeys.set` takes it. */
 export const hotkeyBindingsOf = (state: HotkeysStatePayload): HotkeyBinding[] =>
   state.bindings.map(({ action, keys }) => ({ action, keys }));
@@ -93,16 +103,36 @@ export const hotkeysChanged = (bindings: HotkeyBinding[], actions: string[]): bo
 export type GlobalHotkeyRow = {
   action: string;
   keys: HotkeyKeys | null;
-  /** Turned on, and the system refused the keys: another program holds them. */
-  taken: boolean;
+  /** The keys the system assigned instead of saying yes or no to ours (Linux), else `null`. */
+  systemKeys: string | null;
+  /** The system's keys read differently from the asked ones. */
+  assignedBySystem: boolean;
+  /**
+   * Turned on, and the keys do not work. `taken`: another program holds them (Windows).
+   * `unassigned`: the system has given the action no keys (Linux).
+   */
+  problem: 'taken' | 'unassigned' | null;
 };
 
-/** One row per action, in the given order, whatever order Bridge keeps. */
-export const globalHotkeyRows = (state: HotkeysStatePayload, actions: string[]): GlobalHotkeyRow[] =>
+/**
+ * One row per action, in the given order, whatever order Bridge keeps.
+ * `linux`: Bridge runs on Linux, where the system assigns the keys.
+ */
+export const globalHotkeyRows = (state: HotkeysStatePayload, actions: string[], linux = false): GlobalHotkeyRow[] =>
   actions.map((action) => {
-    const binding = state.bindings.find((item) => item.action === action);
-    return { action, keys: binding?.keys ?? null, taken: state.enabled && binding?.registered === false };
+    const binding: HotkeyBindingStateWithSystemKeys | undefined = state.bindings.find((item) => item.action === action);
+    const systemKeys = binding?.systemKeys?.trim() || null;
+    const refused = state.enabled && binding?.registered === false;
+    return {
+      action,
+      keys: binding?.keys ?? null,
+      systemKeys,
+      assignedBySystem: systemKeys !== null && systemKeys !== hotkeyParts(binding?.keys ?? NO_KEYS).join('+'),
+      problem: refused ? (linux ? 'unassigned' : 'taken') : null,
+    };
   });
+
+const NO_KEYS: HotkeyKeys = { modifiers: [], code: '' };
 
 /** `['Ctrl', 'Alt', '1']`. */
 export const hotkeyParts = (keys: HotkeyKeys): string[] => [

@@ -53,10 +53,10 @@ const groups = computed(() => {
     title: `studio.options.shortcuts.scenes.${group.orbit ? 'orbit' : 'lanes'}`,
     actions: group.actions,
     changed: hotkeysChanged(bindings.value, group.actions),
-    rows: globalHotkeyRows(state, group.actions).map((row) => ({
+    rows: globalHotkeyRows(state, group.actions, bridge.hello?.os === 'linux').map((row) => ({
       ...row,
       name: actionName(row.action),
-      text: row.keys ? hotkeyParts(row.keys).join('+') : t('studio.options.shortcuts.scenes.none'),
+      text: row.systemKeys ?? (row.keys ? hotkeyParts(row.keys).join('+') : t('studio.options.shortcuts.scenes.none')),
     })),
   }));
 });
@@ -191,10 +191,16 @@ function reset(actions: string[], event: MouseEvent) {
               {{ problems[row.action] }}
             </p>
             <p
-              v-if="row.taken"
+              v-if="row.assignedBySystem"
+              class="text-body-sm text-on-surface-dim font-sans"
+            >
+              {{ t('studio.options.shortcuts.global.assignedBySystem') }}
+            </p>
+            <p
+              v-if="row.problem"
               class="text-body-sm text-warning font-sans"
             >
-              {{ t('studio.options.shortcuts.global.taken') }}
+              {{ t(`studio.options.shortcuts.global.${row.problem}`) }}
             </p>
           </li>
         </ul>

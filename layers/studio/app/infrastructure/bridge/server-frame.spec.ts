@@ -39,6 +39,14 @@ describe('parseServerFrame', () => {
     }
   });
 
+  it('reads the keys the system assigned only as text', () => {
+    const binding = { action: 'scene.1', keys: { modifiers: ['ctrl'], code: 'Digit1' }, registered: true };
+    const frame = (systemKeys: unknown) =>
+      JSON.stringify({ type: 'hotkeys.state', payload: { enabled: true, bindings: [{ ...binding, systemKeys }] } });
+    expect(parseServerFrame(frame('Meta+1'))).not.toBeNull();
+    expect(parseServerFrame(frame(5))).toBeNull();
+  });
+
   it('refuses a hotkeys.state that is not a switch and a list of keys', () => {
     const keys = { modifiers: ['ctrl'], code: 'Digit1' };
     for (const payload of [
