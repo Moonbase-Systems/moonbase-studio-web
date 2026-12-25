@@ -7,6 +7,12 @@ settings:
 importers:
   .:
     dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.17.0
+        version: 2.17.0
+      '@moonbase/commander-protocol':
+        specifier: github:Moonbase-Systems/moonbase-commander-protocol#v0.2.1&path:/ts
+        version: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/1dc3b3e8532852ce6a357e86cf963e32123591f8#path:/ts
       '@nuxt/fonts':
         specifier: ^0.13.0
         version: 0.13.0(db0@0.3.4)(ioredis@5.9.3)(magicast@0.5.2)(vite@7.3.1(@types/node@25.3.2)(jiti@2.6.1)(lightningcss@1.31.1)(terser@5.46.0)(yaml@2.8.2))
@@ -342,6 +348,10 @@ packages:
         optional: true
       commander:
         optional: true
+
+  '@bufbuild/protobuf@2.17.0':
+    resolution:
+      { integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw== }
 
   '@cacheable/memory@2.0.7':
     resolution:
@@ -1389,6 +1399,14 @@ packages:
       { integrity: sha512-JjTIaXZp9WzhUHpElrqPnl1AzBi/rvRs065F71+aTmlqvTMVkdbjZ8vfFl4nRlgJy+TPBw69ZK4pwFdmOAt4aA== }
     peerDependencies:
       rollup: ^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0
+
+  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/1dc3b3e8532852ce6a357e86cf963e32123591f8#path:/ts':
+    resolution:
+      {
+        path: /ts,
+        tarball: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/1dc3b3e8532852ce6a357e86cf963e32123591f8,
+      }
+    version: 0.2.1
 
   '@mswjs/interceptors@0.28.4':
     resolution:
@@ -8135,6 +8153,8 @@ snapshots:
       cac: 6.7.14
       citty: 0.2.1
 
+  '@bufbuild/protobuf@2.17.0': {}
+
   '@cacheable/memory@2.0.7':
     dependencies:
       '@cacheable/utils': 2.3.4
@@ -8901,6 +8921,10 @@ snapshots:
       '@rollup/pluginutils': 5.3.0(rollup@4.59.0)
       json5: 2.2.3
       rollup: 4.59.0
+
+  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/1dc3b3e8532852ce6a357e86cf963e32123591f8#path:/ts':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
 
   '@mswjs/interceptors@0.28.4':
     dependencies:
