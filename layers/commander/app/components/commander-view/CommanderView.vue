@@ -8,13 +8,14 @@ import CommanderActionList from './CommanderActionList.vue';
 import CommanderConnect from './CommanderConnect.vue';
 import CommanderMissingTargets from './CommanderMissingTargets.vue';
 import CommanderReplica from './CommanderReplica.vue';
+import CommanderScreenEditor from './CommanderScreenEditor.vue';
 import CommanderSidePanel from './CommanderSidePanel.vue';
 import CommanderToolbar from './CommanderToolbar.vue';
 
 const commander = useCommanderStore();
 const profiles = useCommanderProfileStore();
 const shortcuts = useShortcutStore();
-provideCommanderEditor();
+const editor = provideCommanderEditor();
 
 /** The keys of undo work on the profile here, and on the project in the other views. */
 function onKeyDown(event: KeyboardEvent) {
@@ -44,7 +45,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
       <div class="grid min-h-0 min-w-0 flex-1 grid-cols-[26rem_minmax(0,1fr)_30rem] overflow-hidden">
         <CommanderActionList class="border-line border-r" />
         <div class="flex min-h-0 min-w-0 flex-col">
-          <CommanderReplica />
+          <CommanderScreenEditor v-if="editor.area.value === 'screen'" />
+          <CommanderReplica v-else />
           <CommanderMissingTargets />
         </div>
         <CommanderSidePanel class="border-line border-l" />

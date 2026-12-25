@@ -54,6 +54,11 @@
       "title": "Akcje",
       "value": "wartość"
     },
+    "area": {
+      "label": "Widok",
+      "screen": "Ekran 7″",
+      "set": "Zestaw"
+    },
     "cancel": "Anuluj",
     "connect": {
       "cable": "Połącz kablem USB",
@@ -245,6 +250,17 @@
       "factory": "Fabryczny",
       "scenes": "Sceny"
     },
+    "link": {
+      "check": "Sprawdź łącze",
+      "errors": "Błędy transmisji",
+      "latency": "Opóźnienie",
+      "left": "po lewej",
+      "moduleErrors": "błędy {errors}, powtórzenia {retries}",
+      "right": "po prawej",
+      "title": "Łącze",
+      "uptime": "Czas pracy",
+      "uptimeText": "{h} godz. {min} min"
+    },
     "listen": {
       "label": "Nasłuch",
       "title": "Dotknij elementu na urządzeniu, żeby go tu wybrać"
@@ -313,7 +329,12 @@
       "dirty": "Niezapisane zmiany",
       "dirtyOnAir": "Na antenie: zapis od razu zmieni działanie elementów",
       "discard": "Odrzuć zmiany",
+      "export": "Zapisz do pliku",
+      "exportMissing": "W pliku brakuje obrazów, których ta przeglądarka nie ma: {n}",
       "full": "Commander mieści {n} profili. Usuń jeden z nich.",
+      "import": "Wczytaj z pliku",
+      "importLeftOut": "Pominięte przypisania bez pasującego modułu: {n}",
+      "importUnreadable": "To nie jest plik profilu Commandera.",
       "keepDevice": "Weź z urządzenia",
       "keepDraft": "Zapisz mój szkic",
       "loading": "Wczytywanie",
@@ -340,6 +361,37 @@
       "not-allowed": "Commander teraz na to nie pozwala",
       "not-found": "Nie ma już tego profilu",
       "too-long": "Profil jest za duży dla Commandera"
+    },
+    "screen": {
+      "add": "Dodaj element",
+      "column": "Kolumna",
+      "columns": "Szerokość",
+      "edit": "Ułóż ekran 7″",
+      "empty": "Pusty układ. Commander pokaże fabryczny.",
+      "hint": "Przeciągnij element albo jego róg. Strzałki przesuwają, Shift ze strzałką zmienia rozmiar, Delete usuwa.",
+      "layout": "Układ ekranu",
+      "readyHint": "Gotowy układ. Wybierz „Własny”, żeby go zmienić.",
+      "remove": "Usuń",
+      "row": "Wiersz",
+      "rows": "Wysokość",
+      "taken": "Element tam się nie mieści.",
+      "widgetAt": "{name}, kolumna {column}, wiersz {row}, szerokość {columns}, wysokość {rows}"
+    },
+    "settings": {
+      "brightness": "Jasność",
+      "brightnessAuto": "Jasność dopasowana do otoczenia",
+      "deckFullCharge": "Ładuj deck do 100%",
+      "deckSleep": "Uśpij deck po",
+      "language": "Język",
+      "rawMeasurements": "Pomiary surowe",
+      "sounds": "Dźwięki",
+      "theme": "Motyw",
+      "themes": {
+        "dark": "Ciemny",
+        "host": "Jak w Studio",
+        "light": "Jasny"
+      },
+      "title": "Ustawienia"
     },
     "status": {
       "connected": "połączony",
@@ -375,6 +427,28 @@
       "right": "Obróć w prawo",
       "saveFirst": "Niezapisane zmiany jeszcze nie działają.",
       "title": "Wirtualna ręka"
+    },
+    "widget": {
+      "battery": "Bateria",
+      "director": "Realizator",
+      "levels": "Poziomy",
+      "link": "Łącze",
+      "power": "Moc",
+      "profile": "Profil",
+      "recording": "Nagranie",
+      "scenes": "Sceny",
+      "stream": "Transmisja"
+    },
+    "widgetAbout": {
+      "battery": "Naładowanie decka",
+      "director": "Tryb i powód następnego cięcia",
+      "levels": "Mierniki kanałów miksera",
+      "link": "Droga połączenia ze Studio",
+      "power": "Czy zasilacz wystarcza",
+      "profile": "Nazwa włączonego profilu",
+      "recording": "Stan i czas nagrania",
+      "scenes": "Scena na antenie i następna",
+      "stream": "Stan i czas transmisji"
     }
   }
 }

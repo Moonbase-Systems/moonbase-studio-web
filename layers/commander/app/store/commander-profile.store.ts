@@ -3,6 +3,7 @@ import { computed, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { pictureIds } from '../application/commander-profile-edits';
+import type { CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { useCommanderStore } from './commander.store';
 import { useCommanderPicturesStore } from './commander-pictures.store';
@@ -194,8 +195,27 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   /** Writes a new profile and makes it the active one. */
   async function create(next: CommanderProfile): Promise<CommanderResult> {
-    const result = await commander.writeProfile({ ...next, revision: 0 });
-    return result.ok ? commander.activateProfile(next.id) : result;
+    const before = status.value;
+    if (before.kind === 'saving') {
+      return { ok: false, reason: 'failed' };
+    }
+    status.value = { kind: 'saving', progress: null };
+    let result = await sendPictures(next);
+    if (result.ok) {
+      const written = await commander.writeProfile({ ...next, revision: 0 });
+      result = written.ok ? await commander.activateProfile(next.id) : written;
+    }
+    // The new profile is read as soon as the device lists it, and that sets the status anew.
+    if (status.value.kind === 'saving') {
+      status.value = before;
+    }
+    return result;
+  }
+
+  /** The pictures of a profile that this browser still has. */
+  async function picturesOf(profile: CommanderProfile): Promise<CommanderPicture[]> {
+    const found = await Promise.all(pictureIds(profile).map((id) => pictures.find(id)));
+    return found.filter((picture) => picture !== null);
   }
 
   watch(
@@ -239,6 +259,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     save,
     resolveConflict,
     unusedPictures,
+    picturesOf,
     activate: commander.activateProfile,
     create,
   };

@@ -4,6 +4,7 @@ import { AlertDialogCancel, AlertDialogRoot } from 'reka-ui';
 import StudioDialog from '../../../../studio/app/components/studio-dialog/StudioDialog.vue';
 import {
   planButtonClass,
+  planChoiceClass,
   planLabelClass,
   planSwitchClass,
 } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
@@ -71,6 +72,23 @@ const selectId = useId();
         :choices="choices"
         @update:model-value="activate"
       />
+    </div>
+    <div
+      class="flex"
+      role="group"
+      :aria-label="t('commander.area.label')"
+    >
+      <button
+        v-for="area in ['set', 'screen'] as const"
+        :key="area"
+        type="button"
+        :class="planChoiceClass(editor.area.value === area)"
+        :aria-pressed="editor.area.value === area"
+        :data-commander-area="area"
+        @click="editor.area.value = area"
+      >
+        {{ t(`commander.area.${area}`) }}
+      </button>
     </div>
     <button
       type="button"

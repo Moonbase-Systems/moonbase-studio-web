@@ -25,6 +25,8 @@ import type {
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
 
+/** What the middle of the view shows: the picture of the set, or the layout of the 7 inch screen. */
+export type CommanderArea = 'set' | 'screen';
 export type CommanderPanel = 'control' | 'profile' | 'device';
 
 /** How long a control stays lit after the hand has left it. */
@@ -43,6 +45,7 @@ function createCommanderEditor() {
   const listening = ref(false);
   /** The open tab of the side panel. */
   const panel = ref<CommanderPanel>('control');
+  const area = ref<CommanderArea>('set');
   /** What waits for an answer about unsaved changes. */
   const waiting = shallowRef<(() => unknown) | null>(null);
   const pages = reactive<Record<string, number>>({});
@@ -96,6 +99,7 @@ function createCommanderEditor() {
   function select(control: CommanderControl, wanted?: CommanderGesture) {
     selected.value = control;
     panel.value = 'control';
+    area.value = 'set';
     const possible = gesturesOf(control.kind);
     gesture.value =
       wanted ?? possible.find((candidate) => mappingOf(control, candidate)) ?? possible[0] ?? gesture.value;
@@ -212,6 +216,7 @@ function createCommanderEditor() {
     gesture,
     listening,
     panel,
+    area,
     waiting,
     guard,
     answer,

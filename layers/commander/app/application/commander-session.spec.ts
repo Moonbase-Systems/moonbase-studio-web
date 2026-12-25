@@ -131,6 +131,52 @@ describe('commander session', () => {
     ]);
   });
 
+  it('reads the settings and writes only the changed ones', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).settings).toEqual({
+      name: 'Commander',
+      theme: 'dark',
+      language: 'pl',
+      brightnessPercent: 70,
+      brightnessAuto: true,
+      sounds: false,
+      deckFullCharge: false,
+      deckSleepMinutes: 10,
+      rawMeasurements: false,
+    });
+
+    const written = session.changeSettings({ theme: 'host', name: 'Reżyserka' });
+    await settle();
+    expect(await written).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session)).toMatchObject({
+      name: 'Reżyserka',
+      settings: { theme: 'host', brightnessPercent: 70, language: 'pl' },
+    });
+
+    const refused = session.changeSettings({ brightnessPercent: 101 });
+    await settle();
+    expect(await refused).toMatchObject({ ok: false });
+    expect(deviceOf(session).settings?.brightnessPercent).toBe(70);
+  });
+
+  it('measures the link on request', async () => {
+    await session.connect(createVirtualTransport(new VirtualCommander()));
+    await settle();
+    const [first, second] = [session.diagnose(), session.diagnose()];
+    await settle();
+    const result = await first;
+    expect(result).toMatchObject({ ok: true, value: { crcErrors: 0 } });
+    expect(result.ok && result.value.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(result.ok && result.value.modules).toHaveLength(8);
+    expect(await second).toBe(result);
+
+    const cut = session.diagnose();
+    await session.disconnect();
+    expect(await cut).toEqual({ ok: false, reason: 'no-connection' });
+  });
+
   it('stays connected while the device answers the pings', async () => {
     await session.connect(createVirtualTransport(new VirtualCommander()));
     await vi.advanceTimersByTimeAsync(60_000);

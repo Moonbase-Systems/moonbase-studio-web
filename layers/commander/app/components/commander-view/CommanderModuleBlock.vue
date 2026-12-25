@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { inspectorFocusRingClass } from '../../../../studio/app/components/properties-inspector/inspector-control-classes';
 import { planLabelClass, planSegmentClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
+import { shownWidgets } from '../../application/commander-screen';
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import type { CommanderControl as Control, CommanderModule } from '../../models/commander-device.domain';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 import { moduleClass } from './commander-classes';
 import CommanderControl from './CommanderControl.vue';
+import CommanderScreenPicture from './CommanderScreenPicture.vue';
 
 const props = defineProps<{ module: CommanderModule }>();
 
@@ -53,11 +56,20 @@ const warning = computed(() =>
         />
       </div>
       <div class="gap-xxx-sm flex">
-        <div
-          class="border-line text-label text-on-surface-dim flex h-[18rem] flex-1 items-center justify-center border border-dashed font-mono uppercase"
+        <button
+          type="button"
+          class="border-line text-on-surface-dim hover:border-on-surface-dim p-xxx-sm h-[18rem] min-w-0 flex-1 border"
+          :class="inspectorFocusRingClass"
+          :aria-label="t('commander.screen.edit')"
+          :title="t('commander.screen.edit')"
+          data-commander-open-screen
+          @click="editor.area.value = 'screen'"
         >
-          {{ t('commander.module.screen') }}
-        </div>
+          <CommanderScreenPicture
+            v-if="profiles.draft"
+            :widgets="shownWidgets(profiles.draft)"
+          />
+        </button>
         <div class="gap-xxx-sm flex flex-col justify-end">
           <CommanderControl
             v-for="control in keys.slice(CORE_ROW)"
