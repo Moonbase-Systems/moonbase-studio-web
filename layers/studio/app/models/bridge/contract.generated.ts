@@ -1671,9 +1671,16 @@ export interface HotkeyBindingState {
   action: string;
   keys: HotkeyKeys;
   /**
-   * `false` while `enabled` is off, and when another program holds the keys.
+   * The hotkey works. `false` while `enabled` is off, and when the system did not give it: on
+   * Windows another program holds the keys, on Linux the system assigned none.
    */
   registered: boolean;
+  /**
+   * The keys the system assigned, in its own words, for display only. Sent only where the
+   * system decides the keys (Linux), where they may differ from `keys`, the ones asked for.
+   * At most 80 characters, no control characters. Added in 1.22.
+   */
+  systemKeys?: string | null;
 }
 
 /**

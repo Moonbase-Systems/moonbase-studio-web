@@ -11,6 +11,7 @@ import {
   health,
   hotkeysState,
   hotkeysStateDefault,
+  hotkeysStateSystemKeys,
   sessionState,
 } from '../../models/bridge/examples.generated';
 import { parseHealthResponse, parseServerFrame } from './server-frame';
@@ -27,6 +28,7 @@ describe('parseServerFrame', () => {
       errorInvalidFrame,
       hotkeysState,
       hotkeysStateDefault,
+      hotkeysStateSystemKeys,
       sessionState,
     ]) {
       expect(parseServerFrame(JSON.stringify(frame))).toEqual(frame);
