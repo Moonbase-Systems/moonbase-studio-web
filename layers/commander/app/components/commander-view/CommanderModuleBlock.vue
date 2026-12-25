@@ -45,7 +45,7 @@ const warning = computed(() => {
     <h3 :class="planLabelClass">{{ title }}</h3>
     <p
       v-if="warning"
-      class="text-label text-warning font-mono uppercase"
+      class="text-label text-warning w-0 min-w-full font-mono uppercase"
     >
       {{ warning }}
     </p>
