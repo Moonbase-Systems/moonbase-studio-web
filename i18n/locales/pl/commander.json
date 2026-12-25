@@ -173,7 +173,9 @@
       "address-conflict": "Dwa moduły mają ten sam adres",
       "bay-fuse": "Bezpiecznik wnęki wyłączył moduł",
       "bus-errors": "Zakłócenia na łączu",
-      "fader-stall": "Suwak się zaciął"
+      "fader-missing": "Suwak nie odpowiada",
+      "fader-stall": "Suwak się zaciął",
+      "fader-version": "Suwak ma inną wersję oprogramowania"
     },
     "gesture": {
       "hold": "Przytrzymanie",
@@ -367,12 +369,15 @@
       "unsavedTitle": "Zapisać zmiany w profilu?"
     },
     "refusal": {
+      "bad-signature": "Zły podpis pliku",
+      "busy": "Commander jest zajęty. Spróbuj za chwilę.",
       "conflict": "Profil zmienił się na urządzeniu",
       "failed": "Nie udało się. Spróbuj ponownie.",
       "no-connection": "Brak połączenia",
       "no-space": "Brak miejsca na urządzeniu",
       "not-allowed": "Commander teraz na to nie pozwala",
       "not-found": "Nie ma już tego profilu",
+      "on-air": "Trwa transmisja albo nagranie",
       "too-long": "Profil jest za duży dla Commandera"
     },
     "screen": {
@@ -451,6 +456,56 @@
       "right": "Obróć w prawo",
       "saveFirst": "Niezapisane zmiany jeszcze nie działają.",
       "title": "Wirtualna ręka"
+    },
+    "update": {
+      "close": "Zamknij",
+      "file": "Wybierz plik aktualizacji",
+      "headline": {
+        "done": "Zestaw jest aktualny",
+        "onAir": "Dokończę po transmisji",
+        "partly": "Moduły bez nowej wersji: {n}",
+        "restarting": "Uruchamia się: {module}",
+        "sending": "Wysyłam pliki do Commandera",
+        "waiting": "Czekam na Commandera",
+        "writing": "Zapisuję: {module}"
+      },
+      "hide": "Ukryj",
+      "keep": "Nie odłączaj kabla ani modułów. Przerwana aktualizacja zostawia starą wersję.",
+      "none": "Zestaw ma już tę wersję. Zaznacz moduł, żeby wgrać ją jeszcze raz.",
+      "onAir": "Trwa transmisja albo nagranie. Zaktualizuj po zakończeniu.",
+      "reason": {
+        "bad-signature": "Plik nie ma podpisu Moonbase",
+        "busy": "Trwa już inna aktualizacja",
+        "conflict": "Nie udało się",
+        "failed": "Nie udało się",
+        "no-connection": "Brak połączenia",
+        "no-space": "Brak miejsca na urządzeniu",
+        "not-allowed": "Commander teraz na to nie pozwala",
+        "not-found": "Nie ma tego modułu",
+        "on-air": "Trwa transmisja albo nagranie",
+        "too-long": "Plik jest za duży"
+      },
+      "relation": {
+        "missing": "Brak w pliku",
+        "newer": "Nowa",
+        "older": "Starsza",
+        "same": "Aktualna"
+      },
+      "retry": "Ponów nieudane",
+      "running": "Trwa aktualizacja",
+      "slowDeck": "Deck we wnęce aktualizuje się około 8 minut. Podłączony własnym kablem poniżej minuty.",
+      "start": "Aktualizuj moduły: {n}",
+      "state": {
+        "done": "Gotowe",
+        "failed": "Nie udało się",
+        "restarting": "Uruchamia się",
+        "rolled-back": "Nowa wersja nie ruszyła, wróciła poprzednia",
+        "waiting": "Czeka",
+        "writing": "Zapis {percent}%"
+      },
+      "title": "Aktualizacja",
+      "trial": "Przygotuj aktualizację próbną",
+      "unreadable": "To nie jest plik aktualizacji Commandera albo jest niepełny."
     },
     "widget": {
       "battery": "Bateria",

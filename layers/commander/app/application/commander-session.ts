@@ -10,7 +10,9 @@ import {
   PROTOCOL_VERSION,
   RequestKind,
   ResultCode,
+  Role,
   type TransferContent,
+  updateTransfer,
 } from '@moonbase/commander-protocol';
 
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
@@ -22,9 +24,11 @@ import type {
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
+import type { CommanderFirmware, CommanderUpdateStatus } from '../models/commander-update.domain';
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
 import {
   firmwareText,
+  fromFirmware,
   fromSettings,
   toControlEvent,
   toDiagnostics,
@@ -33,6 +37,7 @@ import {
   toModule,
   toPower,
   toSettings,
+  toUpdateStatus,
   uidText,
 } from './commander-messages';
 import { decodeProfile, encodeProfile, profileFits, uidBytes } from './commander-profile-messages';
@@ -54,6 +59,8 @@ const REFUSALS: Partial<Record<ResultCode, CommanderRefusal>> = {
   [ResultCode.NOT_FOUND]: 'not-found',
   [ResultCode.NOT_ALLOWED]: 'not-allowed',
   [ResultCode.BAD_LENGTH]: 'too-long',
+  [ResultCode.ON_AIR]: 'on-air',
+  [ResultCode.BUSY]: 'busy',
 };
 
 const refusal = (error: unknown): CommanderRefusal => {
@@ -88,6 +95,18 @@ export type CommanderSession = {
   changeSettings(change: Partial<CommanderSettings>): Promise<CommanderResult>;
   /** Measures the link now. A second call while one runs gets the same answer. */
   diagnose(): Promise<CommanderResult<CommanderDiagnostics>>;
+  /**
+   * Puts a firmware on the device. It is not installed yet. Also works with a device of another version of the protocol,
+   * because an update is the way out of that.
+   */
+  sendFirmware(
+    firmware: CommanderFirmware,
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<CommanderResult>;
+  /** Puts a module in the queue of the update. The firmware must be on the device. */
+  installFirmware(moduleUid: string, firmware: CommanderFirmware): Promise<CommanderResult>;
+  /** What the device says about its update, also again after it has restarted. */
+  subscribeUpdates(listener: (status: CommanderUpdateStatus) => void): () => void;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -125,6 +144,7 @@ export const createCommanderSession = (): CommanderSession => {
   let open: Open | null = null;
   const listeners = new Set<(state: CommanderConnectionState) => void>();
   const eventListeners = new Set<(event: CommanderControlEvent) => void>();
+  const updateListeners = new Set<(status: CommanderUpdateStatus) => void>();
 
   const setState = (next: CommanderConnectionState) => {
     state = next;
@@ -170,7 +190,7 @@ export const createCommanderSession = (): CommanderSession => {
   const receive = (session: Open, message: CommanderMessage) => {
     const { body } = message;
     if (body.case === 'hello') {
-      const { deviceUid, name, fwVersion, protocolVersion } = body.value;
+      const { deviceUid, name, fwVersion, protocolVersion, role } = body.value;
       const accepted = protocolVersion === PROTOCOL_VERSION;
       // The state first: the answers to HelloAck belong to the device that is in it.
       setState(
@@ -192,7 +212,14 @@ export const createCommanderSession = (): CommanderSession => {
                 keyPages: {},
               },
             }
-          : { status: 'incompatible', name, firmware: firmwareText(fwVersion), protocol: protocolVersion },
+          : {
+              status: 'incompatible',
+              uid: uidText(deviceUid),
+              type: role === Role.DECK ? 'deck' : 'core',
+              name,
+              firmware: firmwareText(fwVersion),
+              protocol: protocolVersion,
+            },
       );
       session.link.send({
         case: 'helloAck',
@@ -200,6 +227,13 @@ export const createCommanderSession = (): CommanderSession => {
       });
       if (accepted) {
         session.link.send({ case: 'request', value: { kind: RequestKind.SETTINGS } });
+      }
+      return;
+    }
+    if (body.case === 'firmwareStatus') {
+      const status = toUpdateStatus(body.value);
+      if (status) {
+        updateListeners.forEach((listener) => listener(status));
       }
       return;
     }
@@ -389,8 +423,10 @@ export const createCommanderSession = (): CommanderSession => {
     );
   };
 
-  const command = async (body: MessageBody): Promise<CommanderResult> => {
-    if (!open || state.status !== 'connected') {
+  const canUpdate = () => state.status === 'connected' || state.status === 'incompatible';
+
+  const command = async (body: MessageBody, ready = state.status === 'connected'): Promise<CommanderResult> => {
+    if (!open || !ready) {
       return { ok: false, reason: 'no-connection' };
     }
     try {
@@ -518,7 +554,36 @@ export const createCommanderSession = (): CommanderSession => {
     return promise;
   };
 
+  const sendFirmware: CommanderSession['sendFirmware'] = async (firmware, onProgress) => {
+    const image = fromFirmware(firmware);
+    const session = open;
+    if (!session || !canUpdate()) {
+      return { ok: false, reason: 'no-connection' };
+    }
+    try {
+      const code = await session.link.transfer(updateTransfer(image), image.content, onProgress).done;
+      return code === ResultCode.OK
+        ? { ok: true, value: undefined }
+        : { ok: false, reason: code === ResultCode.BAD_VALUE ? 'bad-signature' : (REFUSALS[code] ?? 'failed') };
+    } catch (error) {
+      return { ok: false, reason: refusal(error) };
+    }
+  };
+
   return {
+    sendFirmware,
+    installFirmware: (moduleUid, firmware) =>
+      command(
+        {
+          case: 'firmwareInstall',
+          value: { moduleUid: uidBytes(moduleUid), fwVersion: fromFirmware(firmware).fwVersion },
+        },
+        canUpdate(),
+      ),
+    subscribeUpdates: (listener) => {
+      updateListeners.add(listener);
+      return () => updateListeners.delete(listener);
+    },
     readProfile,
     writeProfile,
     sendPicture,

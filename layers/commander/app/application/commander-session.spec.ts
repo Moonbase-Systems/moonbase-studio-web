@@ -268,6 +268,8 @@ describe('commander session', () => {
     old.hello(PROTOCOL_VERSION - 1);
     expect(session.getState()).toEqual({
       status: 'incompatible',
+      uid: '0000000000000000',
+      type: 'core',
       name: 'Old',
       firmware: '0.1.0',
       protocol: PROTOCOL_VERSION - 1,

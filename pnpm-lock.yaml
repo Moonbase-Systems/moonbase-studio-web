@@ -11,8 +11,8 @@ importers:
         specifier: ^2.17.0
         version: 2.17.0
       '@moonbase/commander-protocol':
-        specifier: github:Moonbase-Systems/moonbase-commander-protocol#v0.2.3&path:/ts
-        version: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/2d9ef092eea353572e654ee19aae69c7bca0c963#path:/ts
+        specifier: github:Moonbase-Systems/moonbase-commander-protocol#v0.2.6&path:/ts
+        version: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/0ababef93687fff982d9afeb1602f2346c83cba9#path:/ts
       '@nuxt/fonts':
         specifier: ^0.13.0
         version: 0.13.0(db0@0.3.4)(ioredis@5.9.3)(magicast@0.5.2)(vite@7.3.1(@types/node@25.3.2)(jiti@2.6.1)(lightningcss@1.31.1)(terser@5.46.0)(yaml@2.8.2))
@@ -1403,13 +1403,13 @@ packages:
     peerDependencies:
       rollup: ^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0
 
-  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/2d9ef092eea353572e654ee19aae69c7bca0c963#path:/ts':
+  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/0ababef93687fff982d9afeb1602f2346c83cba9#path:/ts':
     resolution:
       {
         path: /ts,
-        tarball: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/2d9ef092eea353572e654ee19aae69c7bca0c963,
+        tarball: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/0ababef93687fff982d9afeb1602f2346c83cba9,
       }
-    version: 0.2.3
+    version: 0.2.6
 
   '@mswjs/interceptors@0.28.4':
     resolution:
@@ -8929,7 +8929,7 @@ snapshots:
       json5: 2.2.3
       rollup: 4.59.0
 
-  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/2d9ef092eea353572e654ee19aae69c7bca0c963#path:/ts':
+  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/0ababef93687fff982d9afeb1602f2346c83cba9#path:/ts':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
 

@@ -29,7 +29,13 @@ export type CommanderModuleState =
   | 'fault'
   | 'unknown';
 
-export type CommanderFault = 'fader-stall' | 'bus-errors' | 'bay-fuse' | 'address-conflict';
+export type CommanderFault =
+  | 'fader-missing'
+  | 'fader-version'
+  | 'fader-stall'
+  | 'bus-errors'
+  | 'bay-fuse'
+  | 'address-conflict';
 
 export type CommanderModule = {
   uid: string;

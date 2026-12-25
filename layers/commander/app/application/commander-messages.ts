@@ -7,6 +7,7 @@ import {
   Edge,
   FADER_POSITION_MAX,
   FileFormat,
+  type FirmwareStatus,
   type KeyFile,
   Language,
   type Module,
@@ -17,6 +18,8 @@ import {
   type PowerStatus,
   type Settings,
   Theme,
+  type UpdateImage,
+  UpdateState,
 } from '@moonbase/commander-protocol';
 
 import type {
@@ -34,6 +37,7 @@ import type {
   CommanderTheme,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile } from '../models/commander-picture.domain';
+import type { CommanderFirmware, CommanderUpdateState, CommanderUpdateStatus } from '../models/commander-update.domain';
 
 /** The one place where messages of the device become Studio's own types. */
 
@@ -44,6 +48,17 @@ const MODULE_TYPES: Partial<Record<ModuleType, CommanderModuleType>> = {
   [ModuleType.STRIP_CHANNEL]: 'strip-channel',
   [ModuleType.ENCODER_DECK]: 'encoder-deck',
   [ModuleType.BAY]: 'bay',
+};
+
+const MODULE_TYPE_LIST = Object.keys(MODULE_TYPES).map(Number) as ModuleType[];
+
+const UPDATE_STATES: Partial<Record<UpdateState, CommanderUpdateState>> = {
+  [UpdateState.WAITING]: 'waiting',
+  [UpdateState.WRITING]: 'writing',
+  [UpdateState.RESTARTING]: 'restarting',
+  [UpdateState.DONE]: 'done',
+  [UpdateState.ROLLED_BACK]: 'rolled-back',
+  [UpdateState.FAILED]: 'failed',
 };
 
 const MODULE_STATES: Partial<Record<ModuleState, CommanderModuleState>> = {
@@ -58,6 +73,8 @@ const MODULE_STATES: Partial<Record<ModuleState, CommanderModuleState>> = {
 
 const FAULTS: Partial<Record<ModuleFault, CommanderFault>> = {
   [ModuleFault.FADER_STALL]: 'fader-stall',
+  [ModuleFault.FADER_MISSING]: 'fader-missing',
+  [ModuleFault.FADER_VERSION]: 'fader-version',
   [ModuleFault.BUS_ERRORS]: 'bus-errors',
   [ModuleFault.BAY_FUSE]: 'bay-fuse',
   [ModuleFault.ADDRESS_CONFLICT]: 'address-conflict',
@@ -87,6 +104,35 @@ export const uidText = (uid: Uint8Array): string =>
 /** `fw_version` is `(major << 16) | (minor << 8) | patch`. */
 export const firmwareText = (version: number): string =>
   `${(version >>> 16) & 0xffff}.${(version >>> 8) & 0xff}.${version & 0xff}`;
+
+const firmwareNumber = (text: string): number => {
+  const [major = 0, minor = 0, patch = 0] = text.split('.').map(Number);
+  return ((major << 16) | (minor << 8) | patch) >>> 0;
+};
+
+export const toFirmware = ({ moduleType, fwVersion, signature, content }: UpdateImage): CommanderFirmware => ({
+  type: MODULE_TYPES[moduleType] ?? 'unknown',
+  version: firmwareText(fwVersion),
+  signature,
+  content,
+});
+
+export const fromFirmware = ({ type, version, signature, content }: CommanderFirmware): UpdateImage => ({
+  moduleType: MODULE_TYPE_LIST.find((known) => MODULE_TYPES[known] === type) ?? ModuleType.UNSPECIFIED,
+  fwVersion: firmwareNumber(version),
+  signature,
+  content,
+});
+
+export const toUpdateStatus = ({
+  moduleUid,
+  state,
+  percent,
+  fwVersion,
+}: FirmwareStatus): CommanderUpdateStatus | null => {
+  const known = UPDATE_STATES[state];
+  return known ? { uid: uidText(moduleUid), state: known, percent, version: firmwareText(fwVersion) } : null;
+};
 
 const toEdge = (edge: Edge) => (edge === Edge.LEFT ? 'left' : edge === Edge.RIGHT ? 'right' : null);
 

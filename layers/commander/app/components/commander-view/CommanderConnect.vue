@@ -2,9 +2,11 @@
 import { planButtonClass, planCaptionClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
 import { useCommanderConnection } from '../../composables/useCommanderConnection';
 import { useCommanderStore } from '../../store/commander.store';
+import { useCommanderUpdateStore } from '../../store/commander-update.store';
 
 const { t } = useI18n();
 const commander = useCommanderStore();
+const update = useCommanderUpdateStore();
 const { hasCable, connectCable, takeOver, connectVirtual } = useCommanderConnection();
 
 const message = computed<{ title: string; body: string; warning: boolean }>(() => {
@@ -47,7 +49,16 @@ const connecting = computed(() => commander.status === 'connecting');
       </div>
       <div class="gap-x-sm flex flex-wrap items-center">
         <button
-          v-if="hasCable && commander.otherTab"
+          v-if="commander.status === 'incompatible'"
+          type="button"
+          :class="[planButtonClass, 'border-accent text-accent']"
+          data-commander-update-open
+          @click="update.show()"
+        >
+          {{ t('commander.update.title') }}
+        </button>
+        <button
+          v-else-if="hasCable && commander.otherTab"
           type="button"
           :class="[planButtonClass, 'border-accent text-accent']"
           @click="takeOver"

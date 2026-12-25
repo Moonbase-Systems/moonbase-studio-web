@@ -8,6 +8,7 @@ import { useCommanderConnection } from '../../composables/useCommanderConnection
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
+import { useCommanderUpdateStore } from '../../store/commander-update.store';
 import CommanderLinkCheck from './CommanderLinkCheck.vue';
 import CommanderSettingsForm from './CommanderSettingsForm.vue';
 
@@ -15,6 +16,7 @@ const { t } = useI18n();
 const commander = useCommanderStore();
 const editor = useCommanderEditor();
 const profiles = useCommanderProfileStore();
+const update = useCommanderUpdateStore();
 const { disconnect } = useCommanderConnection();
 
 const power = computed(() => commander.device?.power ?? null);
@@ -102,6 +104,14 @@ async function clean() {
     >
       {{ t('commander.device.chainBroken') }}
     </p>
+    <button
+      type="button"
+      :class="planButtonClass"
+      data-commander-update-open
+      @click="editor.guard(update.show)"
+    >
+      {{ t(update.running ? 'commander.update.running' : 'commander.update.title') }}
+    </button>
     <CommanderSettingsForm />
     <div
       v-if="storage"

@@ -141,6 +141,12 @@ export type CommanderRefusal =
   | 'not-allowed'
   /** A text or a list is over the limit of the device. */
   | 'too-long'
+  /** A stream or a recording runs. */
+  | 'on-air'
+  /** An update runs, or the device has just started. */
+  | 'busy'
+  /** The signature of a firmware is wrong. */
+  | 'bad-signature'
   | 'no-connection'
   | 'failed';
 

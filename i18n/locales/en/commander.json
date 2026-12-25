@@ -173,7 +173,9 @@
       "address-conflict": "Two modules have the same address",
       "bay-fuse": "The fuse of the bay switched the module off",
       "bus-errors": "Interference on the link",
-      "fader-stall": "The fader is stuck"
+      "fader-missing": "The fader does not answer",
+      "fader-stall": "The fader is stuck",
+      "fader-version": "The fader has another firmware version"
     },
     "gesture": {
       "hold": "Hold",
@@ -367,12 +369,15 @@
       "unsavedTitle": "Save the changes of the profile?"
     },
     "refusal": {
+      "bad-signature": "The signature of the file is wrong",
+      "busy": "The Commander is busy. Try again in a moment.",
       "conflict": "The profile changed on the device",
       "failed": "It did not work. Try again.",
       "no-connection": "No connection",
       "no-space": "No space on the device",
       "not-allowed": "The Commander does not allow it now",
       "not-found": "This profile is gone",
+      "on-air": "A stream or a recording is running",
       "too-long": "The profile is too big for the Commander"
     },
     "screen": {
@@ -451,6 +456,56 @@
       "right": "Turn right",
       "saveFirst": "Unsaved changes do not work yet.",
       "title": "Virtual hand"
+    },
+    "update": {
+      "close": "Close",
+      "file": "Choose an update file",
+      "headline": {
+        "done": "The set is up to date",
+        "onAir": "Continues after the stream",
+        "partly": "Modules without the new version: {n}",
+        "restarting": "Starting: {module}",
+        "sending": "Sending the files to the Commander",
+        "waiting": "Waiting for the Commander",
+        "writing": "Writing: {module}"
+      },
+      "hide": "Hide",
+      "keep": "Keep the cable and the modules connected. An interrupted update leaves the old version in place.",
+      "none": "The set already has this version. Tick a module to install it once more.",
+      "onAir": "A stream or a recording is running. Update after it ends.",
+      "reason": {
+        "bad-signature": "The file has no Moonbase signature",
+        "busy": "Another update is already running",
+        "conflict": "Failed",
+        "failed": "Failed",
+        "no-connection": "No connection",
+        "no-space": "No space on the device",
+        "not-allowed": "The Commander does not allow it now",
+        "not-found": "This module is gone",
+        "on-air": "A stream or a recording is running",
+        "too-long": "The file is too large"
+      },
+      "relation": {
+        "missing": "Not in the file",
+        "newer": "New",
+        "older": "Older",
+        "same": "Up to date"
+      },
+      "retry": "Try the failed ones again",
+      "running": "Update in progress",
+      "slowDeck": "A deck in the bay takes about 8 minutes. On its own cable it takes less than a minute.",
+      "start": "Update modules: {n}",
+      "state": {
+        "done": "Done",
+        "failed": "Failed",
+        "restarting": "Starting",
+        "rolled-back": "The new version did not start, the previous one is back",
+        "waiting": "Waiting",
+        "writing": "Writing {percent}%"
+      },
+      "title": "Update",
+      "trial": "Prepare a trial update",
+      "unreadable": "This is not a Commander update file, or it is incomplete."
     },
     "widget": {
       "battery": "Battery",
