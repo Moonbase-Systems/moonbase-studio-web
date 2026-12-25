@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useStudioSessionStore } from '../../../../studio/app/store/studio-session.store';
 import { useCommanderConnection } from '../../composables/useCommanderConnection';
+import { needsAttention } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
 
 const { t } = useI18n();
@@ -11,6 +12,9 @@ const { virtualDevice } = useCommanderConnection();
 const badge = computed<{ state: 'offline' | 'idle' | 'live' | 'warning' | 'info'; word: string }>(() => {
   switch (commander.status) {
     case 'connected':
+      if (commander.device && needsAttention(commander.device)) {
+        return { state: 'warning', word: t('commander.status.attention') };
+      }
       return virtualDevice.value
         ? { state: 'info', word: t('commander.status.virtual') }
         : { state: 'live', word: t('commander.status.connected') };

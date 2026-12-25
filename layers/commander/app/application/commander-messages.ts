@@ -9,6 +9,7 @@ import {
   type KeyFile,
   Language,
   type Module,
+  ModuleFault,
   ModuleState,
   ModuleType,
   PowerState,
@@ -21,6 +22,8 @@ import type {
   CommanderControl,
   CommanderControlEvent,
   CommanderDiagnostics,
+  CommanderEdgeFault,
+  CommanderFault,
   CommanderModule,
   CommanderModuleState,
   CommanderModuleType,
@@ -51,6 +54,18 @@ const MODULE_STATES: Partial<Record<ModuleState, CommanderModuleState>> = {
   [ModuleState.FAULT]: 'fault',
 };
 
+const FAULTS: Partial<Record<ModuleFault, CommanderFault>> = {
+  [ModuleFault.FADER_STALL]: 'fader-stall',
+  [ModuleFault.BUS_ERRORS]: 'bus-errors',
+  [ModuleFault.BAY_FUSE]: 'bay-fuse',
+  [ModuleFault.ADDRESS_CONFLICT]: 'address-conflict',
+};
+
+const EDGE_FAULTS: Partial<Record<ModuleFault, CommanderEdgeFault>> = {
+  [ModuleFault.EDGE_OVERCURRENT]: 'overcurrent',
+  [ModuleFault.EDGE_BUS_STUCK]: 'bus-stuck',
+};
+
 const POWER_STATES: Partial<Record<PowerState, CommanderPower['state']>> = {
   [PowerState.FULL]: 'full',
   [PowerState.LIMITED]: 'limited',
@@ -71,11 +86,16 @@ export const uidText = (uid: Uint8Array): string =>
 export const firmwareText = (version: number): string =>
   `${(version >>> 16) & 0xffff}.${(version >>> 8) & 0xff}.${version & 0xff}`;
 
-export const toModule = (module: Module): CommanderModule => ({
+const toEdge = (edge: Edge) => (edge === Edge.LEFT ? 'left' : edge === Edge.RIGHT ? 'right' : null);
+
+export const toEdgeFault = (fault: ModuleFault): CommanderEdgeFault | null => EDGE_FAULTS[fault] ?? null;
+
+export const toModule = (module: Module, fault = ModuleFault.UNSPECIFIED): CommanderModule => ({
   uid: uidText(module.uid),
   type: MODULE_TYPES[module.type] ?? 'unknown',
   state: MODULE_STATES[module.state] ?? 'unknown',
-  edge: module.edge === Edge.LEFT ? 'left' : module.edge === Edge.RIGHT ? 'right' : null,
+  fault: FAULTS[fault] ?? null,
+  edge: toEdge(module.edge),
   position: module.position,
   bay: module.bayUid.length > 0 ? { uid: uidText(module.bayUid), slot: module.baySlot } : null,
   firmware: firmwareText(module.fwVersion),
@@ -91,11 +111,15 @@ export const toKeyFile = ({ id, format, name, length }: KeyFile): CommanderKeyFi
   length,
 });
 
-export const toPower = (power: PowerStatus): CommanderPower => ({
-  state: POWER_STATES[power.state] ?? 'unknown',
-  watts: ((power.contract?.millivolts ?? 0) * (power.contract?.milliamps ?? 0)) / 1_000_000,
-  neededWatts: power.minSupplyWatts || null,
-});
+export const toPower = (power: PowerStatus): CommanderPower => {
+  const watts = ((power.contract?.millivolts ?? 0) * (power.contract?.milliamps ?? 0)) / 1_000_000;
+  return {
+    state: POWER_STATES[power.state] ?? 'unknown',
+    watts,
+    neededWatts: power.minSupplyWatts || null,
+    cutEdges: watts > 0 ? power.edges.filter(({ enabled }) => !enabled).flatMap(({ edge }) => toEdge(edge) ?? []) : [],
+  };
+};
 
 const THEMES: Record<CommanderTheme, Theme> = { dark: Theme.DARK, light: Theme.LIGHT, host: Theme.HOST };
 const LANGUAGES: Record<CommanderSettings['language'], Language> = { pl: Language.POLISH, en: Language.ENGLISH };

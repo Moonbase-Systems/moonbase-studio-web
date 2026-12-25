@@ -130,6 +130,13 @@
       },
       "watts": "{state}, {watts} W"
     },
+    "edge": {
+      "bus-stuck": "a module blocks the link",
+      "left": "The left side has no power: {reason}.",
+      "overcurrent": "too much current",
+      "right": "The right side has no power: {reason}.",
+      "unknown": "unknown reason"
+    },
     "face": {
       "active": "Active",
       "animated": "Animation",
@@ -161,6 +168,12 @@
       "title": "Key screen",
       "too-big": "This part does not fit in the memory of the key. Choose a shorter one.",
       "unreadable": "The browser could not read this file. Choose GIF, WebP, JPEG, PNG, MP4 or WebM."
+    },
+    "fault": {
+      "address-conflict": "Two modules have the same address",
+      "bay-fuse": "The fuse of the bay switched the module off",
+      "bus-errors": "Interference on the link",
+      "fader-stall": "The fader is stuck"
     },
     "gesture": {
       "hold": "Hold",
@@ -394,6 +407,7 @@
       "title": "Settings"
     },
     "status": {
+      "attention": "needs attention",
       "connected": "connected",
       "connecting": "connecting",
       "failed": "no link",

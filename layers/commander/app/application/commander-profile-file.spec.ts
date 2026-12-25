@@ -10,6 +10,7 @@ const module = (uid: string, type: CommanderModule['type'], position: number): C
   uid: uid.padStart(16, '0'),
   type,
   state: 'ready',
+  fault: null,
   edge: type === 'core' ? null : 'right',
   position,
   bay: null,

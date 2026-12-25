@@ -29,10 +29,14 @@ export type CommanderModuleState =
   | 'fault'
   | 'unknown';
 
+export type CommanderFault = 'fader-stall' | 'bus-errors' | 'bay-fuse' | 'address-conflict';
+
 export type CommanderModule = {
   uid: string;
   type: CommanderModuleType;
   state: CommanderModuleState;
+  /** What the module or `core` found wrong. A module with a fault can still work. */
+  fault: CommanderFault | null;
   /** Side of `core`. `null` for `core` itself. */
   edge: 'left' | 'right' | null;
   /** Place from `core`, counted from 1. */
@@ -52,7 +56,12 @@ export type CommanderPower = {
   watts: number;
   /** The supply the set needs, when the present one is too weak. */
   neededWatts: number | null;
+  /** Sides of `core` without power although there is a supply. */
+  cutEdges: ('left' | 'right')[];
 };
+
+/** Why `core` has cut a side off. It says so without the side. */
+export type CommanderEdgeFault = 'overcurrent' | 'bus-stuck';
 
 export type CommanderTheme = 'dark' | 'light' | 'host';
 
@@ -91,6 +100,8 @@ export type CommanderDevice = {
   profiles: CommanderProfileInfo[];
   activeProfileId: number | null;
   power: CommanderPower | null;
+  /** The last one. It counts while an edge is cut. */
+  edgeFault: CommanderEdgeFault | null;
   /** `null` until the device has told them. */
   settings: CommanderSettings | null;
   /** The pictures in the memory of the deck. `null` until it has listed them. */
@@ -98,6 +109,12 @@ export type CommanderDevice = {
   /** The page of keys each deck shows now, by the UID of the deck. */
   keyPages: Record<string, { page: number; visible: boolean }>;
 };
+
+/** Something on the desk needs a hand. */
+export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>
+  chainBroken ||
+  modules.some(({ state, fault }) => fault !== null || ['fault', 'incompatible', 'over-limit'].includes(state)) ||
+  (power !== null && (power.cutEdges.length > 0 || power.state === 'pd-required' || power.state === 'pd-too-weak'));
 
 export type CommanderControlEvent =
   | { type: 'key'; control: CommanderControl; page: number; phase: 'down' | 'held' | 'up' }

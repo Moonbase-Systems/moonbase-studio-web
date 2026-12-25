@@ -27,9 +27,13 @@ const faders = computed(() => controls('fader', props.module.faders));
 const isStrip = computed(() => props.module.type === 'strip-master' || props.module.type === 'strip-channel');
 const title = computed(() => t(`commander.module.${props.module.type}`));
 const deckPages = computed(() => (props.module.type === 'deck' ? (profiles.draft?.keyPages ?? 1) : 1));
-const warning = computed(() =>
-  props.module.state === 'ready' ? null : t(`commander.moduleState.${props.module.state}`),
-);
+const warning = computed(() => {
+  const { state, fault } = props.module;
+  if (fault) {
+    return t(`commander.fault.${fault}`);
+  }
+  return state === 'ready' ? null : t(`commander.moduleState.${state}`);
+});
 </script>
 
 <template>

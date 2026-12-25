@@ -1,7 +1,11 @@
 import {
   ControlKind,
+  Edge,
   FADER_POSITION_MAX,
   Link,
+  type MessageBody,
+  ModuleFault,
+  ModuleState,
   ModuleType,
   PowerState,
   PROTOCOL_VERSION,
@@ -11,7 +15,7 @@ import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
-import type { CommanderControlEvent, CommanderDevice } from '../models/commander-device.domain';
+import { type CommanderControlEvent, type CommanderDevice, needsAttention } from '../models/commander-device.domain';
 import type { CommanderProfile } from '../models/commander-profile.domain';
 import {
   type CommanderTransport,
@@ -45,7 +49,7 @@ const handmade = (closed = vi.fn()) => {
       case: 'hello',
       value: { role: Role.CORE, deviceUid: new Uint8Array(8), name: 'Old', fwVersion: 0x000100, protocolVersion },
     });
-  return { transport, hello, closed, lose: () => handlers?.onLost() };
+  return { transport, hello, closed, send: (body: MessageBody) => device.send(body), lose: () => handlers?.onLost() };
 };
 
 describe('commander session', () => {
@@ -80,7 +84,7 @@ describe('commander session', () => {
     const [core, bay, deck] = device.modules;
     expect(core).toMatchObject({ edge: null, bay: null });
     expect(deck).toMatchObject({ edge: 'left', keys: 9, bay: { uid: bay?.uid, slot: 0 } });
-    expect(device.power).toEqual({ state: 'full', watts: 36, neededWatts: null });
+    expect(device.power).toEqual({ state: 'full', watts: 36, neededWatts: null, cutEdges: [] });
     expect(device.keyPages).toEqual({ [deck?.uid ?? '']: { page: 0, visible: true } });
   });
 
@@ -102,6 +106,51 @@ describe('commander session', () => {
     virtual.attach(strip);
     await settle();
     expect(deviceOf(session).modules).toHaveLength(9);
+  });
+
+  it('keeps the reason of a fault while the module and the edge have it', async () => {
+    const { transport, hello, send } = handmade();
+    await session.connect(transport);
+    hello(PROTOCOL_VERSION);
+    await settle();
+    const strip = (id: number, state = ModuleState.READY) => ({
+      uid: new Uint8Array(8).fill(id),
+      type: ModuleType.STRIP_CHANNEL,
+      state,
+      edge: Edge.RIGHT,
+      position: id,
+    });
+    send({ case: 'inventory', value: { modules: [strip(1), strip(2)] } });
+    send({ case: 'moduleEvent', value: { module: strip(1), fault: ModuleFault.FADER_STALL } });
+    send({ case: 'inventory', value: { modules: [strip(1), strip(2), strip(3)] } });
+    await settle();
+    expect(deviceOf(session).modules.map(({ position, fault }) => [position, fault])).toEqual([
+      [1, 'fader-stall'],
+      [2, null],
+      [3, null],
+    ]);
+    expect(needsAttention(deviceOf(session))).toBe(true);
+    send({ case: 'moduleEvent', value: { module: strip(1) } });
+    await settle();
+    expect(needsAttention(deviceOf(session))).toBe(false);
+
+    const power = (left: boolean) => ({
+      state: PowerState.FULL,
+      contract: { millivolts: 12000, milliamps: 3000 },
+      edges: [
+        { edge: Edge.LEFT, enabled: left },
+        { edge: Edge.RIGHT, enabled: true },
+      ],
+    });
+    send({ case: 'moduleEvent', value: { fault: ModuleFault.EDGE_BUS_STUCK } });
+    send({ case: 'powerStatus', value: power(false) });
+    await settle();
+    expect(deviceOf(session)).toMatchObject({ edgeFault: 'bus-stuck', power: { cutEdges: ['left'] } });
+    expect(deviceOf(session).modules).toHaveLength(3);
+    expect(needsAttention(deviceOf(session))).toBe(true);
+    send({ case: 'powerStatus', value: power(true) });
+    await settle();
+    expect(deviceOf(session)).toMatchObject({ edgeFault: null, power: { cutEdges: [] } });
   });
 
   it('passes on what a hand does', async () => {
