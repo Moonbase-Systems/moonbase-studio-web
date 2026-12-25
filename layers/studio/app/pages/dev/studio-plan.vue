@@ -13,7 +13,7 @@ const store = useStudioSessionStore();
 const ready = ref(false);
 const route = useRoute();
 
-/** ?director=demo shows the director bar without Bridge, for screenshots (the director runs on Windows only). With &paused=1 an operator pick outside the director's scenes pauses it. */
+/** ?director=demo shows the director bar without Bridge, for screenshots (the director needs a Bridge with the audio mix). With &paused=1 an operator pick outside the director's scenes pauses it. */
 const directorPreview = ref<DirectorStatePayload>(structuredClone(INITIAL_DIRECTOR_STATE));
 if (route.query.director === 'demo') {
   provide(DIRECTOR_PREVIEW_KEY, directorPreview);
