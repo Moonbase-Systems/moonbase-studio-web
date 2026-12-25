@@ -2,9 +2,13 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 
 import { studioViewAvailability } from '../../application/studio-view-availability';
+import type { WorkspaceView } from '../../models/editor.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioBridgeDownloadLink from './StudioBridgeDownloadLink.vue';
+
+/** `controller`: the workspace has a view of the Commander. */
+const { controller = false } = defineProps<{ controller?: boolean }>();
 
 const { t } = useI18n();
 const titleId = useId();
@@ -14,7 +18,9 @@ const bridge = useBridgeConnectionStore();
 
 const availability = computed(() => studioViewAvailability(bridge.state));
 const available = computed(() => availability.value === 'available');
+const inEditor = computed(() => store.workspaceView === 'editor');
 const inStudio = computed(() => store.workspaceView === 'studio');
+const inController = computed(() => store.workspaceView === 'controller');
 const hasProject = computed(() => Boolean(store.project));
 /** Entering is blocked. Leaving the view open (connection lost inside it) is not. */
 const entryLocked = computed(() => !available.value && !inStudio.value);
@@ -42,7 +48,7 @@ const onOpenChange = (open: boolean) => {
   lockOpen.value = open && entryLocked.value;
 };
 
-const choose = (view: 'editor' | 'studio') => {
+const choose = (view: WorkspaceView) => {
   if (!hasProject.value || (view === 'studio' && entryLocked.value)) {
     return;
   }
@@ -64,15 +70,15 @@ const stateClass = (active: boolean) =>
   >
     <button
       type="button"
-      :class="[segmentClass, stateClass(!inStudio), !hasProject && 'pointer-events-none']"
-      :aria-pressed="!inStudio"
+      :class="[segmentClass, stateClass(inEditor), !hasProject && 'pointer-events-none']"
+      :aria-pressed="inEditor"
       :disabled="!hasProject"
       data-view-switch="editor"
       @click="choose('editor')"
     >
       {{ t('studio.workspaceView.editor') }}
       <BaseFrameBrackets
-        v-if="!inStudio"
+        v-if="inEditor"
         corners="diagonal"
         tone="accent"
       />
@@ -157,5 +163,22 @@ const stateClass = (active: boolean) =>
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
+
+    <button
+      v-if="controller"
+      type="button"
+      :class="[segmentClass, 'border-line border-l', stateClass(inController), !hasProject && 'pointer-events-none']"
+      :aria-pressed="inController"
+      :disabled="!hasProject"
+      data-view-switch="controller"
+      @click="choose('controller')"
+    >
+      {{ t('studio.workspaceView.controller') }}
+      <BaseFrameBrackets
+        v-if="inController"
+        corners="diagonal"
+        tone="accent"
+      />
+    </button>
   </div>
 </template>

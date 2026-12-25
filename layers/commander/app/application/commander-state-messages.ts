@@ -1,0 +1,114 @@
+import {
+  DirectorMode,
+  FADER_POSITION_MAX,
+  fitText,
+  KeyUiState,
+  LIMITS,
+  type MessageBody,
+  OutputState,
+  RingStyle,
+  Theme,
+} from '@moonbase/commander-protocol';
+
+import type { CommanderControl } from '../models/commander-device.domain';
+import type { CommanderFacts, CommanderOutput, CommanderShown } from '../models/commander-live.domain';
+import { toRef } from './commander-profile-messages';
+
+/** The one place where the state of Studio becomes messages for the device. */
+
+const KEY_STATES: Record<CommanderShown['state'], KeyUiState> = {
+  idle: KeyUiState.IDLE,
+  active: KeyUiState.ACTIVE,
+  disabled: KeyUiState.DISABLED,
+  warning: KeyUiState.WARNING,
+  waiting: KeyUiState.WAITING,
+};
+
+const OUTPUT_STATES: Record<CommanderOutput['state'], OutputState> = {
+  idle: OutputState.IDLE,
+  starting: OutputState.STARTING,
+  live: OutputState.LIVE,
+  stopping: OutputState.STOPPING,
+  error: OutputState.ERROR,
+};
+
+const RING_MAX = 127;
+
+export type ControlShown = { control: CommanderControl; page: number; shown: CommanderShown };
+
+type ControlStates = Extract<MessageBody, { case: 'stateUpdate' }>['value']['controls'];
+
+const valueOf = (kind: CommanderControl['kind'], { state, onProgram, value, centered, muted }: CommanderShown) => {
+  switch (kind) {
+    case 'key':
+      return { case: 'key' as const, value: { state: KEY_STATES[state], onProgram } };
+    case 'encoder':
+      return {
+        case: 'encoder' as const,
+        value: {
+          value: Math.round((value ?? 0) * RING_MAX),
+          style: value === null ? RingStyle.OFF : centered ? RingStyle.CENTER : RingStyle.LEVEL,
+          muted,
+        },
+      };
+    case 'fader':
+      return { case: 'fader' as const, value: { position: Math.round((value ?? 0) * FADER_POSITION_MAX), muted } };
+  }
+};
+
+/** One message holds a limited number of controls, so many of them take several messages. */
+export const stateUpdates = (controls: readonly ControlShown[]): MessageBody[] => {
+  const states: NonNullable<ControlStates> = controls.map(({ control, page, shown }) => ({
+    control: toRef(control),
+    page,
+    value: valueOf(control.kind, shown),
+    text: fitText(shown.text, LIMITS.stateText),
+  }));
+  return Array.from({ length: Math.ceil(states.length / LIMITS.stateControls) }, (_, index) => ({
+    case: 'stateUpdate',
+    value: { controls: states.slice(index * LIMITS.stateControls, (index + 1) * LIMITS.stateControls) },
+  }));
+};
+
+const outputMessage = ({ state, since }: CommanderOutput, now: number) => ({
+  state: OUTPUT_STATES[state],
+  elapsedS: since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000)),
+});
+
+/** What the 7 inch screen shows of the session. `channelIds` are the slots of the levels. */
+export const sessionState = (facts: CommanderFacts, channelIds: readonly string[], now: number): MessageBody => {
+  const { project, director } = facts;
+  const sceneName = (id: string | null) =>
+    fitText(project?.scenes.find((scene) => scene.id === id)?.name ?? '', LIMITS.label);
+  const auto = director.available && director.mode === 'auto';
+  return {
+    case: 'sessionState',
+    value: {
+      activeScene: sceneName(facts.programSceneId),
+      nextScene: sceneName(auto ? director.nextSceneId : facts.previewSceneId),
+      stream: outputMessage(facts.stream, now),
+      recording: outputMessage(facts.recording, now),
+      director: {
+        mode: !director.available ? DirectorMode.UNAVAILABLE : auto ? DirectorMode.AUTO : DirectorMode.MANUAL,
+        paused: director.paused,
+        countdownMs: Math.round(director.countdownMs),
+      },
+      channels: channelIds.map((id) => {
+        const channel = project?.audioMixer.channels.find((item) => item.id === id);
+        return { label: fitText(channel?.name ?? '', LIMITS.label), muted: channel?.muted ?? false };
+      }),
+      hostTheme: facts.theme === 'light' ? Theme.LIGHT : Theme.DARK,
+    },
+  };
+};
+
+/** Levels are 0 to 1, in the order of the slots. */
+export const levelsMessage = (levels: readonly number[]): MessageBody => ({
+  case: 'levels',
+  value: {
+    levels: levels.map((level, slot) => {
+      const value = Math.round(Math.min(1, Math.max(0, level)) * RING_MAX);
+      return { slot, left: value, right: value };
+    }),
+  },
+});

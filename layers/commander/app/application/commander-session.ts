@@ -131,7 +131,7 @@ export const createCommanderSession = (): CommanderSession => {
                 profiles: [],
                 activeProfileId: null,
                 power: null,
-                keyPage: { page: 0, visible: false },
+                keyPages: {},
               },
             }
           : { status: 'incompatible', name, firmware: firmwareText(fwVersion), protocol: protocolVersion },
@@ -175,7 +175,12 @@ export const createCommanderSession = (): CommanderSession => {
         patchDevice({ power: toPower(body.value) });
         break;
       case 'keyPage':
-        patchDevice({ keyPage: { page: body.value.page, visible: body.value.visible } });
+        patchDevice({
+          keyPages: {
+            ...state.device.keyPages,
+            [uidText(body.value.moduleUid)]: { page: body.value.page, visible: body.value.visible },
+          },
+        });
         break;
     }
   };

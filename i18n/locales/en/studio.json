@@ -1554,6 +1554,7 @@
       }
     },
     "workspaceView": {
+      "controller": "Controller",
       "editor": "Editor",
       "label": "View",
       "locked": {
