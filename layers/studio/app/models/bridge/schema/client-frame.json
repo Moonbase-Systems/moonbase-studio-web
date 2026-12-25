@@ -250,6 +250,85 @@
       ],
       "type": "object"
     },
+    "MixerSet": {
+      "description": "Body of `mixer.set`. Added in 1.21.\n\nChanges what the mixer plays, not the document. A value holds until the document gives this\nfield of this strip another value, or a `session.load`. An omitted field stays as it is.",
+      "properties": {
+        "channelId": {
+          "description": "The mixer channel, with `target` `channel` only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "faderDb": {
+          "description": "Fader in dB, −60…12. Channels and the overlay bus.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "muted": {
+          "description": "Silences the strip.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pan": {
+          "description": "−1 left to 1 right. Channels only.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/MixerTarget",
+          "description": "The strip to change."
+        },
+        "trimDb": {
+          "description": "Input gain in dB, −24…24. Channels only.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "volume": {
+          "description": "Linear volume, 0…1. The master only.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    },
+    "MixerTarget": {
+      "description": "The strip `mixer.set` changes.",
+      "oneOf": [
+        {
+          "const": "channel",
+          "description": "The channel `channelId`.",
+          "type": "string"
+        },
+        {
+          "const": "master",
+          "description": "The master bus.",
+          "type": "string"
+        },
+        {
+          "const": "overlay",
+          "description": "The overlay sound bus.",
+          "type": "string"
+        }
+      ]
+    },
     "OverlayVoiceGain": {
       "description": "Body of `overlay.voice.gain`. Added in 1.6.",
       "properties": {
@@ -464,9 +543,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.20",
+  "$id": "bridge-contract://client-frame/1.21",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.20.",
+  "description": "Commands Studio sends to Bridge. Contract 1.21.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -962,6 +1041,27 @@
         },
         "type": {
           "const": "preview.setScene",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Change a strip of the mix without a document revision. Sent with `mixer_control` only.\nAdded in 1.21.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/MixerSet"
+        },
+        "type": {
+          "const": "mixer.set",
           "type": "string"
         }
       },

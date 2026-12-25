@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 20 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 21 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.20.
+ * Commands Studio sends to Bridge. Contract 1.21.
  */
 export type ClientFrame =
   | {
@@ -128,6 +128,11 @@ export type ClientFrame =
       id: RequestId;
       payload: PreviewSetScene;
       type: "preview.setScene";
+    }
+  | {
+      id: RequestId;
+      payload: MixerSet;
+      type: "mixer.set";
     };
 
 /**
@@ -166,6 +171,11 @@ export type DirectorMode = "auto" | "manual";
  * A modifier of a global hotkey.
  */
 export type HotkeyModifier = "ctrl" | "alt" | "shift" | "win";
+
+/**
+ * The strip `mixer.set` changes.
+ */
+export type MixerTarget = "channel" | "master" | "overlay";
 
 /**
  * Body of the `hello` command.
@@ -419,7 +429,41 @@ export interface PreviewSetScene {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.20.
+ * Body of `mixer.set`. Added in 1.21.
+ *
+ * Changes what the mixer plays, not the document. A value holds until the document gives this
+ * field of this strip another value, or a `session.load`. An omitted field stays as it is.
+ */
+export interface MixerSet {
+  /**
+   * The mixer channel, with `target` `channel` only.
+   */
+  channelId?: string | null;
+  /**
+   * Fader in dB, −60…12. Channels and the overlay bus.
+   */
+  faderDb?: number | null;
+  /**
+   * Silences the strip.
+   */
+  muted?: boolean | null;
+  /**
+   * −1 left to 1 right. Channels only.
+   */
+  pan?: number | null;
+  target: MixerTarget;
+  /**
+   * Input gain in dB, −24…24. Channels only.
+   */
+  trimDb?: number | null;
+  /**
+   * Linear volume, 0…1. The master only.
+   */
+  volume?: number | null;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.21.
  */
 export type ServerFrame =
   | {
@@ -1607,7 +1651,7 @@ export interface HotkeyBindingState {
 }
 
 /**
- * Body of GET /health. Contract 1.20.
+ * Body of GET /health. Contract 1.21.
  */
 export interface HealthResponse {
   /**
@@ -1626,7 +1670,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.20.
+ * Body of POST /assets/missing, request and response. Contract 1.21.
  */
 export interface AssetList {
   /**
