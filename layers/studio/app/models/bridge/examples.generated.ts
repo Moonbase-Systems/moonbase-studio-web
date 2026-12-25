@@ -554,7 +554,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 20
+    "minor": 21
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -567,7 +567,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 20
+      "minor": 21
     },
     "client": {
       "name": "studio",
@@ -875,6 +875,26 @@ export const mediaState = {
     ]
   }
 } as const satisfies ServerFrame;
+
+export const mixerSetMaster = {
+  "type": "mixer.set",
+  "id": "c-32",
+  "payload": {
+    "target": "master",
+    "volume": 0.8,
+    "muted": false
+  }
+} as const satisfies ClientFrame;
+
+export const mixerSet = {
+  "type": "mixer.set",
+  "id": "c-31",
+  "payload": {
+    "target": "channel",
+    "channelId": "mic-1",
+    "faderDb": -7.5
+  }
+} as const satisfies ClientFrame;
 
 export const monitorState = {
   "type": "monitor.state",

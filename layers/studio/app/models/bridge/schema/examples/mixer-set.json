@@ -1,0 +1,5 @@
+{
+  "type": "mixer.set",
+  "id": "c-31",
+  "payload": { "target": "channel", "channelId": "mic-1", "faderDb": -7.5 }
+}

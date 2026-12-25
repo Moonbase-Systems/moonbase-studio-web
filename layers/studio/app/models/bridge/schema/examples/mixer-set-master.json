@@ -1,0 +1,5 @@
+{
+  "type": "mixer.set",
+  "id": "c-32",
+  "payload": { "target": "master", "volume": 0.8, "muted": false }
+}
