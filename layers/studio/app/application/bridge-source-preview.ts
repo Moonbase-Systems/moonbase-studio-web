@@ -1,5 +1,6 @@
 import type { Device } from '../models/bridge/contract.generated';
 import type { ScreenSource, Source } from '../models/source.domain';
+import { isPortalScreen } from './bridge-portal';
 import { BRIDGE_WINDOW_PREFIX } from './bridge-window';
 
 /** Width of the preview Studio asks Bridge for. The editor draws it at most this wide. */
@@ -14,8 +15,11 @@ export const MAX_BRIDGE_PREVIEWS = 8;
 /** The kinds of source Bridge can show a preview of. */
 export type BridgePreviewKind = 'screen' | 'window' | 'camera';
 
-/** What the connected Bridge offers: source previews at all, and which kinds it captures. */
-export type BridgePreviewSupport = { preview: boolean; kinds: readonly BridgePreviewKind[] };
+/**
+ * What the connected Bridge offers: source previews at all, and which kinds it captures.
+ * `portal`: screens and windows are picked in the system dialog (`screen_pick`, Linux).
+ */
+export type BridgePreviewSupport = { preview: boolean; kinds: readonly BridgePreviewKind[]; portal?: boolean };
 
 /** A display Bridge listed, ready for the picker. */
 export type BridgeDisplayChoice = {
@@ -61,7 +65,8 @@ export const bridgeSourcePreviewUrl = (
  * The device Bridge shows for `source`: `display:<id>`, the window id itself (`window:…`), or
  * `camera:<id>`. `null` when Bridge cannot show it: previews are off, the kind is not captured, or
  * the device is not in Bridge's list. Windows are not in `devices.changed`, so a window id is not
- * checked against a list: Bridge finds the window itself (D4).
+ * checked against a list: Bridge finds the window itself (D4). A `portal:` id is not listed either,
+ * and only a Bridge with the system dialog can show it.
  */
 export const bridgePreviewKey = (
   source: Source,
@@ -70,6 +75,13 @@ export const bridgePreviewKey = (
 ): string | null => {
   if (!support.preview) {
     return null;
+  }
+  if (source.type === 'screen' && source.displayId && (support.portal || isPortalScreen(source.displayId))) {
+    return support.portal &&
+      isPortalScreen(source.displayId) &&
+      support.kinds.includes(source.settings?.captureTarget === 'window' ? 'window' : 'screen')
+      ? source.displayId
+      : null;
   }
   if (source.type === 'screen' && source.settings?.captureTarget === 'window') {
     return support.kinds.includes('window') && source.displayId?.startsWith(BRIDGE_WINDOW_PREFIX)
@@ -94,14 +106,26 @@ export const bridgePreviewKey = (
 };
 
 /**
- * What a screen source names: nothing yet, a display Bridge lists, one Bridge does not see now, or
- * a window (whose state comes from `source.error`, not from a list).
+ * What a screen source names: nothing yet, a display Bridge lists, one Bridge does not see now, a
+ * window (whose state comes from `source.error`, not from a list), a pick made in the system dialog
+ * (`portal`), or one made on another system (`elsewhere`).
  */
-export type BridgeScreenPick = 'unset' | 'listed' | 'missing' | 'window';
+export type BridgeScreenPick = 'unset' | 'listed' | 'missing' | 'window' | 'portal' | 'elsewhere';
 
-export const bridgeScreenPick = (source: ScreenSource | null, devices: readonly Device[]): BridgeScreenPick => {
+/** `picksInSystem`: this Bridge has `screen_pick`, so only `portal:` ids mean something to it. */
+export const bridgeScreenPick = (
+  source: ScreenSource | null,
+  devices: readonly Device[],
+  picksInSystem = false,
+): BridgeScreenPick => {
   if (!source?.displayId) {
     return 'unset';
+  }
+  if (isPortalScreen(source.displayId)) {
+    return picksInSystem ? 'portal' : 'elsewhere';
+  }
+  if (picksInSystem) {
+    return 'elsewhere';
   }
   if (source.settings?.captureTarget === 'window') {
     return 'window';
