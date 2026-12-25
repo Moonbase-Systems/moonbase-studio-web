@@ -1,0 +1,296 @@
+{
+  "commander": {
+    "action": {
+      "brightness": "Jasność",
+      "camera-to-program": "Kamera na Program",
+      "channel-monitor": "Odsłuch kanału",
+      "channel-mute": "Wycisz kanał",
+      "channel-pan": "Panorama kanału",
+      "channel-solo": "Solo kanału",
+      "channel-trim": "Czułość kanału",
+      "channel-volume": "Głośność kanału",
+      "director-mode-toggle": "Automat / ręcznie",
+      "director-pause-toggle": "Pauza automatu",
+      "director-scene": "Scena realizatora",
+      "director-switch-now": "Przełącz teraz",
+      "effect-parameter": "Parametr efektu",
+      "effect-toggle": "Włącz / wyłącz efekt",
+      "encoder-bank-next": "Następny bank enkoderów",
+      "key-page": "Strona klawiszy",
+      "key-page-next": "Następna strona",
+      "layer-toggle": "Pokaż / ukryj warstwę",
+      "master-mute": "Wycisz sumę",
+      "master-volume": "Głośność sumy",
+      "orbit-scene": "Scena z orbity",
+      "overlay-mute": "Wycisz dźwięki",
+      "overlay-volume": "Głośność dźwięków",
+      "preview-to-program": "Podgląd na Program",
+      "profile": "Włącz profil",
+      "profile-next": "Następny profil",
+      "push-to-mute": "Cisza, gdy trzymasz",
+      "push-to-talk": "Mów, gdy trzymasz",
+      "recording-start": "Start nagrania",
+      "recording-stop": "Stop nagrania",
+      "recording-toggle": "Nagranie start / stop",
+      "scene-next": "Następna scena",
+      "scene-previous": "Poprzednia scena",
+      "scene-to-preview": "Scena na podgląd",
+      "scene-to-program": "Scena na Program",
+      "screen-view": "Widok ekranu",
+      "session-layout": "Układ ekranu",
+      "sound-toggle": "Dźwięk start / stop",
+      "stream-resume": "Wznów transmisję",
+      "stream-start": "Start transmisji",
+      "stream-stop": "Stop transmisji",
+      "stream-toggle": "Transmisja start / stop",
+      "video-restart": "Film od początku",
+      "video-toggle": "Film start / pauza"
+    },
+    "actions": {
+      "hintAssign": "Kliknij akcję, żeby przypisać ją do wybranego elementu.",
+      "hintSelect": "Wybierz element Commandera albo przeciągnij na niego akcję.",
+      "none": "Brak takiej akcji.",
+      "search": "Szukaj akcji",
+      "title": "Akcje",
+      "value": "wartość"
+    },
+    "cancel": "Anuluj",
+    "connect": {
+      "cable": "Połącz kablem USB",
+      "connecting": {
+        "body": "Czekam na odpowiedź urządzenia.",
+        "title": "Łączenie z Commanderem"
+      },
+      "disconnect": "Rozłącz",
+      "failed": {
+        "body": "Odłącz i podłącz kabel, a potem spróbuj ponownie.",
+        "title": "Nie udało się połączyć"
+      },
+      "incompatible": {
+        "body": "Oprogramowanie {firmware} nie pasuje do tej wersji Studio. Zaktualizuj Commandera.",
+        "title": "Niezgodna wersja Commandera"
+      },
+      "lost": {
+        "body": "Podłącz kabel ponownie. Studio połączy się samo, a niezapisany szkic profilu zostaje.",
+        "title": "Utracono połączenie"
+      },
+      "no-answer": {
+        "body": "Sprawdź, czy wybrany port należy do Commandera.",
+        "title": "To urządzenie nie odpowiada"
+      },
+      "noSerial": {
+        "body": "Commandera obsługują Chrome i Edge na komputerze. Tutaj możesz wypróbować wirtualny zestaw.",
+        "title": "Ta przeglądarka nie obsługuje kabla"
+      },
+      "none": {
+        "body": "Podłącz moduł główny kablem USB i wybierz go z listy przeglądarki.",
+        "title": "Podłącz Commandera"
+      },
+      "otherTab": {
+        "body": "Naraz steruje nim jedna karta Studio.",
+        "title": "Commander jest w innej karcie"
+      },
+      "port-busy": {
+        "body": "Zamknij program, który używa tego portu, i połącz ponownie.",
+        "title": "Port jest zajęty"
+      },
+      "take": "Przejmij tutaj",
+      "taken": {
+        "body": "Możesz przejąć go z powrotem.",
+        "title": "Commandera przejęła inna karta"
+      },
+      "virtual": "Wypróbuj wirtualny zestaw",
+      "virtualHint": "Wirtualny zestaw działa w tej karcie i steruje otwartym projektem. Zmiany w nim znikną po rozłączeniu."
+    },
+    "control": {
+      "empty": "Bez akcji",
+      "encoder": "Enkoder {n}",
+      "fader": "Suwak {n}",
+      "key": "Klawisz {n}"
+    },
+    "device": {
+      "chainBroken": "Jeden z modułów nie odpowiada. Dosuń moduły do siebie.",
+      "firmware": "Oprogramowanie",
+      "modules": "Moduły",
+      "name": "Nazwa",
+      "needs": "Potrzebny zasilacz {watts} W",
+      "power": "Zasilanie",
+      "powerUnknown": "Brak danych",
+      "state": {
+        "full": "Pełna moc",
+        "limited": "Ograniczona moc",
+        "pd-required": "Podłącz zasilacz USB-C PD",
+        "pd-too-weak": "Za słaby zasilacz",
+        "unknown": "Brak danych"
+      },
+      "watts": "{state}, {watts} W"
+    },
+    "gesture": {
+      "hold": "Przytrzymanie",
+      "move": "Ruch",
+      "press": "Naciśnięcie",
+      "turn": "Obrót"
+    },
+    "group": {
+      "audio": "Dźwięk",
+      "commander": "Commander",
+      "director": "Realizator",
+      "media": "Media i warstwy",
+      "output": "Transmisja i nagranie",
+      "scenes": "Sceny"
+    },
+    "inspector": {
+      "action": "Akcja",
+      "clear": "Usuń akcję",
+      "color": "Kolor",
+      "colorAuto": "Kolor akcji",
+      "colorOfAction": "Kolor akcji",
+      "empty": "Wybierz klawisz, enkoder albo suwak. Możesz też włączyć nasłuch i dotknąć go na urządzeniu.",
+      "free": "Bez akcji. Wybierz ją z listy po lewej.",
+      "gesture": "Gest",
+      "holdTime": "Czas przytrzymania",
+      "label": "Podpis",
+      "labelTooLong": "Podpis jest za długi. Mieści się 24 znaki, a polska litera liczy się podwójnie.",
+      "local": "Commander robi to sam, także bez Studio.",
+      "missing": "Tego celu nie ma już w projekcie. Wybierz inny.",
+      "noTargets": "W tym projekcie nie ma jeszcze pasującego celu.",
+      "pickTarget": "Wybierz cel tej akcji.",
+      "rangeFull": "Pełny zakres",
+      "rangeMax": "Do",
+      "rangeMin": "Od",
+      "targetGone": "Usunięty cel",
+      "unavailable": "Teraz niedostępna. Akcje na Program wymagają połączenia z Bridge."
+    },
+    "layout": {
+      "audio": "Dźwięk",
+      "custom": "Własny",
+      "director": "Realizator",
+      "factory": "Fabryczny",
+      "scenes": "Sceny"
+    },
+    "listen": {
+      "label": "Nasłuch",
+      "title": "Dotknij elementu na urządzeniu, żeby go tu wybrać"
+    },
+    "missing": {
+      "item": "{target} dla: {labels}",
+      "title": "Brakujące cele: {n}"
+    },
+    "module": {
+      "bay": "Bay",
+      "bayEmpty": "Brak modułu",
+      "core": "Moduł główny",
+      "deck": "Deck",
+      "encoder-deck": "Enkodery",
+      "identify": "Pokaż na biurku",
+      "identifyTitle": "Moduł zamiga na biurku",
+      "screen": "Ekran 7″",
+      "strip-channel": "Kanał",
+      "strip-master": "Suma",
+      "unknown": "Nieznany moduł"
+    },
+    "moduleState": {
+      "fault": "Usterka",
+      "incompatible": "Niezgodna wersja",
+      "limited": "Ograniczona moc",
+      "over-limit": "Za dużo modułów",
+      "starting": "Uruchamia się",
+      "unknown": "Nieznany stan",
+      "updating": "Aktualizacja"
+    },
+    "pages": {
+      "add": "Dodaj stronę",
+      "label": "Strony klawiszy",
+      "page": "Strona {n}",
+      "remove": "Usuń ostatnią stronę"
+    },
+    "panel": {
+      "control": "Element",
+      "device": "Sprzęt",
+      "label": "Szczegóły",
+      "profile": "Profil"
+    },
+    "parameter": {
+      "attackMs": "Atak (ms)",
+      "ceilingDb": "Sufit (dB)",
+      "frequencyHz": "Częstotliwość (Hz)",
+      "gainDb": "Wzmocnienie (dB)",
+      "holdMs": "Podtrzymanie (ms)",
+      "kneeDb": "Kolano (dB)",
+      "lookaheadMs": "Wyprzedzenie (ms)",
+      "makeupDb": "Wyrównanie (dB)",
+      "q": "Dobroć Q",
+      "rangeDb": "Tłumienie (dB)",
+      "ratio": "Stopień kompresji",
+      "releaseMs": "Powrót (ms)",
+      "thresholdDb": "Próg (dB)"
+    },
+    "profile": {
+      "conflictMessage": "Twój szkic powstał ze starszej wersji. Zostanie tylko jedna z nich.",
+      "conflictTitle": "Profil zmienił się na urządzeniu",
+      "copy": "Kopiuj",
+      "copyOf": "{name} kopia",
+      "delete": "Usuń",
+      "deleteMessage": "Zniknie z urządzenia. Commander włączy inny profil.",
+      "deleteTitle": "Usunąć profil „{name}”?",
+      "dirty": "Niezapisane zmiany",
+      "dirtyOnAir": "Na antenie: zapis od razu zmieni działanie elementów",
+      "discard": "Odrzuć zmiany",
+      "full": "Commander mieści {n} profili. Usuń jeden z nich.",
+      "keepDevice": "Weź z urządzenia",
+      "keepDraft": "Zapisz mój szkic",
+      "loading": "Wczytywanie",
+      "name": "Nazwa profilu",
+      "new": "Nowy",
+      "newName": "Nowy profil",
+      "redo": "Ponów",
+      "save": "Zapisz",
+      "saved": "Zapisane na urządzeniu",
+      "saving": "Zapisywanie",
+      "spread": "Rozłóż kanały",
+      "spreadTitle": "Przypisz kanały miksera do wolnych suwaków i enkoderów",
+      "title": "Profil",
+      "undo": "Cofnij",
+      "unsavedMessage": "Ten profil ma zmiany, których nie ma na urządzeniu.",
+      "unsavedTitle": "Zapisać zmiany w profilu?"
+    },
+    "refusal": {
+      "conflict": "Profil zmienił się na urządzeniu",
+      "failed": "Nie udało się. Spróbuj ponownie.",
+      "no-connection": "Brak połączenia",
+      "no-space": "Brak miejsca na urządzeniu",
+      "not-allowed": "Commander teraz na to nie pozwala",
+      "not-found": "Nie ma już tego profilu",
+      "too-long": "Profil jest za duży dla Commandera"
+    },
+    "status": {
+      "connected": "połączony",
+      "connecting": "łączenie",
+      "failed": "brak łącza",
+      "incompatible": "niezgodna wersja",
+      "offline": "niepodłączony",
+      "title": "Commander: {state}",
+      "virtual": "wirtualny zestaw"
+    },
+    "target": {
+      "camera": "Kamera",
+      "channel": "Kanał",
+      "effect": "Efekt",
+      "film": "Film",
+      "layer": "Warstwa",
+      "number": "Numer",
+      "parameter": "Parametr",
+      "scene": "Scena",
+      "sound": "Dźwięk"
+    },
+    "title": "Kontroler",
+    "try": {
+      "fader": "Położenie suwaka",
+      "left": "Obróć w lewo",
+      "press": "Naciśnij",
+      "right": "Obróć w prawo",
+      "saveFirst": "Niezapisane zmiany jeszcze nie działają.",
+      "title": "Wirtualna ręka"
+    }
+  }
+}

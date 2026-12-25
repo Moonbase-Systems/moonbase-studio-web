@@ -90,7 +90,7 @@ export const withKeyPages = (profile: CommanderProfile, keyPages: number): Comma
 
 /** Mappings whose scene, channel or sound is gone from the open project. */
 export const missingMappings = (profile: CommanderProfile, project: Project | null): CommanderMapping[] =>
-  profile.mappings.filter(({ action }) => targetMissing(action, project));
+  profile.mappings.filter(({ action }) => action.targetId !== '' && targetMissing(action, project));
 
 /** Gives every mapping of a gone target a new one. */
 export const withTarget = (profile: CommanderProfile, from: CommanderAction, targetId: string): CommanderProfile => {

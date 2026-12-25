@@ -13,7 +13,7 @@ import type {
   CommanderStripChange,
 } from '../models/commander-live.domain';
 import type { CommanderAction, CommanderActionKind, CommanderRange } from '../models/commander-profile.domain';
-import { dbText, moveValue, panText, percentText, type ScaleName, scaleOf } from './commander-values';
+import { dbText, moveValue, panText, parameterScale, percentText, scaleOf, type ValueScale } from './commander-values';
 
 export type ActionGroup = 'scenes' | 'director' | 'output' | 'audio' | 'media' | 'commander';
 
@@ -163,25 +163,21 @@ const output = (
 
 /** A value that a fader or an encoder moves. */
 const value = (
-  name: ScaleName,
-  range: CommanderRange | null,
+  scale: ValueScale,
   now: number,
   text: (value: number) => string,
   command: (value: number) => CommanderCommand,
   muted = false,
-): Evaluated => {
-  const scale = scaleOf(name, range);
-  return {
-    shown: { state: 'idle', value: scale.toPosition(now), centered: scale.centered, muted, text: text(now) },
-    run: (input) => {
-      if (input.type !== 'steps' && input.type !== 'position') {
-        return null;
-      }
-      const next = moveValue(scale, now, input);
-      return next === now ? null : command(next);
-    },
-  };
-};
+): Evaluated => ({
+  shown: { state: 'idle', value: scale.toPosition(now), centered: scale.centered, muted, text: text(now) },
+  run: (input) => {
+    if (input.type !== 'steps' && input.type !== 'position') {
+      return null;
+    }
+    const next = moveValue(scale, now, input);
+    return next === now ? null : command(next);
+  },
+});
 
 const strip = (on: CommanderStrip, change: CommanderStripChange, moving = false): CommanderCommand => ({
   type: 'strip',
@@ -199,11 +195,11 @@ const channelAction = (
   const { muted } = channel;
   switch (kind) {
     case 'channel-volume':
-      return value('fader', range, channel.faderDb, dbText, (faderDb) => strip(on, { faderDb }, true), muted);
+      return value(scaleOf('fader', range), channel.faderDb, dbText, (faderDb) => strip(on, { faderDb }, true), muted);
     case 'channel-trim':
-      return value('trim', range, channel.trimDb, dbText, (trimDb) => strip(on, { trimDb }, true), muted);
+      return value(scaleOf('trim', range), channel.trimDb, dbText, (trimDb) => strip(on, { trimDb }, true), muted);
     case 'channel-pan':
-      return value('pan', range, channel.pan, panText, (pan) => strip(on, { pan }, true), muted);
+      return value(scaleOf('pan', range), channel.pan, panText, (pan) => strip(on, { pan }, true), muted);
     case 'channel-mute':
       return button(strip(on, { muted: !muted }), muted, { muted });
     case 'channel-solo':
@@ -305,8 +301,7 @@ const evaluate = (action: CommanderAction, range: CommanderRange | null, facts: 
 
     case 'master-volume':
       return value(
-        'master',
-        range,
+        scaleOf('master', range),
         mixer.master.volume,
         percentText,
         (volume) => strip({ kind: 'master' }, { volume }, true),
@@ -318,8 +313,7 @@ const evaluate = (action: CommanderAction, range: CommanderRange | null, facts: 
     }
     case 'overlay-volume':
       return value(
-        'fader',
-        range,
+        scaleOf('fader', range),
         mixer.overlay.faderDb,
         dbText,
         (faderDb) => strip({ kind: 'overlay' }, { faderDb }, true),
@@ -338,10 +332,10 @@ const evaluate = (action: CommanderAction, range: CommanderRange | null, facts: 
     case 'effect-parameter': {
       const effect = findEffect(project, targetId);
       const now = effect && (effect.parameters as Record<string, unknown>)[action.parameter];
-      return effect && typeof now === 'number'
+      const scale = effect && parameterScale(effect.type, action.parameter, range);
+      return effect && scale && typeof now === 'number'
         ? value(
-            'parameter',
-            range,
+            scale,
             now,
             (next) => String(next),
             (next) => ({

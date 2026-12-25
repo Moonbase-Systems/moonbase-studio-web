@@ -5,6 +5,7 @@ import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { createCommanderSession } from '../application/commander-session';
 import type { CommanderConnectionState } from '../models/commander-connection.domain';
 import type { CommanderControlEvent } from '../models/commander-device.domain';
+import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderOwnership } from '../ports/commander-ownership';
 import type { CommanderTransport } from '../ports/commander-transport';
 
@@ -26,6 +27,9 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
   let ownership: CommanderOwnership | null = null;
   /** Another tab holds the Commander: `busy` before this one asked for it, `taken` when it took it from here. */
   const otherTab = shallowRef<'busy' | 'taken' | null>(null);
+
+  /** What the controls show now, by `controlKey`. Written by the live link. */
+  const shown = shallowRef<ReadonlyMap<string, CommanderShown>>(new Map());
 
   const status = computed(() => state.value.status);
   const isConnected = computed(() => state.value.status === 'connected');
@@ -68,6 +72,7 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     isConnected,
     device,
     otherTab,
+    shown,
     connect,
     disconnect,
     onControlEvent,

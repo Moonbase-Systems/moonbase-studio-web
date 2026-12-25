@@ -1516,7 +1516,6 @@
         "offline": "Bridge nie działa na tym komputerze",
         "stopped": "Bridge nie jest sprawdzany"
       },
-      "controller": "Kontroler",
       "group": "Transmisja",
       "notConfigured": "Ustaw adres RTMP, żeby nadawać.",
       "pause": "Pauza",

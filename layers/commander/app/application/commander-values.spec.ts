@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { dbText, moveValue, panText, scaleOf } from './commander-values';
+import { AUDIO_EFFECT_TYPES, createAudioEffect } from '../../../studio/app/models/audio-effect.domain';
+import { dbText, effectParameters, moveValue, panText, parameterScale, scaleOf } from './commander-values';
 
 describe('commander values', () => {
   it('puts 0 dB at three quarters of the fader and the ends at the limits', () => {
@@ -27,6 +28,26 @@ describe('commander values', () => {
       expect(moveValue(scale, -0.5, { type: 'steps', steps: 3 })).toBe(0);
       expect(moveValue(scale, -10, { type: 'steps', steps: -2 })).toBe(-12);
     }
+  });
+
+  it('knows every parameter with a number of every effect', () => {
+    for (const type of AUDIO_EFFECT_TYPES) {
+      const { parameters } = createAudioEffect({ id: 'effect', type });
+      const numbers = Object.entries(parameters).filter(([, value]) => typeof value === 'number');
+      expect(effectParameters(type).sort()).toEqual(numbers.map(([name]) => name).sort());
+      for (const [name, value] of numbers) {
+        const scale = parameterScale(type, name, null)!;
+        expect(value).toBeGreaterThanOrEqual(scale.min);
+        expect(value).toBeLessThanOrEqual(scale.max);
+      }
+    }
+  });
+
+  it('turns a frequency by a part of an octave', () => {
+    const frequency = parameterScale('high-pass', 'frequencyHz', null)!;
+    expect(moveValue(frequency, 20, { type: 'steps', steps: 1 })).toBeGreaterThan(20);
+    expect(moveValue(frequency, 10_000, { type: 'steps', steps: 1 })).toBeGreaterThan(10_400);
+    expect(frequency.toValue(1)).toBe(20_000);
   });
 
   it('writes values as the mixer does', () => {
