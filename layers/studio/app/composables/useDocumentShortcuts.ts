@@ -170,7 +170,7 @@ export function useDocumentShortcuts(actions: {
     }
 
     // The studio plan hides the layers: the layer shortcuts below must not touch them.
-    if (store.workspaceView === 'studio') {
+    if (store.workspaceView !== 'editor') {
       return;
     }
 

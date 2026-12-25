@@ -16,5 +16,7 @@ export const securityHeaders = (bridgeUrl: string) => ({
     'display-capture': ['self'],
     fullscreen: ['self'],
     microphone: ['self'],
+    // The Commander on a USB cable.
+    serial: ['self'],
   },
 });

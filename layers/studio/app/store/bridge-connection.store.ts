@@ -189,6 +189,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const loadedProjectId = computed(() => connected.value?.session?.projectId ?? null);
   /** Bridge pauses, stops and restarts films on Program (`media_control`, contract 1.12). */
   const controlsMedia = computed(() => connected.value?.hello.capabilities.features.includes('media_control') ?? false);
+  /** Bridge moves one value of the mixer at once, without a new document (`mixer_control`, contract 1.21). */
+  const controlsMixer = computed(() => connected.value?.hello.capabilities.features.includes('mixer_control') ?? false);
+  /** Bridge gives one picture of a source on request (`source_still`, contract 1.21). */
+  const givesSourceStills = computed(
+    () => connected.value?.hello.capabilities.features.includes('source_still') ?? false,
+  );
   /** The films Bridge holds (paused, stopped, ended), `null` before its first `media.state`. */
   const mediaFilms = computed(() => connected.value?.media ?? null);
   /** Why the last `media.control` did not take effect on Bridge. Session state, cleared by the next success. */
@@ -387,6 +393,8 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     setDirectorMode,
     pauseDirector,
     controlsMedia,
+    controlsMixer,
+    givesSourceStills,
     mediaFilms,
     mediaRefusal,
     controlMedia,

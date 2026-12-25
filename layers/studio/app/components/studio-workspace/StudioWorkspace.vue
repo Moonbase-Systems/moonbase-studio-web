@@ -114,7 +114,11 @@ function onResizePointerUp(event: PointerEvent) {
     class="studio-workspace-shell bg-surface text-on-surface flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden font-sans"
     :class="{ 'studio-workspace-shell-reveal': studioReveal }"
   >
-    <StudioTopBar />
+    <StudioTopBar :controller="Boolean($slots.controller)">
+      <template #controller>
+        <slot name="controller-status" />
+      </template>
+    </StudioTopBar>
 
     <div
       v-show="store.workspaceView === 'editor'"
@@ -194,6 +198,16 @@ function onResizePointerUp(event: PointerEvent) {
       v-if="store.workspaceView === 'studio'"
       class="min-h-0 flex-1"
     />
+
+    <div
+      v-if="$slots.controller && store.workspaceView === 'controller'"
+      class="flex min-h-0 flex-1 flex-col"
+    >
+      <slot name="controller" />
+    </div>
+
+    <!-- Parts of other layers that work in every view, for example the link with the Commander. -->
+    <slot name="background" />
   </div>
 </template>
 

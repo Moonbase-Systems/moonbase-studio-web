@@ -59,8 +59,8 @@ export type CommanderDevice = {
   profiles: CommanderProfileInfo[];
   activeProfileId: number | null;
   power: CommanderPower | null;
-  /** The page of deck keys the device shows now. */
-  keyPage: { page: number; visible: boolean };
+  /** The page of keys each deck shows now, by the UID of the deck. */
+  keyPages: Record<string, { page: number; visible: boolean }>;
 };
 
 export type CommanderControlEvent =

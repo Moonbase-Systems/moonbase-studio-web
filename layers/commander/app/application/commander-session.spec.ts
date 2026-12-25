@@ -81,7 +81,7 @@ describe('commander session', () => {
     expect(core).toMatchObject({ edge: null, bay: null });
     expect(deck).toMatchObject({ edge: 'left', keys: 9, bay: { uid: bay?.uid, slot: 0 } });
     expect(device.power).toEqual({ state: 'full', watts: 36, neededWatts: null });
-    expect(device.keyPage).toEqual({ page: 0, visible: true });
+    expect(device.keyPages).toEqual({ [deck?.uid ?? '']: { page: 0, visible: true } });
   });
 
   it('follows modules, power and pages', async () => {
