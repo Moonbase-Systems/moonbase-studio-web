@@ -10,6 +10,7 @@ import {
   gesturesOf,
   newAction,
   withFace,
+  withFollowingFace,
   withMapping,
   withoutMapping,
 } from '../application/commander-profile-edits';
@@ -118,7 +119,7 @@ function createCommanderEditor() {
     }
     const written = before !== null && before.label !== '' && before.label !== autoLabel(before.action);
     const label = changes.label ?? (written ? before.label : autoLabel(action));
-    profiles.edit((profile) => withMapping(profile, at, { ...changes, action, label }));
+    profiles.edit((profile) => withFollowingFace(profile, withMapping(profile, at, { ...changes, action, label }), at));
   }
 
   /** Puts an action on a control, on the first gesture that can do it. `false`: none can. */

@@ -3,9 +3,15 @@ import { planLabelClass } from '../../../../studio/app/components/studio-plan/st
 import StudioPlanSelectField from '../../../../studio/app/components/studio-plan/StudioPlanSelectField.vue';
 import { useStudioSessionStore } from '../../../../studio/app/store/studio-session.store';
 import { ACTIONS } from '../../application/commander-actions';
-import { missingMappings, withTarget } from '../../application/commander-profile-edits';
+import {
+  findMapping,
+  missingCameras,
+  missingMappings,
+  newAction,
+  withTarget,
+} from '../../application/commander-profile-edits';
 import { targetChoices } from '../../application/commander-targets';
-import type { CommanderMapping } from '../../models/commander-profile.domain';
+import type { CommanderAction } from '../../models/commander-profile.domain';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 
 /** Scenes, channels and sounds the profile points at that are not in this project, each with a new one to pick. */
@@ -14,19 +20,31 @@ const profiles = useCommanderProfileStore();
 const studio = useStudioSessionStore();
 
 const gone = computed(() => {
-  const byTarget = new Map<string, CommanderMapping[]>();
-  for (const mapping of profiles.draft ? missingMappings(profiles.draft, studio.project) : []) {
-    const key = `${ACTIONS[mapping.action.kind].target}/${mapping.action.targetId}`;
-    byTarget.set(key, [...(byTarget.get(key) ?? []), mapping]);
+  const { draft } = profiles;
+  const byTarget = new Map<string, { action: CommanderAction; labels: Set<string> }>();
+  const put = (action: CommanderAction, label: string) => {
+    const key = `${ACTIONS[action.kind].target}/${action.targetId}`;
+    const group = byTarget.get(key) ?? { action, labels: new Set() };
+    group.labels.add(label);
+    byTarget.set(key, group);
+  };
+  for (const { action, label } of draft ? missingMappings(draft, studio.project) : []) {
+    put(action, label || t(`commander.action.${action.kind}`));
   }
-  return [...byTarget].map(([key, mappings]) => {
-    const { action } = mappings[0]!;
+  for (const { control, page, label, sourceId } of draft ? missingCameras(draft, studio.project) : []) {
+    const at = { control, page };
+    const mapping =
+      draft && (findMapping(draft, { ...at, gesture: 'press' }) ?? findMapping(draft, { ...at, gesture: 'hold' }));
+    const name = label || mapping?.label || t('commander.control.key', { n: control.index + 1 });
+    put(newAction('camera-to-program', sourceId), name);
+  }
+  return [...byTarget].map(([key, { action, labels }]) => {
     return {
       key,
       action,
       label: t('commander.missing.item', {
         target: t(`commander.target.${ACTIONS[action.kind].target}`),
-        labels: mappings.map(({ label, action: { kind } }) => label || t(`commander.action.${kind}`)).join(', '),
+        labels: [...labels].join(', '),
       }),
       choices: targetChoices(action.kind, studio.project).map(({ id, name }) => ({ value: id, label: name })),
     };
