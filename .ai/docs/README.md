@@ -119,7 +119,7 @@ Node 22 and pnpm. `moonbase-core` must stand next to this repository (`../moonba
 
 To try Bridge features, start Bridge on the same computer (default `http://127.0.0.1:9473`, `PUBLIC_BRIDGE_URL`). Bridge accepts a page only from the origins it knows; its README describes `--origin`.
 
-**Contract version.** The types here are contract **1.21** (`BRIDGE_CONTRACT`), the same as Bridge `dev`. From 1.21 the Commander layer uses `mixer.set` and `GET /sources/{id}.jpg`, each only when Bridge advertises its feature. A higher minor version is compatible.
+**Contract version.** The types here are contract **1.22** (`BRIDGE_CONTRACT`). 1.22 adds `screen.pick` for Linux, used only when Bridge advertises `screen_pick`. From 1.21 the Commander layer uses `mixer.set` and `GET /sources/{id}.jpg`, each only when Bridge advertises its feature. A higher minor version is compatible.
 
 ## Deployment
 

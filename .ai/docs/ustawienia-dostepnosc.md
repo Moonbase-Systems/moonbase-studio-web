@@ -136,13 +136,12 @@ Sekcja Urządzenia w Opcjach pokazuje listę urządzeń Bridge. Wybór urządzen
 
 ### Ekran
 
-[STU-26](https://linear.app/moonbase-systems/issue/STU-26/fr-04-zrodla-na-programie), [STU-66](https://linear.app/moonbase-systems/issue/STU-66/linux-ekran-przez-portal-screencast-i-pipewire). `captureTarget` jest wskazówką w dokumencie. Konkretny ekran wybiera się z listy. `restoreToken` pomija dialog zgody przy kolejnej sesji na Linuxie.
+[STU-26](https://linear.app/moonbase-systems/issue/STU-26/fr-04-zrodla-na-programie), [STU-66](https://linear.app/moonbase-systems/issue/STU-66/linux-ekran-przez-portal-screencast-i-pipewire). `captureTarget` jest wskazówką w dokumencie. Na Windows ekran albo okno wybiera się z listy, a na Linuksie w oknie systemu (przycisk „Wybierz w systemie”). Token przywrócenia portalu trzyma Bridge, więc kolejna sesja na Linuksie nie pyta o zgodę. Nie ma go w dokumencie ani w opcjach.
 
-| Właściwość      | Typ   | Zakres                         | Domyślnie | Dostęp    | Wdrożenie                                                                       |
-| --------------- | ----- | ------------------------------ | --------- | --------- | ------------------------------------------------------------------------------- |
-| `captureTarget` | enum  | `display`, `window`            | `display` | Od razu   | Działa w inspektorze warstwy ekranu. Bridge przechwytuje ekran albo jedno okno. |
-| `displayId`     | tekst | ekran albo okno z listy Bridge | puste     | Po Bridge | Działa w inspektorze warstwy ekranu, z listy Bridge.                            |
-| `restoreToken`  | tekst | token portalu, tylko Linux     | pusty     | Po Bridge | Nieczynne. Bridge na Linuksie nie przechwytuje jeszcze ekranu.                  |
+| Właściwość      | Typ   | Zakres                   | Domyślnie | Dostęp    | Wdrożenie                                                                                       |
+| --------------- | ----- | ------------------------ | --------- | --------- | ----------------------------------------------------------------------------------------------- |
+| `captureTarget` | enum  | `display`, `window`      | `display` | Od razu   | Działa w inspektorze warstwy ekranu. Bridge przechwytuje ekran albo jedno okno.                 |
+| `displayId`     | tekst | ekran albo okno z Bridge | puste     | Po Bridge | Działa w inspektorze warstwy ekranu, z listy Bridge, a na Linuksie z okna systemu (`portal:…`). |
 
 ## 4. Sterowanie
 

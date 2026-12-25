@@ -184,3 +184,11 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 These numbers are our own choice, not a standard. The YouTube limits are from its help page. The Twitch "good" values come from third-party summaries; the source comment says so.
 
 **Rejected:** `navigator.connection` (not upload speed), a third-party speed test (sends data to someone else), a test broadcast to YouTube. **Not built:** a test of the real link (`provenVideoKbps` is in the input for it, always `null` today) and a choice of the graphics card.
+
+---
+
+## ADR-019: The portal restore token belongs to Bridge
+
+**Decision:** On Linux the document stores `displayId: "portal:<32 hex>"`. Bridge maps it to the restore token of the ScreenCast portal and keeps the newest token in its own folder. The disabled `restoreToken` option of Studio is removed.
+
+**Why:** A token works once and every start of a session returns a new one. In the document it would be stale after Bridge opened a source on its own, two sessions of one screen would fight for it, and Studio would have to write a value that only Bridge changes. A project opened on another computer asks for the screen to be picked again.
