@@ -5,6 +5,7 @@
  */
 import type { CaseResult } from './check-kit';
 import { composeCases } from './compose-cases';
+import { edgeCases } from './edge-cases';
 import { engineCases } from './engine-cases';
 import { neighborCases } from './neighbor-cases';
 import { goldenCases } from './per-pixel-cases';
@@ -13,6 +14,7 @@ const run = async (): Promise<CaseResult[]> => [
   ...(await goldenCases()),
   ...(await composeCases()),
   ...(await neighborCases()),
+  ...(await edgeCases()),
   ...(await engineCases()),
 ];
 

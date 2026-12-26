@@ -46,6 +46,8 @@ Inside `layers/studio/app/`, from the pure core outwards:
 | `config/`         | `keyboard-shortcuts.ts`                                                                                                                  |                                       |
 | `pages/dev/`      | Preview pages, for example `/dev/studio-plan?director=demo&log=demo` (director without Bridge)                                           |                                       |
 
+Element effects are Pixi filters in `infrastructure/pixi/effect-filters/` (`effect-plan.ts` decides what to draw, `effect-chain.ts` runs it in pipeline order); the formulas are in `moonbase-bridge/docs/element-effects.md`. Vitest cannot run them: `pnpm effects:check` does, in headless Chromium.
+
 Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-boundary.spec.ts`. `domain-isolation.spec.ts` guards the models.
 
 **The Commander layer.** `layers/commander/app/` has the same folders and may import from `layers/studio/`; Studio does not import from it. `app/pages/index.vue` joins the two through the slots of `StudioWorkspace`. Its view is the third one of the workspace (`workspaceView: 'controller'`).
@@ -114,6 +116,7 @@ Node 22 and pnpm. `moonbase-core` must stand next to this repository (`../moonba
 | `pnpm bridge:types`         | Generates `models/bridge/` from `../moonbase-bridge`. With `--check` it only checks the committed files (CI) |
 | `pnpm bridge:fixtures`      | Writes sample projects into the Bridge repository. Only after a change of the document format                |
 | `pnpm bridge:audio-goldens` | Golden files of the browser's audio effects for the Bridge tests                                             |
+| `pnpm effects:check`        | Draws the element effects with the real filters and compares pixels with the spec (`--verbose` per case)     |
 
 `docker-helper.sh dev|prod --up` runs the same in Docker.
 

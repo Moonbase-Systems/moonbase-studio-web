@@ -122,6 +122,70 @@ void main(void) {
 }
 `;
 
+export const COPY_FRAGMENT = `${HEADER}
+void main(void) {
+    finalColor = texture(uTexture, vTextureCoord);
+}
+`;
+
+/**
+ * Shadow at the bottom, then glow, then outline, then the layer, all source-over, then the element's
+ * opacity. The shadow and glow textures hold the layer blurred; only their alpha counts.
+ */
+export const EDGES_FRAGMENT = `${HEADER}
+uniform highp vec4 uInputPixel;
+uniform highp vec4 uInputClamp;
+uniform sampler2D uShadowTexture;
+uniform sampler2D uGlowTexture;
+
+// Color and opacity of each; opacity 0 is off.
+uniform vec4 uShadow;
+uniform vec4 uGlow;
+uniform vec4 uOutline;
+// Shadow offset in pixels, glow strength, outline width.
+uniform vec4 uAmount;
+uniform float uOpacity;
+
+// The alpha at uv, between texels; nothing outside the layer.
+float alphaAt(sampler2D source, vec2 uv) {
+    vec2 end = uInputClamp.zw + 0.5 * uInputPixel.zw;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, end))) {
+        return 0.0;
+    }
+    return texture(source, clamp(uv, uInputClamp.xy, uInputClamp.zw)).a;
+}
+
+vec4 over(vec4 top, vec4 under) {
+    return top + under * (1.0 - top.a);
+}
+
+void main(void) {
+    // One texel is one output pixel.
+    vec2 pixel = uInputPixel.zw;
+    vec4 color = vec4(0.0);
+    if (uShadow.a > 0.0) {
+        float s = alphaAt(uShadowTexture, vTextureCoord - uAmount.xy * pixel) * uShadow.a;
+        color = vec4(uShadow.rgb * s, s);
+    }
+    if (uGlow.a > 0.0) {
+        float g = clamp(alphaAt(uGlowTexture, vTextureCoord) * uAmount.z, 0.0, 1.0) * uGlow.a;
+        color = over(vec4(uGlow.rgb * g, g), color);
+    }
+    if (uOutline.a > 0.0) {
+        float most = 0.0;
+        for (int k = 0; k < 16; k++) {
+            float angle = 6.283185307179586 * float(k) / 16.0;
+            vec2 step = vec2(cos(angle), sin(angle)) * uAmount.w * pixel;
+            most = max(most, alphaAt(uTexture, vTextureCoord + step));
+            most = max(most, alphaAt(uTexture, vTextureCoord + 0.5 * step));
+        }
+        float o = most * uOutline.a;
+        color = over(vec4(uOutline.rgb * o, o), color);
+    }
+    finalColor = over(texture(uTexture, vTextureCoord), color) * uOpacity;
+}
+`;
+
 /**
  * The steps that need to know where a pixel is in the element box, then the element's opacity. The
  * mask texel is read premultiplied, so its coverage is red times alpha, as Pixi's alpha mask and

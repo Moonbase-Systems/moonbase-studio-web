@@ -25,6 +25,12 @@ export type GradePlan = {
   } | null;
 };
 
+export type ShadowPlan = { color: Rgb; opacity: number; offsetX: number; offsetY: number; sigma: number };
+export type GlowPlan = { color: Rgb; opacity: number; strength: number; sigma: number };
+export type OutlinePlan = { color: Rgb; opacity: number; width: number };
+/** The effects drawn under the layer, from its alpha. */
+export type EdgePlan = { shadow: ShadowPlan | null; glow: GlowPlan | null; outline: OutlinePlan | null };
+
 export type EffectPlan = {
   grade: GradePlan | null;
   sharpen: number | null;
@@ -36,12 +42,16 @@ export type EffectPlan = {
   /** Width of the soft edge in box pixels. */
   feather: number | null;
   mask: MaskEffect['parameters'] | null;
+  edges: EdgePlan | null;
   /** How far the layer grows on each side, in output pixels. */
   padding: number;
 };
 
 /** One filter of the chain, in the order it runs. */
-export type EffectStage = 'grade' | 'sharpen' | 'pixelate' | 'blur' | 'shade';
+export type EffectStage = 'grade' | 'sharpen' | 'pixelate' | 'blur' | 'shade' | 'edges';
+
+/** Sigma of a Gaussian per unit of Pixi `BlurFilter` strength (`BlurKernel::gaussian` in Program Output). */
+export const SIGMA_PER_STRENGTH = 1.29229;
 
 /** The mask that counts: the first enabled one in `alpha` mode. A `luminance` mask is passed over. */
 export const selectMask = (effects: readonly ElementEffect[]): MaskEffect | undefined =>
@@ -89,6 +99,46 @@ const colorPlan = (effects: readonly ElementEffect[]): GradePlan['color'] => {
   return { brightness, contrast, saturation, temperature, gamma, hue: hueRotationMatrix(hue) };
 };
 
+const shadowPlan = (effects: readonly ElementEffect[]): ShadowPlan | null => {
+  const parameters = parametersOf(effects, 'shadow');
+  const color = parameters && parseHexColor(parameters.color);
+  if (!parameters || !color || parameters.opacity === 0) {
+    return null;
+  }
+  const { opacity, offsetX, offsetY, blur } = parameters;
+  return { color, opacity, offsetX, offsetY, sigma: blur };
+};
+
+const glowPlan = (effects: readonly ElementEffect[]): GlowPlan | null => {
+  const parameters = parametersOf(effects, 'glow');
+  const color = parameters && parseHexColor(parameters.color);
+  if (!parameters || !color || parameters.opacity === 0 || parameters.strength === 0) {
+    return null;
+  }
+  const { opacity, strength, blur } = parameters;
+  return { color, opacity, strength, sigma: blur };
+};
+
+const outlinePlan = (effects: readonly ElementEffect[]): OutlinePlan | null => {
+  const parameters = parametersOf(effects, 'outline');
+  const color = parameters && parseHexColor(parameters.color);
+  if (!parameters || !color || parameters.opacity === 0 || parameters.width === 0) {
+    return null;
+  }
+  const { opacity, width } = parameters;
+  return { color, opacity, width };
+};
+
+/** How far the furthest edge effect reaches from the alpha it is drawn from. */
+const edgeReach = ({ shadow, glow, outline }: EdgePlan): number =>
+  Math.ceil(
+    Math.max(
+      shadow ? 2 * shadow.sigma + Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY)) : 0,
+      glow ? 2 * glow.sigma : 0,
+      outline?.width ?? 0,
+    ),
+  );
+
 /** `null` when the element is drawn as if it had no effects. */
 export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | null => {
   const chroma = chromaPlan(effects);
@@ -100,6 +150,10 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
   const pixelate = Math.round(parametersOf(effects, 'pixelate')?.size ?? 1);
   const vignette = parametersOf(effects, 'vignette');
   const feather = parametersOf(effects, 'feather')?.amount ?? 0;
+  const shadow = shadowPlan(effects);
+  const glow = glowPlan(effects);
+  const outline = outlinePlan(effects);
+  const edges = shadow || glow || outline ? { shadow, glow, outline } : null;
   const plan: EffectPlan = {
     grade: chroma || luma || color ? { chroma, luma, color } : null,
     sharpen: sharpen > 0 ? sharpen : null,
@@ -111,10 +165,13 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
     feather: feather > 0 ? feather : null,
     blur: radius > 0 ? radius : null,
     mask: selectMask(effects)?.parameters ?? null,
-    // Pixi's `BlurFilter` pads by twice its strength, cut to whole pixels.
-    padding: Math.floor(radius * 2),
+    edges,
+    // The blur feeds the edge effects, so the two add up. Pixi's `BlurFilter` pads by twice its
+    // strength, cut to whole pixels.
+    padding: Math.floor(radius * 2) + (edges ? edgeReach(edges) : 0),
   };
-  const steps = [plan.grade, plan.sharpen, plan.pixelate, plan.blur, plan.vignette, plan.feather, plan.mask];
+  const { padding: _, ...every } = plan;
+  const steps = Object.values(every);
   return steps.some((step) => step !== null) ? plan : null;
 };
 
@@ -133,6 +190,12 @@ export const planStages = (plan: EffectPlan): EffectStage[] => {
   if (plan.blur !== null) {
     stages.push('blur');
   }
-  stages.push('shade');
+  // Without edge effects the shade filter is last, and always there for the opacity and blend mode.
+  if (!plan.edges || plan.vignette || plan.feather !== null || plan.mask) {
+    stages.push('shade');
+  }
+  if (plan.edges) {
+    stages.push('edges');
+  }
   return stages;
 };

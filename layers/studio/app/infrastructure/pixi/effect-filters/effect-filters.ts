@@ -3,6 +3,7 @@
  * on a texture with one texel per output pixel.
  */
 import {
+  BlurFilter,
   type Bounds,
   defaultFilterVert,
   Filter,
@@ -10,13 +11,21 @@ import {
   GlProgram,
   type RenderSurface,
   Texture,
+  TexturePool,
   UniformGroup,
 } from 'pixi.js';
 
 import type { Affine } from './effect-geometry';
 import { textureOrigin } from './effect-geometry';
-import type { GradePlan } from './effect-plan';
-import { GRADE_FRAGMENT, PIXELATE_FRAGMENT, SHADE_FRAGMENT, SHARPEN_FRAGMENT } from './effect-shaders';
+import { type EdgePlan, type GradePlan, SIGMA_PER_STRENGTH } from './effect-plan';
+import {
+  COPY_FRAGMENT,
+  EDGES_FRAGMENT,
+  GRADE_FRAGMENT,
+  PIXELATE_FRAGMENT,
+  SHADE_FRAGMENT,
+  SHARPEN_FRAGMENT,
+} from './effect-shaders';
 
 const program = (name: string, fragment: string): GlProgram =>
   GlProgram.from({ name, vertex: defaultFilterVert, fragment, preferredFragmentPrecision: 'highp' });
@@ -41,6 +50,9 @@ const sharpenUniforms = () => new UniformGroup({ uStrength: float(0) });
 
 const pixelateUniforms = () => new UniformGroup({ uOrigin: vec(3), uSize: float(1) });
 
+const edgesUniforms = () =>
+  new UniformGroup({ uShadow: vec(4), uGlow: vec(4), uOutline: vec(4), uAmount: vec(4), uOpacity: float(1) });
+
 const shadeUniforms = () =>
   new UniformGroup({
     uOrigin: vec(3),
@@ -56,6 +68,7 @@ const shadeUniforms = () =>
 type GradeUniforms = ReturnType<typeof gradeUniforms>;
 type SharpenUniforms = ReturnType<typeof sharpenUniforms>;
 type PixelateUniforms = ReturnType<typeof pixelateUniforms>;
+type EdgesUniforms = ReturnType<typeof edgesUniforms>;
 type ShadeUniforms = ReturnType<typeof shadeUniforms>;
 
 export class GradeFilter extends Filter {
@@ -150,6 +163,81 @@ export class PixelateFilter extends PlacedFilter {
 
   protected placeAt(place: LayerPlace, bounds: Bounds): void {
     this.values.uniforms.uOrigin.set(originOf(place, bounds));
+  }
+}
+
+/**
+ * Shadow, glow and outline under the layer, then the element's opacity. The blurs of the shadow and
+ * the glow are Pixi's `BlurFilter` of the layer itself; the shader samples its alpha.
+ */
+export class EdgesFilter extends PlacedFilter {
+  private readonly values: EdgesUniforms;
+  private readonly shadowBlur = new BlurFilter();
+  private readonly glowBlur = new BlurFilter();
+  private readonly copy = new Filter({ glProgram: program('moonbase-copy', COPY_FRAGMENT), resources: {} });
+  private edges: EdgePlan = { shadow: null, glow: null, outline: null };
+
+  constructor() {
+    const values = edgesUniforms();
+    super({
+      glProgram: program('moonbase-edges', EDGES_FRAGMENT),
+      resources: { edgesUniforms: values, uShadowTexture: Texture.EMPTY.source, uGlowTexture: Texture.EMPTY.source },
+    });
+    this.values = values;
+  }
+
+  set opacity(value: number) {
+    this.values.uniforms.uOpacity = value;
+  }
+
+  set plan(edges: EdgePlan) {
+    this.edges = edges;
+    const { shadow, glow, outline } = edges;
+    const u = this.values.uniforms;
+    u.uShadow.set(shadow ? [...shadow.color, shadow.opacity] : [0, 0, 0, 0]);
+    u.uGlow.set(glow ? [...glow.color, glow.opacity] : [0, 0, 0, 0]);
+    u.uOutline.set(outline ? [...outline.color, outline.opacity] : [0, 0, 0, 0]);
+    u.uAmount.set([shadow?.offsetX ?? 0, shadow?.offsetY ?? 0, glow?.strength ?? 0, outline?.width ?? 0]);
+  }
+
+  /** `BlurFilter` strength is in screen pixels, so it follows the frame's scale. */
+  protected placeAt({ scale }: LayerPlace): void {
+    this.shadowBlur.strength = ((this.edges.shadow?.sigma ?? 0) / SIGMA_PER_STRENGTH) * scale;
+    this.glowBlur.strength = ((this.edges.glow?.sigma ?? 0) / SIGMA_PER_STRENGTH) * scale;
+  }
+
+  override apply(filterManager: FilterSystem, input: Texture, output: RenderSurface, clearMode: boolean): void {
+    if (this.place) {
+      this.placeAt(this.place);
+    }
+    const borrowed: Texture[] = [];
+    const blurred = (blur: BlurFilter): Texture => {
+      if (blur.strength === 0) {
+        return input;
+      }
+      // Pixi's blur passes back and forth through its input, so it gets a copy of the layer.
+      const scratch = TexturePool.getSameSizeTexture(input);
+      const target = TexturePool.getSameSizeTexture(input);
+      this.copy.apply(filterManager, input, scratch, true);
+      blur.apply(filterManager, scratch, target, true);
+      borrowed.push(scratch, target);
+      return target;
+    };
+    this.resources.uShadowTexture = (this.edges.shadow ? blurred(this.shadowBlur) : Texture.EMPTY).source;
+    this.resources.uGlowTexture = (this.edges.glow ? blurred(this.glowBlur) : Texture.EMPTY).source;
+    filterManager.applyFilter(this, input, output, clearMode);
+    this.resources.uShadowTexture = Texture.EMPTY.source;
+    this.resources.uGlowTexture = Texture.EMPTY.source;
+    for (const texture of borrowed) {
+      TexturePool.returnTexture(texture);
+    }
+  }
+
+  override destroy(): void {
+    this.shadowBlur.destroy();
+    this.glowBlur.destroy();
+    this.copy.destroy();
+    super.destroy();
   }
 }
 

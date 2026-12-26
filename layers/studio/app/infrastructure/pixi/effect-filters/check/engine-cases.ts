@@ -50,11 +50,20 @@ const reader = (canvas: HTMLCanvasElement, width: number, height: number) => {
   return (x: number, y: number) => [...context.getImageData(x, y, 1, 1).data];
 };
 
-/** Renders the scene and compares probes, given in output pixels, in the output and in the preview. */
+/** An image element whose picture covers the box, so it overflows it up and down. */
+const image = (id: string, asset: string, placed: Parameters<typeof transform>[0], effects: ElementEffect[]) =>
+  ({
+    ...shape(id, '#000000', placed, effects),
+    type: 'image',
+    sourceId: asset as SourceId,
+    settings: { fitMode: 'cover', cornerRadius: 0, maskSourceId: null, smoothing: true },
+  }) as unknown as SceneElement;
+
+/** Renders the scene (or the scenes, one after another, as edits of it) and compares probes, given in output pixels, in the output and in the preview. */
 export const engineCase = async (
   group: string,
   name: string,
-  scene: Scene,
+  scenes: Scene | Scene[],
   probes: readonly Probe[],
   { previewTolerance = 2, assets = {} as Record<string, string> } = {},
 ): Promise<CaseResult[]> => {
@@ -62,19 +71,22 @@ export const engineCase = async (
   host.style.cssText = `position:relative;width:${VIEWPORT.width}px;height:${VIEWPORT.height}px`;
   document.body.appendChild(host);
   const diagnostics: string[] = [];
+  const edits = Array.isArray(scenes) ? scenes : [scenes];
   const engine = createPixiCompositionEngine({
     getHost: () => host,
     getCompositionSize: () => COMPOSITION,
-    getRetainedSceneIds: () => [scene.id],
+    getRetainedSceneIds: () => [edits[0]!.id],
     resolveSourceAssetId: (sourceId) => (assets[sourceId] ? (sourceId as never) : null),
     resolveAssetUrl: (assetId) => assets[assetId] ?? null,
     resolveScreenStream: () => null,
     onDiagnostic: (error) => diagnostics.push(JSON.stringify(error)),
   });
   await engine.initialize(VIEWPORT);
-  await engine.render(scene);
-  // Mask pictures load after the first render.
-  await new Promise((done) => setTimeout(done, Object.keys(assets).length ? 300 : 50));
+  for (const edit of edits) {
+    await engine.render(edit);
+    // Mask pictures load after the render.
+    await new Promise((done) => setTimeout(done, Object.keys(assets).length ? 300 : 50));
+  }
 
   engine.setOutputCaptureActive(true);
   const output = reader(engine.getOutputCanvas()!, COMPOSITION.width, COMPOSITION.height);
@@ -195,6 +207,67 @@ export const engineCases = async (): Promise<CaseResult[]> => {
         [76, 90, gray(0)],
         [16, 16, [255, 0, 0, 255]],
       ],
+    )),
+    // Offsets and widths stay output pixels in the half-size preview; the body of the second
+    // element is outside the frame.
+    ...(await engineCase(
+      'engine',
+      'shadow and outline',
+      scene([
+        shape('a', '#ffffff', { x: 80, y: 40, width: 60, height: 40 }, [
+          effect('shadow', { color: '#ff0000', offsetX: 100, offsetY: 60, blur: 0, opacity: 1 }),
+        ]),
+        shape('b', '#ffffff', { x: -60, y: 120, width: 40, height: 40 }, [
+          effect('shadow', { color: '#00ff00', offsetX: 100, offsetY: 0, blur: 0, opacity: 1 }),
+        ]),
+        shape('c', '#ffffff', { x: 250, y: 10, width: 40, height: 40 }, [
+          effect('outline', { color: '#0000ff', width: 10, opacity: 1 }),
+        ]),
+      ]),
+      [
+        [110, 60, gray(255)],
+        [210, 120, [255, 0, 0, 255]],
+        [176, 96, gray(0)],
+        [60, 140, [0, 255, 0, 255]],
+        [86, 140, gray(0)],
+        [296, 30, [0, 0, 255, 255]],
+        [304, 30, gray(0)],
+      ],
+    )),
+    // The layer of a picture is its box, not the overflowing sprite.
+    ...(await engineCase(
+      'engine',
+      'image with an outline',
+      scene([image('a', 'white', box, [effect('outline', { color: '#0000ff', width: 8, opacity: 1 })])]),
+      [
+        [160, 90, gray(255)],
+        [160, 36, [0, 0, 255, 255]],
+        [160, 144, [0, 0, 255, 255]],
+        [160, 26, gray(0)],
+        [68, 90, gray(0)],
+      ],
+      { assets: { white: colorImage('#ffffff') } },
+    )),
+    ...(await engineCase(
+      'engine',
+      'another mask picture',
+      [
+        scene([shape('a', '#ffffff', box, [mask])]),
+        scene([shape('a', '#ffffff', box, [effect('mask', { sourceId: 'n', mode: 'alpha', inverted: false })])]),
+      ],
+      [[160, 90, gray(100)]],
+      { assets: { m: colorImage('#c80000'), n: colorImage('#640000') } },
+    )),
+    // Without effects again, the opacity is back on the element.
+    ...(await engineCase(
+      'engine',
+      'effects removed',
+      [
+        scene([shape('a', '#ffffff', box, [darker, mask], { opacity: 0.5 })]),
+        scene([shape('a', '#ffffff', box, [], { opacity: 0.5 })]),
+      ],
+      [[160, 90, gray(127.5)]],
+      { assets: { m: colorImage('#c80000') } },
     )),
   ];
 };

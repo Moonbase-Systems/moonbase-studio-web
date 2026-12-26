@@ -59,6 +59,41 @@ describe('planEffects', () => {
     expect(planEffects([blur(4.4)])?.padding).toBe(8);
   });
 
+  it('adds the paddings of a blur and of the furthest edge effect', () => {
+    const shadow = createDefaultEffect('shadow', 's');
+    const outline = createDefaultEffect('outline', 'o');
+    const effects = [
+      blur(4),
+      { ...shadow, parameters: { ...shadow.parameters, blur: 3, offsetX: -10, offsetY: 2 } },
+      { ...outline, parameters: { ...outline.parameters, width: 30 } },
+    ];
+
+    expect(planEffects(effects)?.padding).toBe(8 + 30);
+    expect(planEffects(effects.slice(0, 2))?.padding).toBe(8 + 16);
+    expect(planEffects([createDefaultEffect('glow', 'g')])?.padding).toBe(24);
+  });
+
+  it('drops an edge effect that would draw nothing', () => {
+    const shadow = createDefaultEffect('shadow', 's');
+    const glow = createDefaultEffect('glow', 'g');
+    const outline = createDefaultEffect('outline', 'o');
+
+    expect(
+      planEffects([
+        { ...shadow, parameters: { ...shadow.parameters, opacity: 0 } },
+        { ...glow, parameters: { ...glow.parameters, strength: 0 } },
+        { ...outline, parameters: { ...outline.parameters, color: 'red' } },
+      ]),
+    ).toBeNull();
+  });
+
+  it('leaves the opacity to the edge effects, the last filter', () => {
+    const shadow = createDefaultEffect('shadow', 's');
+
+    expect(planStages(planEffects([shadow])!)).toEqual(['edges']);
+    expect(planStages(planEffects([shadow, mask('m'), blur(1)])!)).toEqual(['blur', 'shade', 'edges']);
+  });
+
   it('runs in pipeline order whatever the order of the effects', () => {
     const effects = [mask('m'), blur(2), createDefaultLumaKeyEffect('luma')];
 
