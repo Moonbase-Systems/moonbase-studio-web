@@ -654,6 +654,17 @@
         "version": {
           "description": "Version of the package Bridge installs.",
           "type": "string"
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleVersions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The versions to choose from. Only for a package that has several. Added in 1.24."
         }
       },
       "required": [
@@ -1090,6 +1101,61 @@
       ],
       "type": "object"
     },
+    "ModuleNextVersion": {
+      "description": "The version a package moves to. Added in 1.24.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when `failed`."
+        },
+        "progress": {
+          "description": "0..1 while `downloading`, otherwise absent.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/NextVersionState",
+          "description": "Where it is."
+        },
+        "version": {
+          "description": "Its name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "state"
+      ],
+      "type": "object"
+    },
+    "ModuleNotice": {
+      "description": "Something the operator should know about a version. Added in 1.24.",
+      "properties": {
+        "code": {
+          "description": "Stable string, see [`module_notice`]. Studio builds the text.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version it is about.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "version"
+      ],
+      "type": "object"
+    },
     "ModuleState": {
       "description": "Where a package is.",
       "oneOf": [
@@ -1114,6 +1180,76 @@
           "type": "string"
         }
       ]
+    },
+    "ModuleVersion": {
+      "description": "One version of a package. Added in 1.24.",
+      "properties": {
+        "installed": {
+          "description": "Its files are on this machine.",
+          "type": "boolean"
+        },
+        "sizeBytes": {
+          "description": "Bytes Bridge downloads for it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "version": {
+          "description": "Its name, for example `158.0.7`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "sizeBytes",
+        "installed"
+      ],
+      "type": "object"
+    },
+    "ModuleVersions": {
+      "description": "The versions of a package, and how Bridge moves between them. Added in 1.24.",
+      "properties": {
+        "chosen": {
+          "description": "The version the operator chose, which turns updates off. `null`: Bridge updates by itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleNextVersion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The version Bridge moves to, while the package goes on with the one in `version`."
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleNotice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why Bridge uses another version than the operator or an update asked for."
+        },
+        "offered": {
+          "description": "What `director.modules.choose` takes, newest first. Never empty.",
+          "items": {
+            "$ref": "#/$defs/ModuleVersion"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "offered"
+      ],
+      "type": "object"
     },
     "MonitorState": {
       "description": "What the headphone monitor Bridge plays is doing.",
@@ -1178,6 +1314,26 @@
         "echoRisk"
       ],
       "type": "object"
+    },
+    "NextVersionState": {
+      "description": "Where the next version of a package is. Added in 1.24.",
+      "oneOf": [
+        {
+          "const": "downloading",
+          "description": "Bridge downloads and checks it.",
+          "type": "string"
+        },
+        {
+          "const": "waiting",
+          "description": "It is here. Bridge tries it and changes to it when nothing is streamed or recorded.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The download failed. `error` says why. Bridge tries again later.",
+          "type": "string"
+        }
+      ]
     },
     "OverlayVoiceEnded": {
       "description": "Body of `overlay.voice.ended`. Added in 1.6.",
@@ -2305,9 +2461,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.22",
+  "$id": "bridge-contract://server-frame/1.24",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.22.",
+  "description": "Frames Bridge sends to Studio. Contract 1.24.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",

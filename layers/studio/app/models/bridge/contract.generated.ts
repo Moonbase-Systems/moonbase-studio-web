@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 22 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 24 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.22.
+ * Commands Studio sends to Bridge. Contract 1.24.
  */
 export type ClientFrame =
   | {
@@ -118,6 +118,11 @@ export type ClientFrame =
       id: RequestId;
       payload: DirectorModulesInstall;
       type: "director.modules.install";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorModulesChoose;
+      type: "director.modules.choose";
     }
   | {
       id: RequestId;
@@ -389,6 +394,20 @@ export interface DirectorModulesInstall {
 }
 
 /**
+ * Body of `director.modules.choose`. Added in 1.24.
+ */
+export interface DirectorModulesChoose {
+  /**
+   * Id of a package with `versions`, see [`director_module`].
+   */
+  id: string;
+  /**
+   * One of `versions.offered`, or `null` for automatic updates.
+   */
+  version?: string | null;
+}
+
+/**
  * Body of `hotkeys.set`. The list replaces the stored one. Added in 1.19.
  */
 export interface HotkeysSet {
@@ -480,7 +499,7 @@ export interface ScreenPick {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.22.
+ * Frames Bridge sends to Studio. Contract 1.24.
  */
 export type ServerFrame =
   | {
@@ -651,6 +670,11 @@ export type SignalSubjectType = "person" | "camera";
  * Where a package is.
  */
 export type ModuleState = "missing" | "downloading" | "ready" | "failed";
+
+/**
+ * Where the next version of a package is. Added in 1.24.
+ */
+export type NextVersionState = "downloading" | "waiting" | "failed";
 
 /**
  * How a `screen.pick` ended.
@@ -1631,6 +1655,10 @@ export interface DirectorModule {
    * Version of the package Bridge installs.
    */
   version: string;
+  /**
+   * The versions to choose from. Only for a package that has several. Added in 1.24.
+   */
+  versions?: ModuleVersions | null;
 }
 
 /**
@@ -1645,6 +1673,79 @@ export interface ModuleError {
    * Log text. Not shown to the operator as-is.
    */
   message: string;
+}
+
+/**
+ * The versions of a package, and how Bridge moves between them. Added in 1.24.
+ */
+export interface ModuleVersions {
+  /**
+   * The version the operator chose, which turns updates off. `null`: Bridge updates by itself.
+   */
+  chosen?: string | null;
+  /**
+   * The version Bridge moves to, while the package goes on with the one in `version`.
+   */
+  next?: ModuleNextVersion | null;
+  /**
+   * Why Bridge uses another version than the operator or an update asked for.
+   */
+  notice?: ModuleNotice | null;
+  /**
+   * What `director.modules.choose` takes, newest first. Never empty.
+   */
+  offered: ModuleVersion[];
+}
+
+/**
+ * The version a package moves to. Added in 1.24.
+ */
+export interface ModuleNextVersion {
+  /**
+   * Set when `failed`.
+   */
+  error?: ModuleError | null;
+  /**
+   * 0..1 while `downloading`, otherwise absent.
+   */
+  progress?: number | null;
+  state: NextVersionState;
+  /**
+   * Its name.
+   */
+  version: string;
+}
+
+/**
+ * Something the operator should know about a version. Added in 1.24.
+ */
+export interface ModuleNotice {
+  /**
+   * Stable string, see [`module_notice`]. Studio builds the text.
+   */
+  code: string;
+  /**
+   * The version it is about.
+   */
+  version: string;
+}
+
+/**
+ * One version of a package. Added in 1.24.
+ */
+export interface ModuleVersion {
+  /**
+   * Its files are on this machine.
+   */
+  installed: boolean;
+  /**
+   * Bytes Bridge downloads for it.
+   */
+  sizeBytes: number;
+  /**
+   * Its name, for example `158.0.7`.
+   */
+  version: string;
 }
 
 /**
@@ -1716,7 +1817,7 @@ export interface ScreenPickedPayload {
 }
 
 /**
- * Body of GET /health. Contract 1.22.
+ * Body of GET /health. Contract 1.24.
  */
 export interface HealthResponse {
   /**
@@ -1735,7 +1836,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.22.
+ * Body of POST /assets/missing, request and response. Contract 1.24.
  */
 export interface AssetList {
   /**

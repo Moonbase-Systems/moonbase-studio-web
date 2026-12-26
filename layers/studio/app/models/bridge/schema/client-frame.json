@@ -92,6 +92,26 @@
         }
       ]
     },
+    "DirectorModulesChoose": {
+      "description": "Body of `director.modules.choose`. Added in 1.24.",
+      "properties": {
+        "id": {
+          "description": "Id of a package with `versions`, see [`director_module`].",
+          "type": "string"
+        },
+        "version": {
+          "description": "One of `versions.offered`, or `null` for automatic updates.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "DirectorModulesInstall": {
       "description": "Body of `director.modules.install`. Added in 1.16.",
       "properties": {
@@ -571,9 +591,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.22",
+  "$id": "bridge-contract://client-frame/1.24",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.22.",
+  "description": "Commands Studio sends to Bridge. Contract 1.24.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -1027,6 +1047,27 @@
         },
         "type": {
           "const": "director.modules.install",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Choose the version of a package, or automatic updates. For a package with `versions` only.\nAdded in 1.24.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/DirectorModulesChoose"
+        },
+        "type": {
+          "const": "director.modules.choose",
           "type": "string"
         }
       },

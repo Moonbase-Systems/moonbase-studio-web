@@ -25,9 +25,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://health/1.22",
+  "$id": "bridge-contract://health/1.24",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Body of GET /health. Contract 1.22.",
+  "description": "Body of GET /health. Contract 1.24.",
   "properties": {
     "arch": {
       "description": "`std::env::consts::ARCH`.",
