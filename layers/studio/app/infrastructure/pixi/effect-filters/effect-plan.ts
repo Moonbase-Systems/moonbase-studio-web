@@ -27,15 +27,21 @@ export type GradePlan = {
 
 export type EffectPlan = {
   grade: GradePlan | null;
+  sharpen: number | null;
+  /** Side of a block in whole output pixels, at least 2. */
+  pixelate: number | null;
   /** `BlurFilter` strength in output pixels. */
   blur: number | null;
+  vignette: { strength: number; size: number; softness: number } | null;
+  /** Width of the soft edge in box pixels. */
+  feather: number | null;
   mask: MaskEffect['parameters'] | null;
   /** How far the layer grows on each side, in output pixels. */
   padding: number;
 };
 
 /** One filter of the chain, in the order it runs. */
-export type EffectStage = 'grade' | 'blur' | 'shade';
+export type EffectStage = 'grade' | 'sharpen' | 'pixelate' | 'blur' | 'shade';
 
 /** The mask that counts: the first enabled one in `alpha` mode. A `luminance` mask is passed over. */
 export const selectMask = (effects: readonly ElementEffect[]): MaskEffect | undefined =>
@@ -89,14 +95,27 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
   const luma = lumaPlan(effects);
   const color = colorPlan(effects);
   const radius = parametersOf(effects, 'blur')?.radius ?? 0;
+  const sharpen = parametersOf(effects, 'sharpen')?.strength ?? 0;
+  // A block of one pixel is the pixel.
+  const pixelate = Math.round(parametersOf(effects, 'pixelate')?.size ?? 1);
+  const vignette = parametersOf(effects, 'vignette');
+  const feather = parametersOf(effects, 'feather')?.amount ?? 0;
   const plan: EffectPlan = {
     grade: chroma || luma || color ? { chroma, luma, color } : null,
+    sharpen: sharpen > 0 ? sharpen : null,
+    pixelate: pixelate > 1 ? pixelate : null,
+    vignette:
+      vignette && vignette.strength > 0
+        ? { strength: vignette.strength, size: vignette.size, softness: vignette.softness }
+        : null,
+    feather: feather > 0 ? feather : null,
     blur: radius > 0 ? radius : null,
     mask: selectMask(effects)?.parameters ?? null,
     // Pixi's `BlurFilter` pads by twice its strength, cut to whole pixels.
     padding: Math.floor(radius * 2),
   };
-  return plan.grade || plan.blur || plan.mask ? plan : null;
+  const steps = [plan.grade, plan.sharpen, plan.pixelate, plan.blur, plan.vignette, plan.feather, plan.mask];
+  return steps.some((step) => step !== null) ? plan : null;
 };
 
 /** The filters a plan needs. The last one also applies the element's opacity and blend mode. */
@@ -104,6 +123,12 @@ export const planStages = (plan: EffectPlan): EffectStage[] => {
   const stages: EffectStage[] = [];
   if (plan.grade) {
     stages.push('grade');
+  }
+  if (plan.sharpen !== null) {
+    stages.push('sharpen');
+  }
+  if (plan.pixelate !== null) {
+    stages.push('pixelate');
   }
   if (plan.blur !== null) {
     stages.push('blur');

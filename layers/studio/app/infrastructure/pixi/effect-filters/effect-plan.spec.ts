@@ -66,6 +66,28 @@ describe('planEffects', () => {
     expect(planStages(planEffects([...effects].reverse())!)).toEqual(['grade', 'blur', 'shade']);
   });
 
+  it('puts every step of the pipeline in its place', () => {
+    const effects = (['feather', 'vignette', 'blur', 'pixelate', 'sharpen'] as const).map((type) =>
+      createDefaultEffect(type, type),
+    );
+    const plan = planEffects([...effects, createDefaultLumaKeyEffect('luma')])!;
+
+    expect(planStages(plan)).toEqual(['grade', 'sharpen', 'pixelate', 'blur', 'shade']);
+    expect(plan.feather).toBe(24);
+    expect(plan.vignette).toEqual({ strength: 0.5, size: 0.5, softness: 0.5 });
+  });
+
+  it('rounds the pixelate block and drops one of a single pixel', () => {
+    const pixelate = (size: number): ElementEffect => ({
+      ...createDefaultEffect('pixelate', 'p'),
+      parameters: { size },
+    });
+
+    expect(planEffects([pixelate(7.5)])?.pixelate).toBe(8);
+    expect(planEffects([pixelate(1.4)])).toBeNull();
+    expect(planEffects([pixelate(1000)])?.pixelate).toBe(256);
+  });
+
   it('keeps a last filter for the opacity and blend mode', () => {
     expect(planStages(planEffects([blur(2)])!)).toEqual(['blur', 'shade']);
   });

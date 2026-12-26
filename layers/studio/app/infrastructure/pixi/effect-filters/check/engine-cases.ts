@@ -56,7 +56,7 @@ export const engineCase = async (
   name: string,
   scene: Scene,
   probes: readonly Probe[],
-  { tolerance = 2, assets = {} as Record<string, string> } = {},
+  { previewTolerance = 2, assets = {} as Record<string, string> } = {},
 ): Promise<CaseResult[]> => {
   const host = document.createElement('div');
   host.style.cssText = `position:relative;width:${VIEWPORT.width}px;height:${VIEWPORT.height}px`;
@@ -89,6 +89,7 @@ export const engineCase = async (
   ];
   const results = targets.map(([target, read]) => {
     const { error, detail } = worst(read, probes);
+    const tolerance = target === 'preview' ? previewTolerance : 2;
     return { group, name: `${name}, ${target}`, error, tolerance, detail: [detail, ...diagnostics].join('; ') };
   });
   await engine.dispose();
@@ -115,6 +116,8 @@ export const colorImage = (color: string): string => {
 };
 
 export const gray = (value: number) => [value, value, value, 255];
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export const engineCases = async (): Promise<CaseResult[]> => {
   const box = { x: 80, y: 40, width: 160, height: 100 };
@@ -164,6 +167,34 @@ export const engineCases = async (): Promise<CaseResult[]> => {
         [206, 90, gray(0)],
       ],
       { assets: { m: colorImage('#c80000') } },
+    )),
+    // The preview is at half size: the soft edge is still 40 output pixels wide.
+    ...(await engineCase(
+      'engine',
+      'feather',
+      scene([shape('a', '#ffffff', box, [effect('feather', { amount: 40 })])]),
+      [
+        [160, 90, gray(255)],
+        // 21 of 40 pixels in from the left edge.
+        [101, 91, gray(255 * smooth(21.5 / 40))],
+      ],
+      // The preview shows the mean of two output pixels each way.
+      { previewTolerance: 6 },
+    )),
+    // Blocks of 32 start at the frame's corner: the box is white, the background black.
+    ...(await engineCase(
+      'engine',
+      'pixelate',
+      scene([
+        shape('a', '#ffffff', box, [effect('pixelate', { size: 32 })]),
+        shape('b', '#ff0000', { x: 0, y: 0, width: 32, height: 32 }, [effect('pixelate', { size: 32 })]),
+      ]),
+      [
+        [84, 44, gray(255)],
+        [236, 136, gray(255)],
+        [76, 90, gray(0)],
+        [16, 16, [255, 0, 0, 255]],
+      ],
     )),
   ];
 };

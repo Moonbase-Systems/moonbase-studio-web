@@ -7,7 +7,7 @@
  */
 import { type BLEND_MODES, BlurFilter, type Container, type Filter, Rectangle, type Texture } from 'pixi.js';
 
-import { GradeFilter, ShadeFilter } from './effect-filters';
+import { GradeFilter, type LayerPlace, PixelateFilter, ShadeFilter, SharpenFilter } from './effect-filters';
 import { type Affine, type Box, compose, IDENTITY, intersect, invert, screenPadding } from './effect-geometry';
 import { type EffectPlan, type EffectStage, planStages } from './effect-plan';
 
@@ -35,6 +35,8 @@ const transformTo = (frame: Container, content: Container): Affine => {
 
 export class EffectChain {
   private grade: GradeFilter | null = null;
+  private sharpen: SharpenFilter | null = null;
+  private pixelate: PixelateFilter | null = null;
   private blur: BlurFilter | null = null;
   private shade: ShadeFilter | null = null;
   private stages: EffectStage[] = [];
@@ -51,6 +53,8 @@ export class EffectChain {
     const filters = stages.map((stage) => this.filterFor(stage, plan));
 
     this.shade!.opacity = state.opacity;
+    this.shade!.vignette = plan.vignette;
+    this.shade!.feather = plan.feather ?? 0;
     this.shade!.setMask(plan.mask ? state.mask : null, plan.mask?.inverted ?? false);
     filters.forEach((filter, index) => {
       filter.blendMode = index === filters.length - 1 ? state.blendMode : 'normal';
@@ -75,6 +79,16 @@ export class EffectChain {
         this.grade.plan = plan.grade!;
         return this.grade;
       }
+      case 'sharpen': {
+        this.sharpen ??= new SharpenFilter();
+        this.sharpen.strength = plan.sharpen!;
+        return this.sharpen;
+      }
+      case 'pixelate': {
+        this.pixelate ??= new PixelateFilter();
+        this.pixelate.size = plan.pixelate!;
+        return this.pixelate;
+      }
       case 'blur': {
         this.blur ??= new BlurFilter();
         return this.blur;
@@ -86,8 +100,12 @@ export class EffectChain {
     }
   }
 
+  private byStage(): Record<EffectStage, Filter | null> {
+    return { grade: this.grade, sharpen: this.sharpen, pixelate: this.pixelate, blur: this.blur, shade: this.shade };
+  }
+
   private get filters(): Filter[] {
-    const byStage = { grade: this.grade, blur: this.blur, shade: this.shade };
+    const byStage = this.byStage();
     return this.stages.map((stage) => byStage[stage]!);
   }
 
@@ -112,7 +130,7 @@ export class EffectChain {
     });
 
     const toFrame = transformTo(frame, this.content);
-    this.shade!.place = {
+    const place: LayerPlace = {
       frameX: frame.position.x,
       frameY: frame.position.y,
       scale,
@@ -120,6 +138,10 @@ export class EffectChain {
       boxWidth: state.box.width,
       boxHeight: state.box.height,
     };
+    this.shade!.place = place;
+    if (this.pixelate) {
+      this.pixelate.place = place;
+    }
     this.content.filterArea = this.layerArea(state.box, state.clippedToBox && !cropping) as Rectangle;
   }
 
@@ -138,10 +160,12 @@ export class EffectChain {
       this.content.filters = null;
       this.content.filterArea = undefined as unknown as Rectangle;
     }
-    for (const filter of [this.grade, this.blur, this.shade]) {
+    for (const filter of Object.values(this.byStage())) {
       filter?.destroy();
     }
     this.grade = null;
+    this.sharpen = null;
+    this.pixelate = null;
     this.blur = null;
     this.shade = null;
     this.stages = [];

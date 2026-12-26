@@ -82,6 +82,46 @@ void main(void) {
 }
 `;
 
+/** Unsharp mask over the four direct neighbors, clamped to the layer edge, on premultiplied texels. */
+export const SHARPEN_FRAGMENT = `${HEADER}
+uniform highp vec4 uInputPixel;
+uniform highp vec4 uInputClamp;
+uniform float uStrength;
+
+vec4 tap(vec2 uv) {
+    return texture(uTexture, clamp(uv, uInputClamp.xy, uInputClamp.zw));
+}
+
+void main(void) {
+    vec4 p = tap(vTextureCoord);
+    vec2 dx = vec2(uInputPixel.z, 0.0);
+    vec2 dy = vec2(0.0, uInputPixel.w);
+    vec3 around = tap(vTextureCoord - dy).rgb + tap(vTextureCoord + dy).rgb + tap(vTextureCoord + dx).rgb +
+        tap(vTextureCoord - dx).rgb;
+    vec3 rgb = p.rgb + uStrength * (4.0 * p.rgb - around);
+    finalColor = vec4(clamp(rgb, vec3(0.0), vec3(p.a)), p.a);
+}
+`;
+
+/** Blocks start at the top left corner of the output frame. Each takes the texel under its center. */
+export const PIXELATE_FRAGMENT = `${HEADER}
+uniform highp vec4 uInputSize;
+uniform highp vec4 uInputPixel;
+uniform highp vec4 uInputClamp;
+// Output pixel at the texture's top left corner, output pixels per screen pixel.
+uniform vec3 uOrigin;
+uniform float uSize;
+
+void main(void) {
+    vec2 at = uOrigin.xy + vTextureCoord * uInputSize.xy * uOrigin.z;
+    // The block's output pixel, then the texel under its center.
+    vec2 pixel = floor((floor(at / uSize) + 0.5) * uSize);
+    vec2 uv = (pixel + 0.5 - uOrigin.xy) / uOrigin.z * uInputSize.zw;
+    ivec2 last = ivec2(floor(uInputClamp.zw * uInputPixel.xy));
+    finalColor = texelFetch(uTexture, clamp(ivec2(floor(uv * uInputPixel.xy)), ivec2(0), last), 0);
+}
+`;
+
 /**
  * The steps that need to know where a pixel is in the element box, then the element's opacity. The
  * mask texel is read premultiplied, so its coverage is red times alpha, as Pixi's alpha mask and
@@ -97,15 +137,31 @@ uniform vec3 uOrigin;
 uniform vec3 uRowX;
 uniform vec3 uRowY;
 uniform vec2 uBox;
+// Vignette strength (0 off), size and softness.
+uniform vec3 uVignette;
+// Width of the soft edge in box pixels, 0 off.
+uniform float uFeather;
 // Mask on, mask inverted.
 uniform vec2 uMask;
 uniform float uOpacity;
-
+${RAMP}
 void main(void) {
     vec4 texel = texture(uTexture, vTextureCoord);
     vec3 at = vec3(uOrigin.xy + vTextureCoord * uInputSize.xy * uOrigin.z, 1.0);
     vec2 q = vec2(dot(uRowX, at), dot(uRowY, at));
     vec2 uv = q / uBox;
+
+    if (uVignette.x > 0.0) {
+        // 0 in the center, 1 in a corner.
+        float d = length((uv - 0.5) * 2.0) / sqrt(2.0);
+        float edge = 1.0 - uVignette.y;
+        texel.rgb *= 1.0 - uVignette.x * ramp(edge, edge + max(uVignette.z, 0.001), d);
+    }
+
+    if (uFeather > 0.0) {
+        vec2 toEdge = min(q, uBox - q);
+        texel *= ramp(0.0, uFeather, min(toEdge.x, toEdge.y));
+    }
 
     if (uMask.x != 0.0) {
         bool inside = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
