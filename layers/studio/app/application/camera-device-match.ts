@@ -20,8 +20,12 @@ const USB_ID_SUFFIX = /\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i;
 export const normalizeCameraLabel = (label: string): string =>
   label.replace(USB_ID_SUFFIX, '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** A Bridge camera id: a Media Foundation symbolic link (`\\?\…`) or a V4L2 path (`/dev/…`). Never matched by name. */
-export const isBridgeCameraId = (id: string): boolean => id.startsWith('\\\\?\\') || id.startsWith('/dev/');
+/**
+ * A Bridge camera id: a Media Foundation symbolic link (`\\?\…`), a V4L2 path (`/dev/…`) or a camera
+ * of a simulated studio (`sim:…`). Never matched by name.
+ */
+export const isBridgeCameraId = (id: string): boolean =>
+  id.startsWith('\\\\?\\') || id.startsWith('/dev/') || id.startsWith('sim:');
 
 /** One match attempt per source and browser id. */
 export const cameraMatchKey = (sourceId: SourceId, deviceId: string): string => `${sourceId}\u0000${deviceId}`;

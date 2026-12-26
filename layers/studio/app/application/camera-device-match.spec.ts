@@ -34,6 +34,7 @@ describe('camera device match', () => {
   it('recognizes Bridge ids', () => {
     expect(isBridgeCameraId(MF_ID)).toBe(true);
     expect(isBridgeCameraId('/dev/v4l/by-id/usb-046d_C270-video-index0')).toBe(true);
+    expect(isBridgeCameraId('sim:kamery/zblizenie-1.mp4')).toBe(true);
     expect(isBridgeCameraId(BROWSER_ID)).toBe(false);
   });
 
