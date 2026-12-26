@@ -1,5 +1,6 @@
 export * from './asset-commands';
 export * from './audio-effect-commands';
+export * from './element-effect-preset-commands';
 export * from './group-commands';
 export * from './history-commands';
 export * from './layer-commands';

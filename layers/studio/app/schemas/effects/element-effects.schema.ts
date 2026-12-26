@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { ELEMENT_EFFECT_PRESET_FORMAT_VERSION } from '../../models/effects/effect-preset.domain';
+
 const idSchema = z.string().min(1);
 
 const elementEffectBaseFields = {
@@ -172,3 +174,27 @@ export const elementEffectSchema = z.discriminatedUnion('type', [
   featherEffectSchema,
   glowEffectSchema,
 ]);
+
+/** An effect of a preset: no id, and neither mask nor LUT. */
+export const elementEffectTemplateSchema = z.discriminatedUnion('type', [
+  backdropBlurEffectSchema.omit({ id: true }),
+  chromaKeyEffectSchema.omit({ id: true }),
+  lumaKeyEffectSchema.omit({ id: true }),
+  colorCorrectionEffectSchema.omit({ id: true }),
+  duotoneEffectSchema.omit({ id: true }),
+  sharpenEffectSchema.omit({ id: true }),
+  pixelateEffectSchema.omit({ id: true }),
+  blurEffectSchema.omit({ id: true }),
+  vignetteEffectSchema.omit({ id: true }),
+  featherEffectSchema.omit({ id: true }),
+  shadowEffectSchema.omit({ id: true }),
+  glowEffectSchema.omit({ id: true }),
+  outlineEffectSchema.omit({ id: true }),
+]);
+
+export const elementEffectPresetSchema = z.object({
+  id: idSchema,
+  formatVersion: z.literal(ELEMENT_EFFECT_PRESET_FORMAT_VERSION),
+  name: z.string().trim().min(1).max(128),
+  effects: z.array(elementEffectTemplateSchema),
+});
