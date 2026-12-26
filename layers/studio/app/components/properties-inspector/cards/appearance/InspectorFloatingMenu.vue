@@ -9,6 +9,8 @@ const props = defineProps<{
   /** Panel width in CSS pixels. Without it the panel is as wide as the anchor. */
   width?: number;
   label: string;
+  /** Tab moves between the controls of the panel. Without it Tab closes a plain list of choices. */
+  keepOnTab?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -39,13 +41,21 @@ function place() {
   };
 }
 
+/** A panel whose content grows may no longer fit where it opened. */
+let resize: ResizeObserver | null = null;
+
 onMounted(async () => {
   place();
+  if (panel.value) {
+    resize = new ResizeObserver(place);
+    resize.observe(panel.value);
+  }
   await nextTick();
   panel.value?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 });
 
 onBeforeUnmount(() => {
+  resize?.disconnect();
   if (panel.value?.contains(document.activeElement)) {
     props.anchor.focus({ preventScroll: true });
   }
@@ -87,7 +97,7 @@ onBeforeUnmount(() => {
       :aria-label="label"
       :class="cn(inspectorMenuPanelClass, 'overflow-y-auto')"
       :style="style"
-      @keydown.tab="emit('close')"
+      @keydown.tab="!keepOnTab && emit('close')"
     >
       <slot />
     </div>

@@ -36,6 +36,7 @@ import {
 } from '../inspector-control-classes';
 import { appearanceGridClass, scrubHandlePressed } from './appearance/appearance-controls';
 import EffectParameters from './appearance/EffectParameters.vue';
+import EffectPresetsMenu from './appearance/EffectPresetsMenu.vue';
 import EffectRow from './appearance/EffectRow.vue';
 import InspectorFloatingMenu from './appearance/InspectorFloatingMenu.vue';
 
@@ -107,6 +108,7 @@ const menuGroups = computed(() =>
 
 const expanded = ref(new Set<string>());
 const addAnchor = ref<HTMLElement | null>(null);
+const presetsAnchor = ref<HTMLElement | null>(null);
 const rowMenu = ref<{ id: string; anchor: HTMLElement } | null>(null);
 
 function commitEffects(next: ElementEffect[]): boolean {
@@ -160,6 +162,10 @@ function toggleExpanded(id: string) {
   if (!expanded.value.delete(id)) {
     expanded.value.add(id);
   }
+}
+
+function togglePresetsMenu(event: MouseEvent) {
+  presetsAnchor.value = presetsAnchor.value ? null : (event.currentTarget as HTMLElement);
 }
 
 function toggleAddMenu(event: MouseEvent) {
@@ -248,8 +254,17 @@ function remove() {
       class="border-line mt-md pt-sm gap-xxxx-sm flex w-full min-w-0 flex-col border-t"
       :aria-label="t('studio.properties.appearance.effects')"
     >
-      <div class="gap-xxx-sm mb-tiny flex items-center justify-between">
-        <span :class="inspectorLabelClass">{{ t('studio.properties.appearance.effects') }}</span>
+      <div class="gap-xxx-sm mb-tiny flex items-center justify-end">
+        <span :class="cn(inspectorLabelClass, 'mr-auto')">{{ t('studio.properties.appearance.effects') }}</span>
+        <button
+          type="button"
+          :class="cn(inspectorToggleClass(false), 'gap-xxx-sm')"
+          :aria-expanded="presetsAnchor !== null"
+          @click="togglePresetsMenu"
+        >
+          {{ t('studio.properties.appearance.presetsButton') }}
+          <span :class="cn(inspectorChevronClass, presetsAnchor && 'rotate-90')">&gt;</span>
+        </button>
         <button
           type="button"
           :class="cn(inspectorToggleClass(true), 'gap-xxxx-sm')"
@@ -302,6 +317,15 @@ function remove() {
         />
       </EffectRow>
     </section>
+
+    <EffectPresetsMenu
+      v-if="presetsAnchor"
+      :scene-id="sceneId"
+      :element="element"
+      :anchor="presetsAnchor"
+      @applied="lut.clearError()"
+      @close="presetsAnchor = null"
+    />
 
     <InspectorFloatingMenu
       v-if="addAnchor"
