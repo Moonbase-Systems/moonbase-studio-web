@@ -1,52 +1,152 @@
-import type { BlurEffect } from './blur-effect.domain';
-import type { ChromaKeyEffect } from './chroma-key-effect.domain';
-import type { ColorCorrectionEffect } from './color-correction-effect.domain';
-import type { MaskEffect } from './mask-effect.domain';
-import type { OutlineEffect } from './outline-effect.domain';
-import type { ShadowEffect } from './shadow-effect.domain';
-import type { SharpenEffect } from './sharpen-effect.domain';
+import type { Capabilities } from '../bridge/contract.generated';
+import type { SourceId } from '../ids.domain';
+import { type BlurEffect, createDefaultBlurEffect } from './blur-effect.domain';
+import { type ChromaKeyEffect, createDefaultChromaKeyEffect } from './chroma-key-effect.domain';
+import { type ColorCorrectionEffect, createDefaultColorCorrectionEffect } from './color-correction-effect.domain';
+import { createDefaultFeatherEffect, type FeatherEffect } from './feather-effect.domain';
+import { createDefaultGlowEffect, type GlowEffect } from './glow-effect.domain';
+import { createDefaultLumaKeyEffect, type LumaKeyEffect } from './luma-key-effect.domain';
+import { createDefaultMaskEffect, type MaskEffect } from './mask-effect.domain';
+import { createDefaultOutlineEffect, type OutlineEffect } from './outline-effect.domain';
+import { createDefaultPixelateEffect, type PixelateEffect } from './pixelate-effect.domain';
+import { createDefaultShadowEffect, type ShadowEffect } from './shadow-effect.domain';
+import { createDefaultSharpenEffect, type SharpenEffect } from './sharpen-effect.domain';
+import { createDefaultVignetteEffect, type VignetteEffect } from './vignette-effect.domain';
 
 export type ElementEffect =
   | ChromaKeyEffect
+  | LumaKeyEffect
   | ColorCorrectionEffect
-  | BlurEffect
   | SharpenEffect
+  | PixelateEffect
+  | BlurEffect
+  | VignetteEffect
+  | FeatherEffect
   | MaskEffect
   | ShadowEffect
+  | GlowEffect
   | OutlineEffect;
 
 export type ElementEffectType = ElementEffect['type'];
+
+export type ElementEffectOfType<T extends ElementEffectType> = Extract<ElementEffect, { type: T }>;
 
 export * from './blur-effect.domain';
 export * from './chroma-key-effect.domain';
 export * from './color-correction-effect.domain';
 export * from './effect-base.domain';
+export * from './feather-effect.domain';
+export * from './glow-effect.domain';
+export * from './luma-key-effect.domain';
 export * from './mask-effect.domain';
 export * from './outline-effect.domain';
+export * from './pixelate-effect.domain';
 export * from './shadow-effect.domain';
 export * from './sharpen-effect.domain';
+export * from './vignette-effect.domain';
 
-/** Blur and a straight alpha mask are drawn. Every other effect stays editable and is marked inactive. */
-export const effectPlayback = (effect: ElementEffect): 'live' | 'inactive' => {
-  if (!effect.enabled) {
-    return 'inactive';
-  }
-  if (effect.type === 'blur') {
-    return 'live';
-  }
-  if (effect.type === 'mask' && effect.parameters.mode === 'alpha' && effect.parameters.inverted === false) {
-    return 'live';
-  }
-  return 'inactive';
+/** The order both renderers apply effects in, whatever the order in `effects[]`. */
+export const EFFECT_PIPELINE_ORDER: readonly ElementEffectType[] = [
+  'chroma-key',
+  'luma-key',
+  'color-correction',
+  'sharpen',
+  'pixelate',
+  'blur',
+  'vignette',
+  'feather',
+  'mask',
+  'shadow',
+  'glow',
+  'outline',
+];
+
+const defaultEffectFactories: {
+  [T in Exclude<ElementEffectType, 'mask'>]: (id: string) => ElementEffectOfType<T>;
+} = {
+  'chroma-key': createDefaultChromaKeyEffect,
+  'luma-key': createDefaultLumaKeyEffect,
+  'color-correction': createDefaultColorCorrectionEffect,
+  sharpen: createDefaultSharpenEffect,
+  pixelate: createDefaultPixelateEffect,
+  blur: createDefaultBlurEffect,
+  vignette: createDefaultVignetteEffect,
+  feather: createDefaultFeatherEffect,
+  shadow: createDefaultShadowEffect,
+  glow: createDefaultGlowEffect,
+  outline: createDefaultOutlineEffect,
 };
 
-/** Effect types allowed per scene element type (empty = none). */
+export function createDefaultEffect(type: 'mask', id: string, sourceId: SourceId): MaskEffect;
+export function createDefaultEffect<T extends Exclude<ElementEffectType, 'mask'>>(
+  type: T,
+  id: string,
+): ElementEffectOfType<T>;
+export function createDefaultEffect(type: ElementEffectType, id: string, sourceId?: SourceId): ElementEffect {
+  if (type === 'mask') {
+    return createDefaultMaskEffect(id, sourceId!);
+  }
+  return defaultEffectFactories[type](id);
+}
+
+/** The effect of a type that counts: the first enabled one. */
+export const liveEffect = <T extends ElementEffectType>(
+  effects: readonly ElementEffect[],
+  type: T,
+): ElementEffectOfType<T> | undefined =>
+  effects.find((effect): effect is ElementEffectOfType<T> => effect.type === type && effect.enabled);
+
+/** A new array in pipeline order. Effects of one type keep their order. */
+export const sortEffectsByPipeline = (effects: readonly ElementEffect[]): ElementEffect[] =>
+  [...effects].sort((a, b) => EFFECT_PIPELINE_ORDER.indexOf(a.type) - EFFECT_PIPELINE_ORDER.indexOf(b.type));
+
+/**
+ * What a connected Bridge without `capabilities.effects` draws: blur and a mask that is not inverted.
+ * `effectState` knows such a Bridge by this very array, so pass it on, do not copy it.
+ */
+export const LEGACY_BRIDGE_EFFECTS: readonly string[] = Object.freeze(['blur', 'mask']);
+
+/** The effect types a connected Bridge draws, from `capabilities` of its `bridge.hello`. */
+export const bridgeDrawnEffects = (capabilities: Pick<Capabilities, 'effects'>): readonly string[] =>
+  capabilities.effects ?? LEGACY_BRIDGE_EFFECTS;
+
+export type ElementEffectState = 'drawn' | 'preview-only' | 'not-drawn' | 'disabled';
+
+/** Whether the Pixi preview draws the effect. */
+export const pixiDrawsEffect = (effect: ElementEffect): boolean =>
+  effect.enabled && !(effect.type === 'mask' && effect.parameters.mode === 'luminance');
+
+/** `bridgeEffects` is `null` while no Bridge is connected. */
+export const effectState = (effect: ElementEffect, bridgeEffects: readonly string[] | null): ElementEffectState => {
+  if (!effect.enabled) {
+    return 'disabled';
+  }
+  if (!pixiDrawsEffect(effect)) {
+    return 'not-drawn';
+  }
+  if (bridgeEffects === null) {
+    return 'drawn';
+  }
+  const invertedOnLegacy =
+    bridgeEffects === LEGACY_BRIDGE_EFFECTS && effect.type === 'mask' && effect.parameters.inverted;
+  return bridgeEffects.includes(effect.type) && !invertedOnLegacy ? 'drawn' : 'preview-only';
+};
+
+/** Effect types allowed per scene element type (empty = none), in pipeline order. */
 export const allowedEffectTypesForElement = (elementType: string): ElementEffectType[] => {
   if (elementType === 'audioVisual') {
     return [];
   }
   if (elementType === 'text' || elementType === 'shape') {
-    return ['color-correction', 'blur', 'sharpen', 'shadow', 'outline'];
+    return ['color-correction', 'sharpen', 'pixelate', 'blur', 'shadow', 'glow', 'outline'];
   }
-  return ['chroma-key', 'color-correction', 'blur', 'sharpen', 'mask', 'shadow', 'outline'];
+  return [...EFFECT_PIPELINE_ORDER];
 };
+
+/** Whether an effect of this type can be added: the element takes it and has none yet. */
+export const canAddEffect = (
+  elementType: string,
+  effects: readonly ElementEffect[],
+  type: ElementEffectType,
+): boolean =>
+  allowedEffectTypesForElement(elementType).includes(type) && !effects.some((effect) => effect.type === type);

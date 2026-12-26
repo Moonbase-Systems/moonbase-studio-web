@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { allowedEffectTypesForElement, effectPlayback } from '../../../models/effects';
+import { allowedEffectTypesForElement, effectState } from '../../../models/effects';
 import type { SceneElement } from '../../../models/scene-element.domain';
+import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 
 defineProps<{
   element: SceneElement;
 }>();
 
 const { t } = useI18n();
+const bridge = useBridgeConnectionStore();
 </script>
 
 <template>
@@ -27,7 +29,7 @@ const { t } = useI18n();
       >
         {{ effect.name }}
         <span
-          v-if="effectPlayback(effect) === 'inactive'"
+          v-if="effectState(effect, bridge.drawnEffects) !== 'drawn'"
           class="text-on-surface-dim"
         >
           {{ t('studio.properties.effectInactive') }}

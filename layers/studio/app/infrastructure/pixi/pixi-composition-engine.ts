@@ -22,7 +22,7 @@ import {
 } from 'pixi.js';
 
 import type { ElementCrop } from '../../models/common.domain';
-import { effectPlayback } from '../../models/effects';
+import { type ElementEffectOfType, type ElementEffectType, liveEffect, pixiDrawsEffect } from '../../models/effects';
 import type { AssetId, ElementId, GroupId, SceneId, SourceId } from '../../models/ids.domain';
 import type { Scene, SceneBackground } from '../../models/scene.domain';
 import type {
@@ -250,6 +250,21 @@ type Runtime = {
   activeSceneId: SceneId | null;
   fade: FadePlayback | null;
   reportedTransitions: Set<string>;
+};
+
+/** Temporary: the effects this engine has filters for. Extend it with each new filter. */
+const PIXI_IMPLEMENTED_EFFECTS: readonly ElementEffectType[] = ['blur', 'mask'];
+
+/** The effect of a type the preview draws on the element, if any. */
+const drawnEffect = <T extends ElementEffectType>(
+  element: SceneElement,
+  type: T,
+): ElementEffectOfType<T> | undefined => {
+  if (!PIXI_IMPLEMENTED_EFFECTS.includes(type)) {
+    return undefined;
+  }
+  const effect = liveEffect(element.effects, type);
+  return effect && pixiDrawsEffect(effect) ? effect : undefined;
 };
 
 const DESTROY_OWNED = { children: true, context: true, style: true } as const;
@@ -1624,8 +1639,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   };
 
   const applyBlur = (node: ElementNode, element: SceneElement): void => {
-    const blur = element.effects.find((effect) => effect.type === 'blur' && effectPlayback(effect) === 'live');
-    if (blur && blur.type === 'blur') {
+    const blur = drawnEffect(element, 'blur');
+    if (blur) {
       const current = node.content.filters?.[0];
       if (current instanceof BlurFilter) {
         current.strength = blur.parameters.radius;
@@ -1640,8 +1655,10 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   };
 
   const syncMask = (rt: Runtime, node: ElementNode, element: SceneElement): void => {
-    const mask = element.effects.find((effect) => effect.type === 'mask' && effectPlayback(effect) === 'live');
-    const nextKey = mask && mask.type === 'mask' ? mask.parameters.sourceId : '';
+    const found = drawnEffect(element, 'mask');
+    // Temporary: the inverted mask is not implemented here yet.
+    const mask = found?.parameters.inverted ? undefined : found;
+    const nextKey = mask ? mask.parameters.sourceId : '';
     if (maskKeys.get(node) === nextKey) {
       return;
     }
@@ -1651,7 +1668,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       node.maskSprite.destroy();
       node.maskSprite = null;
     }
-    if (!mask || mask.type !== 'mask') {
+    if (!mask) {
       return;
     }
     const assetId = options.resolveSourceAssetId(mask.parameters.sourceId);

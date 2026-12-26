@@ -16,6 +16,7 @@ export const chromaKeyEffectSchema = z.object({
     similarity: z.number().min(0).max(1),
     smoothness: z.number().min(0).max(1),
     spill: z.number().min(0).max(1),
+    mode: z.enum(['chroma', 'color']).optional(),
   }),
 });
 
@@ -80,6 +81,53 @@ export const outlineEffectSchema = z.object({
   }),
 });
 
+export const lumaKeyEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('luma-key'),
+  parameters: z.object({
+    threshold: z.number().min(0).max(1),
+    smoothness: z.number().min(0).max(1),
+    inverted: z.boolean(),
+  }),
+});
+
+export const pixelateEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('pixelate'),
+  parameters: z.object({
+    size: z.number().min(1).max(256),
+  }),
+});
+
+export const vignetteEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('vignette'),
+  parameters: z.object({
+    strength: z.number().min(0).max(1),
+    size: z.number().min(0).max(1),
+    softness: z.number().min(0).max(1),
+  }),
+});
+
+export const featherEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('feather'),
+  parameters: z.object({
+    amount: z.number().min(0).max(500),
+  }),
+});
+
+export const glowEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('glow'),
+  parameters: z.object({
+    color: z.string().min(1),
+    blur: z.number().min(0).max(200),
+    strength: z.number().min(0).max(4),
+    opacity: z.number().min(0).max(1),
+  }),
+});
+
 export const elementEffectSchema = z.discriminatedUnion('type', [
   chromaKeyEffectSchema,
   colorCorrectionEffectSchema,
@@ -88,4 +136,9 @@ export const elementEffectSchema = z.discriminatedUnion('type', [
   maskEffectSchema,
   shadowEffectSchema,
   outlineEffectSchema,
+  lumaKeyEffectSchema,
+  pixelateEffectSchema,
+  vignetteEffectSchema,
+  featherEffectSchema,
+  glowEffectSchema,
 ]);
