@@ -259,6 +259,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     () => connected.value?.hello.capabilities.features.includes('simulated_output') ?? false,
   );
 
+  /** Bridge lists cameras and microphones played from a recording (`--simulate-studio`, `simulated_studio`). */
+  const isSimulatedStudio = computed(
+    () => connected.value?.hello.capabilities.features.includes('simulated_studio') ?? false,
+  );
+
   /** Starts the connection through `next`. A second call with the same client does nothing. */
   function connect(next: BridgeClient) {
     if (client === next) {
@@ -409,6 +414,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     programSceneId,
     canPublish,
     isSimulated,
+    isSimulatedStudio,
     sourceErrors,
     drawnEffects,
     canPreviewProgram,

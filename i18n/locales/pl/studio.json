@@ -1674,6 +1674,7 @@
         "unknown": "Transmisja przerwana."
       },
       "simulated": "{status} (symulacja)",
+      "simulatedStudio": "Symulowane studio: kamery i mikrofony z nagrania",
       "statusConnecting": "Łączenie…",
       "statusError": "Błąd RTMP",
       "statusIdle": "Cisza",

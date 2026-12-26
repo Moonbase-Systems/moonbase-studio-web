@@ -122,7 +122,8 @@ const bridgeBadgeTitle = computed(() => {
         os: state.hello.os,
         arch: state.hello.arch,
       });
-      const parts = [identity, syncText.value, streamHint.value, newerBridgeText.value]
+      const studioText = bridge.isSimulatedStudio ? t('studio.transport.simulatedStudio') : null;
+      const parts = [identity, studioText, syncText.value, streamHint.value, newerBridgeText.value]
         .filter((part): part is string => Boolean(part))
         .map((part) => part.replace(/\.$/, ''));
       return `${parts.join('. ')}${newerBridgeText.value ? '.' : ''}`;

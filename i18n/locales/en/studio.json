@@ -1674,6 +1674,7 @@
         "unknown": "The stream was interrupted."
       },
       "simulated": "{status} (simulated)",
+      "simulatedStudio": "Simulated studio: cameras and microphones from a recording",
       "statusConnecting": "Connecting…",
       "statusError": "RTMP error",
       "statusIdle": "Idle",
