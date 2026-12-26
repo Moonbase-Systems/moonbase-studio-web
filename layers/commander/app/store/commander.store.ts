@@ -85,6 +85,7 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     sendStill: session.sendStill,
     changeSettings: session.changeSettings,
     diagnose: session.diagnose,
+    refreshVersions: session.refreshVersions,
     identify: session.identify,
     tell: session.tell,
     sendFirmware: session.sendFirmware,

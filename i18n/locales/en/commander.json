@@ -511,6 +511,97 @@
       "trial": "Prepare a trial update",
       "unreadable": "This is not a Commander update file, or it is incomplete."
     },
+    "versions": {
+      "board": "Board",
+      "build": "Build",
+      "caption": "Controller · Moonbase Commander",
+      "close": "Close",
+      "copied": "Report copied",
+      "copyFailed": "The browser did not let Studio copy the report",
+      "copyReport": "Copy report",
+      "extra": {
+        "bay": "Slots in use: {n}",
+        "cell": "Cell {percent}%",
+        "controls": "Encoders {encoders}, keys {keys}",
+        "fader": "FaderBuddy {firmware} · protocol {protocol}",
+        "radio": "Radio ESP32-C6 {version}"
+      },
+      "extraTitle": "More",
+      "headline": {
+        "current": "All modules are up to date",
+        "due": "Modules to update: {n}",
+        "unknown": "The Commander does not tell the details of its versions"
+      },
+      "log": {
+        "failedTest": "Last failed start test",
+        "faults": "Restarts after a fault",
+        "hardwareTest": "Last hardware test",
+        "lastRestart": "Last restart",
+        "rollbacks": "Returns to the previous version",
+        "uptime": "Uptime",
+        "warnings": "warnings: {n}"
+      },
+      "module": "Module",
+      "others": "The others have version {version}.",
+      "place": {
+        "front": "bay, front",
+        "left": "left {n}",
+        "middle": "middle",
+        "rear": "bay, rear",
+        "right": "right {n}",
+        "title": "Place"
+      },
+      "previous": "Previous version {version}",
+      "protocol": "Protocol {version}, compatible",
+      "read": "Read at {time}",
+      "report": {
+        "copy": "copy {n}",
+        "needed": "to update, needs {version}",
+        "oldest": "oldest allowed {version}",
+        "previous": "previous {version}",
+        "protocol": "Protocol {version}",
+        "title": "Moonbase Commander, version report"
+      },
+      "restart": {
+        "brownout": "voltage drop",
+        "fault": "program fault",
+        "power": "power on",
+        "rollback": "return to the previous version",
+        "unknown": "no data",
+        "update": "update",
+        "user": "on request",
+        "watchdog": "program hang"
+      },
+      "state": {
+        "current": "up to date",
+        "due": "to update",
+        "title": "State",
+        "unknown": "no data"
+      },
+      "status": {
+        "current": "Up to date, matches the core.",
+        "due": "Older than the core. The rest of the set works, this module may lack new functions.",
+        "unknown": "An older firmware does not tell its build or whether it matches. Update the set."
+      },
+      "tab": {
+        "label": "View of the versions",
+        "set": "Set",
+        "table": "Service table"
+      },
+      "test": {
+        "bus": "Bus",
+        "memory": "Memory",
+        "modules": "Modules",
+        "power": "Power",
+        "radio": "Radio",
+        "screen": "Screen",
+        "software": "Software",
+        "touch": "Touch"
+      },
+      "title": "Software",
+      "update": "Update",
+      "version": "Version"
+    },
     "widget": {
       "battery": "Battery",
       "director": "Director",

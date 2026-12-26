@@ -1,4 +1,5 @@
 import type { CommanderStorage } from './commander-picture.domain';
+import type { CommanderLog, CommanderVersions } from './commander-versions.domain';
 
 /** A physical control as Studio names it. The UID belongs to the module, so a control keeps its mapping in any place of the row. */
 export type CommanderControl = {
@@ -50,6 +51,8 @@ export type CommanderModule = {
   /** The bay the module sits in. */
   bay: { uid: string; slot: number } | null;
   firmware: string;
+  /** Revision of the board. 0: the module has not said it. */
+  board: number;
   keys: number;
   encoders: number;
   faders: number;
@@ -111,6 +114,8 @@ export type CommanderDevice = {
   uid: string;
   name: string;
   firmware: string;
+  /** Major version of the protocol. */
+  protocol: number;
   modules: CommanderModule[];
   chainBroken: boolean;
   profiles: CommanderProfileInfo[];
@@ -124,6 +129,12 @@ export type CommanderDevice = {
   storage: CommanderStorage | null;
   /** The page of keys each deck shows now, by the UID of the deck. */
   keyPages: Record<string, { page: number; visible: boolean }>;
+  /** `null` until the device has told them. A firmware from before this message never does. */
+  versions: CommanderVersions | null;
+  /** `null` until Studio has asked for it. */
+  log: CommanderLog | null;
+  /** The charge of the cell in percent, by the UID of the deck. */
+  batteries: Record<string, number>;
 };
 
 /** Something on the desk needs a hand. */
