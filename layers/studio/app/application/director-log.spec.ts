@@ -92,6 +92,17 @@ describe('nextDirectorLog', () => {
     expect(feed(log, null, { projectId: 'p2' }).entries).toEqual([]);
   });
 
+  it('leaves out the decision about the project before this one', () => {
+    let log = feed(EMPTY_DIRECTOR_LOG, decision('s-A'));
+    const old = decision('s-B', '2026-12-21T12:01:00.000Z');
+    log = feed(log, old, { projectId: 'p2', ready: false });
+    // Bridge says it has the new project before it clears the decision.
+    log = feed(log, old, { projectId: 'p2' });
+    expect(log.entries).toEqual([]);
+    log = feed(feed(log, null, { projectId: 'p2' }), decision('s-C', '2026-12-21T12:02:00.000Z'), { projectId: 'p2' });
+    expect(scenes(log)).toEqual(['s-C']);
+  });
+
   it('keeps a scene the document does not have without a name', () => {
     expect(feed(EMPTY_DIRECTOR_LOG, decision('ghost')).entries[0]?.sceneName).toBeNull();
   });

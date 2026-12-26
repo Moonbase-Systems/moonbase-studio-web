@@ -16,7 +16,12 @@ export type DirectorLogEntry = {
 };
 
 /** The last changes of Program in this tab, newest first. Session state, never in the document. */
-export type DirectorLog = { projectId: string | null; entries: readonly DirectorLogEntry[] };
+export type DirectorLog = {
+  projectId: string | null;
+  entries: readonly DirectorLogEntry[];
+  /** `at` of the decision that was still about the project before this one. It never enters the log. */
+  staleAt?: string;
+};
 
 export const EMPTY_DIRECTOR_LOG: DirectorLog = { projectId: null, entries: [] };
 
@@ -43,9 +48,15 @@ export const nextDirectorLog = (
     plugin: Pick<DirectorPlugin, 'reasons'> | null;
   },
 ): DirectorLog => {
-  const current = input.projectId === log.projectId ? log : { projectId: input.projectId, entries: [] };
+  let current: DirectorLog = input.projectId === log.projectId ? log : { projectId: input.projectId, entries: [] };
   const { decision, project, plugin } = input;
-  if (!input.ready || decision === null || project === null) {
+  // After a switch of project the decision of the one before stays until Bridge has loaded the new one.
+  const switching =
+    current.entries.length === 0 && log !== EMPTY_DIRECTOR_LOG && (current !== log || current.staleAt !== undefined);
+  if (!input.ready && switching && decision !== null && current.staleAt !== decision.at) {
+    current = { ...current, staleAt: decision.at };
+  }
+  if (!input.ready || decision === null || project === null || decision.at === current.staleAt) {
     return current;
   }
   if (decision.sceneId === current.entries[0]?.sceneId) {
@@ -57,5 +68,5 @@ export const nextDirectorLog = (
     at: decision.at,
     reason: directorLogReason(decision, project, plugin),
   };
-  return { projectId: current.projectId, entries: [entry, ...current.entries].slice(0, DIRECTOR_LOG_SIZE) };
+  return { ...current, entries: [entry, ...current.entries].slice(0, DIRECTOR_LOG_SIZE) };
 };
