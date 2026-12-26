@@ -448,11 +448,11 @@
         "unavailable": "Unavailable"
       },
       "program": {
-        "minutes": "{m} min {s} s",
+        "minutes": "{m} min {s}\u00a0s",
         "none": "No scene on Program",
         "onAir": "On air",
         "onProgram": "On Program",
-        "seconds": "{s} s",
+        "seconds": "{s}\u00a0s",
         "unknownScene": "Scene from another project"
       },
       "reason": {
@@ -916,11 +916,11 @@
         "caption": {
           "announced": "announced",
           "manual": "manual takeover",
-          "minutes": "{m} min {s} s",
+          "minutes": "{m} min {s}\u00a0s",
           "noNext": "No next scene",
           "noScene": "Program has no scene",
           "outsideDirector": "Outside the director",
-          "seconds": "{s} s",
+          "seconds": "{s}\u00a0s",
           "switchIn": "on air in {seconds} s",
           "unknownScene": "Scene not in this project",
           "waitsForResume": "waits for Resume"

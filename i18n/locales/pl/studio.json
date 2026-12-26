@@ -448,11 +448,11 @@
         "unavailable": "Niedostępny"
       },
       "program": {
-        "minutes": "{m} min {s} s",
+        "minutes": "{m} min {s}\u00a0s",
         "none": "Brak sceny na Programie",
         "onAir": "Na antenie",
         "onProgram": "Na Programie",
-        "seconds": "{s} s",
+        "seconds": "{s}\u00a0s",
         "unknownScene": "Scena spoza projektu"
       },
       "reason": {
@@ -916,11 +916,11 @@
         "caption": {
           "announced": "zapowiedziana",
           "manual": "ręczne przejęcie",
-          "minutes": "{m} min {s} s",
+          "minutes": "{m} min {s}\u00a0s",
           "noNext": "Brak następnej sceny",
           "noScene": "Program bez sceny",
           "outsideDirector": "Poza realizatorem",
-          "seconds": "{s} s",
+          "seconds": "{s}\u00a0s",
           "switchIn": "wejdzie za {seconds} s",
           "unknownScene": "Scena spoza projektu",
           "waitsForResume": "czeka na wznowienie"
