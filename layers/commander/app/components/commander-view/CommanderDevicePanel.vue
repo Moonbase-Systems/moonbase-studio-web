@@ -108,7 +108,7 @@ async function clean() {
       type="button"
       :class="planButtonClass"
       data-commander-versions-open
-      @click="editor.showsVersions.value = true"
+      @click="editor.page.value = 'versions'"
     >
       {{ t('commander.versions.title') }}
     </button>
@@ -119,6 +119,14 @@ async function clean() {
       @click="editor.guard(update.show)"
     >
       {{ t(update.running ? 'commander.update.running' : 'commander.update.title') }}
+    </button>
+    <button
+      type="button"
+      :class="planButtonClass"
+      data-commander-start-open
+      @click="editor.page.value = 'start'"
+    >
+      {{ t('commander.start.title') }}
     </button>
     <CommanderSettingsForm />
     <div

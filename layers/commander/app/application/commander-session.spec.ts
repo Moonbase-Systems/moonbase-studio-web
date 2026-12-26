@@ -10,6 +10,7 @@ import {
   PowerState,
   PROTOCOL_VERSION,
   Role,
+  type StartSound,
 } from '@moonbase/commander-protocol';
 import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -199,6 +200,13 @@ describe('commander session', () => {
       deckShowsTime: true,
       deckShowsSpeed: true,
       rawMeasurements: false,
+      startStyle: 'default',
+      deckStart: 'as-core',
+      faderSweep: true,
+      startSound: 'signal',
+      reduceMotion: false,
+      demoContent: 'show',
+      demoSound: true,
     });
 
     const written = session.changeSettings({ theme: 'host', name: 'Reżyserka' });
@@ -223,6 +231,41 @@ describe('commander session', () => {
     await settle();
     expect(await refused).toMatchObject({ ok: false });
     expect(deviceOf(session).settings?.brightnessPercent).toBe(70);
+  });
+
+  it('writes the settings of the start and the demo', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const change = {
+      startStyle: 'telemetry',
+      deckStart: 'tests',
+      faderSweep: false,
+      startSound: 'orbit',
+      reduceMotion: true,
+      demoContent: 'guide',
+      demoSound: false,
+    } as const;
+    const written = session.changeSettings(change);
+    await settle();
+    expect(await written).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session).settings).toMatchObject({ ...change, theme: 'dark', sounds: false });
+  });
+
+  it('knows which settings an older firmware does not have', async () => {
+    const virtual = new VirtualCommander();
+    virtual.settings.startStyle = undefined;
+    virtual.settings.faderSweep = undefined;
+    // A value of a newer protocol is not a choice this Studio can show.
+    virtual.settings.startSound = 99 as StartSound;
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).settings).toMatchObject({
+      startStyle: null,
+      faderSweep: null,
+      startSound: null,
+      deckStart: 'as-core',
+    });
   });
 
   it('measures the link on request', async () => {

@@ -5,6 +5,7 @@ import { provideCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
+import { CommanderStart } from '../commander-start';
 import { CommanderUpdate } from '../commander-update';
 import { CommanderVersions } from '../commander-versions';
 import CommanderActionList from './CommanderActionList.vue';
@@ -45,7 +46,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
   >
     <CommanderUpdate v-if="update.open" />
     <CommanderConnect v-else-if="!commander.isConnected" />
-    <CommanderVersions v-else-if="editor.showsVersions.value" />
+    <CommanderVersions v-else-if="editor.page.value === 'versions'" />
+    <CommanderStart v-else-if="editor.page.value === 'start'" />
     <template v-else>
       <CommanderToolbar />
       <div class="grid min-h-0 min-w-0 flex-1 grid-cols-[26rem_minmax(0,1fr)_30rem] overflow-hidden">

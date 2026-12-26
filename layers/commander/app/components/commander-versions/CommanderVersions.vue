@@ -150,7 +150,7 @@ async function copyReport() {
         type="button"
         :class="planButtonClass"
         data-commander-versions-close
-        @click="editor.showsVersions.value = false"
+        @click="editor.page.value = null"
       >
         {{ t('commander.versions.close') }}
       </button>

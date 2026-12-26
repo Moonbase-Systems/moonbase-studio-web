@@ -423,6 +423,52 @@
       },
       "title": "Ustawienia"
     },
+    "start": {
+      "contents": {
+        "guide": "Przewodnik",
+        "playground": "Plac zabaw",
+        "session": "Sesja demo",
+        "show": "Pokaz"
+      },
+      "deckStart": "Start decka",
+      "deckStartAbout": "Deck pamięta wybór także bez modułu głównego.",
+      "deckStarts": {
+        "as-core": "Jak moduł główny",
+        "sign": "Znak",
+        "tests": "Wynik testu",
+        "wordmark": "Napis"
+      },
+      "demo": "Demo",
+      "demoContent": "Co gra",
+      "demoContentAbout": "Sesja demo otwiera się w Studio.",
+      "demoSound": "Dźwięk z głośnika",
+      "faderSweep": "Przejazd faderów",
+      "faderSweepAbout": "Raz góra–dół, tylko przy pełnej mocy.",
+      "kept": "Zapisane w kontrolerze",
+      "playing": "Dźwięk gra",
+      "reduceMotion": "Ogranicz animacje",
+      "reduceMotionAbout": "Start bez animacji, spokojniejsze demo i samouczek.",
+      "sounds": {
+        "off": "Wyłączony",
+        "orbit": "Orbita",
+        "pulse": "Puls",
+        "signal": "Sygnał"
+      },
+      "start": "Start",
+      "startSound": "Dźwięk startu",
+      "startSoundAbout": "Kliknięty dźwięk odzywa się w kontrolerze.",
+      "startSoundMuted": "Milczy, gdy „Dźwięki” są wyłączone.",
+      "startStyle": "Styl startu",
+      "startStyleAbout": "Przy błędzie każdy styl pokazuje listę testów.",
+      "styles": {
+        "default": "Domyślny",
+        "sunrise": "Wschód",
+        "telemetry": "Telemetria"
+      },
+      "title": "Start i demo",
+      "tooOld": "To oprogramowanie nie ma jeszcze ustawień startu i demo. Zaktualizuj zestaw.",
+      "waiting": "Czekam na ustawienia kontrolera."
+    },
     "status": {
       "attention": "wymaga uwagi",
       "connected": "połączony",
