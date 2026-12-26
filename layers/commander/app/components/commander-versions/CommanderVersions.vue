@@ -149,6 +149,14 @@ async function copyReport() {
       <button
         type="button"
         :class="planButtonClass"
+        data-commander-licences-open
+        @click="editor.page.value = 'licences'"
+      >
+        {{ t('commander.licences.title') }}
+      </button>
+      <button
+        type="button"
+        :class="planButtonClass"
         data-commander-versions-close
         @click="editor.page.value = null"
       >

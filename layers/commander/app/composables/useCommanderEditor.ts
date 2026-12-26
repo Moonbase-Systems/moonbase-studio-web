@@ -28,8 +28,8 @@ import { useCommanderProfileStore } from '../store/commander-profile.store';
 
 /** What the middle of the view shows: the picture of the set, or the layout of the 7 inch screen. */
 export type CommanderArea = 'set' | 'screen';
-/** `versions`: the software of the modules. `start`: the start of the device and its demo. */
-export type CommanderPage = 'versions' | 'start';
+/** `versions`: the software of the modules. `licences`: the parts of others in it. `start`: the start of the device and its demo. */
+export type CommanderPage = 'versions' | 'licences' | 'start';
 export type CommanderPanel = 'control' | 'profile' | 'device';
 
 /** How long a control stays lit after the hand has left it. */
