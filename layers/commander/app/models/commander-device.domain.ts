@@ -77,8 +77,30 @@ export type CommanderTheme = 'dark' | 'light' | 'host';
 /** The light of the deck's keys while it has no host and nobody uses it. */
 export type CommanderDeckIdle = 'dark' | 'dim' | 'bright';
 
+/** What the screen of `core` shows while the device starts. */
+export type CommanderStartStyle = 'default' | 'sunrise' | 'telemetry';
+/** What the deck shows then. `as-core`: what goes with the style of `core`. */
+export type CommanderDeckStart = 'as-core' | 'sign' | 'wordmark' | 'tests';
+export type CommanderStartSound = 'off' | 'signal' | 'pulse' | 'orbit';
+export type CommanderDemoContent = 'show' | 'playground' | 'guide' | 'session';
+
+/** The settings of the start and the demo. `null`: the firmware does not have this one yet. */
+export type CommanderStartSettings = {
+  startStyle: CommanderStartStyle | null;
+  deckStart: CommanderDeckStart | null;
+  /** The faders go up and down once, with full power only. */
+  faderSweep: boolean | null;
+  /** The device plays a sound that is written here. */
+  startSound: CommanderStartSound | null;
+  reduceMotion: boolean | null;
+  /** What the keys of the device start. */
+  demoContent: CommanderDemoContent | null;
+  /** The speaker takes part in the demo. */
+  demoSound: boolean | null;
+};
+
 /** The settings the device keeps itself. */
-export type CommanderSettings = {
+export type CommanderSettings = CommanderStartSettings & {
   name: string;
   /** `host`: the theme of Studio. */
   theme: CommanderTheme;
@@ -98,6 +120,11 @@ export type CommanderSettings = {
   deckShowsTime: boolean;
   deckShowsSpeed: boolean;
   rawMeasurements: boolean;
+};
+
+/** The settings to write. The others stay as they are. */
+export type CommanderSettingsChange = {
+  [Name in keyof CommanderSettings]?: NonNullable<CommanderSettings[Name]>;
 };
 
 /** One look at the link, taken on request. */

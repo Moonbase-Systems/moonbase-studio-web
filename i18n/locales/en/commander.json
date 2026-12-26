@@ -423,6 +423,52 @@
       },
       "title": "Settings"
     },
+    "start": {
+      "contents": {
+        "guide": "Guide",
+        "playground": "Playground",
+        "session": "Demo session",
+        "show": "Show"
+      },
+      "deckStart": "Deck start",
+      "deckStartAbout": "The deck keeps the choice without the core too.",
+      "deckStarts": {
+        "as-core": "As the core",
+        "sign": "Sign",
+        "tests": "Test result",
+        "wordmark": "Wordmark"
+      },
+      "demo": "Demo",
+      "demoContent": "What plays",
+      "demoContentAbout": "The demo session opens in Studio.",
+      "demoSound": "Sound from the speaker",
+      "faderSweep": "Fader sweep",
+      "faderSweepAbout": "Up and down once, with full power only.",
+      "kept": "Kept in the controller",
+      "playing": "The sound is playing",
+      "reduceMotion": "Reduce motion",
+      "reduceMotionAbout": "A start without animation, a calmer demo and tour.",
+      "sounds": {
+        "off": "Off",
+        "orbit": "Orbit",
+        "pulse": "Pulse",
+        "signal": "Signal"
+      },
+      "start": "Start",
+      "startSound": "Start sound",
+      "startSoundAbout": "A clicked sound plays in the controller.",
+      "startSoundMuted": "Silent while “Sounds” are off.",
+      "startStyle": "Start style",
+      "startStyleAbout": "After a fault every style shows the list of tests.",
+      "styles": {
+        "default": "Default",
+        "sunrise": "Sunrise",
+        "telemetry": "Telemetry"
+      },
+      "title": "Start and demo",
+      "tooOld": "This firmware does not have the start and demo settings yet. Update the set.",
+      "waiting": "Waiting for the settings of the controller."
+    },
     "status": {
       "attention": "needs attention",
       "connected": "connected",

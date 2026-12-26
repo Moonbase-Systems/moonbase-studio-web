@@ -28,6 +28,8 @@ import { useCommanderProfileStore } from '../store/commander-profile.store';
 
 /** What the middle of the view shows: the picture of the set, or the layout of the 7 inch screen. */
 export type CommanderArea = 'set' | 'screen';
+/** `versions`: the software of the modules. `start`: the start of the device and its demo. */
+export type CommanderPage = 'versions' | 'start';
 export type CommanderPanel = 'control' | 'profile' | 'device';
 
 /** How long a control stays lit after the hand has left it. */
@@ -47,8 +49,8 @@ function createCommanderEditor() {
   /** The open tab of the side panel. */
   const panel = ref<CommanderPanel>('control');
   const area = ref<CommanderArea>('set');
-  /** The software of the set is open instead of its controls. */
-  const showsVersions = ref(false);
+  /** A page about the whole set that is open instead of its controls. */
+  const page = ref<CommanderPage | null>(null);
   /** What waits for an answer about unsaved changes. */
   const waiting = shallowRef<(() => unknown) | null>(null);
   const pages = reactive<Record<string, number>>({});
@@ -220,7 +222,7 @@ function createCommanderEditor() {
     listening,
     panel,
     area,
-    showsVersions,
+    page,
     waiting,
     guard,
     answer,

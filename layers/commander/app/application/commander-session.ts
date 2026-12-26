@@ -20,7 +20,7 @@ import type {
   CommanderControlEvent,
   CommanderDevice,
   CommanderDiagnostics,
-  CommanderSettings,
+  CommanderSettingsChange,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
@@ -96,7 +96,7 @@ export type CommanderSession = {
   /** One picture of a camera, for the keys that show it. A picture with a lower number is thrown away. */
   sendStill(sourceId: string, number: number, jpeg: Uint8Array): Promise<CommanderResult>;
   /** Writes the settings that are in `change`. The device answers with all of them, into the state. */
-  changeSettings(change: Partial<CommanderSettings>): Promise<CommanderResult>;
+  changeSettings(change: CommanderSettingsChange): Promise<CommanderResult>;
   /** Measures the link now. A second call while one runs gets the same answer. */
   diagnose(): Promise<CommanderResult<CommanderDiagnostics>>;
   /**
