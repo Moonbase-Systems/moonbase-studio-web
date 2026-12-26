@@ -7,7 +7,7 @@ import { useCommanderProfileStore } from '../../store/commander-profile.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
 import { CommanderStart } from '../commander-start';
 import { CommanderUpdate } from '../commander-update';
-import { CommanderVersions } from '../commander-versions';
+import { CommanderLicences, CommanderVersions } from '../commander-versions';
 import CommanderActionList from './CommanderActionList.vue';
 import CommanderConnect from './CommanderConnect.vue';
 import CommanderMissingTargets from './CommanderMissingTargets.vue';
@@ -47,6 +47,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
     <CommanderUpdate v-if="update.open" />
     <CommanderConnect v-else-if="!commander.isConnected" />
     <CommanderVersions v-else-if="editor.page.value === 'versions'" />
+    <CommanderLicences v-else-if="editor.page.value === 'licences'" />
     <CommanderStart v-else-if="editor.page.value === 'start'" />
     <template v-else>
       <CommanderToolbar />

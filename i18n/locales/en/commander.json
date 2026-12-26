@@ -265,6 +265,19 @@
       "factory": "Factory",
       "scenes": "Scenes"
     },
+    "licences": {
+      "count": "Parts: {n}",
+      "failed": "The licences did not load. Open the page again.",
+      "place": {
+        "bay": "Bay",
+        "core": "Core",
+        "deck": "Deck",
+        "encoder-deck": "Encoder deck",
+        "print": "Printed part",
+        "strip": "Master and channel strips"
+      },
+      "title": "Licences"
+    },
     "link": {
       "check": "Check the link",
       "errors": "Transmission errors",

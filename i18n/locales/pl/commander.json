@@ -265,6 +265,19 @@
       "factory": "Fabryczny",
       "scenes": "Sceny"
     },
+    "licences": {
+      "count": "Składniki: {n}",
+      "failed": "Nie udało się wczytać licencji. Otwórz ekran ponownie.",
+      "place": {
+        "bay": "Bay",
+        "core": "Moduł główny",
+        "deck": "Deck",
+        "encoder-deck": "Enkodery",
+        "print": "Część drukowana",
+        "strip": "Suma i Kanał"
+      },
+      "title": "Licencje"
+    },
     "link": {
       "check": "Sprawdź łącze",
       "errors": "Błędy transmisji",
