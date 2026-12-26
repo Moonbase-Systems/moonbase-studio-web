@@ -2,6 +2,7 @@
 import {
   BROWSER_PACKAGE_ID,
   browserPackageView,
+  browserVersionsView,
   FACE_PACKAGE_ID,
   facePackageView,
 } from '../../application/director-modules-view';
@@ -16,6 +17,9 @@ const bridge = useBridgeConnectionStore();
 const facePackage = computed(() => facePackageView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules));
 const browserPackage = computed(() =>
   browserPackageView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules),
+);
+const browserVersions = computed(() =>
+  browserVersionsView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules),
 );
 
 const heading = ref<HTMLElement | null>(null);
@@ -52,6 +56,7 @@ onMounted(async () => {
       v-if="browserPackage"
       :id="BROWSER_PACKAGE_ID"
       :view="browserPackage"
+      :versions="browserVersions"
     />
   </div>
 </template>

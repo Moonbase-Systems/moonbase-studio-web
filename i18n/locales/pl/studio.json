@@ -1074,7 +1074,26 @@
             "unpacking": "Rozpakowywanie…",
             "waiting": "Bridge sprawdza pakiet…"
           },
-          "title": "Pakiety"
+          "title": "Pakiety",
+          "versions": {
+            "automatic": "Automatycznie (zalecane)",
+            "didNotStart": "Wersja {version} nie uruchomiła się na tym komputerze. Bridge zostaje przy obecnej.",
+            "downloadSize": "{size} MB do pobrania",
+            "inUse": "Używana wersja",
+            "label": "Wersja",
+            "newest": "najnowsza",
+            "next": {
+              "downloading": "Pobieranie wersji {version}:",
+              "failed": "Nie udało się pobrać wersji {version}: {error}. Bridge spróbuje ponownie.",
+              "unpacking": "Rozpakowywanie wersji {version}…",
+              "waiting": "Wersja {version} jest pobrana. Bridge przejdzie na nią po zakończeniu transmisji albo nagrania."
+            },
+            "outdated": "Uwaga: ta wersja silnika nie dostaje już poprawek bezpieczeństwa.",
+            "progressLabel": "Pobieranie wersji {version}",
+            "toDownload": "Wersja do pobrania",
+            "updatesOff": "Automatyczne aktualizacje są wyłączone.",
+            "withdrawn": "Wersja {version} została wycofana. Bridge wybiera teraz wersję automatycznie."
+          }
         },
         "tabs": {
           "director": "Realizator",

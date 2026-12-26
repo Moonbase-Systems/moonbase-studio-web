@@ -1074,7 +1074,26 @@
             "unpacking": "Unpacking…",
             "waiting": "Bridge checks the package…"
           },
-          "title": "Packages"
+          "title": "Packages",
+          "versions": {
+            "automatic": "Automatic (recommended)",
+            "didNotStart": "Version {version} did not start on this computer. Bridge stays with the current one.",
+            "downloadSize": "{size} MB to download",
+            "inUse": "Version in use",
+            "label": "Version",
+            "newest": "newest",
+            "next": {
+              "downloading": "Downloading version {version}:",
+              "failed": "Version {version} was not downloaded: {error}. Bridge will try again.",
+              "unpacking": "Unpacking version {version}…",
+              "waiting": "Version {version} is downloaded. Bridge changes to it after the stream or recording ends."
+            },
+            "outdated": "Warning: this version of the engine no longer gets security fixes.",
+            "progressLabel": "Downloading version {version}",
+            "toDownload": "Version to download",
+            "updatesOff": "Automatic updates are off.",
+            "withdrawn": "Version {version} was withdrawn. Bridge now picks the version by itself."
+          }
         },
         "tabs": {
           "director": "Director",

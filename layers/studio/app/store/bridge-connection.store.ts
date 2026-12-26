@@ -302,6 +302,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('director.modules.install', { id });
   }
 
+  /** Chooses the version of a package that has `versions` (contract 1.24). `null`: automatic updates. */
+  function chooseDirectorModule(id: string, version: string | null): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.modules.choose', { id, version });
+  }
+
   /** Calls `listener` for every `overlay.voice.ended`, across reconnects. Returns the way to stop. */
   function onVoiceEnded(listener: (ended: OverlayVoiceEnded) => void): () => void {
     voiceEndedListeners.add(listener);
@@ -411,6 +416,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     hasDirectorModules,
     directorModules,
     installDirectorModule,
+    chooseDirectorModule,
     hasGlobalHotkeys,
     hotkeys,
     setHotkeys,
