@@ -157,7 +157,7 @@ function pickSource(id: string) {
         </button>
 
         <button
-          v-else
+          v-else-if="field.kind === 'source'"
           type="button"
           :class="cn(inspectorFieldShellClass, 'w-full')"
           :aria-expanded="sourceMenu !== null"
@@ -167,6 +167,13 @@ function pickSource(id: string) {
           <span class="min-w-0 flex-1 truncate text-left">{{ sourceName }}</span>
           <span :class="cn(inspectorChevronClass, sourceMenu && 'rotate-90')">&gt;</span>
         </button>
+
+        <!-- The file picker of a LUT is not built yet. -->
+        <span
+          v-else
+          :class="inspectorLabelClass"
+          >—</span
+        >
       </template>
     </template>
   </div>

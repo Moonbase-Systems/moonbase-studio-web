@@ -5,22 +5,73 @@
 import {
   createDefaultChromaKeyEffect,
   createDefaultColorCorrectionEffect,
+  createDefaultDuotoneEffect,
   createDefaultLumaKeyEffect,
   type ElementEffectOfType,
 } from '../models/effects';
-import { chromaKeyPixel, colorCorrectionPixel, lumaKeyPixel, type Rgba } from '../models/effects/effect-math';
+import { parseCubeLut } from '../models/effects/cube-lut';
+import {
+  chromaKeyPixel,
+  colorCorrectionPixel,
+  duotonePixel,
+  lumaKeyPixel,
+  lutPixel,
+  type Rgba,
+} from '../models/effects/effect-math';
+import type { AssetId } from '../models/ids.domain';
 
-type GoldenType = 'chroma-key' | 'luma-key' | 'color-correction';
+type GoldenType = 'chroma-key' | 'luma-key' | 'color-correction' | 'duotone';
 type ParametersOf<T extends GoldenType> = ElementEffectOfType<T>['parameters'];
 
 export type EffectGolden<T extends GoldenType = GoldenType> = {
   [K in T]: { type: K; parameters: ParametersOf<K>; input: number[]; output: number[] };
 }[T];
 
+/** A LUT travels as the text of its file, which Bridge writes to disk; it has no asset id here. */
+export type LutGolden = {
+  type: 'lut';
+  parameters: { intensity: number };
+  cube: string;
+  input: number[];
+  output: number[];
+};
+
 /** Inputs are 8-bit values, so a texture holds them exactly. */
 type Bytes = readonly [number, number, number, number?];
 
 const round = (x: number): number => Math.round(x * 1e6) / 1e6;
+
+/** A `.cube` file of `size`³ points; `value` takes a lattice point as 0..1 per axis. */
+const cubeFile = (
+  size: number,
+  value: (r: number, g: number, b: number) => readonly number[],
+  header: readonly string[] = [],
+): string => {
+  const rows: string[] = [];
+  for (let k = 0; k < size; k += 1) {
+    for (let j = 0; j < size; j += 1) {
+      for (let i = 0; i < size; i += 1) {
+        rows.push(value(i / (size - 1), j / (size - 1), k / (size - 1)).join(' '));
+      }
+    }
+  }
+  return `${[`LUT_3D_SIZE ${size}`, ...header, ...rows].join('\n')}\n`;
+};
+
+const IDENTITY_CUBE = cubeFile(2, (r, g, b) => [r, g, b]);
+const INVERTING_CUBE = cubeFile(2, (r, g, b) => [1 - r, 1 - g, 1 - b]);
+/** Curved and mixing channels, on a domain narrower than 0..1, so inputs outside it are clamped. */
+const WARPED_CUBE = cubeFile(3, (r, g, b) => [round(g * g), round(0.2 + 0.6 * b), round((r + g) / 2)], [
+  'DOMAIN_MIN 0.1 0 0.2',
+  'DOMAIN_MAX 0.9 1 0.8',
+]);
+
+const lutGoldens = (cases: readonly (readonly [Bytes, string, number])[]): LutGolden[] =>
+  cases.map(([[r, g, b, a = 255], cube, intensity]) => {
+    const input: Rgba = [r / 255, g / 255, b / 255, a / 255];
+    const output = lutPixel(input, parseCubeLut(cube), { assetId: 'golden' as AssetId, intensity }).map(round);
+    return { type: 'lut', parameters: { intensity }, cube, input: input.map(round), output };
+  });
 
 const goldens = <T extends GoldenType>(
   type: T,
@@ -35,7 +86,7 @@ const goldens = <T extends GoldenType>(
     return { type, parameters, input: input.map(round), output } as EffectGolden<T>;
   });
 
-export const effectGoldens = (): EffectGolden[] => [
+export const effectGoldens = (): (EffectGolden | LutGolden)[] => [
   ...goldens('chroma-key', { ...createDefaultChromaKeyEffect('golden').parameters, mode: 'chroma' }, chromaKeyPixel, [
     [[0, 255, 0], {}],
     [[255, 0, 0], {}],
@@ -90,5 +141,31 @@ export const effectGoldens = (): EffectGolden[] => [
     [[192, 224, 255], { gamma: 0.1 }],
     [[90, 140, 60], { brightness: 0.1, contrast: 0.3, saturation: -0.4, hue: 45, gamma: 1.8, temperature: 0.5 }],
     [[51, 102, 153, 128], { brightness: 0.2, saturation: 0.5 }],
+  ]),
+  ...goldens('duotone', createDefaultDuotoneEffect('golden').parameters, duotonePixel, [
+    [[0, 0, 0], {}],
+    [[255, 255, 255], {}],
+    [[128, 128, 128], {}],
+    [[255, 0, 0], {}],
+    [[0, 255, 0], { amount: 0.5 }],
+    [[0, 0, 255], { shadowColor: '#2b1a0e', highlightColor: '#f5e6c8' }],
+    [[90, 140, 60], { shadowColor: '#FF0000', highlightColor: '#00ffff', amount: 0.75 }],
+    [[200, 80, 40], { amount: 0 }],
+    [[60, 120, 200, 128], {}],
+    [[255, 255, 255, 0], {}],
+  ]),
+  ...lutGoldens([
+    [[51, 102, 153], IDENTITY_CUBE, 1],
+    [[200, 80, 40, 128], IDENTITY_CUBE, 1],
+    [[51, 102, 153], INVERTING_CUBE, 1],
+    [[255, 0, 0], INVERTING_CUBE, 0.5],
+    [[10, 128, 250], INVERTING_CUBE, 0],
+    [[60, 120, 200, 128], INVERTING_CUBE, 1],
+    [[128, 128, 128], WARPED_CUBE, 1],
+    [[255, 255, 255], WARPED_CUBE, 1],
+    [[0, 0, 0], WARPED_CUBE, 1],
+    [[64, 192, 100], WARPED_CUBE, 1],
+    [[180, 60, 220], WARPED_CUBE, 0.6],
+    [[90, 200, 120, 0], WARPED_CUBE, 1],
   ]),
 ];

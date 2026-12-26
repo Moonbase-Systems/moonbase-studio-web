@@ -33,6 +33,8 @@ export type EffectField =
   | (FieldBase & { kind: 'color' })
   | (FieldBase & { kind: 'boolean' })
   | (FieldBase & { kind: 'source' })
+  /** A file of the project, by asset id. */
+  | (FieldBase & { kind: 'asset' })
   /** `fallback` stands for a value the file does not have. */
   | (FieldBase & { kind: 'choice'; options: readonly string[]; fallback: string });
 
@@ -80,6 +82,13 @@ export const EFFECT_FIELDS: Record<ElementEffectType, readonly EffectField[]> = 
     number('color-correction', 'gamma', '', { step: 0.05 }),
     number('color-correction', 'temperature', '%'),
   ],
+  lut: [{ kind: 'asset', key: 'assetId', label: 'lutFile' }, number('lut', 'intensity', '%')],
+  duotone: [
+    color('shadowColor', 'shadowColor'),
+    color('highlightColor', 'highlightColor'),
+    number('duotone', 'amount', '%', { label: 'mix' }),
+  ],
+  'backdrop-blur': [number('backdrop-blur', 'radius', 'px')],
   sharpen: [number('sharpen', 'strength', '%')],
   pixelate: [number('pixelate', 'size', 'px', { label: 'blockSize' })],
   blur: [number('blur', 'radius', 'px')],
@@ -140,6 +149,9 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : `${value}`.
 const SUMMARY_KEYS: Record<Exclude<ElementEffectType, 'color-correction' | 'mask'>, readonly string[]> = {
   'chroma-key': ['keyColor', 'similarity'],
   'luma-key': ['threshold'],
+  lut: ['intensity'],
+  duotone: ['shadowColor', 'highlightColor'],
+  'backdrop-blur': ['radius'],
   sharpen: ['strength'],
   pixelate: ['size'],
   blur: ['radius'],

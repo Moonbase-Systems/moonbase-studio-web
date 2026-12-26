@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { elementEffectSchema } from '../../schemas/effects/element-effects.schema';
-import type { SourceId } from '../ids.domain';
+import type { AssetId, SourceId } from '../ids.domain';
 import {
   allowedEffectTypesForElement,
   bridgeDrawnEffects,
@@ -12,6 +12,7 @@ import {
   type ElementEffect,
   LEGACY_BRIDGE_EFFECTS,
   liveEffect,
+  PIXI_NOT_YET_DRAWN_EFFECTS,
   pixiDrawsEffect,
   sortEffectsByPipeline,
 } from './index';
@@ -23,8 +24,9 @@ const luminance: ElementEffect = { ...mask, parameters: { ...mask.parameters, mo
 const blur = createDefaultEffect('blur', 'blur-1');
 const glow = createDefaultEffect('glow', 'glow-1');
 
+const lut = createDefaultEffect('lut', 'lut-default', 'asset-1' as AssetId);
 const every = EFFECT_PIPELINE_ORDER.map((type) =>
-  type === 'mask' ? mask : createDefaultEffect(type, `${type}-default`),
+  type === 'mask' ? mask : type === 'lut' ? lut : createDefaultEffect(type, `${type}-default`),
 );
 
 describe('element effects', () => {
@@ -59,6 +61,9 @@ describe('element effects', () => {
   it('adds one effect of a type, to elements that take it', () => {
     expect(canAddEffect('camera', [], 'mask')).toBe(true);
     expect(canAddEffect('text', [], 'mask')).toBe(false);
+    expect(canAddEffect('text', [], 'lut')).toBe(true);
+    expect(canAddEffect('shape', [], 'duotone')).toBe(true);
+    expect(canAddEffect('text', [], 'backdrop-blur')).toBe(true);
     expect(canAddEffect('audioVisual', [], 'blur')).toBe(false);
     expect(canAddEffect('camera', [{ ...blur, enabled: false }], 'blur')).toBe(false);
     expect(allowedEffectTypesForElement('image')).toEqual(EFFECT_PIPELINE_ORDER);
@@ -67,6 +72,13 @@ describe('element effects', () => {
 
 describe('who draws an effect', () => {
   const legacy = bridgeDrawnEffects({});
+
+  it('says a type the preview cannot draw yet is not drawn', () => {
+    for (const effect of every.filter((item) => PIXI_NOT_YET_DRAWN_EFFECTS.includes(item.type))) {
+      expect(pixiDrawsEffect(effect), effect.type).toBe(false);
+      expect(effectState(effect, null), effect.type).toBe('not-drawn');
+    }
+  });
 
   it('takes the list of a Bridge, or blur and mask without one', () => {
     expect(legacy).toBe(LEGACY_BRIDGE_EFFECTS);

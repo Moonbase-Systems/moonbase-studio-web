@@ -269,7 +269,7 @@ function remove() {
           <span
             v-else-if="item.needsSource"
             class="text-body-x-sm text-right"
-            >{{ t('studio.properties.appearance.maskNeedsImage') }}</span
+            >{{ t(`studio.properties.appearance.${item.type === 'lut' ? 'lutNeedsFile' : 'maskNeedsImage'}`) }}</span
           >
         </button>
       </template>

@@ -1,11 +1,14 @@
 import type { Capabilities } from '../bridge/contract.generated';
-import type { SourceId } from '../ids.domain';
+import type { AssetId, SourceId } from '../ids.domain';
+import { type BackdropBlurEffect, createDefaultBackdropBlurEffect } from './backdrop-blur-effect.domain';
 import { type BlurEffect, createDefaultBlurEffect } from './blur-effect.domain';
 import { type ChromaKeyEffect, createDefaultChromaKeyEffect } from './chroma-key-effect.domain';
 import { type ColorCorrectionEffect, createDefaultColorCorrectionEffect } from './color-correction-effect.domain';
+import { createDefaultDuotoneEffect, type DuotoneEffect } from './duotone-effect.domain';
 import { createDefaultFeatherEffect, type FeatherEffect } from './feather-effect.domain';
 import { createDefaultGlowEffect, type GlowEffect } from './glow-effect.domain';
 import { createDefaultLumaKeyEffect, type LumaKeyEffect } from './luma-key-effect.domain';
+import { createDefaultLutEffect, type LutEffect } from './lut-effect.domain';
 import { createDefaultMaskEffect, type MaskEffect } from './mask-effect.domain';
 import { createDefaultOutlineEffect, type OutlineEffect } from './outline-effect.domain';
 import { createDefaultPixelateEffect, type PixelateEffect } from './pixelate-effect.domain';
@@ -14,9 +17,12 @@ import { createDefaultSharpenEffect, type SharpenEffect } from './sharpen-effect
 import { createDefaultVignetteEffect, type VignetteEffect } from './vignette-effect.domain';
 
 export type ElementEffect =
+  | BackdropBlurEffect
   | ChromaKeyEffect
   | LumaKeyEffect
   | ColorCorrectionEffect
+  | LutEffect
+  | DuotoneEffect
   | SharpenEffect
   | PixelateEffect
   | BlurEffect
@@ -31,13 +37,16 @@ export type ElementEffectType = ElementEffect['type'];
 
 export type ElementEffectOfType<T extends ElementEffectType> = Extract<ElementEffect, { type: T }>;
 
+export * from './backdrop-blur-effect.domain';
 export * from './blur-effect.domain';
 export * from './chroma-key-effect.domain';
 export * from './color-correction-effect.domain';
+export * from './duotone-effect.domain';
 export * from './effect-base.domain';
 export * from './feather-effect.domain';
 export * from './glow-effect.domain';
 export * from './luma-key-effect.domain';
+export * from './lut-effect.domain';
 export * from './mask-effect.domain';
 export * from './outline-effect.domain';
 export * from './pixelate-effect.domain';
@@ -45,11 +54,17 @@ export * from './shadow-effect.domain';
 export * from './sharpen-effect.domain';
 export * from './vignette-effect.domain';
 
-/** The order both renderers apply effects in, whatever the order in `effects[]`. */
+/**
+ * The order both renderers apply effects in, whatever the order in `effects[]`. `backdrop-blur` is
+ * listed first: it changes the frame under the element before the element is drawn.
+ */
 export const EFFECT_PIPELINE_ORDER: readonly ElementEffectType[] = [
+  'backdrop-blur',
   'chroma-key',
   'luma-key',
   'color-correction',
+  'lut',
+  'duotone',
   'sharpen',
   'pixelate',
   'blur',
@@ -61,9 +76,14 @@ export const EFFECT_PIPELINE_ORDER: readonly ElementEffectType[] = [
   'outline',
 ];
 
+/** The types whose default needs nothing but an id: a mask needs a source, a LUT a file. */
+export type StandaloneEffectType = Exclude<ElementEffectType, 'mask' | 'lut'>;
+
 const defaultEffectFactories: {
-  [T in Exclude<ElementEffectType, 'mask'>]: (id: string) => ElementEffectOfType<T>;
+  [T in StandaloneEffectType]: (id: string) => ElementEffectOfType<T>;
 } = {
+  'backdrop-blur': createDefaultBackdropBlurEffect,
+  duotone: createDefaultDuotoneEffect,
   'chroma-key': createDefaultChromaKeyEffect,
   'luma-key': createDefaultLumaKeyEffect,
   'color-correction': createDefaultColorCorrectionEffect,
@@ -78,13 +98,14 @@ const defaultEffectFactories: {
 };
 
 export function createDefaultEffect(type: 'mask', id: string, sourceId: SourceId): MaskEffect;
-export function createDefaultEffect<T extends Exclude<ElementEffectType, 'mask'>>(
-  type: T,
-  id: string,
-): ElementEffectOfType<T>;
-export function createDefaultEffect(type: ElementEffectType, id: string, sourceId?: SourceId): ElementEffect {
+export function createDefaultEffect(type: 'lut', id: string, assetId: AssetId): LutEffect;
+export function createDefaultEffect<T extends StandaloneEffectType>(type: T, id: string): ElementEffectOfType<T>;
+export function createDefaultEffect(type: ElementEffectType, id: string, ref?: SourceId | AssetId): ElementEffect {
   if (type === 'mask') {
-    return createDefaultMaskEffect(id, sourceId!);
+    return createDefaultMaskEffect(id, ref as SourceId);
+  }
+  if (type === 'lut') {
+    return createDefaultLutEffect(id, ref as AssetId);
   }
   return defaultEffectFactories[type](id);
 }
@@ -112,9 +133,14 @@ export const bridgeDrawnEffects = (capabilities: Pick<Capabilities, 'effects'>):
 
 export type ElementEffectState = 'drawn' | 'preview-only' | 'not-drawn' | 'disabled';
 
+/** TEMPORARY: in the model, not drawn by the Pixi preview yet. Remove with the wave B filters. */
+export const PIXI_NOT_YET_DRAWN_EFFECTS: readonly ElementEffectType[] = ['lut', 'duotone', 'backdrop-blur'];
+
 /** Whether the Pixi preview draws the effect. */
 export const pixiDrawsEffect = (effect: ElementEffect): boolean =>
-  effect.enabled && !(effect.type === 'mask' && effect.parameters.mode === 'luminance');
+  effect.enabled &&
+  !PIXI_NOT_YET_DRAWN_EFFECTS.includes(effect.type) &&
+  !(effect.type === 'mask' && effect.parameters.mode === 'luminance');
 
 /** `bridgeEffects` is `null` while no Bridge is connected. */
 export const effectState = (effect: ElementEffect, bridgeEffects: readonly string[] | null): ElementEffectState => {
@@ -138,7 +164,8 @@ export const allowedEffectTypesForElement = (elementType: string): ElementEffect
     return [];
   }
   if (elementType === 'text' || elementType === 'shape') {
-    return ['color-correction', 'sharpen', 'pixelate', 'blur', 'shadow', 'glow', 'outline'];
+    const notForDrawnShapes: readonly ElementEffectType[] = ['chroma-key', 'luma-key', 'vignette', 'feather', 'mask'];
+    return EFFECT_PIPELINE_ORDER.filter((type) => !notForDrawnShapes.includes(type));
   }
   return [...EFFECT_PIPELINE_ORDER];
 };

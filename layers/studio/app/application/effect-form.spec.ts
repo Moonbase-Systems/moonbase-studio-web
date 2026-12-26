@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createDefaultEffect, EFFECT_PIPELINE_ORDER, type ElementEffect } from '../models/effects';
 import { EFFECT_PARAMETER_RANGES } from '../models/effects/effect-math';
-import type { SourceId } from '../models/ids.domain';
+import type { AssetId, SourceId } from '../models/ids.domain';
 import type { Project } from '../models/project.domain';
 import {
   EFFECT_FIELDS,
@@ -18,7 +18,11 @@ import {
 } from './effect-form';
 
 const defaults: ElementEffect[] = EFFECT_PIPELINE_ORDER.map((type) =>
-  type === 'mask' ? createDefaultEffect(type, type, 'source-1' as SourceId) : createDefaultEffect(type, type),
+  type === 'mask'
+    ? createDefaultEffect(type, type, 'source-1' as SourceId)
+    : type === 'lut'
+      ? createDefaultEffect(type, type, 'asset-1' as AssetId)
+      : createDefaultEffect(type, type),
 );
 const field = (type: ElementEffect['type'], key: string) =>
   EFFECT_FIELDS[type].find((item) => item.key === key) as EffectNumberField;

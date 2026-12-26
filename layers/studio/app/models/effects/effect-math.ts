@@ -5,6 +5,7 @@
  * against. Colors are straight (unpremultiplied) RGBA in 0..1. A pixel that ends fully transparent
  * is `[0, 0, 0, 0]`. An effect with a non-finite number or an unreadable key color changes nothing.
  */
+import { type CubeLut, sampleCubeLut } from './cube-lut';
 import type { ElementEffectOfType, ElementEffectType } from './index';
 
 export type Rgb = readonly [number, number, number];
@@ -30,6 +31,9 @@ export const EFFECT_PARAMETER_RANGES: {
     gamma: [0.1, 3],
     temperature: [-1, 1],
   },
+  lut: { intensity: [0, 1] },
+  duotone: { amount: [0, 1] },
+  'backdrop-blur': { radius: [0, 200] },
   sharpen: { strength: [0, 2] },
   pixelate: { size: [1, 256] },
   blur: { radius: [0, 200] },
@@ -164,6 +168,52 @@ export const colorCorrectionPixel = (input: Rgba, parameters: ParametersOf<'colo
     mapRgb(turned, (x) => Math.pow(clamp(x, 0, 1), 1 / p.gamma)),
     a,
   );
+};
+
+/** `lut` is `null` while the file is missing or is not a LUT: the effect does nothing. */
+export const lutPixel = (input: Rgba, lut: CubeLut | null, parameters: ParametersOf<'lut'>): Rgba => {
+  const p = clampedEffectParameters('lut', parameters);
+  if (!p || !lut) {
+    return input;
+  }
+  const { c, a } = straight(input);
+  const graded = sampleCubeLut(lut, c);
+  return pixel(
+    mapRgb(c, (x, i) => mix(x, clamp(graded[i], 0, 1), p.intensity)),
+    a,
+  );
+};
+
+export const duotonePixel = (input: Rgba, parameters: ParametersOf<'duotone'>): Rgba => {
+  const p = clampedEffectParameters('duotone', parameters);
+  const shadow = parseHexColor(parameters.shadowColor);
+  const highlight = parseHexColor(parameters.highlightColor);
+  if (!p || !shadow || !highlight) {
+    return input;
+  }
+  const { c, a } = straight(input);
+  const t = luma(c);
+  return pixel(
+    mapRgb(c, (x, i) => mix(x, mix(shadow[i], highlight[i], t), p.amount)),
+    a,
+  );
+};
+
+/**
+ * The frame under an element with a backdrop blur. `coverage` is that of the element's box at this
+ * pixel, `opacity` the element's times the group's. All four channels of the frame are mixed.
+ */
+export const backdropBlurMix = (frame: Rgba, blurred: Rgba, coverage: number, opacity: number): Rgba => {
+  const k = clamp(coverage * opacity, 0, 1);
+  if (!Number.isFinite(k)) {
+    return frame;
+  }
+  return [
+    mix(frame[0], blurred[0], k),
+    mix(frame[1], blurred[1], k),
+    mix(frame[2], blurred[2], k),
+    mix(frame[3], blurred[3], k),
+  ];
 };
 
 /** `u`, `v` are the pixel's place in the element box, 0..1. */

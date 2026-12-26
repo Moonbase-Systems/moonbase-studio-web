@@ -128,7 +128,37 @@ export const glowEffectSchema = z.object({
   }),
 });
 
+export const lutEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('lut'),
+  parameters: z.object({
+    assetId: idSchema,
+    intensity: z.number().min(0).max(1),
+  }),
+});
+
+export const duotoneEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('duotone'),
+  parameters: z.object({
+    shadowColor: z.string().min(1),
+    highlightColor: z.string().min(1),
+    amount: z.number().min(0).max(1),
+  }),
+});
+
+export const backdropBlurEffectSchema = z.object({
+  ...elementEffectBaseFields,
+  type: z.literal('backdrop-blur'),
+  parameters: z.object({
+    radius: z.number().min(0).max(200),
+  }),
+});
+
 export const elementEffectSchema = z.discriminatedUnion('type', [
+  lutEffectSchema,
+  duotoneEffectSchema,
+  backdropBlurEffectSchema,
   chromaKeyEffectSchema,
   colorCorrectionEffectSchema,
   blurEffectSchema,

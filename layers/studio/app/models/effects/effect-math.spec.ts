@@ -1,19 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
+import type { AssetId } from '../ids.domain';
+import { parseCubeLut } from './cube-lut';
 import {
+  backdropBlurMix,
   chromaKeyPixel,
   clampedEffectParameters,
   colorCorrectionPixel,
+  duotonePixel,
   featherPixel,
   luma,
   lumaKeyPixel,
+  lutPixel,
   maskCoverage,
   parseHexColor,
   type Rgba,
   smoothstep,
   vignettePixel,
 } from './effect-math';
-import { createDefaultChromaKeyEffect, createDefaultColorCorrectionEffect } from './index';
+import {
+  createDefaultChromaKeyEffect,
+  createDefaultColorCorrectionEffect,
+  createDefaultDuotoneEffect,
+  createDefaultLutEffect,
+} from './index';
 
 const expectPixel = (actual: Rgba, expected: Rgba) => {
   actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, 5));
@@ -122,5 +132,59 @@ describe('effects that need a position', () => {
     expect(maskCoverage(0.5, 0.5, true, true)).toBe(0.75);
     expect(maskCoverage(1, 1, false, false)).toBe(0);
     expect(maskCoverage(1, 1, false, true)).toBe(1);
+  });
+});
+
+describe('lutPixel', () => {
+  const inverting = parseCubeLut(
+    ['LUT_3D_SIZE 2', '1 1 1', '0 1 1', '1 0 1', '0 0 1', '1 1 0', '0 1 0', '1 0 0', '0 0 0'].join('\n'),
+  );
+  const full = createDefaultLutEffect('lut', 'asset' as AssetId).parameters;
+
+  it('mixes by the intensity and keeps the alpha', () => {
+    expectPixel(lutPixel([0.2, 0.4, 0.9, 0.5], inverting, full), [0.8, 0.6, 0.1, 0.5]);
+    expectPixel(lutPixel([0.2, 0.4, 0.9, 1], inverting, { ...full, intensity: 0.25 }), [0.35, 0.45, 0.7, 1]);
+  });
+
+  it('clamps the value of the table before the mix', () => {
+    const hot = parseCubeLut(['LUT_3D_SIZE 2', ...Array.from({ length: 8 }, () => '2 -1 0.5')].join('\n'));
+    expectPixel(lutPixel([0.5, 0.5, 0.5, 1], hot, { ...full, intensity: 0.5 }), [0.75, 0.25, 0.5, 1]);
+  });
+
+  it('does nothing without a table or with a broken intensity', () => {
+    const input: Rgba = [0.2, 0.4, 0.9, 1];
+    expect(lutPixel(input, null, full)).toBe(input);
+    expect(lutPixel(input, inverting, { ...full, intensity: Number.NaN })).toBe(input);
+  });
+});
+
+describe('duotonePixel', () => {
+  const bw = { ...createDefaultDuotoneEffect('duo').parameters, shadowColor: '#000000', highlightColor: '#ffffff' };
+
+  it('places the two colors along the luma', () => {
+    // Pure red has a luma of 0.2126.
+    expectPixel(duotonePixel([1, 0, 0, 0.5], bw), [0.2126, 0.2126, 0.2126, 0.5]);
+    expectPixel(duotonePixel([1, 0, 0, 1], { ...bw, amount: 0.5 }), [0.6063, 0.1063, 0.1063, 1]);
+    expectPixel(
+      duotonePixel([0, 1, 0, 1], { ...bw, shadowColor: '#ff0000', highlightColor: '#0000ff' }),
+      [0.2848, 0, 0.7152, 1],
+    );
+  });
+
+  it('does nothing with a color it cannot read', () => {
+    const input: Rgba = [0.2, 0.4, 0.9, 1];
+    expect(duotonePixel(input, { ...bw, shadowColor: 'red' })).toBe(input);
+    expect(duotonePixel(input, { ...bw, highlightColor: '#fff' })).toBe(input);
+  });
+});
+
+describe('backdropBlurMix', () => {
+  const frame: Rgba = [1, 0, 0.2, 1];
+  const blurred: Rgba = [0, 1, 0.6, 1];
+
+  it('mixes by the coverage of the box times the opacity', () => {
+    expectPixel(backdropBlurMix(frame, blurred, 1, 1), blurred);
+    expectPixel(backdropBlurMix(frame, blurred, 0, 1), frame);
+    expectPixel(backdropBlurMix(frame, blurred, 0.5, 0.5), [0.75, 0.25, 0.3, 1]);
   });
 });

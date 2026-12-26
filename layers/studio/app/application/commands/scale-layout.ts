@@ -28,7 +28,7 @@ const scaleTransform = (transform: Transform2D, k: number): void => {
 
 const scaleBlur = (element: SceneElement, k: number): void => {
   for (const effect of element.effects) {
-    if (effect.type === 'blur') {
+    if (effect.type === 'blur' || effect.type === 'backdrop-blur') {
       effect.parameters.radius *= k;
     }
   }
@@ -39,7 +39,7 @@ const scaleBlur = (element: SceneElement, k: number): void => {
  *
  * - Elements outside a group and the groups themselves are scaled. A group's members keep their
  *   transforms, because their group already carries them.
- * - A blur radius is in output pixels, so it follows, grouped or not.
+ * - A blur or backdrop blur radius is in output pixels, so it follows, grouped or not.
  * - Corner radius, crop and text settings stay: they belong to the element or its source and
  *   already scale with it.
  *

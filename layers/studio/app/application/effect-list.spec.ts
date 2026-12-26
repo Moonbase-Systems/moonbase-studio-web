@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createDefaultEffect, EFFECT_PIPELINE_ORDER, type ElementEffect } from '../models/effects';
-import type { SourceId } from '../models/ids.domain';
+import type { AssetId, SourceId } from '../models/ids.domain';
 import {
   addEffect,
   EFFECT_GROUPS,
@@ -41,6 +41,19 @@ describe('effectMenuGroups', () => {
       .flatMap((group) => group.items)
       .find((entry) => entry.type === 'blur');
     expect(item?.added).toBe(true);
+  });
+
+  it('holds the LUT back while the project has no file of one', () => {
+    const lut = (hasLut: boolean) =>
+      effectMenuGroups('text', [], true, hasLut)
+        .flatMap((group) => group.items)
+        .find((entry) => entry.type === 'lut');
+    expect(lut(false)?.needsSource).toBe(true);
+    expect(lut(true)?.needsSource).toBe(false);
+    expect(addEffect('image', [], 'lut', 'a')).toBeNull();
+    const assetId = 'asset-1' as AssetId;
+    const added = addEffect('image', [], 'lut', 'a', undefined, assetId)!;
+    expect(resetEffect(setEffectParameter(added, 'a', 'intensity', 0.2), 'a')).toEqual(added);
   });
 
   it('holds the mask back while the project has no picture', () => {
