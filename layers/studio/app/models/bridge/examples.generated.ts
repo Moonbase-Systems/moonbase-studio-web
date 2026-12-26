@@ -316,7 +316,7 @@ export const directorModulesInstall = {
   "type": "director.modules.install",
   "id": "c-1",
   "payload": {
-    "id": "face"
+    "id": "browser"
   }
 } as const satisfies ClientFrame;
 
@@ -325,7 +325,7 @@ export const directorModulesStateFailed = {
   "payload": {
     "modules": [
       {
-        "id": "face",
+        "id": "browser",
         "version": "1.0.0",
         "state": "failed",
         "sizeBytes": 84000000,
@@ -383,7 +383,7 @@ export const directorModulesState = {
   "payload": {
     "modules": [
       {
-        "id": "face",
+        "id": "browser",
         "version": "1.0.0",
         "state": "downloading",
         "progress": 0.42,

@@ -1717,7 +1717,7 @@ export interface DecisionReason {
    */
   cameraId?: string | null;
   /**
-   * Stable string, see [`director_reason`]. Studio builds the text.
+   * The plugin's code, whose text its manifest names, or [`director_reason::OPERATOR`].
    */
   code: string;
   /**
@@ -1784,11 +1784,11 @@ export interface Signal {
    */
   confidence: number;
   /**
-   * `speaking`, `audio_level`, `occluded`, `face_visible`.
+   * The plugin's own string.
    */
   kind: string;
   /**
-   * Id of the analysis that made it, for example `speaker`.
+   * Id of the plugin that made it (before 1.27 an analysis of Bridge).
    */
   source: string;
   subject: SignalSubject;
@@ -1832,7 +1832,7 @@ export interface DirectorModule {
    */
   error?: ModuleError | null;
   /**
-   * Package id, for example `face`.
+   * Package id, for example `browser`.
    */
   id: string;
   /**

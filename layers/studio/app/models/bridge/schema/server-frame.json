@@ -448,7 +448,7 @@
           ]
         },
         "code": {
-          "description": "Stable string, see [`director_reason`]. Studio builds the text.",
+          "description": "The plugin's code, whose text its manifest names, or [`director_reason::OPERATOR`].",
           "type": "string"
         },
         "personId": {
@@ -631,7 +631,7 @@
           "description": "Set when `failed`."
         },
         "id": {
-          "description": "Package id, for example `face`.",
+          "description": "Package id, for example `browser`.",
           "type": "string"
         },
         "progress": {
@@ -2794,11 +2794,11 @@
           "type": "number"
         },
         "kind": {
-          "description": "`speaking`, `audio_level`, `occluded`, `face_visible`.",
+          "description": "The plugin's own string.",
           "type": "string"
         },
         "source": {
-          "description": "Id of the analysis that made it, for example `speaker`.",
+          "description": "Id of the plugin that made it (before 1.27 an analysis of Bridge).",
           "type": "string"
         },
         "subject": {
