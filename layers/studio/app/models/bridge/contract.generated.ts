@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 26 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 27 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.26.
+ * Commands Studio sends to Bridge. Contract 1.27.
  */
 export type ClientFrame =
   | {
@@ -123,6 +123,26 @@ export type ClientFrame =
       id: RequestId;
       payload: DirectorModulesChoose;
       type: "director.modules.choose";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "director.plugins.rescan";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "director.plugins.restart";
+    }
+  | {
+      id: RequestId;
+      payload: Empty;
+      type: "director.plugins.openFolder";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorCancelNext;
+      type: "director.cancelNext";
     }
   | {
       id: RequestId;
@@ -408,6 +428,16 @@ export interface DirectorModulesChoose {
 }
 
 /**
+ * Body of `director.cancelNext`. Added in 1.27.
+ */
+export interface DirectorCancelNext {
+  /**
+   * The `id` of the announcement (`director.state.next.id`).
+   */
+  id: string;
+}
+
+/**
  * Body of `hotkeys.set`. The list replaces the stored one. Added in 1.19.
  */
 export interface HotkeysSet {
@@ -499,7 +529,7 @@ export interface ScreenPick {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.26.
+ * Frames Bridge sends to Studio. Contract 1.27.
  */
 export type ServerFrame =
   | {
@@ -575,6 +605,10 @@ export type ServerFrame =
   | {
       payload: DirectorModulesStatePayload;
       type: "director.modules.state";
+    }
+  | {
+      payload: DirectorPluginsStatePayload;
+      type: "director.plugins.state";
     }
   | {
       payload: HotkeysStatePayload;
@@ -675,6 +709,138 @@ export type ModuleState = "missing" | "downloading" | "ready" | "failed";
  * Where the next version of a package is. Added in 1.24.
  */
 export type NextVersionState = "downloading" | "waiting" | "failed";
+
+/**
+ * A text of a manifest: one string, or one per language (`pl`, `en`). Studio shows the
+ * operator's language, then `en`, then any.
+ */
+export type PluginText =
+  | string
+  | {
+      [k: string]: string;
+    };
+
+/**
+ * One setting of a plugin. Studio draws the form from these.
+ */
+export type PluginField =
+  | {
+      /**
+       * Value without a stored one.
+       */
+      default: boolean;
+      /**
+       * Longer text.
+       */
+      description?: PluginText | null;
+      /**
+       * Key of the value.
+       */
+      id: string;
+      name: PluginText;
+      type: "toggle";
+    }
+  | {
+      /**
+       * Value without a stored one.
+       */
+      default: number;
+      /**
+       * Longer text.
+       */
+      description?: PluginText | null;
+      /**
+       * Key of the value.
+       */
+      id: string;
+      /**
+       * Largest value.
+       */
+      max: number;
+      /**
+       * Smallest value.
+       */
+      min: number;
+      name: PluginText;
+      /**
+       * Distance between two values.
+       */
+      step: number;
+      type: "slider";
+      /**
+       * Shown after the number.
+       */
+      unit?: string | null;
+    }
+  | {
+      /**
+       * Value without a stored one.
+       */
+      default: number;
+      /**
+       * Longer text.
+       */
+      description?: PluginText | null;
+      /**
+       * Key of the value.
+       */
+      id: string;
+      /**
+       * Largest value.
+       */
+      max: number;
+      /**
+       * Smallest value.
+       */
+      min: number;
+      name: PluginText;
+      /**
+       * A hint for the input, not enforced.
+       */
+      step?: number | null;
+      type: "number";
+      /**
+       * Shown after the number.
+       */
+      unit?: string | null;
+    }
+  | {
+      /**
+       * One of the `value`s.
+       */
+      default: string;
+      /**
+       * Longer text.
+       */
+      description?: PluginText | null;
+      /**
+       * Key of the value.
+       */
+      id: string;
+      name: PluginText;
+      /**
+       * 2 to 32 choices.
+       */
+      options: PluginSelectOption[];
+      type: "select";
+    };
+
+/**
+ * `inputs.frames` of a manifest: `false`, or the default width of the camera pictures.
+ */
+export type PluginFrames =
+  | boolean
+  | {
+      /**
+       * Default width, 64 to 640.
+       */
+      width: number;
+    };
+
+/**
+ * Where a plugin is.
+ */
+export type PluginState = "available" | "starting" | "running" | "failed" | "invalid" | "unsupported";
 
 /**
  * How a `screen.pick` ended.
@@ -1507,13 +1673,21 @@ export interface DirectorStatePayload {
   failed?: boolean;
   mode: DirectorMode;
   /**
+   * The announced next scene. Added in 1.27.
+   */
+  next?: DirectorNext | null;
+  /**
    * `auto`, but the director does not switch: the operator put a scene on Program that the
    * director does not evaluate. `director.setMode { auto }` resumes it. `false` in `manual`.
    * Added in 1.17.
    */
   paused?: boolean;
   /**
-   * Scenes the director evaluates, in document order, in both modes.
+   * Id of the running plugin. Added in 1.27.
+   */
+  plugin?: string | null;
+  /**
+   * Scores of the available scenes, in document order, in both modes.
    */
   scores: SceneScore[];
   /**
@@ -1553,6 +1727,22 @@ export interface DecisionReason {
 }
 
 /**
+ * The scene the plugin announced it will cut to. Added in 1.27.
+ */
+export interface DirectorNext {
+  /**
+   * RFC 3339: the announced time of the cut, `null` without one.
+   */
+  at?: string | null;
+  /**
+   * The plugin's id of the announcement, for `director.cancelNext`.
+   */
+  id: string;
+  reason: DecisionReason;
+  sceneId: SceneId;
+}
+
+/**
  * Score of one scene.
  */
 export interface SceneScore {
@@ -1572,12 +1762,11 @@ export interface SceneScore {
  */
 export interface RuleContribution {
   /**
-   * `speaker`, `shot`, `priority`, `occlusion`, `face`.
+   * The `tool` of the plugin (1.27). Before that a rule of Bridge.
    */
   rule: string;
   /**
-   * Weighted share of the score. The contributions of a scene add up to its score. Negative
-   * for `occlusion` and `face`, which are listed only when they lower the score.
+   * Weighted share of the score, as the plugin reports it. May be negative.
    */
   value: number;
 }
@@ -1757,6 +1946,175 @@ export interface ModuleVersion {
 }
 
 /**
+ * Body of `director.plugins.state`. Added in 1.27.
+ */
+export interface DirectorPluginsStatePayload {
+  /**
+   * Whether `director.plugins.openFolder` works: Bridge can open a folder in the file manager.
+   */
+  canOpenFolder?: boolean;
+  /**
+   * The directors folder of this machine.
+   */
+  dir: string;
+  /**
+   * Every sub-folder, ordered by folder name.
+   */
+  plugins: DirectorPlugin[];
+  /**
+   * `null` when the document names no plugin or none is loaded.
+   */
+  selected?: SelectedPlugin | null;
+}
+
+/**
+ * One plugin folder of `director.plugins.state`.
+ */
+export interface DirectorPlugin {
+  /**
+   * The manifest's.
+   */
+  author?: string | null;
+  /**
+   * The manifest's.
+   */
+  description?: PluginText | null;
+  /**
+   * Set when `failed` or `invalid`.
+   */
+  error?: PluginError | null;
+  /**
+   * The manifest's general settings.
+   */
+  fields?: PluginField[];
+  /**
+   * Name of the sub-folder.
+   */
+  folder: string;
+  /**
+   * The manifest's.
+   */
+  homepage?: string | null;
+  /**
+   * Id of the manifest, `null` when the folder is `invalid`.
+   */
+  id?: string | null;
+  /**
+   * The manifest's, absent when `invalid`.
+   */
+  inputs?: PluginInputs | null;
+  /**
+   * The manifest's, absent when `invalid`.
+   */
+  name?: PluginText | null;
+  /**
+   * The manifest's reason texts.
+   */
+  reasons?: {
+    [k: string]: PluginText;
+  };
+  /**
+   * The manifest's signal texts.
+   */
+  signals?: {
+    [k: string]: PluginSignalText;
+  };
+  state: PluginState;
+  /**
+   * The manifest's tools.
+   */
+  tools?: PluginTool[];
+  /**
+   * The manifest's.
+   */
+  version?: string | null;
+}
+
+/**
+ * Why a plugin is `failed` or `invalid`.
+ */
+export interface PluginError {
+  /**
+   * Stable string, see [`plugin_error`].
+   */
+  code: string;
+  /**
+   * Log text. It names the path of a manifest fault.
+   */
+  message: string;
+}
+
+/**
+ * One choice of a `select` field.
+ */
+export interface PluginSelectOption {
+  name: PluginText;
+  /**
+   * What the plugin gets.
+   */
+  value: string;
+}
+
+/**
+ * What Bridge gives the plugin beside the studio and the settings.
+ */
+export interface PluginInputs {
+  frames?: PluginFrames;
+  /**
+   * Bridge sends `levels`.
+   */
+  levels?: boolean;
+}
+
+/**
+ * How Studio names the value of a signal kind.
+ */
+export interface PluginSignalText {
+  name: PluginText;
+  /**
+   * Shown below 0.5.
+   */
+  off?: PluginText | null;
+  /**
+   * Shown when `value >= 0.5`.
+   */
+  on?: PluginText | null;
+}
+
+/**
+ * A group of settings in the form.
+ */
+export interface PluginTool {
+  /**
+   * Longer text.
+   */
+  description?: PluginText | null;
+  /**
+   * The settings of the group. A tool with none is not drawn.
+   */
+  fields: PluginField[];
+  /**
+   * Also the `tool` of a score contribution.
+   */
+  id: string;
+  name: PluginText;
+}
+
+/**
+ * The plugin the loaded document names.
+ */
+export interface SelectedPlugin {
+  /**
+   * Id the document names.
+   */
+  id: string;
+  /**
+   * Whether it is in the folder.
+   */
+  installed: boolean;
+}
+
+/**
  * Body of `hotkeys.state`. Added in 1.19.
  */
 export interface HotkeysStatePayload {
@@ -1825,7 +2183,7 @@ export interface ScreenPickedPayload {
 }
 
 /**
- * Body of GET /health. Contract 1.26.
+ * Body of GET /health. Contract 1.27.
  */
 export interface HealthResponse {
   /**
@@ -1844,7 +2202,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.26.
+ * Body of POST /assets/missing, request and response. Contract 1.27.
  */
 export interface AssetList {
   /**

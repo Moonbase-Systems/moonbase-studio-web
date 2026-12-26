@@ -27,19 +27,19 @@ describe('migrateProjectFileV4ToV5', () => {
     }
   });
 
-  it('opens a v4 file as v5 without a studio', () => {
+  it('opens a v4 file without a studio and without a director', () => {
     const parsed = parseProjectFile(asV4());
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
       return;
     }
-    expect(parsed.file.formatVersion).toBe(5);
+    expect(parsed.file.formatVersion).toBe(6);
     expect(parsed.project.studio).toBeUndefined();
-    expect(parsed.project.settings.director).toBeUndefined();
+    expect(parsed.project.settings.director).toEqual({ plugin: null, values: {} });
     expect(sceneDirectorEnabled(parsed.project.scenes[0]!)).toBe(false);
   });
 
-  it('opens a v1 file all the way to v5', () => {
+  it('opens a v1 file all the way to the current format', () => {
     const v1 = createProjectFileWithSources() as unknown as Record<string, unknown>;
     v1.formatVersion = 1;
     const element = (v1.project as { scenes: { elements: Record<string, unknown>[] }[] }).scenes[0]!.elements[0]!;
@@ -50,7 +50,7 @@ describe('migrateProjectFileV4ToV5', () => {
     const parsed = parseProjectFile(v1);
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
-      expect(parsed.file.formatVersion).toBe(5);
+      expect(parsed.file.formatVersion).toBe(6);
     }
   });
 

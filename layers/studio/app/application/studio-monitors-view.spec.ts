@@ -156,37 +156,28 @@ describe('nextPreviewSource', () => {
 });
 
 describe('monitorNextOf', () => {
-  const deckOf = (
-    note: Parameters<typeof monitorNextOf>[0]['note'],
-    extra: { countdownMs?: number | null; gap?: number | null; name?: string } = {},
-  ) => ({
-    next: { sceneId: 's-anna', name: extra.name ?? 'Anna', shot: 'close' as const },
-    note,
-    countdownMs: extra.countdownMs ?? null,
-    gap: extra.gap ?? null,
-  });
+  const next = {
+    id: 'n-1',
+    sceneId: 's-anna',
+    name: 'Anna',
+    shot: 'close' as const,
+    atMs: null,
+    reason: { key: 'none' as const },
+  };
+  const of = (note: Parameters<typeof monitorNextOf>[0]['note'], countdownMs: number | null = null) =>
+    monitorNextOf({ next, note, countdownMs })?.wait;
 
   it('is null without a next scene', () => {
-    expect(monitorNextOf({ next: null, note: 'none', countdownMs: null, gap: null }, project)).toBeNull();
+    expect(monitorNextOf({ next: null, note: 'none', countdownMs: null })).toBeNull();
   });
 
-  it('counts down the shot lock of a scene past the threshold', () => {
-    expect(monitorNextOf(deckOf('ready', { countdownMs: 2400 }), project)?.wait).toEqual({ kind: 'in', ms: 2400 });
+  it('counts down an announcement with a time', () => {
+    expect(of('announced', 2400)).toEqual({ kind: 'in', ms: 2400 });
+    expect(of('announced')).toEqual({ kind: 'announced' });
   });
 
-  it('switches at once when no lock runs', () => {
-    expect(monitorNextOf(deckOf('ready'), project)?.wait).toEqual({ kind: 'in', ms: 0 });
-  });
-
-  it('shows the missing score of a scene below the threshold', () => {
-    expect(monitorNextOf(deckOf('short', { gap: 0.12 }), project)?.wait).toEqual({ kind: 'short', missing: 0.12 });
-  });
-
-  it.each(['pausedOutside', 'pausedReady', 'pausedShort'] as const)('waits for resume when %s', (note) => {
-    expect(monitorNextOf(deckOf(note, { gap: 0.3 }), project)?.wait).toEqual({ kind: 'resume' });
-  });
-
-  it('takes the name from the document when the desk has none', () => {
-    expect(monitorNextOf(deckOf('ready', { name: '' }), project)).toMatchObject({ name: 'Anna', shot: 'close' });
+  it('says why nothing comes by itself', () => {
+    expect(of('paused')).toEqual({ kind: 'resume' });
+    expect(of('manual')).toEqual({ kind: 'manual' });
   });
 });

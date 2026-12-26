@@ -1,16 +1,17 @@
-import type { DirectorDecision } from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
-import type { CameraShot } from '../models/studio.domain';
-import { type DirectorBarView, evaluatedSceneIds, sceneShot } from './director-bar-view';
+import {
+  type DirectorBarView,
+  type DirectorContribution,
+  type DirectorNextView,
+  evaluatedSceneIds,
+} from './director-bar-view';
 
-/** Track position of the "switch threshold" line: a rocket past it meets the threshold. */
-export const DECK_THRESHOLD = 0.86;
+/** Track position of the highest score: short of Program, which only the scene on it reaches. */
+export const DECK_TOP = 0.86;
 /** Lowest track position, so a rocket never sits under the scene names. */
 export const DECK_FLOOR = 0.12;
 /** Scenes 1…9 (and Shift+1…9 on the orbit) have a key. */
 export const DECK_KEYS = 9;
-/** Bridge compares scores with the same tolerance (`decide.rs`). */
-const EPSILON = 1e-9;
 
 export type DeckSceneOrder = { lanes: string[]; orbit: string[] };
 
@@ -37,9 +38,10 @@ export type DeckLane = {
   score: number | null;
   /** 0…1 of the track; 1 is Program. */
   position: number;
-  state: 'program' | 'ready' | 'idle';
+  /** `next`: the plugin announced this scene. */
+  state: 'program' | 'next' | 'idle';
   effect: DeckPickEffect;
-  contributions: { rule: string; value: number }[];
+  contributions: DirectorContribution[];
 };
 export type DeckSatellite = {
   sceneId: string;
@@ -48,30 +50,21 @@ export type DeckSatellite = {
   onProgram: boolean;
   effect: DeckPickEffect;
 };
-export type DeckNoteKey =
-  | 'ready'
-  | 'short'
-  | 'manual'
-  | 'none'
-  | 'noAnalyses'
-  | 'pausedOutside'
-  | 'pausedReady'
-  | 'pausedShort';
-export type DeckLock = { elapsedMs: number; remainingMs: number; lit: number };
+/** What the desk says under "Next". */
+export type DeckNoteKey = 'announced' | 'none' | 'manual' | 'paused';
 
 export type DirectorDeckView = {
   /** The track, the orbit and the readouts have something to show: the director runs (`auto` or `manual`). */
   shown: boolean;
   lanes: DeckLane[];
   satellites: DeckSatellite[];
-  next: { sceneId: string; name: string; shot: CameraShot | null } | null;
+  next: DirectorNextView | null;
   note: DeckNoteKey | null;
-  /** Score the next scene lacks, `> 0`, only with `short` and `pausedShort`. */
-  gap: number | null;
-  /** "Until the change": `0` when Bridge switches at once, `null` when no change is coming. */
+  /** "Until the change", `null` without an announced time or while the director does not cut. */
   countdownMs: number | null;
-  lock: DeckLock | null;
   canCut: boolean;
+  /** There is an announcement to cancel. */
+  canCancel: boolean;
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -83,21 +76,19 @@ export const EMPTY_DECK_VIEW: DirectorDeckView = {
   satellites: [],
   next: null,
   note: null,
-  gap: null,
   countdownMs: null,
-  lock: null,
   canCut: false,
+  canCancel: false,
 };
 
 export const directorDeckView = (input: {
   bar: DirectorBarView;
   project: Pick<Project, 'scenes' | 'studio'>;
-  decision: DirectorDecision | null;
   nowMs: number;
   keepsAuto: boolean;
   canPick: boolean;
 }): DirectorDeckView => {
-  const { bar, project, decision, nowMs, keepsAuto, canPick } = input;
+  const { bar, project, nowMs, keepsAuto, canPick } = input;
   if (bar.status !== 'auto' && bar.status !== 'manual') {
     return EMPTY_DECK_VIEW;
   }
@@ -106,21 +97,7 @@ export const directorDeckView = (input: {
   const names = new Map(project.scenes.map((scene) => [scene.id, scene.name]));
   const scores = new Map(bar.scores.map((row) => [row.sceneId, row]));
   const programId = bar.program?.sceneId ?? null;
-  const margin = bar.limits.switchMargin;
-  const running = bar.status === 'auto' && !bar.paused;
-
-  const programScore =
-    programId !== null && order.lanes.includes(programId) ? (scores.get(programId)?.score ?? null) : null;
-
-  // Candidates: rockets with a score, off Program. The best one wins, a tie goes to the earlier scene (decide.rs).
-  let best: { sceneId: string; score: number } | null = null;
-  for (const sceneId of order.lanes) {
-    const row = scores.get(sceneId);
-    if (sceneId !== programId && row && (best === null || row.score > best.score)) {
-      best = { sceneId, score: row.score };
-    }
-  }
-  const gapOf = (score: number) => (programScore === null ? null : programScore + margin - score);
+  const next = bar.next;
 
   const laneEffect = (sceneId: string): DeckPickEffect => {
     if (sceneId === programId) {
@@ -141,20 +118,11 @@ export const directorDeckView = (input: {
   const lanes: DeckLane[] = order.lanes.map((sceneId, index) => {
     const row = scores.get(sceneId);
     const score = row?.score ?? null;
-    let position = DECK_FLOOR;
-    let state: DeckLane['state'] = 'idle';
+    let position = score === null ? DECK_FLOOR : clamp(score * DECK_TOP, DECK_FLOOR, DECK_TOP);
+    let state: DeckLane['state'] = next?.sceneId === sceneId ? 'next' : 'idle';
     if (sceneId === programId) {
       position = 1;
       state = 'program';
-    } else if (score !== null) {
-      const gap = gapOf(score);
-      if (gap === null) {
-        position = clamp(score * DECK_THRESHOLD, DECK_FLOOR, DECK_THRESHOLD);
-        state = running && best?.sceneId === sceneId ? 'ready' : 'idle';
-      } else {
-        position = clamp(DECK_THRESHOLD - Math.max(0, gap) * DECK_THRESHOLD, DECK_FLOOR, DECK_THRESHOLD);
-        state = running && gap <= EPSILON ? 'ready' : 'idle';
-      }
     }
     return {
       sceneId,
@@ -176,58 +144,13 @@ export const directorDeckView = (input: {
     effect: satelliteEffect(sceneId),
   }));
 
-  // The shot lock: only a rocket on Program that Bridge itself put there.
-  let lock: DeckLock | null = null;
-  if (running && programId !== null && order.lanes.includes(programId) && decision?.sceneId === programId) {
-    const started = Date.parse(decision.at);
-    if (!Number.isNaN(started)) {
-      const elapsedMs = Math.max(0, nowMs - started);
-      const minShotMs = bar.limits.minShotMs;
-      lock =
-        minShotMs <= 0
-          ? { elapsedMs, remainingMs: 0, lit: 10 }
-          : {
-              elapsedMs,
-              remainingMs: Math.max(0, minShotMs - elapsedMs),
-              lit: Math.round(Math.min(1, elapsedMs / minShotMs) * 10),
-            };
-    }
-  }
-
-  let next: DirectorDeckView['next'] = null;
-  let note: DeckNoteKey;
-  let gap: number | null = null;
-  let countdownMs: number | null = null;
-  const nextOf = (sceneId: string): NonNullable<DirectorDeckView['next']> => ({
-    sceneId,
-    name: names.get(sceneId) ?? '',
-    shot: sceneShot(project, sceneId),
-  });
-
+  let note: DeckNoteKey = next ? 'announced' : 'none';
   if (bar.status === 'manual') {
     note = 'manual';
-  } else if (best === null) {
-    note = 'none';
-  } else if (bar.scores.length > 0 && bar.scores.every((row) => row.contributions.length === 0)) {
-    note = 'noAnalyses';
-  } else {
-    next = nextOf(best.sceneId);
-    const bestGap = gapOf(best.score);
-    const ready = bestGap === null || bestGap <= EPSILON;
-    if (bar.paused) {
-      note = bestGap === null ? 'pausedOutside' : ready ? 'pausedReady' : 'pausedShort';
-      gap = note === 'pausedShort' ? bestGap : null;
-    } else if (bestGap === null) {
-      note = 'ready';
-      countdownMs = 0;
-    } else if (ready) {
-      note = 'ready';
-      countdownMs = lock?.remainingMs ?? null;
-    } else {
-      note = 'short';
-      gap = bestGap;
-    }
+  } else if (bar.paused) {
+    note = 'paused';
   }
+  const countdownMs = note === 'announced' && next?.atMs != null ? Math.max(0, next.atMs - nowMs) : null;
 
   return {
     shown: true,
@@ -235,9 +158,8 @@ export const directorDeckView = (input: {
     satellites,
     next,
     note,
-    gap,
     countdownMs,
-    lock,
     canCut: next !== null && canPick,
+    canCancel: next !== null,
   };
 };

@@ -6,6 +6,7 @@ import {
   directorModulesState,
   directorModulesStateFailed,
   directorModulesStateVersions,
+  directorPluginsState,
   directorState,
   directorStateFailed,
   errorInvalidFrame,
@@ -25,6 +26,7 @@ describe('parseServerFrame', () => {
       directorModulesState,
       directorModulesStateFailed,
       directorModulesStateVersions,
+      directorPluginsState,
       directorState,
       directorStateFailed,
       errorInvalidFrame,
@@ -144,6 +146,38 @@ describe('parseServerFrame', () => {
     expect(frame({ ...base, paused: true })).not.toBeNull();
     expect(frame(base)).not.toBeNull();
     expect(frame({ ...base, paused: 'yes' })).toBeNull();
+  });
+
+  it('refuses a director.plugins.state the tab cannot draw', () => {
+    const base = { dir: 'd', plugins: [] };
+    const frame = (payload: object) => parseServerFrame(JSON.stringify({ type: 'director.plugins.state', payload }));
+    const plugin = { id: 'a', folder: 'a', state: 'running' };
+    expect(frame(base)).not.toBeNull();
+    expect(frame({ ...base, plugins: [plugin, { folder: 'b', state: 'invalid' }] })).not.toBeNull();
+    for (const payload of [
+      { plugins: [] },
+      { ...base, selected: { id: 'a' } },
+      { ...base, canOpenFolder: 'yes' },
+      { ...base, plugins: [{ folder: 'a' }] },
+      { ...base, plugins: [{ ...plugin, fields: {} }] },
+      { ...base, plugins: [{ ...plugin, fields: [{ id: 'x', type: 'slider', default: 1 }] }] },
+      { ...base, plugins: [{ ...plugin, tools: [{ id: 't' }] }] },
+    ]) {
+      expect(frame(payload), JSON.stringify(payload)).toBeNull();
+    }
+    // A field type of a later API does not cost the whole list.
+    expect(frame({ ...base, plugins: [{ ...plugin, fields: [{ id: 'x', type: 'color' }] }] })).not.toBeNull();
+  });
+
+  it('reads the announced scene of a director.state and refuses a broken one', () => {
+    const base = { mode: 'auto', signals: [], scores: [] };
+    const frame = (payload: object) => parseServerFrame(JSON.stringify({ type: 'director.state', payload }));
+    const next = { id: 'n-1', sceneId: 's', at: null, reason: { code: 'speaker' } };
+    expect(frame({ ...base, next, plugin: 'a' })).not.toBeNull();
+    expect(frame({ ...base, next: null, plugin: null })).not.toBeNull();
+    expect(frame({ ...base, next: { ...next, reason: {} } })).toBeNull();
+    expect(frame({ ...base, next: { sceneId: 's', reason: { code: 'x' } } })).toBeNull();
+    expect(frame({ ...base, plugin: 7 })).toBeNull();
   });
 
   it('rejects bytes that are not a frame', () => {

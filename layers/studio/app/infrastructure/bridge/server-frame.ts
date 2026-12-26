@@ -84,6 +84,73 @@ const isScreenPicked = (payload: Record<string, unknown>): boolean =>
     payload.captureTarget === 'window') &&
   [payload.width, payload.height].every((size) => size === undefined || size === null || isFiniteNumber(size));
 
+/** A setting of a director manifest as the form draws it. A type of a later API is let through and not drawn. */
+const isPluginField = (field: unknown): boolean => {
+  if (!isRecord(field) || !isText(field.id) || !isText(field.type)) {
+    return false;
+  }
+  switch (field.type) {
+    case 'toggle':
+      return typeof field.default === 'boolean';
+    case 'slider':
+      return [field.default, field.min, field.max, field.step].every(isFiniteNumber);
+    case 'number':
+      return [field.default, field.min, field.max].every(isFiniteNumber) && isOptionalNumber(field.step);
+    case 'select':
+      return (
+        isText(field.default) &&
+        Array.isArray(field.options) &&
+        field.options.every((option) => isRecord(option) && isText(option.value))
+      );
+    default:
+      return true;
+  }
+};
+
+const isOptionalList = (value: unknown, item: (entry: unknown) => boolean): boolean =>
+  value === undefined || (Array.isArray(value) && value.every(item));
+
+const isOptionalMap = (value: unknown): boolean => value === undefined || isRecord(value);
+
+/** `director.plugins.state` as the director tab and the board read it (contract 1.27). */
+const isPluginsState = (payload: Record<string, unknown>): boolean => {
+  const selected = payload.selected;
+  return (
+    isText(payload.dir) &&
+    (payload.canOpenFolder === undefined || typeof payload.canOpenFolder === 'boolean') &&
+    (selected === undefined ||
+      selected === null ||
+      (isRecord(selected) && isText(selected.id) && typeof selected.installed === 'boolean')) &&
+    Array.isArray(payload.plugins) &&
+    payload.plugins.every(
+      (plugin) =>
+        isRecord(plugin) &&
+        isText(plugin.folder) &&
+        isText(plugin.state) &&
+        isOptionalText(plugin.id) &&
+        isOptionalModuleError(plugin.error) &&
+        isOptionalList(plugin.fields, isPluginField) &&
+        isOptionalList(
+          plugin.tools,
+          (tool) => isRecord(tool) && isText(tool.id) && Array.isArray(tool.fields) && tool.fields.every(isPluginField),
+        ) &&
+        isOptionalMap(plugin.reasons) &&
+        isOptionalMap(plugin.signals),
+    )
+  );
+};
+
+/** The announced scene and its reason (contract 1.27). */
+const isDirectorNext = (next: unknown): boolean =>
+  isRecord(next) &&
+  isText(next.id) &&
+  isText(next.sceneId) &&
+  isOptionalText(next.at) &&
+  isRecord(next.reason) &&
+  isText(next.reason.code) &&
+  isOptionalText(next.reason.personId) &&
+  isOptionalText(next.reason.cameraId);
+
 /** The parts of `director.state` the director bar reads. Anything else in the payload is trusted. */
 const isDirectorState = (payload: Record<string, unknown>): boolean => {
   if (payload.mode !== 'auto' && payload.mode !== 'manual') {
@@ -104,6 +171,12 @@ const isDirectorState = (payload: Record<string, unknown>): boolean => {
     if (!isText(reason.code) || !isOptionalText(reason.personId) || !isOptionalText(reason.cameraId)) {
       return false;
     }
+  }
+  if (!isOptionalText(payload.plugin)) {
+    return false;
+  }
+  if (payload.next !== undefined && payload.next !== null && !isDirectorNext(payload.next)) {
+    return false;
   }
   if (!Array.isArray(payload.signals) || !Array.isArray(payload.scores)) {
     return false;
@@ -177,6 +250,11 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
       break;
     case 'director.modules.state':
       if (!isModulesState(payload)) {
+        return null;
+      }
+      break;
+    case 'director.plugins.state':
+      if (!isPluginsState(payload)) {
         return null;
       }
       break;

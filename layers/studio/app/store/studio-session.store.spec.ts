@@ -23,12 +23,18 @@ describe('useStudioSessionStore', () => {
     expect(store.isDirty).toBe(false);
   });
 
-  it('changes the director settings with a step to undo', () => {
+  it('chooses a director and sets a value, each with a step to undo', () => {
     const store = useStudioSessionStore();
     store.initialize();
     store.createProject({ name: 'Director' });
-    expect(store.updateDirectorSettings({ minShotMs: 4500 }).ok).toBe(true);
-    expect(store.project?.settings.director?.minShotMs).toBe(4500);
+    expect(store.setDirectorPlugin('a.director').ok).toBe(true);
+    expect(store.setDirectorValue('a.director', 'minShotMs', 4500).ok).toBe(true);
+    expect(store.project?.settings.director).toEqual({
+      plugin: 'a.director',
+      values: { 'a.director': { minShotMs: 4500 } },
+    });
+    store.undo();
+    expect(store.project?.settings.director).toEqual({ plugin: 'a.director', values: {} });
     store.undo();
     expect(store.project?.settings.director).toBeUndefined();
   });

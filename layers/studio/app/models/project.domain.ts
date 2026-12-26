@@ -54,7 +54,7 @@ export type ProjectSettings = {
   audio: ProjectAudioSettings;
   output: ProjectOutputSettings;
   preferences: ProjectPreferences;
-  /** Absent means `DEFAULT_DIRECTOR_SETTINGS`. */
+  /** Absent means no director plugin and no stored values. */
   director?: DirectorSettings;
 };
 
@@ -92,7 +92,7 @@ export type ProjectMeta = {
 
 /** Persistable document — history always stripped. */
 export type ProjectFile = {
-  formatVersion: 5;
+  formatVersion: 6;
   project: Omit<Project, 'history'>;
 };
 

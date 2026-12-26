@@ -66,7 +66,7 @@ const program = computed<ProgramMonitorView | null>(() => {
 
 // Part K2 computes the next scene for the desk; the monitor only words it.
 const { deck } = useDirectorDeck();
-const next = computed<MonitorNext | null>(() => (store.project ? monitorNextOf(deck.value, store.project) : null));
+const next = computed<MonitorNext | null>(() => monitorNextOf(deck.value));
 const root = ref<HTMLElement | null>(null);
 const { playing } = useMonitorPlaying(root);
 useScenePreview(next, playing);
@@ -107,9 +107,6 @@ const aspect = computed(() => {
 const oneDecimal = computed(
   () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 );
-const twoDecimals = computed(
-  () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-);
 
 const secondsText = (seconds: number) =>
   seconds < 60
@@ -125,8 +122,10 @@ const waitText = (wait: MonitorNext['wait']) => {
   switch (wait.kind) {
     case 'in':
       return t('studio.plan.monitors.caption.switchIn', { seconds: oneDecimal.value.format(wait.ms / 1000) });
-    case 'short':
-      return t('studio.plan.monitors.caption.short', { missing: twoDecimals.value.format(wait.missing) });
+    case 'announced':
+      return t('studio.plan.monitors.caption.announced');
+    case 'manual':
+      return t('studio.plan.monitors.caption.manual');
     default:
       return t('studio.plan.monitors.caption.waitsForResume');
   }

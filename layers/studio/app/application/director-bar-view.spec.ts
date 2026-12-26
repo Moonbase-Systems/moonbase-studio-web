@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DirectorStatePayload } from '../models/bridge/contract.generated';
-import { bridgeHello, directorState, sessionState } from '../models/bridge/examples.generated';
+import { bridgeHello, sessionState } from '../models/bridge/examples.generated';
 import type { SceneElement } from '../models/scene-element.domain';
 import type { StudioCamera, VirtualStudio } from '../models/studio.domain';
+import { directorPluginsState, podcastPlugin } from '../test-utils/director-demo';
 import type { BridgeConnectionState } from './bridge-connection';
 import {
   bridgePausesDirector,
+  cameraSignals,
   directorAvailability,
   directorBarView,
   evaluatedSceneIds,
   INITIAL_DIRECTOR_STATE,
-  occludedCameraIds,
   pickKeepsAuto,
   previewWithMode,
   previewWithPause,
@@ -66,7 +67,7 @@ const project = (enabled = true) =>
       scene('s-mixed', ['src-1', 'src-3'], enabled),
     ],
     studio,
-    settings: {},
+    settings: { director: { plugin: 'moonbase.podcast', values: {} } },
   }) as never;
 
 const connected = (features: string[], session: object | null = sessionState.payload): BridgeConnectionState =>
@@ -83,6 +84,7 @@ const connected = (features: string[], session: object | null = sessionState.pay
     benchmark: null,
     media: null,
     modules: null,
+    plugins: null,
     hotkeys: null,
     windows: null,
   }) as unknown as BridgeConnectionState;
@@ -100,7 +102,9 @@ const view = (stateValue: DirectorStatePayload | null, overrides: object = {}) =
   directorBarView({
     availability: 'ready',
     state: stateValue,
+    plugins: directorPluginsState(),
     project: project(),
+    locale: 'en',
     programSceneId: 's-anna',
     onAir: false,
     nowMs: NOW,
@@ -121,22 +125,30 @@ describe('directorAvailability', () => {
     );
   });
 
-  it('needs the director flag, a loaded session and the same project', () => {
-    expect(directorAvailability(connected([]), 'p')).toBe('no-director');
-    expect(directorAvailability(connected(['director'], null), 'p')).toBe('not-loaded');
-    expect(directorAvailability(connected(['director'], { ...sessionState.payload, state: 'idle' }), 'p')).toBe(
+  it('needs director plugins, a loaded session and the same project', () => {
+    const feature = ['director', 'director_plugins'];
+    expect(directorAvailability(connected(['director']), 'p')).toBe('old-bridge');
+    expect(directorAvailability(connected(feature, null), 'p')).toBe('not-loaded');
+    expect(directorAvailability(connected(feature, { ...sessionState.payload, state: 'idle' }), 'p')).toBe(
       'not-loaded',
     );
     expect(
-      directorAvailability(connected(['director'], { ...sessionState.payload, state: 'ready', projectId: 'x' }), 'p'),
+      directorAvailability(connected(feature, { ...sessionState.payload, state: 'ready', projectId: 'x' }), 'p'),
     ).toBe('other-project');
     expect(
-      directorAvailability(connected(['director'], { ...sessionState.payload, state: 'running', projectId: 'p' }), 'p'),
+      directorAvailability(connected(feature, { ...sessionState.payload, state: 'running', projectId: 'p' }), 'p'),
     ).toBe('ready');
   });
 });
 
-describe('directorBarView', () => {
+describe('directorBarView status', () => {
+  const withPlugin = (plugin: string | null) => ({
+    ...(project() as object),
+    settings: { director: { plugin, values: {} } },
+  });
+  const withState = (pluginState: 'available' | 'starting' | 'failed' | 'unsupported') =>
+    directorPluginsState({ plugins: [{ ...podcastPlugin, state: pluginState }] });
+
   it('reads a missing state as the initial one', () => {
     const result = view(null);
     expect(result.status).toBe('manual');
@@ -144,12 +156,32 @@ describe('directorBarView', () => {
     expect(result.reason).toEqual({ key: 'none' });
   });
 
-  it('reports a failure and shows nothing else', () => {
-    const result = view(state({ mode: 'manual', failed: true }));
-    expect(result.status).toBe('failed');
+  it('says that the project has no director', () => {
+    const result = view(state({ mode: 'manual' }), { project: withPlugin(null) });
+    expect(result.status).toBe('no-plugin');
     expect(result.canSetMode).toEqual({ auto: false, manual: false });
-    expect(result.people).toEqual([]);
-    expect(result.scores).toEqual([]);
+  });
+
+  it('says that the director of the project is not installed', () => {
+    const result = view(state(), { project: withPlugin('a.gone') });
+    expect(result.status).toBe('plugin-missing');
+    expect(result.pluginId).toBe('a.gone');
+  });
+
+  it('reports a failure and shows nothing else', () => {
+    const failed = view(state({ mode: 'manual', failed: true }));
+    expect(failed.status).toBe('failed');
+    expect(failed.canSetMode).toEqual({ auto: false, manual: false });
+    expect(failed.people).toEqual([]);
+    expect(failed.scores).toEqual([]);
+    expect(view(state(), { plugins: withState('failed') }).status).toBe('failed');
+  });
+
+  it('waits for a plugin that does not run yet, and names one that never will', () => {
+    expect(view(state(), { plugins: withState('starting') }).status).toBe('plugin-starting');
+    expect(view(state(), { plugins: withState('available') }).status).toBe('plugin-starting');
+    expect(view(state(), { plugins: null }).status).toBe('plugin-starting');
+    expect(view(state(), { plugins: withState('unsupported') }).status).toBe('plugin-unsupported');
   });
 
   it('has no scenes to score when none is enabled, and lets auto be left', () => {
@@ -158,143 +190,131 @@ describe('directorBarView', () => {
     expect(result.canSetMode).toEqual({ auto: false, manual: true });
   });
 
-  it('shows nothing of the director without one', () => {
-    const result = view(state(), { availability: 'no-director' });
-    expect(result.status).toBe('no-director');
+  it('shows nothing of the director with an older Bridge', () => {
+    const result = view(state(), { availability: 'old-bridge' });
+    expect(result.status).toBe('old-bridge');
     expect(result.program).toBeNull();
     expect(result.reason).toBeNull();
-    expect(result.people).toEqual([]);
+    expect(result.next).toBeNull();
     expect(result.scores).toEqual([]);
   });
+});
 
-  it('names the reason of the decision', () => {
+describe('directorBarView', () => {
+  it('words a reason with the manifest and keeps an unknown code', () => {
     const reasonOf = (code: string, extra: object = {}) => view(state({ decision: decision(code, extra) })).reason;
     expect(reasonOf('speaker', { personId: 'anna', cameraId: 'cam-1' })).toEqual({
-      key: 'speaker',
+      key: 'plugin',
+      code: 'speaker',
+      text: podcastPlugin.reasons!.speaker,
       person: 'Anna',
       camera: 'Name cam-1',
     });
-    expect(reasonOf('speaker')).toEqual({ key: 'speakerMany' });
-    expect(reasonOf('speaker', { personId: 'ghost' })).toEqual({ key: 'speakerMany' });
-    expect(reasonOf('silence_wide')).toEqual({ key: 'silenceWide' });
-    expect(reasonOf('score')).toEqual({ key: 'score' });
+    expect(reasonOf('xyz', { personId: 'ghost' })).toEqual({
+      key: 'plugin',
+      code: 'xyz',
+      text: null,
+      person: null,
+      camera: null,
+    });
     expect(reasonOf('operator')).toEqual({ key: 'operatorPick' });
-    expect(reasonOf('xyz')).toEqual({ key: 'unknown' });
-    expect(reasonOf('camera_occluded', { cameraId: 'cam-2' })).toEqual({ key: 'cameraOccluded', camera: 'Name cam-2' });
-    expect(reasonOf('camera_occluded', { cameraId: 'ghost' })).toEqual({ key: 'unknown' });
-    expect(reasonOf('face_missing', { cameraId: 'cam-2' })).toEqual({ key: 'faceMissing', camera: 'Name cam-2' });
-    expect(reasonOf('face_missing', { cameraId: 'ghost' })).toEqual({ key: 'unknown' });
   });
 
-  it('describes the scene on Program', () => {
-    const result = view(state({ decision: decision('score', {}, '2026-12-19T18:00:03.2Z') }));
+  it('describes the scene on Program and never counts negative seconds', () => {
+    const result = view(state({ decision: decision('score') }));
     expect(result.program).toMatchObject({ sceneId: 's-anna', name: 'Scene s-anna', shot: 'close', seconds: 12 });
+    expect(view(state({ decision: decision('score', {}, '2026-12-19T18:01:00Z') })).program?.seconds).toBe(0);
+    expect(view(state({ decision: decision('score') }), { programSceneId: 's-wide' }).program?.seconds).toBeNull();
+    expect(view(state(), { programSceneId: 'elsewhere' }).program?.name).toBeNull();
   });
 
-  it('never counts negative seconds, and skips the time of another scene', () => {
-    const future = view(state({ decision: decision('score', {}, '2026-12-19T18:01:00Z') }));
-    expect(future.program?.seconds).toBe(0);
-    const other = view(state({ decision: decision('score') }), { programSceneId: 's-wide' });
-    expect(other.program?.seconds).toBeNull();
-    const foreign = view(state(), { programSceneId: 'elsewhere' });
-    expect(foreign.program?.name).toBeNull();
-  });
-
-  it('turns signals into rows of people', () => {
-    const anna = 'person-anna';
-    const renamed = directorState.payload.signals.map((signal) => ({
-      ...signal,
-      subject: { ...signal.subject, id: signal.subject.id === anna ? 'anna' : 'marek' },
-    }));
-    const result = view({ ...state(), signals: renamed as DirectorStatePayload['signals'] });
-    expect(result.people[0]).toMatchObject({ personId: 'anna', state: 'speaking', lit: 6 });
-    expect(result.people[1]).toMatchObject({ personId: 'marek', state: 'no-microphone' });
-  });
-
-  it('knows a microphone without a signal, and skips signals about cameras', () => {
-    expect(view(state()).people[0]).toMatchObject({ state: 'no-signal', lit: 0 });
-    const camerasOnly = view(
-      state({
-        signals: [
-          {
-            kind: 'speaking',
-            subject: { type: 'camera', id: 'anna' },
-            value: 1,
-            confidence: 1,
-            at: 't',
-            ttlMs: 500,
-            source: 'x',
-          },
-        ],
-      }),
-    );
-    expect(camerasOnly.people[0]).toMatchObject({ state: 'no-signal' });
-  });
-
-  const cameraSignal = (id: string, value: number) => ({
-    kind: 'occluded',
-    subject: { type: 'camera' as const, id },
+  const signal = (type: 'person' | 'camera', id: string, kind: string, value: number) => ({
+    kind,
+    subject: { type, id },
     value,
     confidence: 1,
     at: 't',
-    ttlMs: 1500,
-    source: 'occlusion',
+    ttlMs: 5000,
+    source: 'moonbase.podcast',
   });
 
-  it('lists cameras with an occluded signal, in plan order', () => {
-    const result = view(state({ signals: [cameraSignal('cam-2', 0), cameraSignal('cam-1', 1)] }));
-    expect(result.cameras).toEqual([
-      { cameraId: 'cam-1', name: 'Name cam-1', state: 'occluded', face: null },
-      { cameraId: 'cam-2', name: 'Name cam-2', state: 'clear', face: null },
+  it('groups signals by person and words them with the manifest', () => {
+    const result = view(
+      state({
+        signals: [
+          signal('person', 'anna', 'speaking', 1),
+          signal('person', 'anna', 'audio_level', 0.62),
+          signal('person', 'anna', 'new_kind', 0.2),
+        ],
+      }),
+    );
+    expect(result.people[0]).toEqual({
+      personId: 'anna',
+      name: 'Anna',
+      note: null,
+      signals: [
+        { kind: 'speaking', label: 'Speaking', value: 1, on: true, worded: true },
+        { kind: 'audio_level', label: 'Voice level', value: 0.62, on: true, worded: false },
+        { kind: 'new_kind', label: 'new_kind', value: 0.2, on: false, worded: false },
+      ],
+    });
+    expect(result.people[1]).toMatchObject({ personId: 'marek', note: 'noMicrophone', signals: [] });
+    expect(view(state()).people[0]).toMatchObject({ note: 'noSignal' });
+  });
+
+  it('lists the cameras with a signal in plan order', () => {
+    const shown = state({
+      signals: [signal('camera', 'cam-2', 'occluded', 0), signal('camera', 'cam-1', 'occluded', 1)],
+    });
+    expect(view(shown).cameras.map((row) => [row.cameraId, row.signals[0]!.label])).toEqual([
+      ['cam-1', 'Covered'],
+      ['cam-2', 'Picture OK'],
     ]);
     expect(view(state()).cameras).toEqual([]);
+    expect(view(shown, { availability: 'offline' }).cameras).toEqual([]);
+    expect(cameraSignals(shown, podcastPlugin, 'cam-1', 'pl').map((entry) => entry.label)).toEqual(['Zasłonięta']);
+    expect(cameraSignals(null, podcastPlugin, 'cam-1', 'pl')).toEqual([]);
   });
 
-  const faceSignal = (id: string, value: number) => ({
-    ...cameraSignal(id, value),
-    kind: 'face_visible',
-    source: 'face',
+  it('keeps the scores in order, names the tools, drops foreign scenes and marks Program', () => {
+    const entry = (sceneId: string, score: number) => ({
+      sceneId,
+      score,
+      contributions: [
+        { rule: 'face', value: 0.1 },
+        { rule: 'other', value: 0.2 },
+      ],
+    });
+    const result = view(state({ scores: [entry('s-wide', 0.86), entry('gone', 0.5), entry('s-anna', 1)] }));
+    expect(result.scores.map((row) => row.sceneId)).toEqual(['s-wide', 's-anna']);
+    expect(result.scores.map((row) => row.onProgram)).toEqual([false, true]);
+    expect(result.scores[0]!.contributions.map((part) => part.name)).toEqual(['Face in the picture', 'other']);
   });
 
-  it('lists cameras with a face signal', () => {
-    const result = view(state({ signals: [faceSignal('cam-2', 0), faceSignal('cam-1', 1)] }));
-    expect(result.cameras).toEqual([
-      { cameraId: 'cam-1', name: 'Name cam-1', state: null, face: 'visible' },
-      { cameraId: 'cam-2', name: 'Name cam-2', state: null, face: 'missing' },
-    ]);
+  const next = (sceneId: string, at: string | null = '2026-12-19T18:00:18Z') => ({
+    id: 'n-1',
+    sceneId,
+    at,
+    reason: { code: 'speaker', personId: 'marek' },
   });
 
-  it('a camera with both signals shows both', () => {
-    const result = view(state({ signals: [cameraSignal('cam-1', 0), faceSignal('cam-1', 0)] }));
-    expect(result.cameras).toEqual([{ cameraId: 'cam-1', name: 'Name cam-1', state: 'clear', face: 'missing' }]);
+  it('shows the announced scene with its time and reason', () => {
+    const result = view(state({ next: next('s-wide') }));
+    expect(result.next).toMatchObject({
+      id: 'n-1',
+      sceneId: 's-wide',
+      name: 'Scene s-wide',
+      shot: 'wide',
+      atMs: Date.parse('2026-12-19T18:00:18Z'),
+      reason: { key: 'plugin', code: 'speaker', person: 'Marek' },
+    });
+    expect(view(state({ next: next('s-wide', null) })).next?.atMs).toBeNull();
   });
 
-  it('shows no cameras when the director is unavailable or failed', () => {
-    const signals = [cameraSignal('cam-1', 1)];
-    expect(view(state({ signals }), { availability: 'offline' }).cameras).toEqual([]);
-    expect(view(state({ signals, failed: true })).cameras).toEqual([]);
-  });
-
-  it('knows the covered cameras', () => {
-    const covered = occludedCameraIds(
-      state({ signals: [cameraSignal('cam-1', 1), cameraSignal('cam-2', 0.4), cameraSignal('cam-3', 0.5)] }),
-    );
-    expect([...covered].sort()).toEqual(['cam-1', 'cam-3']);
-    expect(occludedCameraIds(null).size).toBe(0);
-  });
-
-  it('keeps the scores in order, drops foreign scenes and marks Program', () => {
-    const entry = (sceneId: string, score: number) => ({ sceneId, score, contributions: [] });
-    const result = view(
-      state({ scores: [entry('s-wide', 0.86), entry('gone', 0.5), entry('s-anna', 1.2), entry('s-both', -0.1)] }),
-    );
-    expect(result.scores.map((row) => row.sceneId)).toEqual(['s-wide', 's-anna', 's-both']);
-    expect(result.scores.map((row) => row.lit)).toEqual([9, 10, 0]);
-    expect(result.scores.map((row) => row.onProgram)).toEqual([false, true, false]);
-  });
-
-  it('reads the limits from the document, with defaults', () => {
-    expect(view(state()).limits).toEqual({ minShotMs: 3000, switchMargin: 0.15 });
+  it('drops an announcement of the Program scene, of a scene that is gone, and of a failed director', () => {
+    expect(view(state({ next: next('s-anna') })).next).toBeNull();
+    expect(view(state({ next: next('gone') })).next).toBeNull();
+    expect(view(state({ next: next('s-wide'), failed: true })).next).toBeNull();
   });
 });
 

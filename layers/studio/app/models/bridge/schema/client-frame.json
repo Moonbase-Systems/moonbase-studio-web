@@ -77,6 +77,19 @@
       },
       "type": "object"
     },
+    "DirectorCancelNext": {
+      "description": "Body of `director.cancelNext`. Added in 1.27.",
+      "properties": {
+        "id": {
+          "description": "The `id` of the announcement (`director.state.next.id`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "DirectorMode": {
       "description": "Who picks the Program scene.",
       "oneOf": [
@@ -591,9 +604,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://client-frame/1.26",
+  "$id": "bridge-contract://client-frame/1.27",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Commands Studio sends to Bridge. Contract 1.26.",
+  "description": "Commands Studio sends to Bridge. Contract 1.27.",
   "oneOf": [
     {
       "description": "Studio introduces itself. Required before any other command.",
@@ -1068,6 +1081,90 @@
         },
         "type": {
           "const": "director.modules.choose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Read the directors folder again. Sent with `director_plugins` only. Added in 1.27.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "director.plugins.rescan",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Start the plugin of the loaded document again. `invalid_state` when the document names none\nor it is not installed. Added in 1.27.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "director.plugins.restart",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Open the directors folder in the file manager of the machine Bridge runs on. Added in 1.27.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/Empty"
+        },
+        "type": {
+          "const": "director.plugins.openFolder",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Cancel the announced next scene. `ack` also when it is already gone. Added in 1.27.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "payload": {
+          "$ref": "#/$defs/DirectorCancelNext"
+        },
+        "type": {
+          "const": "director.cancelNext",
           "type": "string"
         }
       },

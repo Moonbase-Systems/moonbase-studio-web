@@ -15,7 +15,7 @@ import StudioPlanProgressBar from './StudioPlanProgressBar.vue';
 
 const props = defineProps<{
   /** The id of the package in Bridge, also the start of its text keys. */
-  id: 'face' | 'browser';
+  id: 'browser';
   view: PackageView;
   /** Only for a package with versions to choose from. */
   versions?: PackageVersionsView | null;
@@ -33,7 +33,7 @@ const licence = computed(() => {
   return t(`studio.plan.panel.packages.${props.id}Licence`, { size: packageMegabytes(bytes, locale.value) });
 });
 const errorOf = (errorKey: PackageErrorKey) =>
-  props.id === 'browser' && errorKey === 'loadFailed'
+  errorKey === 'loadFailed'
     ? t('studio.plan.panel.packages.errors.browserLoadFailed')
     : t(`studio.plan.panel.packages.errors.${errorKey}`);
 const errorText = computed(() => {
@@ -43,15 +43,6 @@ const errorText = computed(() => {
 const nextError = computed(() => {
   const errorKey = props.versions?.next?.errorKey;
   return errorKey ? errorOf(errorKey) : '';
-});
-
-const downloadButton = ref<HTMLButtonElement | null>(null);
-defineExpose({
-  /** Focuses the download button. `false` when there is none. */
-  focusDownload: (): boolean => {
-    downloadButton.value?.focus();
-    return downloadButton.value !== null;
-  },
 });
 </script>
 
@@ -109,7 +100,6 @@ defineExpose({
     </p>
     <button
       v-if="view.canInstall"
-      ref="downloadButton"
       type="button"
       :class="cn(planButtonClass, 'w-full')"
       :disabled="installing"

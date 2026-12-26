@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultElementCrop } from './common.domain';
 import type { SceneElement } from './scene-element.domain';
 import {
-  DEFAULT_DIRECTOR_SETTINGS,
   directorSettingsOf,
   sceneDirectorEnabled,
   scenePeople,
@@ -83,11 +82,11 @@ describe('scenePeople', () => {
 });
 
 describe('director settings helpers', () => {
-  it('falls back to the defaults without sharing the constant', () => {
+  it('reads a project without the field as one without a director', () => {
     const settings = directorSettingsOf({ settings: {} });
-    expect(settings).toEqual(DEFAULT_DIRECTOR_SETTINGS);
-    settings.analyses.x = { enabled: true, weight: 1 };
-    expect(DEFAULT_DIRECTOR_SETTINGS.analyses).toEqual({});
+    expect(settings).toEqual({ plugin: null, values: {} });
+    settings.values.x = {};
+    expect(directorSettingsOf({ settings: {} }).values).toEqual({});
   });
 
   it('treats a scene without the field as not available', () => {

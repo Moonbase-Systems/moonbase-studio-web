@@ -4,15 +4,15 @@ import { cn } from '~/utils/index';
 import { useDirectorDeck } from '../../composables/useDirectorDeck';
 import type { DirectorMode } from '../../models/bridge/contract.generated';
 import { deckActionClass, deckResumeClass } from './director-deck-classes';
-import { deckBadge, deckCurrentMode, deckFrameTone, deckLimitsText, deckStatusText } from './director-deck-text';
-import { planCaptionClass, planLabelClass, planSegmentClass } from './studio-plan-classes';
+import { deckBadge, deckCurrentMode, deckFrameTone, deckStatusText } from './director-deck-text';
+import { planButtonClass, planCaptionClass, planLabelClass, planSegmentClass } from './studio-plan-classes';
 import StudioDirectorLog from './StudioDirectorLog.vue';
 import StudioDirectorOrbit from './StudioDirectorOrbit.vue';
 import StudioDirectorReadouts from './StudioDirectorReadouts.vue';
 import StudioDirectorSignals from './StudioDirectorSignals.vue';
 import StudioDirectorTrack from './StudioDirectorTrack.vue';
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const {
   bar,
   deck,
@@ -28,6 +28,11 @@ const {
   pauseSupported,
   pauseFailed,
   pause,
+  cancelling,
+  cancelFailed,
+  cancelNext,
+  restartFailed,
+  restart,
 } = useDirectorDeck();
 
 const pauseHintId = useId();
@@ -38,6 +43,18 @@ const badge = computed(() => (bar.value ? deckBadge(t, bar.value) : null));
 const canPause = computed(() => bar.value?.status === 'auto' && !bar.value.paused);
 const pauseEnabled = computed(() => pauseSupported.value && pending.value === null);
 const showModeHint = computed(() => ['auto', 'manual', 'no-scenes'].includes(bar.value?.status ?? ''));
+const statusClass = computed(() => {
+  switch (bar.value?.status) {
+    case 'failed':
+      return 'text-error';
+    case 'plugin-missing':
+    case 'plugin-unsupported':
+    case 'old-bridge':
+      return 'text-warning';
+    default:
+      return 'text-on-surface-dim';
+  }
+});
 const hasResume = computed(() => bar.value?.canResume === true);
 
 const modes = ['auto', 'manual'] as const;
@@ -157,7 +174,9 @@ const doPause = () => {
           (deck.shown && !canPick) ||
           modeFailed ||
           pickFailed ||
-          pauseFailed
+          pauseFailed ||
+          cancelFailed ||
+          restartFailed
         "
         class="gap-xxx-sm flex flex-col"
       >
@@ -201,6 +220,20 @@ const doPause = () => {
         >
           {{ t('studio.director.deck.pauseFailed') }}
         </p>
+        <p
+          v-if="cancelFailed"
+          role="alert"
+          class="text-body-x-sm text-error"
+        >
+          {{ t('studio.director.deck.cancelFailed') }}
+        </p>
+        <p
+          v-if="restartFailed"
+          role="alert"
+          class="text-body-x-sm text-error"
+        >
+          {{ t('studio.plan.panel.director.refused') }}
+        </p>
       </div>
 
       <template v-if="deck.shown">
@@ -208,7 +241,9 @@ const doPause = () => {
           :bar="bar"
           :deck="deck"
           :picking="picking"
+          :cancelling="cancelling"
           @cut="pickScene"
+          @cancel="cancelNext"
         />
         <div class="gap-md flex flex-wrap items-stretch">
           <StudioDirectorTrack
@@ -217,7 +252,6 @@ const doPause = () => {
             :tone="tone === 'warning' ? 'warning' : 'accent'"
             :can-pick="canPick"
             :picking="picking"
-            :limits-text="deckLimitsText(t, locale, bar)"
             @pick="pickScene"
           />
           <StudioDirectorOrbit
@@ -231,11 +265,21 @@ const doPause = () => {
       </template>
       <template v-else>
         <p
-          class="text-body-sm"
-          :class="bar.status === 'failed' ? 'text-error' : 'text-on-surface-dim'"
+          class="text-body-sm break-words"
+          :class="statusClass"
+          data-director-status
         >
           {{ deckStatusText(t, bar, bridgeVersion) }}
         </p>
+        <button
+          v-if="bar.status === 'failed'"
+          type="button"
+          :class="[planButtonClass, 'self-start']"
+          data-director-restart
+          @click="restart"
+        >
+          {{ t('studio.plan.panel.director.restart') }}
+        </button>
       </template>
 
       <div class="border-line pt-x-sm gap-x-xxxx-lg gap-y-md flex flex-wrap border-t">
