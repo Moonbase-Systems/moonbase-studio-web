@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 25 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 26 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.25.
+ * Commands Studio sends to Bridge. Contract 1.26.
  */
 export type ClientFrame =
   | {
@@ -499,7 +499,7 @@ export interface ScreenPick {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.25.
+ * Frames Bridge sends to Studio. Contract 1.26.
  */
 export type ServerFrame =
   | {
@@ -723,6 +723,14 @@ export interface BridgeHello {
  */
 export interface Capabilities {
   devicePlatform: DevicePlatform;
+  /**
+   * Types of `element.effects[]` that Program Output draws, for example `chroma-key`.
+   * Added in 1.26.
+   *
+   * Empty when Bridge has no renderer. A Bridge before 1.26 omits it and draws `blur` and
+   * `mask` (alpha, not inverted) only.
+   */
+  effects?: string[];
   /**
    * H.264 encoders that work on this machine, most preferred first. Filled from 1.2.
    *
@@ -1817,7 +1825,7 @@ export interface ScreenPickedPayload {
 }
 
 /**
- * Body of GET /health. Contract 1.25.
+ * Body of GET /health. Contract 1.26.
  */
 export interface HealthResponse {
   /**
@@ -1836,7 +1844,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.25.
+ * Body of POST /assets/missing, request and response. Contract 1.26.
  */
 export interface AssetList {
   /**
