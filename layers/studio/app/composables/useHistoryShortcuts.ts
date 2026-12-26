@@ -5,7 +5,9 @@ function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
-  return Boolean(target.closest('input, textarea, [contenteditable="true"]'));
+  const field = target.closest('input, textarea, [contenteditable="true"]');
+  // A slider, a checkbox and a radio have no text of their own to undo: the document's undo works on them.
+  return field !== null && !(field instanceof HTMLInputElement && ['range', 'checkbox', 'radio'].includes(field.type));
 }
 
 export function useHistoryShortcuts() {
