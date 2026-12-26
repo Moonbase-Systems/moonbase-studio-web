@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DirectorModule, SourceError } from '../models/bridge/contract.generated';
-import { browserSourceNote } from './bridge-browser-source';
+import type { BridgeHello, DirectorModule, SourceError } from '../models/bridge/contract.generated';
+import { bridgePlaysPages, browserSourceNote, pageFramePolicy } from './bridge-browser-source';
 import { browserPackageView } from './director-modules-view';
 
 const error = (code: string, message = 'm'): SourceError => ({ sourceId: 'source-1', code, message }) as SourceError;
@@ -38,7 +38,11 @@ describe('browserSourceNote', () => {
 
   it('says what a page lacks on Program when Bridge has no browser_audio', () => {
     expect(browserSourceNote({ ...ready, playsBrowserAudio: false })).toBe('noAudio');
-    expect(browserSourceNote({ ...ready, playsBrowserAudio: false, onLinux: true })).toBe('limitsLinux');
+    expect(browserSourceNote({ ...ready, playsBrowserAudio: false, onLinux: true })).toBe('noAudioLinux');
+  });
+
+  it('says what the engine of Linux cannot play, also with sound', () => {
+    expect(browserSourceNote({ ...ready, onLinux: true })).toBe('limitsLinux');
   });
 
   it('asks for the engine before it says that Bridge shows no pages', () => {
@@ -61,7 +65,7 @@ describe('browserSourceNote', () => {
         playsBrowserAudio: false,
         engine: engine({ state: 'ready' }),
       }),
-    ).toBe('limitsLinux');
+    ).toBe('noAudioLinux');
   });
 
   it('says that the engine does not work although Bridge has the feature', () => {
@@ -96,5 +100,35 @@ describe('browserSourceNote', () => {
     expect(browserSourceNote({ ...idle, error: error('page_failed') })).toBeNull();
     expect(browserSourceNote({ ...idle, engine: engine({ state: 'missing' }) })).toBeNull();
     expect(browserSourceNote({ ...idle, playsBrowserAudio: false })).toBeNull();
+  });
+});
+
+describe('bridgePlaysPages', () => {
+  const hello = (minor: number, features: string[]) =>
+    ({ contract: { major: 1, minor }, capabilities: { features } }) as unknown as BridgeHello;
+  const module = (state: DirectorModule['state']): DirectorModule[] => [
+    { id: 'browser', version: '1', state, sizeBytes: 1, signals: [] },
+  ];
+
+  it('follows the feature', () => {
+    expect(bridgePlaysPages(hello(25, ['browser_audio']), null)).toBe(true);
+    expect(bridgePlaysPages(hello(25, ['audio_mix', 'browser_source']), null)).toBe(false);
+  });
+
+  it('takes an engine that arrived later for the feature, from contract 1.25 on', () => {
+    expect(bridgePlaysPages(hello(25, ['audio_mix']), module('ready'))).toBe(true);
+    expect(bridgePlaysPages(hello(25, ['audio_mix']), module('downloading'))).toBe(false);
+    expect(bridgePlaysPages(hello(24, ['audio_mix']), module('ready'))).toBe(false);
+    expect(bridgePlaysPages(hello(25, []), module('ready'))).toBe(false);
+  });
+});
+
+describe('pageFramePolicy', () => {
+  it('silences the preview only while Bridge plays the page in the headphones', () => {
+    const onBridge = { hasChannel: true, playsBrowserAudio: true, monitor: 'bridge' } as const;
+    expect(pageFramePolicy(onBridge)).toBe("autoplay 'none'");
+    expect(pageFramePolicy({ ...onBridge, hasChannel: false })).toBe('autoplay');
+    expect(pageFramePolicy({ ...onBridge, playsBrowserAudio: false })).toBe('autoplay');
+    expect(pageFramePolicy({ ...onBridge, monitor: 'browser' })).toBe('autoplay');
   });
 });

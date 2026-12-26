@@ -1,7 +1,7 @@
 import type { AudioTrackPresence } from '../../models/audio.domain';
 import { channelOwningSource } from '../../models/audio.domain';
 import type { SourceId } from '../../models/ids.domain';
-import { isVisualSoundSource } from '../../models/source.domain';
+import { hasOwnSoundChannel, isVisualSoundSource } from '../../models/source.domain';
 import { portErr } from '../../ports/result';
 import { assertInitialized, withClonedProject } from '../command-utils';
 import type { CommandContext } from '../context';
@@ -21,8 +21,8 @@ const findVisualSource = (session: StudioSession, sourceId: SourceId): StudioRes
   if (!source) {
     return portErr({ kind: 'source-not-found', sourceId });
   }
-  if (!isVisualSoundSource(source)) {
-    return portErr({ kind: 'invalid-argument', message: 'Only video layers have a sound of their own' });
+  if (!hasOwnSoundChannel(source)) {
+    return portErr({ kind: 'invalid-argument', message: 'Only video layers and web pages have a sound of their own' });
   }
   return { ok: true, value: undefined };
 };

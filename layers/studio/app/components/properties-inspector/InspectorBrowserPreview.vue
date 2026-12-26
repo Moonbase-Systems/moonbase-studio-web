@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageFramePolicy } from '../../composables/usePageFramePolicy';
 import { outputFrame } from '../../models/output-profile.domain';
 import type { BrowserElement } from '../../models/scene-elements';
 import { browserCropPlacement, browserPageViewport, resolveBrowserPageUrl } from '../../schemas/browser-source.schema';
@@ -9,6 +10,7 @@ const props = defineProps<{
 }>();
 
 const store = useStudioSessionStore();
+const framePolicy = usePageFramePolicy();
 
 const source = computed(() => {
   const linked = store.project?.sources.find((item) => item.id === props.element.sourceId);
@@ -16,6 +18,7 @@ const source = computed(() => {
 });
 
 const pageUrl = computed(() => resolveBrowserPageUrl(source.value?.url));
+const allow = computed(() => framePolicy(props.element.sourceId));
 
 const frameStyle = computed(() => {
   const box = props.element.transform;
@@ -54,10 +57,10 @@ const pageStyle = computed(() => {
         :style="pageStyle"
       >
         <iframe
-          :key="pageUrl"
+          :key="`${allow}:${pageUrl}`"
           :src="pageUrl"
           :title="element.name"
-          allow="autoplay"
+          :allow="allow"
           class="pointer-events-none absolute left-0 top-0 border-0 bg-transparent"
           :style="{ width: pageStyle.width, height: pageStyle.height, colorScheme: 'normal' }"
         />

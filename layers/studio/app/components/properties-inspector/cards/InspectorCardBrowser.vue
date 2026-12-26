@@ -5,6 +5,7 @@ import { browserSourceNote } from '../../../application/bridge-browser-source';
 import { BROWSER_PACKAGE_ID, browserPackageView, packageMegabytes } from '../../../application/director-modules-view';
 import { useBridgePackageCommands } from '../../../composables/useBridgePackageCommands';
 import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
+import { visualSoundChannel } from '../../../models/audio.domain';
 import type { BrowserElement } from '../../../models/scene-elements';
 import { BROWSER_TAB_AUDIO_DEVICE_ID } from '../../../models/source.domain';
 import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
@@ -16,6 +17,7 @@ import {
   inspectorRowClass,
   inspectorToggleClass,
 } from '../inspector-control-classes';
+import LayerSoundControls from '../LayerSoundControls.vue';
 
 const props = defineProps<{
   element: BrowserElement;
@@ -36,7 +38,14 @@ const source = computed(() => {
   return linked?.type === 'browser' ? linked : null;
 });
 
+/** The page's own channel, which Bridge puts on Program. */
+const channel = computed(() =>
+  source.value ? visualSoundChannel(store.project?.audioMixer.channels ?? [], source.value) : undefined,
+);
+const showsChannel = computed(() => bridge.playsBrowserAudio || channel.value !== undefined);
+/** The sound of this browser tab: the way without Bridge, and a project that already uses it. */
 const pageAudio = computed(() => source.value?.audio === true);
+const showsTabAudio = computed(() => pageAudio.value || !showsChannel.value);
 const engine = computed(() => browserPackageView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules));
 const {
   installing: engineInstalling,
@@ -222,7 +231,15 @@ function toggleClass(active: boolean) {
       </label>
     </div>
 
-    <div :class="rowClass">
+    <LayerSoundControls
+      v-if="showsChannel"
+      :source-id="source.id"
+      :channel="channel"
+    />
+    <div
+      v-if="showsTabAudio"
+      :class="rowClass"
+    >
       <button
         type="button"
         :class="toggleClass(pageAudio)"
@@ -230,7 +247,7 @@ function toggleClass(active: boolean) {
         :aria-describedby="pageAudio ? hintId : undefined"
         @click="togglePageAudio"
       >
-        {{ t('studio.properties.labels.browserAudio') }}
+        {{ t(showsChannel ? 'studio.properties.labels.browserTabAudio' : 'studio.properties.labels.browserAudio') }}
       </button>
       <button
         v-if="pageAudio && !devices.browserTabLive"

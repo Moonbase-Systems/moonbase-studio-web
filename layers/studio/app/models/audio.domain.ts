@@ -4,7 +4,7 @@ import type { ChannelId, EffectId, SourceId } from './ids.domain';
 import type { OverlayBus } from './overlay-sound.domain';
 import { createDefaultOverlayBus } from './overlay-sound.domain';
 import type { SceneElement } from './scene-element.domain';
-import { isVisualSoundSource, type Source } from './source.domain';
+import { hasOwnSoundChannel, type Source } from './source.domain';
 
 export type { AudioEffect } from './audio-effect.domain';
 
@@ -148,7 +148,7 @@ export const channelAudibleInScene = (
 
 /**
  * The channels a scene lets through, besides the global ones: those of a visible sound layer, and
- * those of a visual source (an MP4 or WebM layer) that a visible layer of the scene shows. Bridge
+ * those of a visual source (an MP4 or WebM layer, or a web page) that a visible layer of the scene shows. Bridge
  * uses the same rule for Program.
  */
 export const enabledChannelIdsInScene = (
@@ -162,7 +162,7 @@ export const enabledChannelIdsInScene = (
   for (const channel of sources ? channels : []) {
     for (const sourceId of channel.sourceIds ?? []) {
       const source = sources.find((item) => item.id === sourceId);
-      if (source && isVisualSoundSource(source)) {
+      if (source && hasOwnSoundChannel(source)) {
         visualChannelOf.set(sourceId, channel.id);
       }
     }
@@ -188,4 +188,4 @@ export const visualSoundChannel = (
   channels: readonly AudioChannel[],
   source: Source | undefined,
 ): AudioChannel | undefined =>
-  source && isVisualSoundSource(source) ? channelOwningSource(channels, source.id) : undefined;
+  source && hasOwnSoundChannel(source) ? channelOwningSource(channels, source.id) : undefined;

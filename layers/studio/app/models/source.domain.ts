@@ -112,6 +112,12 @@ export type AnimationSource = SourceBase & {
 export const isVisualSoundSource = (source: Source): boolean =>
   source.type === 'video' || (source.type === 'animation' && source.mediaKind === 'video');
 
+/**
+ * A source whose layer may have a mixer channel of its own: a video, or a web page, whose sound only
+ * Bridge can put on Program (`browser_audio`).
+ */
+export const hasOwnSoundChannel = (source: Source): boolean => isVisualSoundSource(source) || source.type === 'browser';
+
 export const defaultAnimationFormat = (mediaKind: AnimationMediaKind): AnimationFormat =>
   mediaKind === 'video' ? 'mp4' : 'gif';
 

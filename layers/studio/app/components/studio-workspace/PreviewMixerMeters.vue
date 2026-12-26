@@ -106,6 +106,14 @@ const note = computed(() => {
       ) {
         return t('studio.audio.bridge.visual');
       }
+      if (
+        source.type === 'browser' &&
+        channel.sourceIds.includes(source.id) &&
+        bridge.isOnline &&
+        !bridge.playsBrowserAudio
+      ) {
+        return t('studio.audio.bridge.page');
+      }
       if (source.type !== 'audio' || !channel.sourceIds.includes(source.id)) {
         continue;
       }

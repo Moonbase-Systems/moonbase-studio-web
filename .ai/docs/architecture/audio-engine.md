@@ -93,6 +93,7 @@ Two programs can play the same sound, so `application/bridge-monitor.ts` decides
 | Sound that is only a web address         | browser                                                                          | none                             |
 | Film layer (MP4, WebM)                   | Bridge with `visual_audio` and proof that it delivers the film, else the browser | Bridge, only with the feature    |
 | Browser tab (`getDisplayMedia`)          | browser                                                                          | none                             |
+| Web page with a channel of its own       | Bridge with `browser_audio`, else the preview frame itself, outside the mix      | Bridge, only with the feature    |
 
 - The browser's channel is only cut from **its own** headphone send (`channelMonitorsInBrowser`). Its program send stays, because the local recording uses it.
 - A channel that mixes both kinds goes to Bridge whole. The file or tab part is then missing in the headphones. That was preferred over hearing a microphone twice.
