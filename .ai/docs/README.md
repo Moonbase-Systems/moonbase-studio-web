@@ -106,17 +106,18 @@ Paths are relative to `layers/studio/app/`.
 
 Node 22 and pnpm. `moonbase-core` must stand next to this repository (`../moonbase-core`), or set `CORE_LAYER_PATH`. Copy `.env.example` to `.env`.
 
-| Command                     | What it does                                                                                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                  | Studio on `http://localhost:3000`                                                                                                                                        |
-| `pnpm test`                 | Vitest, no browser. WebGL, devices and real playback are not covered: check them by hand                                                                                 |
-| `pnpm typecheck`            | Also runs before each push (Husky)                                                                                                                                       |
-| `pnpm lint`                 | ESLint, Stylelint, Prettier                                                                                                                                              |
-| `pnpm build`, `pnpm start`  | Production build and server                                                                                                                                              |
-| `pnpm bridge:types`         | Generates `models/bridge/` from `../moonbase-bridge`. With `--check` it only checks the committed files (CI). `BRIDGE_REPO_PATH` points it at another checkout of Bridge |
-| `pnpm bridge:fixtures`      | Writes sample projects into the Bridge repository. Only after a change of the document format                                                                            |
-| `pnpm bridge:audio-goldens` | Golden files of the browser's audio effects for the Bridge tests                                                                                                         |
-| `pnpm effects:check`        | Draws the element effects with the real filters and compares pixels with the spec (`--verbose` per case)                                                                 |
+| Command                          | What it does                                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                       | Studio on `http://localhost:3000`                                                                                                                                        |
+| `pnpm test`                      | Vitest, no browser. WebGL, devices and real playback are not covered: check them by hand                                                                                 |
+| `pnpm typecheck`                 | Also runs before each push (Husky)                                                                                                                                       |
+| `pnpm lint`                      | ESLint, Stylelint, Prettier                                                                                                                                              |
+| `pnpm build`, `pnpm start`       | Production build and server                                                                                                                                              |
+| `pnpm bridge:types`              | Generates `models/bridge/` from `../moonbase-bridge`. With `--check` it only checks the committed files (CI). `BRIDGE_REPO_PATH` points it at another checkout of Bridge |
+| `pnpm bridge:fixtures`           | Writes sample projects into the Bridge repository. Only after a change of the document format                                                                            |
+| `pnpm bridge:audio-goldens`      | Golden files of the browser's audio effects for the Bridge tests                                                                                                         |
+| `pnpm effects:check`             | Draws the element effects with the real filters and compares pixels with the spec (`--verbose` per case)                                                                 |
+| `pnpm simulation:project <pack>` | Writes `projekt-studio.moonbase` for a simulation pack (`symulacja.json`), to import in Studio and play with Bridge `--simulate-studio`                                  |
 
 `docker-helper.sh dev|prod --up` runs the same in Docker.
 
