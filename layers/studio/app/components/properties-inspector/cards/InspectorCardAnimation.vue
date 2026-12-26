@@ -7,7 +7,7 @@ import { useFilmControl } from '../../../composables/useFilmControl';
 import { assetAudioTrack, rememberAssetAudioTrack } from '../../../infrastructure/assets/asset-audio-track';
 import { sha256Hex } from '../../../infrastructure/assets/asset-digest';
 import { holdAssetBlob } from '../../../infrastructure/assets/asset-session';
-import { type AudioTrackPresence, FADER_DB_MAX, FADER_DB_MIN } from '../../../models/audio.domain';
+import type { AudioTrackPresence } from '../../../models/audio.domain';
 import type { SceneId } from '../../../models/ids.domain';
 import type { AnimationElement } from '../../../models/scene-elements';
 import type { AnimationEndBehavior, AnimationPlaybackTrigger } from '../../../models/source.domain';
@@ -19,7 +19,6 @@ import { type FilmAction, filmTransport } from '../../../playback/film-transport
 import { readMediaPixelSize } from '../../../playback/read-media-pixel-size';
 import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
-import AudioVolumeSlider from '../AudioVolumeSlider.vue';
 import {
   inspectorControlTextClass,
   inspectorFieldShellClass,
@@ -29,6 +28,7 @@ import {
   inspectorRowClass,
   inspectorToggleClass,
 } from '../inspector-control-classes';
+import LayerSoundControls from '../LayerSoundControls.vue';
 
 const props = defineProps<{
   sceneId: SceneId;
@@ -92,23 +92,6 @@ const soundState = computed(() =>
 const oldBridge = computed(() =>
   bridgeLacksVisualAudio({ online: bridge.isOnline, playsVisualAudio: bridge.playsVisualAudio }),
 );
-
-function patchChannel(changes: Parameters<typeof store.updateAudioChannel>[1]) {
-  if (channel.value) {
-    store.updateAudioChannel(channel.value.id, changes);
-  }
-}
-
-function commitVolume(raw: string) {
-  const value = Number(raw);
-  if (Number.isFinite(value)) {
-    patchChannel({ faderDb: Math.min(FADER_DB_MAX, Math.max(FADER_DB_MIN, value)) });
-  }
-}
-
-function toggleMonitor() {
-  patchChannel({ monitoring: channel.value?.monitoring === 'off' ? 'monitor-and-output' : 'off' });
-}
 
 const capabilities = computed(() => capabilitiesForMediaKind(source.value?.mediaKind ?? 'gif'));
 
@@ -305,68 +288,18 @@ function toggleClass(active: boolean, disabled = false) {
       {{ t(`studio.properties.animation.${fileError}`) }}
     </p>
     <template v-if="soundState !== 'hidden'">
-      <div :class="rowClass">
-        <span :class="labelClass">{{ t('studio.properties.animation.sound.label') }}</span>
-        <span
-          v-if="soundState === 'none'"
-          :class="labelClass"
-          >{{ t('studio.properties.animation.sound.none') }}</span
-        >
-        <button
-          v-else-if="soundState === 'off'"
-          type="button"
-          :class="toggleClass(false)"
-          @click="source && store.turnOnVisualSound(source.id)"
-        >
-          {{ t('studio.properties.animation.sound.turnOn') }}
-        </button>
-        <template v-else>
-          <BaseScrubField
-            compact
-            label=" "
-            field-suffix="horizontal"
-            suffix="dB"
-            field-class="w-[72px]"
-            :model-value="channel?.faderDb ?? 0"
-            :min="FADER_DB_MIN"
-            :max="FADER_DB_MAX"
-            :step="0.5"
-            @change="commitVolume"
-          />
-          <AudioVolumeSlider
-            :model-value="channel?.faderDb ?? 0"
-            @change="patchChannel({ faderDb: $event })"
-          />
-        </template>
-      </div>
       <div
-        v-if="soundState === 'on'"
+        v-if="soundState === 'none'"
         :class="rowClass"
       >
-        <button
-          type="button"
-          :class="toggleClass(channel?.muted === true)"
-          :aria-pressed="channel?.muted === true"
-          @click="patchChannel({ muted: !(channel?.muted ?? false) })"
-        >
-          {{ t('studio.properties.labels.mute') }}
-        </button>
-        <button
-          type="button"
-          :class="toggleClass(channel?.monitoring !== 'off')"
-          :aria-pressed="channel?.monitoring !== 'off'"
-          @click="toggleMonitor"
-        >
-          {{ t('studio.properties.labels.monitor') }}
-        </button>
-        <button
-          type="button"
-          :class="toggleClass(false)"
-          @click="source && store.turnOffVisualSound(source.id)"
-        >
-          {{ t('studio.properties.animation.sound.turnOff') }}
-        </button>
+        <span :class="labelClass">{{ t('studio.properties.animation.sound.label') }}</span>
+        <span :class="labelClass">{{ t('studio.properties.animation.sound.none') }}</span>
       </div>
+      <LayerSoundControls
+        v-else
+        :source-id="source.id"
+        :channel="channel"
+      />
       <p
         v-if="soundState === 'on' && oldBridge"
         role="status"

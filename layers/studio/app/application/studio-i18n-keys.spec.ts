@@ -59,6 +59,7 @@ describe('studio texts', () => {
         'properties.animation.sound.turnOn',
         'properties.animation.sound.turnOff',
         'properties.animation.sound.none',
+        'audio.bridge.page',
         'audio.bridge.monitorEcho',
         'audio.bridge.browserDeniedMonitored',
         'audio.bridge.mirrorMissingMonitored',
@@ -87,6 +88,7 @@ describe('studio texts', () => {
         'pageFailed',
         'crashed',
         'noAudio',
+        'noAudioLinux',
         'limitsLinux',
       ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.properties.browserNotes.${key}`);

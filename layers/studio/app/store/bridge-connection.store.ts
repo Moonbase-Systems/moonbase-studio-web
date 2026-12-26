@@ -4,6 +4,7 @@ import { computed, shallowRef } from 'vue';
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { type BridgeAssetUploadState, createBridgeAssetUploadState } from '../application/bridge-asset-upload';
 import { bridgeAudioDevices } from '../application/bridge-audio';
+import { bridgePlaysPages } from '../application/bridge-browser-source';
 import {
   type BridgeConnectionState,
   createBridgeConnectionState,
@@ -173,9 +174,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const drawsBrowserSources = computed(
     () => connected.value?.hello.capabilities.features.includes('browser_source') ?? false,
   );
-  /** Bridge mixes the sound of web pages into Program (`browser_audio`). */
-  const playsBrowserAudio = computed(
-    () => connected.value?.hello.capabilities.features.includes('browser_audio') ?? false,
+  /** Bridge mixes the sound of web pages into Program (`browser_audio`, contract 1.25). */
+  const playsBrowserAudio = computed(() =>
+    connected.value ? bridgePlaysPages(connected.value.hello, connected.value.modules) : false,
   );
   /** Bridge plays the headphone monitor itself (`audio_monitor`, contract 1.7). */
   const playsMonitor = computed(() => connected.value?.hello.capabilities.features.includes('audio_monitor') ?? false);

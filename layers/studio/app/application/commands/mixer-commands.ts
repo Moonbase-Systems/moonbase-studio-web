@@ -17,7 +17,7 @@ import {
 } from '../../models/audio.domain';
 import type { ChannelId, SourceId } from '../../models/ids.domain';
 import type { Project } from '../../models/project.domain';
-import { isVisualSoundSource } from '../../models/source.domain';
+import { hasOwnSoundChannel } from '../../models/source.domain';
 import { portErr, portOk } from '../../ports/result';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { assertInitialized, withClonedProject } from '../command-utils';
@@ -82,7 +82,7 @@ const parseStrip = (
 };
 
 /**
- * What may join a channel: an audio source, or one visual source (an MP4 or WebM layer) alone.
+ * What may join a channel: an audio source, or one visual source (an MP4 or WebM layer, or a web page) alone.
  * `joining` are the sources the channel holds, or will hold, besides `sourceId`.
  */
 const assertChannelSource = (
@@ -94,15 +94,15 @@ const assertChannelSource = (
   if (!source) {
     return portErr({ kind: 'source-not-found', sourceId });
   }
-  const visual = isVisualSoundSource(source);
+  const visual = hasOwnSoundChannel(source);
   if (source.type !== 'audio' && !visual) {
     return portErr({ kind: 'invalid-argument', message: 'Only audio sources can join a channel' });
   }
   if (visual && joining.length > 0) {
-    return portErr({ kind: 'invalid-argument', message: 'A video layer has a channel of its own' });
+    return portErr({ kind: 'invalid-argument', message: 'A video layer or a web page has a channel of its own' });
   }
-  if (!visual && joining.some((id) => project.sources.some((item) => item.id === id && isVisualSoundSource(item)))) {
-    return portErr({ kind: 'invalid-argument', message: 'A video layer has a channel of its own' });
+  if (!visual && joining.some((id) => project.sources.some((item) => item.id === id && hasOwnSoundChannel(item)))) {
+    return portErr({ kind: 'invalid-argument', message: 'A video layer or a web page has a channel of its own' });
   }
   const owner = channelOwningSource(project.audioMixer.channels, sourceId);
   if (owner) {

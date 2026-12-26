@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageFramePolicy } from '../../composables/usePageFramePolicy';
 import { letterboxComposition } from '../../infrastructure/pixi/composition-geometry';
 import { outputFrame } from '../../models/output-profile.domain';
 import { type Affine, elementAffine, elementsInDrawOrder, multiplyAffine } from '../../playback/scene-element-gesture';
@@ -11,6 +12,7 @@ const props = defineProps<{
 }>();
 
 const store = useStudioSessionStore();
+const framePolicy = usePageFramePolicy();
 const root = ref<HTMLDivElement | null>(null);
 
 type View = { originX: number; originY: number; scale: number };
@@ -77,6 +79,7 @@ const frames = computed(() => {
       id: element.id,
       name: element.name,
       src,
+      allow: framePolicy(source.id),
       boxWidth: box.width,
       boxHeight: box.height,
       pageWidth: viewport.width,
@@ -160,10 +163,10 @@ watch(() => store.project?.sources, adoptExternalCanvases);
         }"
       >
         <iframe
-          :key="`${frame.id}:${frame.src}`"
+          :key="`${frame.id}:${frame.allow}:${frame.src}`"
           :src="frame.src"
           :title="frame.name"
-          allow="autoplay"
+          :allow="frame.allow"
           class="pointer-events-none absolute left-0 top-0 border-0 bg-transparent"
           :style="{ width: `${frame.pageWidth}px`, height: `${frame.pageHeight}px`, colorScheme: 'normal' }"
         />

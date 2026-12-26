@@ -16,8 +16,8 @@ import {
   type BrowserSource,
   type CameraSource,
   defaultAnimationFormat,
+  hasOwnSoundChannel,
   type ImageSource,
-  isVisualSoundSource,
   type ScreenCaptureTarget,
   type ScreenSource,
   type ShapeSource,
@@ -69,8 +69,8 @@ const collectSourceReferences = (session: StudioSession, sourceId: SourceId): St
 
   const own = project.sources.find((item) => item.id === sourceId);
   for (const channel of project.audioMixer.channels) {
-    // The channel of a video layer goes with its source, so it never blocks the removal.
-    if (channel.sourceIds.includes(sourceId) && !(own && isVisualSoundSource(own))) {
+    // The channel of a video layer or a web page goes with its source, so it never blocks the removal.
+    if (channel.sourceIds.includes(sourceId) && !(own && hasOwnSoundChannel(own))) {
       references.push({ kind: 'audio-channel', channelId: channel.id });
     }
   }
