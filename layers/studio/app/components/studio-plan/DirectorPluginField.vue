@@ -76,6 +76,7 @@ const onNumber = (event: Event) => {
     />
     <StudioPlanSelectField
       v-else-if="field.type === 'select'"
+      plain
       :label="field.label"
       :model-value="String(field.value)"
       :choices="field.options"

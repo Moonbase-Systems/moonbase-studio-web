@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { directorFormView, directorTabView, findPlugin } from '../../application/director-plugins-view';
+import { pathSegments } from '../../application/path-segments';
 import { useDirector } from '../../composables/useDirector';
 import { directorSettingsOf, type DirectorValue } from '../../models/studio.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -134,7 +135,15 @@ const command = async (run: () => Promise<{ ok: boolean }>) => {
 
       <div class="gap-tiny flex flex-col">
         <p :class="planCaptionClass">{{ t('studio.plan.panel.director.folder') }}</p>
-        <p class="text-body-x-sm text-on-surface select-all break-all font-mono">{{ view.dir }}</p>
+        <p class="text-body-x-sm text-on-surface select-all break-words font-mono">
+          <template
+            v-for="(part, index) in pathSegments(view.dir ?? '')"
+            :key="index"
+          >
+            <span>{{ part }}</span>
+            <wbr />
+          </template>
+        </p>
         <div class="gap-xxx-sm flex flex-wrap">
           <button
             v-if="view.canOpenFolder"

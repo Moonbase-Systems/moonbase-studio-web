@@ -4,7 +4,7 @@ import StudioPlanView from '../../components/studio-plan/StudioPlanView.vue';
 import { DIRECTOR_PREVIEW_KEY, type DirectorPreview } from '../../composables/useDirector';
 import type { DirectorStatePayload, Signal } from '../../models/bridge/contract.generated';
 import { useStudioSessionStore } from '../../store/studio-session.store';
-import { directorPluginsState, podcastPlugin } from '../../test-utils/director-demo';
+import { directorPluginsState, everyFieldPlugin, podcastPlugin } from '../../test-utils/director-demo';
 
 definePageMeta({
   title: 'nav.studio',
@@ -17,14 +17,17 @@ const route = useRoute();
 /**
  * ?director=demo shows the director without Bridge, for screenshots; `next` is announced and carried out in a loop.
  * With &paused=1 an operator pick outside the director's scenes pauses it, with &log=demo only the change log
- * moves faster. ?director=failed, =none, =missing and =empty show those states.
+ * moves faster. ?director=demo2 is the same with a second made-up plugin that has every field type;
+ * ?director=failed, =none, =missing and =empty show those states.
  */
 const variant = String(route.query.director ?? '');
+/** A running director, announced changes included. */
+const isDemo = variant === 'demo' || variant === 'demo2';
 const directorPreview = ref<DirectorPreview>({
   state: structuredClone(INITIAL_DIRECTOR_STATE),
   plugins: directorPluginsState(),
 });
-if (['demo', 'failed', 'none', 'missing', 'empty'].includes(variant)) {
+if (['demo', 'demo2', 'failed', 'none', 'missing', 'empty'].includes(variant)) {
   provide(DIRECTOR_PREVIEW_KEY, directorPreview);
 }
 
@@ -33,12 +36,21 @@ const demoPluginId = (): string | null => {
   if (variant === 'missing') {
     return 'example.other';
   }
+  if (variant === 'demo2') {
+    return everyFieldPlugin.id ?? null;
+  }
   return variant === 'none' || variant === 'empty' ? null : (podcastPlugin.id ?? null);
 };
 
 function buildPluginsDemo() {
   if (variant === 'empty') {
     return directorPluginsState({ selected: null, plugins: [] });
+  }
+  if (variant === 'demo2') {
+    return directorPluginsState({
+      selected: { id: everyFieldPlugin.id!, installed: true },
+      plugins: [podcastPlugin, everyFieldPlugin],
+    });
   }
   if (variant === 'none') {
     return directorPluginsState({ selected: null });
@@ -68,7 +80,7 @@ function buildDirectorDemo(): DirectorStatePayload {
   return {
     mode: 'auto',
     failed: false,
-    plugin: podcastPlugin.id,
+    plugin: demoPluginId(),
     decision: {
       sceneId: sceneId('Anna'),
       at: new Date(Date.now() - 12_000).toISOString(),
@@ -127,7 +139,7 @@ function buildDirectorDemo(): DirectorStatePayload {
 
 /** Without a running director the mode is manual and nothing is scored; a failed one says so. */
 function demoStateOf(state: DirectorStatePayload): DirectorStatePayload {
-  if (variant === 'demo') {
+  if (isDemo) {
     return state;
   }
   const idle: DirectorStatePayload = { ...state, mode: 'manual', plugin: null, next: null, scores: [], signals: [] };
@@ -228,7 +240,7 @@ onMounted(() => {
   if (variant !== '') {
     directorPreview.value = { plugins: buildPluginsDemo(), state: demoStateOf(buildDirectorDemo()) };
   }
-  if (variant === 'demo') {
+  if (isDemo) {
     if (route.query.paused === '1') {
       // "Przerwa" has no layers, so the director never evaluates it: a pick there pauses auto.
       const pause = store.project?.scenes.find((scene) => scene.name === 'Przerwa');
@@ -253,7 +265,7 @@ onMounted(() => {
   } else if (kind === 'microphone') {
     store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
   }
-  if (variant === 'demo' && route.query.paused !== '1') {
+  if (isDemo && route.query.paused !== '1') {
     startDemoLoop(route.query.log === 'demo' ? 4000 : 8000);
   }
   ready.value = true;

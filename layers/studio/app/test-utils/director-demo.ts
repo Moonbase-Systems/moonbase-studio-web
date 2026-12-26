@@ -478,6 +478,83 @@ export const podcastPlugin: DirectorPlugin = {
   },
 };
 
+/** A made-up second director that uses every field type a manifest can declare. */
+export const everyFieldPlugin: DirectorPlugin = {
+  id: 'example.fields',
+  folder: 'example-fields',
+  state: 'running',
+  error: null,
+  name: { pl: 'Przykład wszystkich pól', en: 'Every field example' },
+  description: {
+    pl: 'Zmyślony realizator do zrzutów: przełącznik, lista, suwak i liczba.',
+    en: 'A made-up director for screenshots: toggle, list, slider and number.',
+  },
+  version: '1.0.0',
+  author: 'MoonBase',
+  inputs: { levels: true },
+  fields: [
+    { id: 'follow', type: 'toggle', name: { pl: 'Śledź rozmowę', en: 'Follow the talk' }, default: true },
+    {
+      id: 'style',
+      type: 'select',
+      name: { pl: 'Styl montażu', en: 'Editing style' },
+      description: { pl: 'Jak szybko zmieniają się ujęcia.', en: 'How fast the shots change.' },
+      options: [
+        { value: 'calm', name: { pl: 'Spokojny', en: 'Calm' } },
+        { value: 'lively', name: { pl: 'Żywy, z częstymi zmianami ujęć', en: 'Lively, with frequent cuts' } },
+      ],
+      default: 'calm',
+    },
+    {
+      id: 'minShotMs',
+      type: 'slider',
+      name: { pl: 'Najkrótsze ujęcie', en: 'Shortest shot' },
+      min: 500,
+      max: 20000,
+      step: 100,
+      unit: 'ms',
+      default: 3000,
+    },
+    {
+      id: 'seed',
+      type: 'number',
+      name: { pl: 'Ziarno losowości', en: 'Random seed' },
+      description: { pl: 'Liczba całkowita od 0 do 9999.', en: 'A whole number from 0 to 9999.' },
+      min: 0,
+      max: 9999,
+      default: 7,
+    },
+  ],
+  tools: [
+    {
+      id: 'rest',
+      name: { pl: 'Przerwy od mówiącego', en: 'Breaks from the speaker' },
+      fields: [
+        { id: 'enabled', type: 'toggle', name: { pl: 'Włączone', en: 'On' }, default: false },
+        {
+          id: 'everyS',
+          type: 'number',
+          name: { pl: 'Co ile pokazać słuchacza', en: 'Show a listener every' },
+          min: 5,
+          max: 600,
+          unit: 's',
+          default: 45,
+        },
+        {
+          id: 'who',
+          type: 'select',
+          name: { pl: 'Kogo pokazać', en: 'Whom to show' },
+          options: [
+            { value: 'random', name: { pl: 'Losową osobę', en: 'A random person' } },
+            { value: 'longest', name: { pl: 'Kto najdłużej milczy', en: 'Who was silent the longest' } },
+          ],
+          default: 'longest',
+        },
+      ],
+    },
+  ],
+};
+
 export const directorPluginsState = (
   patch: Partial<DirectorPluginsStatePayload> = {},
 ): DirectorPluginsStatePayload => ({

@@ -3,7 +3,8 @@ import type { StudioOptionSelectChoice } from '../studio-top-bar/studio-option-c
 import StudioOptionSelect from '../studio-top-bar/StudioOptionSelect.vue';
 import { planLabelClass } from './studio-plan-classes';
 
-defineProps<{ label: string; modelValue: string; choices: StudioOptionSelectChoice[] }>();
+/** `plain` writes the label like the other fields of a plugin form, not like an inspector caption. */
+defineProps<{ label: string; modelValue: string; choices: StudioOptionSelectChoice[]; plain?: boolean }>();
 const emit = defineEmits<{ commit: [value: string] }>();
 
 const id = useId();
@@ -13,7 +14,7 @@ const id = useId();
   <div class="gap-xxx-sm flex flex-col">
     <label
       :for="id"
-      :class="planLabelClass"
+      :class="plain ? 'text-body-sm text-on-surface' : planLabelClass"
     >
       {{ label }}
     </label>
