@@ -1241,6 +1241,16 @@
         "unreadable": "Nie udało się odczytać pliku.",
         "unsupported": "Nieobsługiwany format."
       },
+      "appearance": {
+        "blend": "Mieszanie",
+        "blendModes": {
+          "add": "Dodawanie",
+          "multiply": "Mnożenie",
+          "normal": "Normalne",
+          "screen": "Ekran"
+        },
+        "opacity": "Krycie"
+      },
       "assetMissing": "Brak assetu",
       "browserNotes": {
         "crashed": "Strona przestała działać. Bridge otwiera ją ponownie.",
@@ -1274,10 +1284,10 @@
       },
       "cardTitles": {
         "animation": "Animacja",
+        "appearance": "Wygląd",
         "audio": "Audio",
         "browser": "Przeglądarka",
         "camera": "Kamera",
-        "effects": "Efekty",
         "filters": "Filtry",
         "image": "Obraz",
         "screen": "Ekran",
@@ -1287,9 +1297,6 @@
         "transformation": "Transformacja",
         "video": "Wideo"
       },
-      "effectInactive": "Nie jest nakładany na kadr",
-      "effectsEmpty": "Brak efektów na tym elemencie.",
-      "effectsHint": "Obsługiwane typy efektów: {types}",
       "emptySelection": "Wybierz element sceny, aby edytować właściwości.",
       "fields": {
         "anchorX": "Kotwica X",
@@ -1408,8 +1415,8 @@
       "previewUnavailable": "Brak podglądu",
       "rails": {
         "animation": "Animacja",
+        "appearance": "Wygląd",
         "audio": "Audio",
-        "effects": "Efekty",
         "filters": "Filtry",
         "shape": "Kształt",
         "source": "Źródło",

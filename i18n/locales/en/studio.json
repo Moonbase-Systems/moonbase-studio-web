@@ -1241,6 +1241,16 @@
         "unreadable": "The file could not be read.",
         "unsupported": "Unsupported format."
       },
+      "appearance": {
+        "blend": "Blending",
+        "blendModes": {
+          "add": "Add",
+          "multiply": "Multiply",
+          "normal": "Normal",
+          "screen": "Screen"
+        },
+        "opacity": "Opacity"
+      },
       "assetMissing": "Missing asset",
       "browserNotes": {
         "crashed": "The page stopped working. Bridge is opening it again.",
@@ -1274,10 +1284,10 @@
       },
       "cardTitles": {
         "animation": "Animation",
+        "appearance": "Appearance",
         "audio": "Audio",
         "browser": "Browser",
         "camera": "Camera",
-        "effects": "Effects",
         "filters": "Filters",
         "image": "Image",
         "screen": "Screen",
@@ -1287,9 +1297,6 @@
         "transformation": "Transformation",
         "video": "Video"
       },
-      "effectInactive": "Not applied in the frame",
-      "effectsEmpty": "No effects on this element.",
-      "effectsHint": "Supported effect types: {types}",
       "emptySelection": "Select a scene element to edit its properties.",
       "fields": {
         "anchorX": "Anchor X",
@@ -1408,8 +1415,8 @@
       "previewUnavailable": "No preview",
       "rails": {
         "animation": "Animation",
+        "appearance": "Appearance",
         "audio": "Audio",
-        "effects": "Effects",
         "filters": "Filters",
         "shape": "Shape",
         "source": "Source",
