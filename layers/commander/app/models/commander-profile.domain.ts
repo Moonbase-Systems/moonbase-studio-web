@@ -147,6 +147,10 @@ export type CommanderRefusal =
   | 'busy'
   /** The signature of a firmware is wrong. */
   | 'bad-signature'
+  /** The device no longer takes a firmware this old. */
+  | 'too-old'
+  /** The shop mode is on. */
+  | 'locked'
   | 'no-connection'
   | 'failed';
 

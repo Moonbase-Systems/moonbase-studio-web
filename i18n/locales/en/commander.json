@@ -373,12 +373,14 @@
       "busy": "The Commander is busy. Try again in a moment.",
       "conflict": "The profile changed on the device",
       "failed": "It did not work. Try again.",
+      "locked": "The Commander is in shop mode",
       "no-connection": "No connection",
       "no-space": "No space on the device",
       "not-allowed": "The Commander does not allow it now",
       "not-found": "This profile is gone",
       "on-air": "A stream or a recording is running",
-      "too-long": "The profile is too big for the Commander"
+      "too-long": "The profile is too big for the Commander",
+      "too-old": "This version is too old for the Commander"
     },
     "screen": {
       "add": "Add an element",
@@ -478,12 +480,14 @@
         "busy": "Another update is already running",
         "conflict": "Failed",
         "failed": "Failed",
+        "locked": "The Commander is in shop mode",
         "no-connection": "No connection",
         "no-space": "No space on the device",
         "not-allowed": "The Commander does not allow it now",
         "not-found": "This module is gone",
         "on-air": "A stream or a recording is running",
-        "too-long": "The file is too large"
+        "too-long": "The file is too large",
+        "too-old": "The Commander no longer takes a version this old"
       },
       "relation": {
         "missing": "Not in the file",

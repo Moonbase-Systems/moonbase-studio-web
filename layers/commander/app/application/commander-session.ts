@@ -61,6 +61,8 @@ const REFUSALS: Partial<Record<ResultCode, CommanderRefusal>> = {
   [ResultCode.BAD_LENGTH]: 'too-long',
   [ResultCode.ON_AIR]: 'on-air',
   [ResultCode.BUSY]: 'busy',
+  [ResultCode.TOO_OLD]: 'too-old',
+  [ResultCode.LOCKED]: 'locked',
 };
 
 const refusal = (error: unknown): CommanderRefusal => {
