@@ -34,7 +34,7 @@ const visualRails = (): InspectorRailDefinition[] => [
   },
   {
     id: 'effects',
-    labelKey: 'studio.properties.rails.effects',
+    labelKey: 'studio.properties.rails.appearance',
   },
 ];
 
@@ -51,8 +51,6 @@ export const inspectorRailsForElementType = (type: SceneElementType): InspectorR
           labelKey: 'studio.properties.rails.filters',
         },
       ];
-    case 'text':
-      return visualRails().filter((rail) => rail.id !== 'effects');
     case 'shape':
       return [
         {
@@ -62,6 +60,10 @@ export const inspectorRailsForElementType = (type: SceneElementType): InspectorR
         {
           id: 'transform',
           labelKey: 'studio.properties.rails.transform',
+        },
+        {
+          id: 'effects',
+          labelKey: 'studio.properties.rails.appearance',
         },
       ];
     case 'animation':
@@ -73,6 +75,10 @@ export const inspectorRailsForElementType = (type: SceneElementType): InspectorR
         {
           id: 'transform',
           labelKey: 'studio.properties.rails.transform',
+        },
+        {
+          id: 'effects',
+          labelKey: 'studio.properties.rails.appearance',
         },
       ];
     case 'overlay':
@@ -120,7 +126,7 @@ export const inspectorCardTitleForRail = (railId: InspectorRailId, type: SceneEl
     return 'studio.properties.cardTitles.transformation';
   }
   if (railId === 'effects') {
-    return type === 'audioVisual' ? 'studio.properties.cardTitles.filters' : 'studio.properties.cardTitles.effects';
+    return type === 'audioVisual' ? 'studio.properties.cardTitles.filters' : 'studio.properties.cardTitles.appearance';
   }
   switch (type) {
     case 'text':

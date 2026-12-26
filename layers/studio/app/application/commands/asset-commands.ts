@@ -48,6 +48,9 @@ const projectUsesAsset = (project: Project, assetId: AssetId): boolean => {
       return true;
     }
     for (const element of scene.elements) {
+      if (element.effects.some((effect) => effect.type === 'lut' && effect.parameters.assetId === assetId)) {
+        return true;
+      }
       if (element.type === 'overlay' && element.animations.some((animation) => animation.assetId === assetId)) {
         return true;
       }

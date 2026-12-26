@@ -13,3 +13,11 @@ export type MaskEffect = ElementEffectBase & {
   type: 'mask';
   parameters: MaskEffectParameters;
 };
+
+export const createDefaultMaskEffect = (id: string, sourceId: SourceId): MaskEffect => ({
+  id,
+  name: 'Mask',
+  enabled: true,
+  type: 'mask',
+  parameters: { sourceId, mode: 'alpha', inverted: false },
+});

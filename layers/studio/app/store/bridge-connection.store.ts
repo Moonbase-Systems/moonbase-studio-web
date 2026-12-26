@@ -21,6 +21,7 @@ import type {
   ScreenPickedPayload,
   ScreenPickTarget,
 } from '../models/bridge/contract.generated';
+import { bridgeDrawnEffects } from '../models/effects';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
 
@@ -68,6 +69,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   });
 
   const connected = computed(() => (state.value.status === 'connected' ? state.value : null));
+  /** Effect types Program Output draws, `null` while no Bridge is connected. */
+  const drawnEffects = computed(() =>
+    connected.value ? bridgeDrawnEffects(connected.value.hello.capabilities) : null,
+  );
   /** Bridge downloads director packages (`director_modules`, contract 1.16). */
   const hasDirectorModules = computed(
     () => connected.value?.hello.capabilities.features.includes('director_modules') ?? false,
@@ -380,6 +385,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canPublish,
     isSimulated,
     sourceErrors,
+    drawnEffects,
     canPreviewProgram,
     canPreviewSources,
     canPreviewScene,

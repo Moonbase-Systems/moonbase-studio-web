@@ -212,7 +212,21 @@ export const bridgeHello = {
             "selected": false
           }
         ]
-      }
+      },
+      "effects": [
+        "chroma-key",
+        "luma-key",
+        "color-correction",
+        "sharpen",
+        "pixelate",
+        "blur",
+        "vignette",
+        "feather",
+        "mask",
+        "shadow",
+        "glow",
+        "outline"
+      ]
     }
   }
 } as const satisfies ServerFrame;
@@ -609,7 +623,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 25
+    "minor": 26
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -622,7 +636,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 25
+      "minor": 26
     },
     "client": {
       "name": "studio",
