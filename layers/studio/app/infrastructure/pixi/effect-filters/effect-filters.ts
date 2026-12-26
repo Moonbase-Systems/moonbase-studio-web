@@ -26,6 +26,7 @@ import {
   SHADE_FRAGMENT,
   SHARPEN_FRAGMENT,
 } from './effect-shaders';
+import type { LutTexture } from './lut-texture';
 
 const program = (name: string, fragment: string): GlProgram =>
   GlProgram.from({ name, vertex: defaultFilterVert, fragment, preferredFragmentPrecision: 'highp' });
@@ -44,6 +45,9 @@ const gradeUniforms = () =>
     uHueG: vec(3),
     uHueB: vec(3),
     uGamma: float(1),
+    uLut: vec(3),
+    uLutMin: vec(3),
+    uLutMax: vec(3),
     uDuoShadow: vec(4),
     uDuoHighlight: vec(3),
   });
@@ -79,8 +83,20 @@ export class GradeFilter extends Filter {
   constructor() {
     // Pixi binds only the resources the constructor gets.
     const values = gradeUniforms();
-    super({ glProgram: program('moonbase-grade', GRADE_FRAGMENT), resources: { gradeUniforms: values } });
+    super({
+      glProgram: program('moonbase-grade', GRADE_FRAGMENT),
+      resources: { gradeUniforms: values, uLutTexture: Texture.EMPTY.source },
+    });
     this.values = values;
+  }
+
+  /** The table of the plan's LUT; `null` while there is none, and then the LUT changes nothing. */
+  setLut(lut: LutTexture | null, intensity: number): void {
+    this.resources.uLutTexture = lut?.source ?? Texture.EMPTY.source;
+    const u = this.values.uniforms;
+    u.uLut.set(lut ? [lut.size, lut.source.width, intensity] : [0, 0, 0]);
+    u.uLutMin.set(lut?.domainMin ?? [0, 0, 0]);
+    u.uLutMax.set(lut?.domainMax ?? [1, 1, 1]);
   }
 
   set plan({ chroma, luma, color, duotone }: GradePlan) {

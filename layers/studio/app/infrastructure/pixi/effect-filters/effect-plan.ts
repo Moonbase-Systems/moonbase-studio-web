@@ -10,6 +10,7 @@ import {
   parseHexColor,
   type Rgb,
 } from '../../../models/effects/effect-math';
+import type { AssetId } from '../../../models/ids.domain';
 
 export type GradePlan = {
   /** Mode: 0 off, 1 `chroma`, 2 `color`. */
@@ -23,6 +24,8 @@ export type GradePlan = {
     gamma: number;
     hue: readonly [Rgb, Rgb, Rgb];
   } | null;
+  /** The table is found by the engine, which also knows when it has arrived. */
+  lut: { assetId: AssetId; intensity: number } | null;
   duotone: { shadow: Rgb; highlight: Rgb; amount: number } | null;
 };
 
@@ -100,6 +103,14 @@ const colorPlan = (effects: readonly ElementEffect[]): GradePlan['color'] => {
   return { brightness, contrast, saturation, temperature, gamma, hue: hueRotationMatrix(hue) };
 };
 
+const lutPlan = (effects: readonly ElementEffect[]): GradePlan['lut'] => {
+  const parameters = parametersOf(effects, 'lut');
+  if (!parameters?.assetId || parameters.intensity === 0) {
+    return null;
+  }
+  return { assetId: parameters.assetId, intensity: parameters.intensity };
+};
+
 const duotonePlan = (effects: readonly ElementEffect[]): GradePlan['duotone'] => {
   const parameters = parametersOf(effects, 'duotone');
   const shadow = parameters && parseHexColor(parameters.shadowColor);
@@ -155,6 +166,7 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
   const chroma = chromaPlan(effects);
   const luma = lumaPlan(effects);
   const color = colorPlan(effects);
+  const lut = lutPlan(effects);
   const duotone = duotonePlan(effects);
   const radius = parametersOf(effects, 'blur')?.radius ?? 0;
   const sharpen = parametersOf(effects, 'sharpen')?.strength ?? 0;
@@ -167,7 +179,7 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
   const outline = outlinePlan(effects);
   const edges = shadow || glow || outline ? { shadow, glow, outline } : null;
   const plan: EffectPlan = {
-    grade: chroma || luma || color || duotone ? { chroma, luma, color, duotone } : null,
+    grade: chroma || luma || color || lut || duotone ? { chroma, luma, color, lut, duotone } : null,
     sharpen: sharpen > 0 ? sharpen : null,
     pixelate: pixelate > 1 ? pixelate : null,
     vignette:

@@ -1,8 +1,9 @@
 /** Every golden case through the real filters, as a solid layer. */
 import { BufferImageSource, Sprite, Texture } from 'pixi.js';
 
-import { PIXI_NOT_YET_DRAWN_EFFECTS } from '../../../../models/effects';
+import { parseCubeLut } from '../../../../models/effects/cube-lut';
 import { effectGoldens } from '../../../../serialization/effect-goldens';
+import { createLutTexture } from '../lut-texture';
 import { type CaseResult, difference, draw, effect, premultiplied } from './check-kit';
 
 /** A texture from straight RGBA bytes, `pixel(x, y)` for each texel. */
@@ -24,18 +25,17 @@ export const textureOf = (
 export const goldenCases = async (): Promise<CaseResult[]> => {
   const results: CaseResult[] = [];
   for (const [index, golden] of effectGoldens().entries()) {
-    // TEMPORARY, with `PIXI_NOT_YET_DRAWN_EFFECTS`: no filter draws these yet. A LUT golden will
-    // need its `cube` text as the file of the effect's asset.
-    if (PIXI_NOT_YET_DRAWN_EFFECTS.includes(golden.type)) {
-      continue;
-    }
+    // A LUT golden carries the text of its file; the effect only names it.
+    const lut = golden.type === 'lut' ? createLutTexture(parseCubeLut(golden.cube)!) : undefined;
+    const parameters = golden.type === 'lut' ? { assetId: 'golden', ...golden.parameters } : golden.parameters;
     const bytes = golden.input.map((value) => Math.round(value * 255));
     const texture = textureOf(8, 8, () => bytes);
     const pixels = await draw({
       width: 8,
       height: 8,
       content: (content) => void content.addChild(new Sprite(texture)),
-      effects: [effect(golden.type, golden.parameters)],
+      effects: [effect(golden.type, parameters)],
+      lut,
     });
     const actual = pixels.at(4, 4);
     const expected = premultiplied(golden.output);
@@ -47,6 +47,7 @@ export const goldenCases = async (): Promise<CaseResult[]> => {
       detail: `got ${actual.join()} want ${expected.map((v) => v.toFixed(1)).join()}`,
     });
     texture.destroy(true);
+    lut?.source.destroy();
   }
   return results;
 };

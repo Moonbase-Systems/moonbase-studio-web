@@ -17,6 +17,7 @@ import {
 } from './effect-filters';
 import { type Affine, type Box, compose, IDENTITY, intersect, invert, screenPadding } from './effect-geometry';
 import { type EffectPlan, type EffectStage, planStages } from './effect-plan';
+import type { LutTexture } from './lut-texture';
 
 export type EffectChainState = {
   plan: EffectPlan;
@@ -25,6 +26,8 @@ export type EffectChainState = {
   blendMode: BLEND_MODES;
   /** The mask picture, once it has loaded. */
   mask: Texture | null;
+  /** The table of the LUT, once it has loaded. */
+  lut: LutTexture | null;
   box: { width: number; height: number };
   /** The content is a picture clipped to the box, so the layer is no larger than the box. */
   clippedToBox: boolean;
@@ -59,6 +62,7 @@ export class EffectChain {
     const changed = stages.join() !== this.stages.join();
     this.stages = stages;
     const filters = stages.map((stage) => this.filterFor(stage, plan));
+    this.grade?.setLut(state.lut, plan.grade?.lut?.intensity ?? 0);
 
     if (this.shade) {
       // Opacity comes last: when edge effects follow, they apply it.
@@ -83,6 +87,14 @@ export class EffectChain {
     if (this.state?.plan.mask) {
       this.state.mask = texture;
       this.shade?.setMask(texture, this.state.plan.mask.inverted);
+    }
+  }
+
+  /** `null` lets go of a table that is about to be released. */
+  setLut(lut: LutTexture | null): void {
+    if (this.state) {
+      this.state.lut = lut;
+      this.grade?.setLut(lut, this.state.plan.grade?.lut?.intensity ?? 0);
     }
   }
 

@@ -7,6 +7,7 @@ import type { CaseResult } from './check-kit';
 import { composeCases } from './compose-cases';
 import { edgeCases } from './edge-cases';
 import { engineCases } from './engine-cases';
+import { lutCases } from './lut-cases';
 import { neighborCases } from './neighbor-cases';
 import { goldenCases } from './per-pixel-cases';
 
@@ -16,6 +17,7 @@ const run = async (): Promise<CaseResult[]> => [
   ...(await neighborCases()),
   ...(await edgeCases()),
   ...(await engineCases()),
+  ...(await lutCases()),
 ];
 
 /** What the page logged, such as a shader that did not link. */

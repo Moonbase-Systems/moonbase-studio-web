@@ -21,7 +21,7 @@ float ramp(float low, float high, float x) {
 }
 `;
 
-/** Chroma key, luma key, color correction, duotone, on the straight color. */
+/** Chroma key, luma key, color correction, LUT, duotone, on the straight color. */
 export const GRADE_FRAGMENT = `${HEADER}
 // Chroma key (0 off, 1 chroma, 2 color), luma key (0 off, 1 on, 2 inverted), color correction on.
 uniform vec3 uMode;
@@ -36,6 +36,12 @@ uniform vec3 uHueR;
 uniform vec3 uHueG;
 uniform vec3 uHueB;
 uniform float uGamma;
+// The LUT's points per axis (0 off), the width of its texture and the intensity.
+uniform vec3 uLut;
+uniform vec3 uLutMin;
+uniform vec3 uLutMax;
+// The table, see \`lut-atlas.ts\`.
+uniform highp sampler2D uLutTexture;
 // The duotone's shadow color and amount (0 off), and its highlight color.
 uniform vec4 uDuoShadow;
 uniform vec3 uDuoHighlight;
@@ -46,6 +52,29 @@ float luma(vec3 c) {
 
 vec2 cbcr(vec3 c) {
     return vec2(dot(c, vec3(-0.114572, -0.385428, 0.5)), dot(c, vec3(0.5, -0.454153, -0.045847)));
+}
+
+vec3 lutPoint(highp ivec3 at) {
+    highp int size = int(uLut.x);
+    highp int width = int(uLut.y);
+    highp int index = at.x + size * (at.y + size * at.z);
+    return texelFetch(uLutTexture, ivec2(index % width, index / width), 0).rgb;
+}
+
+// Trilinear between the eight points around the color.
+vec3 lookUp(vec3 c) {
+    vec3 p = clamp((c - uLutMin) / (uLutMax - uLutMin), 0.0, 1.0) * (uLut.x - 1.0);
+    highp ivec3 low = min(ivec3(floor(p)), ivec3(int(uLut.x) - 2));
+    vec3 f = p - vec3(low);
+    vec3 near = mix(
+        mix(lutPoint(low), lutPoint(low + ivec3(1, 0, 0)), f.x),
+        mix(lutPoint(low + ivec3(0, 1, 0)), lutPoint(low + ivec3(1, 1, 0)), f.x),
+        f.y);
+    vec3 far = mix(
+        mix(lutPoint(low + ivec3(0, 0, 1)), lutPoint(low + ivec3(1, 0, 1)), f.x),
+        mix(lutPoint(low + ivec3(0, 1, 1)), lutPoint(low + ivec3(1, 1, 1)), f.x),
+        f.y);
+    return mix(near, far, f.z);
 }
 
 void main(void) {
@@ -79,6 +108,10 @@ void main(void) {
         c = clamp(c, 0.0, 1.0);
         // pow(0, y) is not defined by every driver.
         c = mix(vec3(0.0), pow(c, vec3(1.0 / uGamma)), vec3(greaterThan(c, vec3(0.0))));
+    }
+
+    if (uLut.x > 0.0) {
+        c = mix(c, clamp(lookUp(c), 0.0, 1.0), uLut.z);
     }
 
     if (uDuoShadow.a > 0.0) {

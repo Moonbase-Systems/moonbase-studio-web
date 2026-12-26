@@ -21,6 +21,7 @@ import {
 } from 'pixi.js';
 
 import type { ElementCrop } from '../../models/common.domain';
+import { parseCubeLut } from '../../models/effects/cube-lut';
 import type { AssetId, ElementId, GroupId, SceneId, SourceId } from '../../models/ids.domain';
 import type { Scene, SceneBackground } from '../../models/scene.domain';
 import type {
@@ -43,6 +44,7 @@ import type {
   FrameDelivery,
 } from '../../ports/composition-engine';
 import { portErr, portOk, type PortResult } from '../../ports/result';
+import { peekAssetBlob } from '../assets/asset-session';
 import type { BridgePreviewFeed, BridgePreviewFrame, BridgePreviewStatus } from '../bridge/bridge-preview-feed';
 import { sizeOutputCanvas } from '../output/output-surface';
 import {
@@ -61,6 +63,8 @@ import { BROWSER_PLATE_CAPTION, layerDrawKind, overlayText } from './composition
 import { elementContentKey, planSceneSync } from './composition-scene-sync';
 import { EffectChain } from './effect-filters/effect-chain';
 import { planEffects } from './effect-filters/effect-plan';
+import { createLutCache, type LutCache } from './effect-filters/lut-cache';
+import { createLutTexture, type LutTexture } from './effect-filters/lut-texture';
 import { applyPlacement, createTransformNode, type TransformNode } from './pixi-placement';
 import { createPixiTextureCache, type PixiTextureCache, type TextureScaleMode } from './pixi-texture-cache';
 import { type FadeCurve, fadeProgress, transitionPlayer } from './transition-playback';
@@ -204,8 +208,11 @@ type ContentHolder = {
 /** The mask picture of an element; `texture` arrives once it has loaded. */
 type MaskBinding = { key: string; url: string | null; texture: Texture | null };
 
+/** The LUT file of an element; its table arrives once it has been read. */
+type LutBinding = { file: Blob };
+
 type ElementNode = TransformNode &
-  ContentHolder & { id: ElementId; effects: EffectChain | null; mask: MaskBinding | null };
+  ContentHolder & { id: ElementId; effects: EffectChain | null; mask: MaskBinding | null; lut: LutBinding | null };
 type GroupNode = TransformNode & { id: GroupId };
 
 type SceneState = {
@@ -232,6 +239,7 @@ type Runtime = {
   projectOutline: Graphics;
   scenes: Map<SceneId, SceneState>;
   textures: PixiTextureCache;
+  luts: LutCache<LutTexture>;
   composition: Size;
   viewport: Size;
   frameRequest: number | null;
@@ -1635,6 +1643,39 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
   };
 
+  const releaseLut = (rt: Runtime, node: ElementNode): void => {
+    if (node.lut) {
+      node.effects?.setLut(null);
+      rt.luts.release(node.lut.file);
+      node.lut = null;
+    }
+  };
+
+  /**
+   * Keeps the table of an element's LUT loaded; `assetId` is null without one. New bytes of the
+   * asset are a new file. Until the table is there, or for a file that is none, the element is
+   * drawn without the effect.
+   */
+  const syncLut = (rt: Runtime, node: ElementNode, assetId: AssetId | null): void => {
+    const file = (assetId ? peekAssetBlob(assetId) : null) ?? null;
+    if ((node.lut?.file ?? null) === file) {
+      return;
+    }
+    releaseLut(rt, node);
+    if (!file) {
+      return;
+    }
+    const lut: LutBinding = { file };
+    node.lut = lut;
+    void rt.luts.acquire(file).then((texture) => {
+      if (runtime !== rt || node.lut !== lut || !texture) {
+        return;
+      }
+      node.effects?.setLut(texture);
+      askCreatorPaint(rt);
+    });
+  };
+
   /** Keeps the mask picture of an element loaded; `sourceId` is null without a mask. */
   const syncMask = (rt: Runtime, node: ElementNode, element: SceneElement, sourceId: SourceId | null): void => {
     const assetId = sourceId ? options.resolveSourceAssetId(sourceId) : null;
@@ -1680,6 +1721,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     const opacity = element.appearance.opacity * (group?.appearance.opacity ?? 1);
     const plan = planEffects(element.effects);
     syncMask(rt, node, element, plan?.mask?.sourceId ?? null);
+    syncLut(rt, node, plan?.grade?.lut?.assetId ?? null);
     if (!plan) {
       node.effects?.destroy();
       node.effects = null;
@@ -1694,6 +1736,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       opacity,
       blendMode: element.appearance.blendMode ?? group?.appearance.blendMode ?? 'normal',
       mask: node.mask?.texture ?? null,
+      lut: node.lut ? rt.luts.peek(node.lut.file) : null,
       box: { width: element.transform.width, height: element.transform.height },
       clippedToBox: PICTURE_TYPES.includes(element.type),
     });
@@ -2097,6 +2140,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     node.effects?.destroy();
     node.effects = null;
     releaseMask(rt, node);
+    releaseLut(rt, node);
     destroyHolder(rt, node);
     node.root.destroy(DESTROY_OWNED);
   };
@@ -2116,7 +2160,14 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     if (existing) {
       return existing;
     }
-    const node: ElementNode = { id, ...createTransformNode(), ...createContentHolder(), effects: null, mask: null };
+    const node: ElementNode = {
+      id,
+      ...createTransformNode(),
+      ...createContentHolder(),
+      effects: null,
+      mask: null,
+      lut: null,
+    };
     node.flip.addChild(node.content);
     state.elements.set(id, node);
     return node;
@@ -2288,6 +2339,13 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           projectOutline,
           scenes: new Map(),
           textures: createPixiTextureCache(),
+          luts: createLutCache(
+            async (file) => {
+              const lut = parseCubeLut(await file.text());
+              return lut ? createLutTexture(lut) : null;
+            },
+            (lut) => lut.source.destroy(),
+          ),
           composition: { width: composition.width, height: composition.height },
           viewport: { width: size.width, height: size.height },
           frameRequest: null,
@@ -2484,6 +2542,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           rt.scenes.clear();
           rt.outputTexture?.destroy(true);
           rt.textures.destroy();
+          rt.luts.destroy();
           rt.app.destroy({ removeView: true }, DESTROY_OWNED);
         } catch (error) {
           return portErr({ kind: 'io', message: `PixiJS teardown failed: ${errorMessage(error)}` });

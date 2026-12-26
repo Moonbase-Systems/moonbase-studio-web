@@ -16,6 +16,7 @@ import type { ElementEffect, ElementEffectType } from '../../../../models/effect
 import { applyPlacement, createTransformNode } from '../../pixi-placement';
 import { EffectChain } from '../effect-chain';
 import { planEffects } from '../effect-plan';
+import type { LutTexture } from '../lut-texture';
 
 export type CaseResult = { group: string; name: string; error: number; tolerance: number; detail?: string };
 
@@ -84,6 +85,7 @@ export type Drawing = {
   opacity?: number;
   blendMode?: BlendMode;
   mask?: Texture;
+  lut?: LutTexture;
   clippedToBox?: boolean;
   /** Drawn under the element. */
   background?: number;
@@ -116,6 +118,7 @@ export const draw = async (drawing: Drawing): Promise<Pixels> => {
       opacity: drawing.opacity ?? 1,
       blendMode: drawing.blendMode ?? 'normal',
       mask: drawing.mask ?? null,
+      lut: drawing.lut ?? null,
       box: { width: placed.width, height: placed.height },
       clippedToBox: drawing.clippedToBox ?? false,
     });
