@@ -47,6 +47,8 @@ function createCommanderEditor() {
   /** The open tab of the side panel. */
   const panel = ref<CommanderPanel>('control');
   const area = ref<CommanderArea>('set');
+  /** The software of the set is open instead of its controls. */
+  const showsVersions = ref(false);
   /** What waits for an answer about unsaved changes. */
   const waiting = shallowRef<(() => unknown) | null>(null);
   const pages = reactive<Record<string, number>>({});
@@ -218,6 +220,7 @@ function createCommanderEditor() {
     listening,
     panel,
     area,
+    showsVersions,
     waiting,
     guard,
     answer,

@@ -3,6 +3,7 @@ import {
   ControlKind,
   type ControlRef,
   DeckIdle,
+  type DeviceLog,
   type Diagnostics,
   Edge,
   FADER_POSITION_MAX,
@@ -14,9 +15,12 @@ import {
   ModuleFault,
   ModuleState,
   ModuleType,
+  type ModuleVersion,
   PowerState,
   type PowerStatus,
+  RestartReason,
   type Settings,
+  StartTest,
   Theme,
   type UpdateImage,
   UpdateState,
@@ -38,6 +42,12 @@ import type {
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile } from '../models/commander-picture.domain';
 import type { CommanderFirmware, CommanderUpdateState, CommanderUpdateStatus } from '../models/commander-update.domain';
+import type {
+  CommanderLog,
+  CommanderModuleVersion,
+  CommanderRestartReason,
+  CommanderStartTest,
+} from '../models/commander-versions.domain';
 
 /** The one place where messages of the device become Studio's own types. */
 
@@ -155,6 +165,7 @@ export const toModule = (module: Module, fault = ModuleFault.UNSPECIFIED): Comma
   position: module.position,
   bay: module.bayUid.length > 0 ? { uid: uidText(module.bayUid), slot: module.baySlot } : null,
   firmware: firmwareText(module.fwVersion),
+  board: module.hwRevision,
   keys: module.keyCount,
   encoders: module.encoderCount,
   faders: module.faderCount,
@@ -253,3 +264,64 @@ export const toControlEvent = ({ body }: CommanderMessage): CommanderControlEven
       };
   }
 };
+
+/** Zero is how the device says that it does not know. */
+const known = (version: number) => (version === 0 ? null : firmwareText(version));
+
+export const toModuleVersion = (version: ModuleVersion): CommanderModuleVersion => ({
+  uid: uidText(version.moduleUid),
+  firmware: firmwareText(version.fwVersion),
+  build:
+    version.buildCommit === 0
+      ? null
+      : {
+          commit: version.buildCommit.toString(16).padStart(8, '0'),
+          time: version.buildTime || null,
+          modified: version.buildModified,
+        },
+  previous: known(version.previousFwVersion),
+  copy: version.runningCopy,
+  oldest: known(version.oldestAllowed),
+  needed: known(version.neededFwVersion),
+  fader:
+    version.faderFwVersion === 0
+      ? null
+      : {
+          firmware: firmwareText(version.faderFwVersion),
+          protocol: `${version.faderProtocol >>> 8}.${version.faderProtocol & 0xff}`,
+        },
+  radio: known(version.radioFwVersion),
+});
+
+const RESTARTS: Partial<Record<RestartReason, CommanderRestartReason>> = {
+  [RestartReason.POWER]: 'power',
+  [RestartReason.USER]: 'user',
+  [RestartReason.UPDATE]: 'update',
+  [RestartReason.ROLLBACK]: 'rollback',
+  [RestartReason.FAULT]: 'fault',
+  [RestartReason.WATCHDOG]: 'watchdog',
+  [RestartReason.BROWNOUT]: 'brownout',
+};
+
+const START_TESTS: Partial<Record<StartTest, CommanderStartTest>> = {
+  [StartTest.SCREEN]: 'screen',
+  [StartTest.TOUCH]: 'touch',
+  [StartTest.BUS]: 'bus',
+  [StartTest.RADIO]: 'radio',
+  [StartTest.POWER]: 'power',
+  [StartTest.MEMORY]: 'memory',
+  [StartTest.SOFTWARE]: 'software',
+  [StartTest.MODULES]: 'modules',
+};
+
+export const toLog = (log: DeviceLog): CommanderLog => ({
+  uptimeSeconds: log.uptimeS,
+  lastRestart: RESTARTS[log.lastRestart] ?? 'unknown',
+  lastRestartTime: log.lastRestartTime || null,
+  restartsAfterFault: log.restartsAfterFault,
+  lastFailedTest: START_TESTS[log.lastFailedTest] ?? null,
+  lastFailedTestTime: log.lastFailedTestTime || null,
+  rollbacks: log.rollbacks,
+  hardwareTestTime: log.hardwareTestTime || null,
+  hardwareTestWarnings: log.hardwareTestWarnings,
+});

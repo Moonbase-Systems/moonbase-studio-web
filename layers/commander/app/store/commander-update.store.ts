@@ -52,7 +52,7 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
       return [];
     }
     const { uid, type, firmware } = state;
-    const nothing = { edge: null, position: 0, bay: null, fault: null, keys: 0, encoders: 0, faders: 0 };
+    const nothing = { edge: null, position: 0, bay: null, fault: null, board: 0, keys: 0, encoders: 0, faders: 0 };
     return [{ uid, type, firmware, state: 'incompatible', ...nothing }];
   });
   watch(

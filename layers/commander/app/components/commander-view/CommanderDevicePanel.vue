@@ -107,6 +107,14 @@ async function clean() {
     <button
       type="button"
       :class="planButtonClass"
+      data-commander-versions-open
+      @click="editor.showsVersions.value = true"
+    >
+      {{ t('commander.versions.title') }}
+    </button>
+    <button
+      type="button"
+      :class="planButtonClass"
       data-commander-update-open
       @click="editor.guard(update.show)"
     >

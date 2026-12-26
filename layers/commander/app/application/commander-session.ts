@@ -34,7 +34,9 @@ import {
   toDiagnostics,
   toEdgeFault,
   toKeyFile,
+  toLog,
   toModule,
+  toModuleVersion,
   toPower,
   toSettings,
   toUpdateStatus,
@@ -109,6 +111,8 @@ export type CommanderSession = {
   installFirmware(moduleUid: string, firmware: CommanderFirmware): Promise<CommanderResult>;
   /** What the device says about its update, also again after it has restarted. */
   subscribeUpdates(listener: (status: CommanderUpdateStatus) => void): () => void;
+  /** Asks for the versions, the log and the cell again. The answers go into the state. An older firmware stays silent. */
+  refreshVersions(): void;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -203,6 +207,7 @@ export const createCommanderSession = (): CommanderSession => {
                 uid: uidText(deviceUid),
                 name,
                 firmware: firmwareText(fwVersion),
+                protocol: protocolVersion,
                 modules: [],
                 chainBroken: false,
                 profiles: [],
@@ -212,6 +217,9 @@ export const createCommanderSession = (): CommanderSession => {
                 settings: null,
                 storage: null,
                 keyPages: {},
+                versions: null,
+                log: null,
+                batteries: {},
               },
             }
           : {
@@ -306,6 +314,17 @@ export const createCommanderSession = (): CommanderSession => {
         patchDevice({ settings, name: settings.name || state.device.name });
         break;
       }
+      case 'versions':
+        patchDevice({ versions: { modules: body.value.modules.map(toModuleVersion), readAt: Date.now() } });
+        break;
+      case 'deviceLog':
+        patchDevice({ log: toLog(body.value) });
+        break;
+      case 'batteryStatus':
+        patchDevice({
+          batteries: { ...state.device.batteries, [uidText(body.value.moduleUid)]: body.value.percent },
+        });
+        break;
       case 'ping':
         // The request goes after the ping, so its answer cannot come first.
         if (session.diagnosis?.ping === body.value.number) {
@@ -595,6 +614,13 @@ export const createCommanderSession = (): CommanderSession => {
     deleteProfile: (id) => command({ case: 'profileDelete', value: { id } }),
     changeSettings: (change) => command({ case: 'settings', value: fromSettings(change) }),
     diagnose,
+    refreshVersions: () => {
+      if (state.status === 'connected') {
+        for (const kind of [RequestKind.VERSIONS, RequestKind.LOG, RequestKind.POWER]) {
+          open?.link.send({ case: 'request', value: { kind } });
+        }
+      }
+    },
     identify: (moduleUid) =>
       command({ case: 'identify', value: { moduleUid: uidBytes(moduleUid), durationMs: IDENTIFY_MS } }),
     tell: (body) => {
