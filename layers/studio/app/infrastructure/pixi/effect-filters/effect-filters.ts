@@ -44,6 +44,8 @@ const gradeUniforms = () =>
     uHueG: vec(3),
     uHueB: vec(3),
     uGamma: float(1),
+    uDuoShadow: vec(4),
+    uDuoHighlight: vec(3),
   });
 
 const sharpenUniforms = () => new UniformGroup({ uStrength: float(0) });
@@ -81,7 +83,7 @@ export class GradeFilter extends Filter {
     this.values = values;
   }
 
-  set plan({ chroma, luma, color }: GradePlan) {
+  set plan({ chroma, luma, color, duotone }: GradePlan) {
     const u = this.values.uniforms;
     u.uMode.set([chroma?.mode ?? 0, luma ? (luma.inverted ? 2 : 1) : 0, color ? 1 : 0]);
     u.uKey.set(chroma ? [...chroma.key, chroma.similarity] : [0, 0, 0, 0]);
@@ -93,6 +95,8 @@ export class GradeFilter extends Filter {
       u.uHueB.set(color.hue[2]);
     }
     u.uGamma = color?.gamma ?? 1;
+    u.uDuoShadow.set(duotone ? [...duotone.shadow, duotone.amount] : [0, 0, 0, 0]);
+    u.uDuoHighlight.set(duotone?.highlight ?? [0, 0, 0]);
   }
 }
 

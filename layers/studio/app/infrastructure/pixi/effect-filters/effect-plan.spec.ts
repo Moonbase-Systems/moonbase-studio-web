@@ -123,6 +123,16 @@ describe('planEffects', () => {
     expect(planEffects([pixelate(1000)])?.pixelate).toBe(256);
   });
 
+  it('puts duotone into the color step and drops an amount of 0', () => {
+    const duotone = createDefaultEffect('duotone', 'd');
+
+    const plan = planEffects([duotone])!;
+    expect(planStages(plan)).toEqual(['grade', 'shade']);
+    expect(plan.grade?.duotone?.shadow).toEqual([27 / 255, 20 / 255, 100 / 255]);
+    expect(planEffects([{ ...duotone, parameters: { ...duotone.parameters, amount: 0 } }])).toBeNull();
+    expect(planEffects([{ ...duotone, parameters: { ...duotone.parameters, shadowColor: 'navy' } }])).toBeNull();
+  });
+
   it('keeps a last filter for the opacity and blend mode', () => {
     expect(planStages(planEffects([blur(2)])!)).toEqual(['blur', 'shade']);
   });

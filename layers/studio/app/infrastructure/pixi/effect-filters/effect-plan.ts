@@ -23,6 +23,7 @@ export type GradePlan = {
     gamma: number;
     hue: readonly [Rgb, Rgb, Rgb];
   } | null;
+  duotone: { shadow: Rgb; highlight: Rgb; amount: number } | null;
 };
 
 export type ShadowPlan = { color: Rgb; opacity: number; offsetX: number; offsetY: number; sigma: number };
@@ -99,6 +100,16 @@ const colorPlan = (effects: readonly ElementEffect[]): GradePlan['color'] => {
   return { brightness, contrast, saturation, temperature, gamma, hue: hueRotationMatrix(hue) };
 };
 
+const duotonePlan = (effects: readonly ElementEffect[]): GradePlan['duotone'] => {
+  const parameters = parametersOf(effects, 'duotone');
+  const shadow = parameters && parseHexColor(parameters.shadowColor);
+  const highlight = parameters && parseHexColor(parameters.highlightColor);
+  if (!parameters || !shadow || !highlight || parameters.amount === 0) {
+    return null;
+  }
+  return { shadow, highlight, amount: parameters.amount };
+};
+
 const shadowPlan = (effects: readonly ElementEffect[]): ShadowPlan | null => {
   const parameters = parametersOf(effects, 'shadow');
   const color = parameters && parseHexColor(parameters.color);
@@ -144,6 +155,7 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
   const chroma = chromaPlan(effects);
   const luma = lumaPlan(effects);
   const color = colorPlan(effects);
+  const duotone = duotonePlan(effects);
   const radius = parametersOf(effects, 'blur')?.radius ?? 0;
   const sharpen = parametersOf(effects, 'sharpen')?.strength ?? 0;
   // A block of one pixel is the pixel.
@@ -155,7 +167,7 @@ export const planEffects = (effects: readonly ElementEffect[]): EffectPlan | nul
   const outline = outlinePlan(effects);
   const edges = shadow || glow || outline ? { shadow, glow, outline } : null;
   const plan: EffectPlan = {
-    grade: chroma || luma || color ? { chroma, luma, color } : null,
+    grade: chroma || luma || color || duotone ? { chroma, luma, color, duotone } : null,
     sharpen: sharpen > 0 ? sharpen : null,
     pixelate: pixelate > 1 ? pixelate : null,
     vignette:

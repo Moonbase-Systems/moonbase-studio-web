@@ -21,7 +21,7 @@ float ramp(float low, float high, float x) {
 }
 `;
 
-/** Chroma key, luma key, color correction, on the straight color. */
+/** Chroma key, luma key, color correction, duotone, on the straight color. */
 export const GRADE_FRAGMENT = `${HEADER}
 // Chroma key (0 off, 1 chroma, 2 color), luma key (0 off, 1 on, 2 inverted), color correction on.
 uniform vec3 uMode;
@@ -36,6 +36,9 @@ uniform vec3 uHueR;
 uniform vec3 uHueG;
 uniform vec3 uHueB;
 uniform float uGamma;
+// The duotone's shadow color and amount (0 off), and its highlight color.
+uniform vec4 uDuoShadow;
+uniform vec3 uDuoHighlight;
 ${RAMP}
 float luma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -76,6 +79,10 @@ void main(void) {
         c = clamp(c, 0.0, 1.0);
         // pow(0, y) is not defined by every driver.
         c = mix(vec3(0.0), pow(c, vec3(1.0 / uGamma)), vec3(greaterThan(c, vec3(0.0))));
+    }
+
+    if (uDuoShadow.a > 0.0) {
+        c = mix(c, mix(uDuoShadow.rgb, uDuoHighlight, luma(c)), uDuoShadow.a);
     }
 
     finalColor = vec4(c * a, a);
