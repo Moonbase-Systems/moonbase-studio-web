@@ -3,7 +3,6 @@ import 'pixi.js/unsafe-eval';
 
 import {
   Application,
-  BlurFilter,
   BufferImageSource,
   CanvasTextMetrics,
   Container,
@@ -22,7 +21,6 @@ import {
 } from 'pixi.js';
 
 import type { ElementCrop } from '../../models/common.domain';
-import { type ElementEffectOfType, type ElementEffectType, liveEffect, pixiDrawsEffect } from '../../models/effects';
 import type { AssetId, ElementId, GroupId, SceneId, SourceId } from '../../models/ids.domain';
 import type { Scene, SceneBackground } from '../../models/scene.domain';
 import type {
@@ -61,6 +59,8 @@ import {
 } from './composition-geometry';
 import { BROWSER_PLATE_CAPTION, layerDrawKind, overlayText } from './composition-layer';
 import { elementContentKey, planSceneSync } from './composition-scene-sync';
+import { EffectChain } from './effect-filters/effect-chain';
+import { planEffects } from './effect-filters/effect-plan';
 import { applyPlacement, createTransformNode, type TransformNode } from './pixi-placement';
 import { createPixiTextureCache, type PixiTextureCache, type TextureScaleMode } from './pixi-texture-cache';
 import { type FadeCurve, fadeProgress, transitionPlayer } from './transition-playback';
@@ -198,12 +198,14 @@ type ContentHolder = {
    * page shows the layers underneath instead of this plate.
    */
   plate: Container | null;
-  /** Sprite used as an alpha mask. */
-  maskSprite: Sprite | null;
   disposables: { destroy(): void }[];
 };
 
-type ElementNode = TransformNode & ContentHolder & { id: ElementId };
+/** The mask picture of an element; `texture` arrives once it has loaded. */
+type MaskBinding = { key: string; url: string | null; texture: Texture | null };
+
+type ElementNode = TransformNode &
+  ContentHolder & { id: ElementId; effects: EffectChain | null; mask: MaskBinding | null };
 type GroupNode = TransformNode & { id: GroupId };
 
 type SceneState = {
@@ -252,20 +254,8 @@ type Runtime = {
   reportedTransitions: Set<string>;
 };
 
-/** Temporary: the effects this engine has filters for. Extend it with each new filter. */
-const PIXI_IMPLEMENTED_EFFECTS: readonly ElementEffectType[] = ['blur', 'mask'];
-
-/** The effect of a type the preview draws on the element, if any. */
-const drawnEffect = <T extends ElementEffectType>(
-  element: SceneElement,
-  type: T,
-): ElementEffectOfType<T> | undefined => {
-  if (!PIXI_IMPLEMENTED_EFFECTS.includes(type)) {
-    return undefined;
-  }
-  const effect = liveEffect(element.effects, type);
-  return effect && pixiDrawsEffect(effect) ? effect : undefined;
-};
+/** Their content is a picture clipped to the element box. */
+const PICTURE_TYPES: readonly SceneElement['type'][] = ['image', 'video', 'animation', 'camera', 'screen', 'browser'];
 
 const DESTROY_OWNED = { children: true, context: true, style: true } as const;
 const PROJECT_OUTLINE = 0xffffff;
@@ -306,7 +296,6 @@ const createContentHolder = (): ContentHolder => ({
   capture: null,
   bars: null,
   plate: null,
-  maskSprite: null,
   disposables: [],
 });
 
@@ -620,7 +609,6 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
 
   const spectrum = new Uint8Array(64);
   const sharedVideos = new Map<string, { element: HTMLVideoElement; users: number }>();
-  const maskKeys = new WeakMap<ContentHolder, string>();
 
   const retainSharedVideo = (key: string, setup: (video: HTMLVideoElement) => void): (() => void) => {
     let entry = sharedVideos.get(key);
@@ -700,6 +688,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     frame.position.set(0, 0);
     frame.scale.set(1, 1);
     try {
+      prepareEffects(rt);
       rt.app.renderer.render({ container: frame, target: rt.outputTexture, clear: true });
       const extracted = rt.app.renderer.extract.canvas({ target: rt.outputTexture });
       rt.outputContext.clearRect(0, 0, rt.outputCanvas.width, rt.outputCanvas.height);
@@ -807,6 +796,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   const paintCreator = (rt: Runtime, now: number): void => {
     paintAudioBars(rt);
     advanceFade(rt);
+    prepareEffects(rt);
     rt.app.render();
     rt.creatorPending = false;
     noteCreatorPaint(rt, now);
@@ -1200,9 +1190,6 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     holder.plate = null;
     holder.content.visible = true;
     holder.content.mask = null;
-    holder.maskSprite = null;
-    holder.content.filters = null;
-    maskKeys.delete(holder);
     releaseImage(rt, holder);
     releaseCapture(holder);
     for (const disposable of holder.disposables) {
@@ -1638,41 +1625,30 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     return { fitMode: 'contain', cornerRadius: 0 };
   };
 
-  const applyBlur = (node: ElementNode, element: SceneElement): void => {
-    const blur = drawnEffect(element, 'blur');
-    if (blur) {
-      const current = node.content.filters?.[0];
-      if (current instanceof BlurFilter) {
-        current.strength = blur.parameters.radius;
-      } else {
-        node.content.filters = [new BlurFilter({ strength: blur.parameters.radius })];
-      }
-      return;
-    }
-    if (node.content.filters?.length) {
-      node.content.filters = null;
+  const releaseMask = (rt: Runtime, node: ElementNode): void => {
+    const mask = node.mask;
+    node.mask = null;
+    // A picture still loading is released when it arrives.
+    if (mask?.url && mask.texture) {
+      node.effects?.setMask(null);
+      rt.textures.release(mask.url, 'linear');
     }
   };
 
-  const syncMask = (rt: Runtime, node: ElementNode, element: SceneElement): void => {
-    const found = drawnEffect(element, 'mask');
-    // Temporary: the inverted mask is not implemented here yet.
-    const mask = found?.parameters.inverted ? undefined : found;
-    const nextKey = mask ? mask.parameters.sourceId : '';
-    if (maskKeys.get(node) === nextKey) {
-      return;
-    }
-    maskKeys.set(node, nextKey);
-    if (node.maskSprite) {
-      node.content.mask = null;
-      node.maskSprite.destroy();
-      node.maskSprite = null;
-    }
-    if (!mask) {
-      return;
-    }
-    const assetId = options.resolveSourceAssetId(mask.parameters.sourceId);
+  /** Keeps the mask picture of an element loaded; `sourceId` is null without a mask. */
+  const syncMask = (rt: Runtime, node: ElementNode, element: SceneElement, sourceId: SourceId | null): void => {
+    const assetId = sourceId ? options.resolveSourceAssetId(sourceId) : null;
     const url = assetId ? options.resolveAssetUrl(assetId) : null;
+    const key = sourceId ? `${sourceId}:${url ?? ''}` : '';
+    if ((node.mask?.key ?? '') === key) {
+      return;
+    }
+    releaseMask(rt, node);
+    if (!sourceId) {
+      return;
+    }
+    const mask: MaskBinding = { key, url, texture: null };
+    node.mask = mask;
     if (!url) {
       report({
         kind: 'render-failed',
@@ -1682,23 +1658,53 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
     void rt.textures.acquire(url, 'linear').then(
       (texture) => {
-        if (runtime !== rt || maskKeys.get(node) !== nextKey) {
+        if (runtime !== rt || node.mask !== mask) {
           rt.textures.release(url, 'linear');
           return;
         }
-        const sprite = new Sprite(texture);
-        sprite.width = element.transform.width;
-        sprite.height = element.transform.height;
-        node.maskSprite = sprite;
-        node.content.addChild(sprite);
-        node.content.mask = sprite;
-        node.disposables.push({ destroy: () => rt.textures.release(url, 'linear') });
+        mask.texture = texture;
+        node.effects?.setMask(texture);
         askCreatorPaint(rt);
       },
       () => {
         report({ kind: 'render-failed', message: `Mask image for element ${element.id} failed to load` });
       },
     );
+  };
+
+  /**
+   * Effects run over the content, so the element's opacity and blend mode move from its container
+   * to the end of the filter chain. The group's opacity is part of the element's.
+   */
+  const applyEffects = (rt: Runtime, node: ElementNode, element: SceneElement, group: SceneGroup | null): void => {
+    const opacity = element.appearance.opacity * (group?.appearance.opacity ?? 1);
+    const plan = planEffects(element.effects);
+    syncMask(rt, node, element, plan?.mask?.sourceId ?? null);
+    if (!plan) {
+      node.effects?.destroy();
+      node.effects = null;
+      node.root.alpha = opacity;
+      return;
+    }
+    node.root.alpha = 1;
+    node.root.blendMode = 'normal';
+    node.effects ??= new EffectChain(node.content);
+    node.effects.update({
+      plan,
+      opacity,
+      blendMode: element.appearance.blendMode ?? group?.appearance.blendMode ?? 'normal',
+      mask: node.mask?.texture ?? null,
+      box: { width: element.transform.width, height: element.transform.height },
+      clippedToBox: PICTURE_TYPES.includes(element.type),
+    });
+  };
+
+  const prepareEffects = (rt: Runtime): void => {
+    for (const scene of rt.scenes.values()) {
+      for (const node of scene.elements.values()) {
+        node.effects?.prepare(rt.frame, node.cropGhost?.visible ?? false);
+      }
+    }
   };
 
   const drawStill = (rt: Runtime, node: ElementNode, element: SceneElement, url: string | null): Promise<void> => {
@@ -1874,15 +1880,19 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     }
   };
 
-  const syncElement = (rt: Runtime, node: ElementNode, element: SceneElement): Promise<void> => {
+  const syncElement = (
+    rt: Runtime,
+    node: ElementNode,
+    element: SceneElement,
+    group: SceneGroup | null,
+  ): Promise<void> => {
     applyPlacement(node, element.transform, element.appearance, element.visibility);
 
     const token = mediaToken(element);
     const key = elementContentKey(element, token);
     const layout = { width: element.transform.width, height: element.transform.height, crop: element.crop };
     if (key === node.contentKey) {
-      applyBlur(node, element);
-      syncMask(rt, node, element);
+      applyEffects(rt, node, element, group);
       followFilmLoop(node, element);
       if (sameLayout(node.contentLayout, layout)) {
         return Promise.resolve();
@@ -1898,8 +1908,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     clearContent(rt, node);
 
     const finish = (drawn: Promise<void> | void): Promise<void> => {
-      applyBlur(node, element);
-      syncMask(rt, node, element);
+      applyEffects(rt, node, element, group);
       return Promise.resolve(drawn);
     };
 
@@ -2085,6 +2094,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   };
 
   const destroyElementNode = (rt: Runtime, node: ElementNode): void => {
+    node.effects?.destroy();
+    node.effects = null;
+    releaseMask(rt, node);
     destroyHolder(rt, node);
     node.root.destroy(DESTROY_OWNED);
   };
@@ -2104,7 +2116,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     if (existing) {
       return existing;
     }
-    const node: ElementNode = { id, ...createTransformNode(), ...createContentHolder() };
+    const node: ElementNode = { id, ...createTransformNode(), ...createContentHolder(), effects: null, mask: null };
     node.flip.addChild(node.content);
     state.elements.set(id, node);
     return node;
@@ -2148,16 +2160,18 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     for (const root of plan.roots) {
       if (root.kind === 'element') {
         const node = ensureElementNode(state, root.element.id);
-        loads.push(syncElement(rt, node, root.element));
+        loads.push(syncElement(rt, node, root.element, null));
         rootContainers.push(node.root);
         continue;
       }
 
       const groupNode = ensureGroupNode(state, root.group);
       applyPlacement(groupNode, root.group.transform, root.group.appearance, true);
+      // Members carry it, so that a member with effects applies it after them.
+      groupNode.root.alpha = 1;
       const memberContainers = root.members.map((member) => {
         const node = ensureElementNode(state, member.id);
-        loads.push(syncElement(rt, node, member));
+        loads.push(syncElement(rt, node, member, root.group));
         return node.root;
       });
       placeChildren(groupNode.flip, memberContainers);

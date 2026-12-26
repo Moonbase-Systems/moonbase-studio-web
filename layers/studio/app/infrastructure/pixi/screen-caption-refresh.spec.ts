@@ -103,6 +103,8 @@ const fake = vi.hoisted(() => {
 });
 
 vi.mock('pixi.js/unsafe-eval', () => ({}));
+// Its filter classes need a real Pixi; no element here has effects.
+vi.mock('./effect-filters/effect-chain', () => ({ EffectChain: fake.Unused }));
 vi.mock('pixi.js', () => ({
   Application: fake.Application,
   Container: fake.Node,
