@@ -34,7 +34,7 @@ export type EffectChainState = {
 };
 
 /** Content space to the space of `frame`, from the local transforms: valid before Pixi renders. */
-const transformTo = (frame: Container, content: Container): Affine => {
+export const transformTo = (frame: Container, content: Container): Affine => {
   let matrix = IDENTITY;
   for (let node: Container | null = content; node && node !== frame; node = node.parent) {
     node.updateLocalTransform();

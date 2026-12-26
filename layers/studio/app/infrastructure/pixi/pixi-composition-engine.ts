@@ -18,6 +18,7 @@ import {
   TextStyle,
   Texture,
   Ticker,
+  type WebGLRenderer,
 } from 'pixi.js';
 
 import type { ElementCrop } from '../../models/common.domain';
@@ -61,7 +62,10 @@ import {
 } from './composition-geometry';
 import { BROWSER_PLATE_CAPTION, layerDrawKind, overlayText } from './composition-layer';
 import { elementContentKey, planSceneSync } from './composition-scene-sync';
-import { EffectChain } from './effect-filters/effect-chain';
+import { BackdropBlurrer, BackdropGlass } from './effect-filters/backdrop';
+import { planBackdrop } from './effect-filters/backdrop-plan';
+import { EffectChain, transformTo } from './effect-filters/effect-chain';
+import { compose } from './effect-filters/effect-geometry';
 import { planEffects } from './effect-filters/effect-plan';
 import { createLutCache, type LutCache } from './effect-filters/lut-cache';
 import { createLutTexture, type LutTexture } from './effect-filters/lut-texture';
@@ -212,7 +216,13 @@ type MaskBinding = { key: string; url: string | null; texture: Texture | null };
 type LutBinding = { file: Blob };
 
 type ElementNode = TransformNode &
-  ContentHolder & { id: ElementId; effects: EffectChain | null; mask: MaskBinding | null; lut: LutBinding | null };
+  ContentHolder & {
+    id: ElementId;
+    effects: EffectChain | null;
+    mask: MaskBinding | null;
+    lut: LutBinding | null;
+    glass: BackdropGlass | null;
+  };
 type GroupNode = TransformNode & { id: GroupId };
 
 type SceneState = {
@@ -221,6 +231,15 @@ type SceneState = {
   elements: Map<ElementId, ElementNode>;
   groups: Map<GroupId, GroupNode>;
   reportedIssues: Set<string>;
+};
+
+/** What the frame under backdrop-blur glasses is drawn with; kept from one paint to the next. */
+type Backdrops = {
+  /** Everything under a glass, at output resolution. */
+  below: RenderTexture | null;
+  blurrer: BackdropBlurrer | null;
+  /** The picture the blurred copies were made of; null when they must be made again. */
+  madeOf: string | null;
 };
 
 type FadePlayback = {
@@ -240,6 +259,9 @@ type Runtime = {
   scenes: Map<SceneId, SceneState>;
   textures: PixiTextureCache;
   luts: LutCache<LutTexture>;
+  backdrops: Backdrops;
+  /** Counts changes of the picture, so a paint of the same picture makes no copies again. */
+  revision: number;
   composition: Size;
   viewport: Size;
   frameRequest: number | null;
@@ -306,6 +328,24 @@ const createContentHolder = (): ContentHolder => ({
   plate: null,
   disposables: [],
 });
+
+/** What draws an element in its parent: its glass, when it has one, right under it. */
+const drawnBy = (node: { root: Container; glass: BackdropGlass | null }): Container[] =>
+  node.glass ? [node.glass.view, node.root] : [node.root];
+
+/** The corners of the box a backdrop blur fills: the element's `cornerRadius` setting. */
+const boxCornerRadius = (element: SceneElement): number => {
+  switch (element.type) {
+    case 'shape':
+    case 'image':
+    case 'video':
+    case 'camera':
+    case 'screen':
+      return element.settings.cornerRadius;
+    default:
+      return 0;
+  }
+};
 
 /** Reorders `parent` to exactly `children`, moving nodes between parents when needed. */
 const placeChildren = (parent: Container, children: Container[]): void => {
@@ -681,6 +721,117 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     return plates;
   };
 
+  /** The nodes with a glass in a subtree, in draw order. */
+  const collectGlasses = (parent: Container, byView: Map<Container, ElementNode>, found: ElementNode[]): void => {
+    for (const child of parent.children) {
+      const node = byView.get(child);
+      if (node) {
+        found.push(node);
+      } else if (child.visible) {
+        collectGlasses(child, byView, found);
+      }
+    }
+  };
+
+  /** Hides `from` and everything drawn after it inside `root`, and returns what it hid. */
+  const hideFrom = (from: Container, root: Container): Container[] => {
+    const hidden: Container[] = [];
+    for (let node = from; node !== root && node.parent; node = node.parent) {
+      const siblings = node.parent.children;
+      for (const sibling of siblings.slice(siblings.indexOf(node) + (node === from ? 0 : 1))) {
+        if (sibling.visible) {
+          sibling.visible = false;
+          hidden.push(sibling);
+        }
+      }
+    }
+    return hidden;
+  };
+
+  /**
+   * Blurred copies of the frame under every glass, for the frame about to be drawn. Each is made of
+   * what is under its glass only, in order, so a glass shows the ones below it. During a
+   * transition that is the glass's own scene. Without a glass this does nothing.
+   */
+  const prepareBackdrops = (rt: Runtime, target: 'preview' | 'output'): void => {
+    const shown: { state: SceneState; glasses: ElementNode[] }[] = [];
+    /** The output shows browser plates and no crop ghost: then its copies are not the preview's. */
+    let targetsDiffer = cropPreviewId !== null;
+    for (const state of rt.scenes.values()) {
+      if (!state.container.visible) {
+        continue;
+      }
+      const byView = new Map<Container, ElementNode>();
+      for (const node of state.elements.values()) {
+        if (node.glass) {
+          byView.set(node.glass.view, node);
+        }
+        targetsDiffer ||= node.plate !== null;
+      }
+      if (byView.size === 0) {
+        continue;
+      }
+      const glasses: ElementNode[] = [];
+      collectGlasses(state.container, byView, glasses);
+      shown.push({ state, glasses });
+    }
+    const madeOf = `${rt.revision} ${targetsDiffer ? target : ''}`;
+    if (shown.length === 0 || rt.backdrops.madeOf === madeOf) {
+      return;
+    }
+    rt.backdrops.madeOf = madeOf;
+
+    const { frame, composition } = rt;
+    const { x, y } = frame.position;
+    const scale = frame.scale.x;
+    // The smallest the frame is drawn at, for the antialiasing margin of a glass.
+    const smallest = Math.min(1, letterboxComposition(composition, rt.viewport).scale);
+    const scenes = [...rt.scenes.values()].map(({ container }) => ({
+      container,
+      visible: container.visible,
+      alpha: container.alpha,
+    }));
+    frame.position.set(0, 0);
+    frame.scale.set(1, 1);
+    try {
+      prepareEffects(rt);
+      const renderer = rt.app.renderer as WebGLRenderer;
+      const below = (rt.backdrops.below ??= RenderTexture.create({ ...composition, resolution: 1 }));
+      below.resize(composition.width, composition.height);
+      const blurrer = (rt.backdrops.blurrer ??= new BackdropBlurrer());
+      for (const { state, glasses } of shown) {
+        for (const other of scenes) {
+          other.container.visible = other.container === state.container;
+        }
+        state.container.alpha = 1;
+        for (const node of glasses) {
+          const glass = node.glass!;
+          const toFrame = compose(transformTo(frame, glass.view.parent!), glass.view.localTransform);
+          const region = glass.prepare(toFrame, smallest, composition);
+          if (!region) {
+            continue;
+          }
+          const hidden = hideFrom(glass.view, state.container);
+          renderer.render({ container: frame, target: below, clear: true });
+          for (const item of hidden) {
+            item.visible = true;
+          }
+          glass.blur(renderer, blurrer, below, region);
+        }
+      }
+    } catch (error) {
+      rt.backdrops.madeOf = null;
+      report({ kind: 'render-failed', message: `Backdrop blur failed: ${errorMessage(error)}` });
+    } finally {
+      for (const { container, visible, alpha } of scenes) {
+        container.visible = visible;
+        container.alpha = alpha;
+      }
+      frame.position.set(x, y);
+      frame.scale.set(scale);
+    }
+  };
+
   const publishOutput = (rt: Runtime): void => {
     ensureOutputTarget(rt);
     if (!rt.outputTexture || !rt.outputContext) {
@@ -696,6 +847,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     frame.position.set(0, 0);
     frame.scale.set(1, 1);
     try {
+      prepareBackdrops(rt, 'output');
       prepareEffects(rt);
       rt.app.renderer.render({ container: frame, target: rt.outputTexture, clear: true });
       const extracted = rt.app.renderer.extract.canvas({ target: rt.outputTexture });
@@ -738,6 +890,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         paintBars(node.bars, { width, height }, filled ? spectrum : null);
       }
     }
+    if (any) {
+      rt.revision += 1;
+    }
     if (any && !rt.outputCaptureActive && rt.fade === null) {
       // Bars keep moving in the preview. The caller decides whether to schedule another frame.
     }
@@ -762,6 +917,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     if (!fade) {
       return;
     }
+    rt.revision += 1;
     const progress = fadeProgress(performance.now() - fade.startedAt, fade.durationMs, fade.curve);
     const from = rt.scenes.get(fade.fromId);
     const to = rt.scenes.get(fade.toId);
@@ -804,6 +960,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   const paintCreator = (rt: Runtime, now: number): void => {
     paintAudioBars(rt);
     advanceFade(rt);
+    prepareBackdrops(rt, 'preview');
     prepareEffects(rt);
     rt.app.render();
     rt.creatorPending = false;
@@ -851,11 +1008,13 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       cancelAnimationFrame(rt.frameRequest);
       rt.frameRequest = null;
     }
+    rt.revision += 1;
     rt.creatorPending = true;
     stepClocks(rt, performance.now(), false);
   };
 
   const askCreatorPaint = (rt: Runtime): void => {
+    rt.revision += 1;
     rt.creatorPending = true;
     requestFrame(rt);
   };
@@ -972,6 +1131,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           continue;
         }
         if (presentCaptureFrame(binding, now)) {
+          rt.revision += 1;
           rt.creatorPending = true;
         }
         if (!binding.element.paused && !binding.element.ended) {
@@ -1720,6 +1880,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   const applyEffects = (rt: Runtime, node: ElementNode, element: SceneElement, group: SceneGroup | null): void => {
     const opacity = element.appearance.opacity * (group?.appearance.opacity ?? 1);
     const plan = planEffects(element.effects);
+    syncGlass(node, element, opacity);
     syncMask(rt, node, element, plan?.mask?.sourceId ?? null);
     syncLut(rt, node, plan?.grade?.lut?.assetId ?? null);
     if (!plan) {
@@ -1740,6 +1901,28 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       box: { width: element.transform.width, height: element.transform.height },
       clippedToBox: PICTURE_TYPES.includes(element.type),
     });
+  };
+
+  const releaseGlass = (node: ElementNode): void => {
+    node.glass?.destroy();
+    node.glass = null;
+  };
+
+  /** The glass of an element with a backdrop blur, placed as its box. */
+  const syncGlass = (node: ElementNode, element: SceneElement, opacity: number): void => {
+    const sigma = element.visibility ? planBackdrop(element.effects) : null;
+    if (sigma === null) {
+      releaseGlass(node);
+      return;
+    }
+    node.glass ??= new BackdropGlass();
+    node.root.updateLocalTransform();
+    node.flip.updateLocalTransform();
+    const { width, height } = element.transform;
+    node.glass.update(
+      { sigma, opacity, width, height, cornerRadius: boxCornerRadius(element) },
+      compose(node.root.localTransform, node.flip.localTransform),
+    );
   };
 
   const prepareEffects = (rt: Runtime): void => {
@@ -2141,6 +2324,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
     node.effects = null;
     releaseMask(rt, node);
     releaseLut(rt, node);
+    releaseGlass(node);
     destroyHolder(rt, node);
     node.root.destroy(DESTROY_OWNED);
   };
@@ -2167,6 +2351,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       effects: null,
       mask: null,
       lut: null,
+      glass: null,
     };
     node.flip.addChild(node.content);
     state.elements.set(id, node);
@@ -2212,7 +2397,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       if (root.kind === 'element') {
         const node = ensureElementNode(state, root.element.id);
         loads.push(syncElement(rt, node, root.element, null));
-        rootContainers.push(node.root);
+        rootContainers.push(...drawnBy(node));
         continue;
       }
 
@@ -2220,12 +2405,12 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
       applyPlacement(groupNode, root.group.transform, root.group.appearance, true);
       // Members carry it, so that a member with effects applies it after them.
       groupNode.root.alpha = 1;
-      const memberContainers = root.members.map((member) => {
+      const members = root.members.map((member) => {
         const node = ensureElementNode(state, member.id);
         loads.push(syncElement(rt, node, member, root.group));
-        return node.root;
+        return node;
       });
-      placeChildren(groupNode.flip, memberContainers);
+      placeChildren(groupNode.flip, members.flatMap(drawnBy));
       rootContainers.push(groupNode.root);
     }
 
@@ -2356,6 +2541,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           outputCaptureActive: false,
           creatorClock: createFrameClock(60),
           programClock: createFrameClock(30),
+          backdrops: { below: null, blurrer: null, madeOf: null },
+          revision: 0,
           creatorPending: false,
           creatorPaintTimes: [],
           deliveredFrames: 0,
@@ -2543,6 +2730,8 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
           rt.outputTexture?.destroy(true);
           rt.textures.destroy();
           rt.luts.destroy();
+          rt.backdrops.below?.destroy(true);
+          rt.backdrops.blurrer?.destroy();
           rt.app.destroy({ removeView: true }, DESTROY_OWNED);
         } catch (error) {
           return portErr({ kind: 'io', message: `PixiJS teardown failed: ${errorMessage(error)}` });

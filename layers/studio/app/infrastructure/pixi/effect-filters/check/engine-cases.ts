@@ -13,8 +13,8 @@ import { type CaseResult, effect, type Probe, transform, worst } from './check-k
 
 export const COMPOSITION = { width: 320, height: 180 };
 /** The preview shows the frame at half size, with bars above and below. */
-const VIEWPORT = { width: 160, height: 110 };
-const OFFSET_Y = (VIEWPORT.height - COMPOSITION.height / 2) / 2;
+export const VIEWPORT = { width: 160, height: 110 };
+export const OFFSET_Y = (VIEWPORT.height - COMPOSITION.height / 2) / 2;
 
 export const shape = (
   id: string,

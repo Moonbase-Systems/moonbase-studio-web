@@ -12,7 +12,6 @@ import {
   type ElementEffect,
   LEGACY_BRIDGE_EFFECTS,
   liveEffect,
-  PIXI_NOT_YET_DRAWN_EFFECTS,
   pixiDrawsEffect,
   sortEffectsByPipeline,
 } from './index';
@@ -73,10 +72,9 @@ describe('element effects', () => {
 describe('who draws an effect', () => {
   const legacy = bridgeDrawnEffects({});
 
-  it('says a type the preview cannot draw yet is not drawn', () => {
-    for (const effect of every.filter((item) => PIXI_NOT_YET_DRAWN_EFFECTS.includes(item.type))) {
-      expect(pixiDrawsEffect(effect), effect.type).toBe(false);
-      expect(effectState(effect, null), effect.type).toBe('not-drawn');
+  it('says the preview draws every enabled type', () => {
+    for (const effect of every) {
+      expect(pixiDrawsEffect(effect), effect.type).toBe(true);
     }
   });
 

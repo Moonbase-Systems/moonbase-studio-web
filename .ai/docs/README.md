@@ -46,7 +46,7 @@ Inside `layers/studio/app/`, from the pure core outwards:
 | `config/`         | `keyboard-shortcuts.ts`                                                                                                                  |                                       |
 | `pages/dev/`      | Preview pages, for example `/dev/studio-plan?director=demo&log=demo` (director without Bridge)                                           |                                       |
 
-Element effects are Pixi filters in `infrastructure/pixi/effect-filters/` (`effect-plan.ts` decides what to draw, `effect-chain.ts` runs it in pipeline order); the formulas are in `moonbase-bridge/docs/element-effects.md`. Vitest cannot run them: `pnpm effects:check` does, in headless Chromium.
+Element effects are Pixi filters in `infrastructure/pixi/effect-filters/` (`effect-plan.ts` decides what to draw, `effect-chain.ts` runs it in pipeline order; `backdrop.ts` draws `backdrop-blur`, which is not a filter: the engine first renders what is under each such element into a texture); the formulas are in `moonbase-bridge/docs/element-effects.md`. Vitest cannot run them: `pnpm effects:check` does, in headless Chromium.
 
 Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-boundary.spec.ts`. `domain-isolation.spec.ts` guards the models.
 

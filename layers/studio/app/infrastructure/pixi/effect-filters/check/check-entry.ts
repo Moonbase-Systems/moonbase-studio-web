@@ -3,6 +3,8 @@
  * filter classes and the real engine, and posts the errors (in 8-bit steps, premultiplied) to the
  * script that serves the page.
  */
+import { backdropBench } from './backdrop-bench';
+import { backdropCases } from './backdrop-cases';
 import type { CaseResult } from './check-kit';
 import { composeCases } from './compose-cases';
 import { edgeCases } from './edge-cases';
@@ -11,14 +13,17 @@ import { lutCases } from './lut-cases';
 import { neighborCases } from './neighbor-cases';
 import { goldenCases } from './per-pixel-cases';
 
-const run = async (): Promise<CaseResult[]> => [
+const cases = async (): Promise<CaseResult[]> => [
   ...(await goldenCases()),
   ...(await composeCases()),
   ...(await neighborCases()),
   ...(await edgeCases()),
   ...(await engineCases()),
   ...(await lutCases()),
+  ...(await backdropCases()),
 ];
+
+const run = location.search === '?bench' ? backdropBench : cases;
 
 /** What the page logged, such as a shader that did not link. */
 const logged: string[] = [];

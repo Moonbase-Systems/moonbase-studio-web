@@ -133,14 +133,9 @@ export const bridgeDrawnEffects = (capabilities: Pick<Capabilities, 'effects'>):
 
 export type ElementEffectState = 'drawn' | 'preview-only' | 'not-drawn' | 'disabled';
 
-/** TEMPORARY: in the model, not drawn by the Pixi preview yet. Remove with the wave B filters. */
-export const PIXI_NOT_YET_DRAWN_EFFECTS: readonly ElementEffectType[] = ['backdrop-blur'];
-
 /** Whether the Pixi preview draws the effect. */
 export const pixiDrawsEffect = (effect: ElementEffect): boolean =>
-  effect.enabled &&
-  !PIXI_NOT_YET_DRAWN_EFFECTS.includes(effect.type) &&
-  !(effect.type === 'mask' && effect.parameters.mode === 'luminance');
+  effect.enabled && !(effect.type === 'mask' && effect.parameters.mode === 'luminance');
 
 /** `bridgeEffects` is `null` while no Bridge is connected. */
 export const effectState = (effect: ElementEffect, bridgeEffects: readonly string[] | null): ElementEffectState => {
