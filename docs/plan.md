@@ -2,7 +2,7 @@
 
 Stan na 25 grudnia 2026, sprawdzony w kodzie gałęzi `dev`. Zadania są w Linearze. Wymagania: [requirements.md](./requirements.md). Gdzie co leży w kodzie: [mapa projektu](../.ai/docs/README.md).
 
-Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja, rysuje jeden Program, miksuje dźwięk, publikuje przez RTMP, nagrywa i prowadzi automatycznego realizatora. Realizator działa w Bridge i nie zapisuje dokumentu. Studio jest wdrożone pod https://app.moonbasestudio.pl.
+Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja, rysuje jeden Program, miksuje dźwięk, publikuje przez RTMP, nagrywa i prowadzi automatycznego realizatora. Realizator to wtyczka, którą uruchamia Bridge: Studio rysuje jej ustawienia z manifestu, a w projekcie zapisuje wybór i wartości. Wtyczka nie zapisuje dokumentu. Studio jest wdrożone pod https://app.moonbasestudio.pl.
 
 ## Wymagania i stan
 
@@ -17,7 +17,7 @@ Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja, rysuje jeden 
 | FR-06 sceny                       | działa    | Przełączanie bez zrywania transmisji. Przejście: cięcie albo fade                                                                                                                         |
 | FR-07 przestrzeń studia           | działa    | Widok Studio z planem 3D                                                                                                                                                                  |
 | FR-08 kamery fizyczne i wirtualne | działa    | Kamera planu wskazuje źródło kamery w projekcie                                                                                                                                           |
-| FR-09 obecność w obrazie          | częściowo | Tylko twarz w zbliżeniu i planie średnim, po pobraniu pakietu                                                                                                                             |
+| FR-09 obecność w obrazie          | częściowo | Zależy od wtyczki realizatora. Podcastowa patrzy na twarz w zbliżeniu i planie średnim                                                                                                    |
 | FR-10 zachowanie osoby            | częściowo | Tylko kto mówi (poziom mikrofonu). Brak wzroku i gestów                                                                                                                                   |
 | FR-11 jakość kadru                | brak      |                                                                                                                                                                                           |
 | FR-12 zasłonięcie kamery          | działa    | Tylko w trybie Automat                                                                                                                                                                    |
@@ -42,7 +42,8 @@ Studio jest edytorem dokumentu projektu. Bridge, osobna aplikacja, rysuje jeden 
 
 ### Do zrobienia
 
-- [ ] Odliczanie na pulpicie realizatora bywa za długie po wznowieniu. Poprawka wymaga pola od Bridge ([ADR-015](../.ai/docs/architecture/decisions.md)).
+- [ ] Zakładka „Realizator” i pulpit z wtyczką: sprawdzone testami i na stronie podglądu, nie z działającym Bridge.
+- [ ] Po zmianie formatu projektu uruchomić `pnpm bridge:fixtures` i zatwierdzić wynik w repozytorium Bridge.
 - [ ] Pola liczbowe `BaseScrubField` gubią przecinek („4,9” daje 49). Poprawka w `moonbase-core`.
 - [ ] Dźwięk stron internetowych na Programie.
 - [ ] Przejścia dissolve, slide i zoom. Są w modelu, nic ich nie odtwarza. Tak samo animacje wejścia i wyjścia sceny.
