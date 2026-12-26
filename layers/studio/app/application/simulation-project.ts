@@ -254,6 +254,8 @@ export const buildSimulationProject = (input: { pack: unknown; name: string }): 
         transform: {
           x: Math.round((frame.width - text.width) / 2),
           y: Math.round((frame.height - text.height) / 2),
+          // Without a canvas the width is a guess and Bridge's font may be wider: leave room, or the word is cut.
+          width: Math.ceil(text.width * 1.5),
         },
       },
       ctx,
