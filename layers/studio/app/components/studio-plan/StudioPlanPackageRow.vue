@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
-import type { PackageView } from '../../application/director-modules-view';
+import {
+  type PackageErrorKey,
+  packageMegabytes,
+  type PackageVersionsView,
+  type PackageView,
+} from '../../application/director-modules-view';
 import { packageStateView } from '../../application/director-tab-view';
-import { useBridgePackageInstall } from '../../composables/useBridgePackageInstall';
+import { useBridgePackageCommands } from '../../composables/useBridgePackageCommands';
 import { planButtonClass, planCaptionClass, planLabelClass } from './studio-plan-classes';
+import StudioPlanPackageVersions from './StudioPlanPackageVersions.vue';
+import StudioPlanProgressBar from './StudioPlanProgressBar.vue';
 
 const props = defineProps<{
   /** The id of the package in Bridge, also the start of its text keys. */
   id: 'face' | 'browser';
   view: PackageView;
+  /** Only for a package with versions to choose from. */
+  versions?: PackageVersionsView | null;
 }>();
 
 const { t, locale } = useI18n();
-const { installing, refused, install } = useBridgePackageInstall(props.id);
+const { installing, refused, install, choose } = useBridgePackageCommands(props.id);
 
 const state = computed(() => packageStateView(props.view));
 const licence = computed(() => {
@@ -21,19 +30,19 @@ const licence = computed(() => {
   if (bytes === null) {
     return t(`studio.plan.panel.packages.${props.id}LicenceNoSize`);
   }
-  const size = new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format(bytes / 1_000_000);
-  return t(`studio.plan.panel.packages.${props.id}Licence`, { size });
+  return t(`studio.plan.panel.packages.${props.id}Licence`, { size: packageMegabytes(bytes, locale.value) });
 });
+const errorOf = (errorKey: PackageErrorKey) =>
+  props.id === 'browser' && errorKey === 'loadFailed'
+    ? t('studio.plan.panel.packages.errors.browserLoadFailed')
+    : t(`studio.plan.panel.packages.errors.${errorKey}`);
 const errorText = computed(() => {
   const { errorKey } = props.view;
-  if (!errorKey) {
-    return '';
-  }
-  const error =
-    props.id === 'browser' && errorKey === 'loadFailed'
-      ? t('studio.plan.panel.packages.errors.browserLoadFailed')
-      : t(`studio.plan.panel.packages.errors.${errorKey}`);
-  return t('studio.plan.panel.packages.failed', { error });
+  return errorKey ? t('studio.plan.panel.packages.failed', { error: errorOf(errorKey) }) : '';
+});
+const nextError = computed(() => {
+  const errorKey = props.versions?.next?.errorKey;
+  return errorKey ? errorOf(errorKey) : '';
 });
 
 const downloadButton = ref<HTMLButtonElement | null>(null);
@@ -73,23 +82,11 @@ defineExpose({
       {{ t(`studio.plan.panel.packages.state.${state.key}`) }}
     </p>
     <p :class="planCaptionClass">{{ t(`studio.plan.panel.packages.${id}About`) }} {{ licence }}</p>
-    <div
+    <StudioPlanProgressBar
       v-if="view.status === 'downloading'"
-      role="progressbar"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      :aria-valuenow="view.percent ?? 0"
-      :aria-label="t('studio.plan.panel.packages.progressLabel', { name: t(`studio.plan.panel.packages.${id}`) })"
-      class="gap-tiny flex"
-    >
-      <span
-        v-for="i in 20"
-        :key="i"
-        aria-hidden="true"
-        class="h-xxx-sm flex-1"
-        :class="i <= Math.round((view.percent ?? 0) / 5) ? 'bg-accent' : 'bg-surface-container-high'"
-      />
-    </div>
+      :label="t('studio.plan.panel.packages.progressLabel', { name: t(`studio.plan.panel.packages.${id}`) })"
+      :percent="view.percent ?? 0"
+    />
     <p
       v-if="errorText"
       role="alert"
@@ -97,6 +94,12 @@ defineExpose({
     >
       {{ errorText }}
     </p>
+    <StudioPlanPackageVersions
+      v-if="versions"
+      :view="versions"
+      :next-error="nextError"
+      @choose="choose"
+    />
     <p
       v-if="refused"
       role="alert"

@@ -5,6 +5,7 @@ import {
   bridgeHello,
   directorModulesState,
   directorModulesStateFailed,
+  directorModulesStateVersions,
   directorState,
   directorStateFailed,
   errorInvalidFrame,
@@ -23,6 +24,7 @@ describe('parseServerFrame', () => {
       bridgeHello,
       directorModulesState,
       directorModulesStateFailed,
+      directorModulesStateVersions,
       directorState,
       directorStateFailed,
       errorInvalidFrame,
@@ -39,6 +41,45 @@ describe('parseServerFrame', () => {
     for (const payload of [{}, { modules: 1 }, { modules: [{ id: 'face', state: 'ready' }] }, { modules: [1] }]) {
       expect(parseServerFrame(JSON.stringify({ type: 'director.modules.state', payload }))).toBeNull();
     }
+  });
+
+  it('refuses a director.modules.state with malformed versions', () => {
+    const offered = [{ version: '158.0.7', sizeBytes: 1, installed: true }];
+    const frame = (versions: unknown, version: unknown = '158.0.7') =>
+      JSON.stringify({
+        type: 'director.modules.state',
+        payload: { modules: [{ id: 'browser', version, state: 'ready', sizeBytes: 1, signals: [], versions }] },
+      });
+    for (const versions of [
+      undefined,
+      null,
+      { offered },
+      { chosen: null, offered: [], next: null, notice: null },
+      // A state or a code of a newer Bridge is text like any other.
+      { offered, next: { version: '159.0.3', state: 'paused' }, notice: { code: 'new', version: '1' } },
+    ]) {
+      expect(parseServerFrame(frame(versions))).not.toBeNull();
+    }
+    for (const versions of [
+      1,
+      [],
+      {},
+      { offered: 1 },
+      { offered: [1] },
+      { offered: [{ version: 158, sizeBytes: 1, installed: true }] },
+      { offered: [{ version: '158.0.7', sizeBytes: '1', installed: true }] },
+      { offered: [{ version: '158.0.7', sizeBytes: 1 }] },
+      { chosen: 158, offered },
+      { offered, next: { version: '159.0.3' } },
+      { offered, next: { state: 'waiting' } },
+      { offered, next: { version: '159.0.3', state: 'downloading', progress: 'half' } },
+      { offered, next: { version: '159.0.3', state: 'failed', error: 'network' } },
+      { offered, notice: { code: 'withdrawn' } },
+      { offered, notice: 'withdrawn' },
+    ]) {
+      expect(parseServerFrame(frame(versions)), JSON.stringify(versions)).toBeNull();
+    }
+    expect(parseServerFrame(frame({ offered }, 158))).toBeNull();
   });
 
   it('reads the keys the system assigned only as text', () => {

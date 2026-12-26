@@ -2,8 +2,8 @@
 import { cn } from '~/utils/index';
 
 import { browserSourceNote } from '../../../application/bridge-browser-source';
-import { BROWSER_PACKAGE_ID, browserPackageView } from '../../../application/director-modules-view';
-import { useBridgePackageInstall } from '../../../composables/useBridgePackageInstall';
+import { BROWSER_PACKAGE_ID, browserPackageView, packageMegabytes } from '../../../application/director-modules-view';
+import { useBridgePackageCommands } from '../../../composables/useBridgePackageCommands';
 import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
 import type { BrowserElement } from '../../../models/scene-elements';
 import { BROWSER_TAB_AUDIO_DEVICE_ID } from '../../../models/source.domain';
@@ -42,10 +42,8 @@ const {
   installing: engineInstalling,
   refused: engineRefused,
   install: installEngine,
-} = useBridgePackageInstall(BROWSER_PACKAGE_ID);
-const engineSize = computed(() =>
-  new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }).format((engine.value?.sizeBytes ?? 0) / 1_000_000),
-);
+} = useBridgePackageCommands(BROWSER_PACKAGE_ID);
+const engineSize = computed(() => packageMegabytes(engine.value?.sizeBytes ?? 0, locale.value));
 const note = computed(() =>
   source.value
     ? browserSourceNote({

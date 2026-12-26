@@ -1,4 +1,4 @@
-import type { DirectorModule } from '../models/bridge/contract.generated';
+import type { DirectorModule, ModuleError, ModuleNextVersion, ModuleNotice } from '../models/bridge/contract.generated';
 
 /** The package of the face analysis. */
 export const FACE_PACKAGE_ID = 'face';
@@ -49,6 +49,17 @@ const ERROR_KEYS: Record<string, PackageErrorKey> = {
   model_failed: 'modelFailed',
 };
 
+const errorKeyOf = (error: ModuleError | null | undefined): PackageErrorKey =>
+  ERROR_KEYS[error?.code ?? ''] ?? 'unknown';
+
+/** 0..100 from the 0..1 of Bridge. */
+const percentOf = (progress: number | null | undefined): number =>
+  Math.min(100, Math.max(0, Math.round((progress ?? 0) * 100)));
+
+/** Whole megabytes as the panel and the inspector write them. */
+export const packageMegabytes = (bytes: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(bytes / 1_000_000);
+
 const packageOf = (modules: DirectorModule[] | null, id: string): DirectorModule | null =>
   modules?.find((module) => module.id === id) ?? null;
 
@@ -81,16 +92,14 @@ const packageView = (
   switch (found.state) {
     case 'missing':
       return { ...none('missing', sizeBytes), canInstall: true };
-    case 'downloading': {
-      const percent = Math.round((found.progress ?? 0) * 100);
-      return { ...none('downloading', sizeBytes), percent: Math.min(100, Math.max(0, percent)) };
-    }
+    case 'downloading':
+      return { ...none('downloading', sizeBytes), percent: percentOf(found.progress) };
     case 'ready':
       return none('ready', sizeBytes);
     case 'failed':
       return {
         ...none('failed', sizeBytes),
-        errorKey: ERROR_KEYS[found.error?.code ?? ''] ?? 'unknown',
+        errorKey: errorKeyOf(found.error),
         canInstall: true,
       };
     default:
@@ -117,6 +126,97 @@ export const browserPackageView = (
   connected && hasFeature && packageOf(modules, BROWSER_PACKAGE_ID)
     ? packageView(BROWSER_PACKAGE_ID, connected, hasFeature, modules)
     : null;
+
+export type PackageVersionOption = {
+  version: string;
+  /** The newest one Bridge offers. */
+  newest: boolean;
+  /** What a change to it downloads; `null` when it is on the computer. */
+  downloadBytes: number | null;
+};
+
+export type PackageNextVersion = {
+  version: string;
+  /** `unpacking`: every byte is here, Bridge still checks and unpacks. */
+  state: 'downloading' | 'unpacking' | 'waiting' | 'failed';
+  /** 0..100, only while downloading and unpacking. */
+  percent: number | null;
+  errorKey: PackageErrorKey | null;
+};
+
+export type PackageVersionNotice = { kind: 'withdrawn' | 'didNotStart'; version: string };
+
+export type PackageVersionsView = {
+  version: string;
+  /** `version` is the one in use. Otherwise it is the one a download brings. */
+  inUse: boolean;
+  /** The version chosen by hand, `null` with automatic updates. */
+  chosen: string | null;
+  /** The chosen version is older than the newest one: it gets no security fixes. */
+  outdated: boolean;
+  options: PackageVersionOption[];
+  next: PackageNextVersion | null;
+  notice: PackageVersionNotice | null;
+};
+
+const nextVersionOf = (next: ModuleNextVersion | null | undefined): PackageNextVersion | null => {
+  switch (next?.state) {
+    case 'downloading': {
+      const percent = percentOf(next.progress);
+      const state = percent === 100 ? 'unpacking' : 'downloading';
+      return { version: next.version, state, percent, errorKey: null };
+    }
+    case 'waiting':
+      return { version: next.version, state: 'waiting', percent: null, errorKey: null };
+    case 'failed':
+      return { version: next.version, state: 'failed', percent: null, errorKey: errorKeyOf(next.error) };
+    default:
+      return null;
+  }
+};
+
+const versionNoticeOf = (notice: ModuleNotice | null | undefined): PackageVersionNotice | null => {
+  switch (notice?.code) {
+    case 'withdrawn':
+      return { kind: 'withdrawn', version: notice.version };
+    case 'did_not_start':
+      return { kind: 'didNotStart', version: notice.version };
+    default:
+      return null;
+  }
+};
+
+/**
+ * The versions of the web page engine and the choice between them (contract 1.24). `null` when Bridge
+ * names none: an older Bridge does not know `director.modules.choose` either.
+ */
+export const browserVersionsView = (
+  connected: boolean,
+  hasFeature: boolean,
+  modules: DirectorModule[] | null,
+): PackageVersionsView | null => {
+  const found = connected && hasFeature ? packageOf(modules, BROWSER_PACKAGE_ID) : null;
+  const newest = found?.versions?.offered[0]?.version;
+  if (!found?.versions || newest === undefined) {
+    return null;
+  }
+  const { offered, next, notice } = found.versions;
+  const chosen = found.versions.chosen ?? null;
+  return {
+    version: found.version,
+    // A broken engine stays the one in use: its files are here.
+    inUse: found.state === 'ready' || offered.some((entry) => entry.version === found.version && entry.installed),
+    chosen,
+    outdated: chosen !== null && chosen !== newest,
+    options: offered.map((entry) => ({
+      version: entry.version,
+      newest: entry.version === newest,
+      downloadBytes: entry.installed ? null : entry.sizeBytes,
+    })),
+    next: nextVersionOf(next),
+    notice: versionNoticeOf(notice),
+  };
+};
 
 /** The face analysis runs in Bridge: the package is ready and sends `face_visible`. */
 export const faceAnalysisReady = (modules: DirectorModule[] | null): boolean => {

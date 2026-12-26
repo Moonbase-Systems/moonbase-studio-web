@@ -409,7 +409,7 @@ describe('useBridgeConnectionStore', () => {
         windows: null,
       }) as BridgeConnectionState;
 
-    it('reads the feature and the list, and sends the install command', async () => {
+    it('reads the feature and the list, and sends the install and the choice of a version', async () => {
       const store = useBridgeConnectionStore();
       const { client, emit } = fakeClient();
       store.connect(client);
@@ -423,6 +423,10 @@ describe('useBridgeConnectionStore', () => {
       const send = vi.mocked(client.send);
       await store.installDirectorModule('face');
       expect(send).toHaveBeenLastCalledWith('director.modules.install', { id: 'face' });
+      await store.chooseDirectorModule('browser', '158.0.7');
+      expect(send).toHaveBeenLastCalledWith('director.modules.choose', { id: 'browser', version: '158.0.7' });
+      await store.chooseDirectorModule('browser', null);
+      expect(send).toHaveBeenLastCalledWith('director.modules.choose', { id: 'browser', version: null });
     });
 
     it('reads the global hotkeys feature and state, and sends the whole list', async () => {
