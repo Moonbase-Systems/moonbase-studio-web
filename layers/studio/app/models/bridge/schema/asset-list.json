@@ -1,7 +1,7 @@
 {
-  "$id": "bridge-contract://asset-list/1.22",
+  "$id": "bridge-contract://asset-list/1.24",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Body of POST /assets/missing, request and response. Contract 1.22.",
+  "description": "Body of POST /assets/missing, request and response. Contract 1.24.",
   "properties": {
     "sha256": {
       "description": "Lowercase hex SHA-256 digests, 64 characters each.",

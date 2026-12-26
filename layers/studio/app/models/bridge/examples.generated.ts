@@ -281,6 +281,15 @@ export const devicesList = {
   }
 } as const satisfies ClientFrame;
 
+export const directorModulesChoose = {
+  "type": "director.modules.choose",
+  "id": "c-1",
+  "payload": {
+    "id": "browser",
+    "version": "158.0.7"
+  }
+} as const satisfies ClientFrame;
+
 export const directorModulesInstall = {
   "type": "director.modules.install",
   "id": "c-1",
@@ -308,6 +317,45 @@ export const directorModulesStateFailed = {
   }
 } as const satisfies ServerFrame;
 
+export const directorModulesStateVersions = {
+  "type": "director.modules.state",
+  "payload": {
+    "modules": [
+      {
+        "id": "browser",
+        "version": "158.0.7",
+        "state": "ready",
+        "sizeBytes": 339832832,
+        "signals": [],
+        "versions": {
+          "chosen": null,
+          "offered": [
+            {
+              "version": "159.0.3",
+              "sizeBytes": 273000000,
+              "installed": false
+            },
+            {
+              "version": "158.0.7",
+              "sizeBytes": 339832832,
+              "installed": true
+            }
+          ],
+          "next": {
+            "version": "159.0.3",
+            "state": "downloading",
+            "progress": 0.42
+          },
+          "notice": {
+            "code": "withdrawn",
+            "version": "157.0.4"
+          }
+        }
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const directorModulesState = {
   "type": "director.modules.state",
   "payload": {
@@ -318,6 +366,13 @@ export const directorModulesState = {
         "state": "downloading",
         "progress": 0.42,
         "sizeBytes": 84000000,
+        "signals": []
+      },
+      {
+        "id": "browser",
+        "version": "158.0.7",
+        "state": "missing",
+        "sizeBytes": 339832832,
         "signals": []
       }
     ]
@@ -554,7 +609,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 22
+    "minor": 24
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -567,7 +622,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 22
+      "minor": 24
     },
     "client": {
       "name": "studio",
