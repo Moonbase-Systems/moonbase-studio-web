@@ -29,7 +29,9 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
     <div class="h-huge pr-tiny flex items-center">
       <button
         type="button"
-        :class="cn('gap-xxx-sm px-xxx-sm flex h-full min-w-0 flex-1 items-center text-left', inspectorFocusRingClass)"
+        :class="
+          cn('gap-xxx-sm pl-xxx-sm pr-tiny flex h-full min-w-0 flex-1 items-center text-left', inspectorFocusRingClass)
+        "
         :aria-expanded="expanded"
         :aria-controls="expanded ? bodyId : undefined"
         @click="emit('toggle-expanded')"
@@ -40,23 +42,23 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
           >&gt;</span
         >
         <span
-          class="text-body-sm min-w-0 flex-1 truncate font-sans"
+          class="text-body-sm min-w-0 truncate font-sans"
           :class="state === 'disabled' ? 'text-on-surface-dim' : 'text-on-surface'"
           >{{ name }}</span
         >
         <span
           v-if="state === 'preview-only'"
-          class="text-label text-warning shrink-0 font-mono uppercase"
+          class="text-label text-warning ml-auto shrink-0 font-mono uppercase"
           >{{ t('studio.properties.appearance.state.previewOnly') }}</span
         >
         <span
           v-else-if="state === 'not-drawn'"
-          class="text-label text-on-surface-dim shrink-0 font-mono uppercase"
+          class="text-label text-on-surface-dim ml-auto shrink-0 font-mono uppercase"
           >{{ t('studio.properties.appearance.state.notDrawn') }}</span
         >
         <span
           v-else-if="!expanded && summary"
-          class="text-label text-on-surface-dim max-w-[55%] truncate font-mono uppercase"
+          class="text-label text-on-surface-dim min-w-0 flex-1 truncate text-right font-mono uppercase"
           >{{ summary }}</span
         >
       </button>
@@ -65,7 +67,7 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
         role="switch"
         :aria-checked="effect.enabled"
         :aria-label="t('studio.properties.appearance.enable', { name })"
-        :class="cn('size-row flex shrink-0 items-center justify-center', inspectorFocusRingClass)"
+        :class="cn('h-row w-xx-lg flex shrink-0 items-center justify-center', inspectorFocusRingClass)"
         @click="emit('toggle-enabled')"
       >
         <span
@@ -77,7 +79,7 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
         type="button"
         :class="
           cn(
-            'size-row text-on-surface-dim hover:text-on-surface flex shrink-0 items-center justify-center',
+            'h-row w-xx-lg text-on-surface-dim hover:text-on-surface flex shrink-0 items-center justify-center',
             inspectorFocusRingClass,
           )
         "
