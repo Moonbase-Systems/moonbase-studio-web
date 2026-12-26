@@ -5,3 +5,15 @@ export const appearanceGridClass =
 /** Whether a pointer went down on the drag handle of a scrub field, not in its text. */
 export const scrubHandlePressed = (event: PointerEvent): boolean =>
   event.button === 0 && event.target instanceof Element && event.target.closest('button') !== null;
+
+/** `BaseScrubField` drops a comma, so "1,5" would read as 15: type a point for it. */
+export const commaAsDecimalPoint = (event: Event): void => {
+  const { data } = event as InputEvent;
+  const input = event.target;
+  if (data !== ',' || !(input instanceof HTMLInputElement)) {
+    return;
+  }
+  event.preventDefault();
+  input.setRangeText('.', input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+};

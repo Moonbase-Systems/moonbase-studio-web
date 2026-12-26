@@ -1252,8 +1252,15 @@
           "normal": "Normalne",
           "screen": "Ekran"
         },
+        "choices": {
+          "alpha": "Alfa",
+          "chroma": "Chroma",
+          "color": "Kolor",
+          "luminance": "Jasność"
+        },
         "effects": "Efekty",
         "enable": "Włącz efekt: {name}",
+        "eyedropper": "Pobierz kolor z ekranu",
         "groups": {
           "color": "Kolor",
           "edge": "Krawędź",
@@ -1261,10 +1268,48 @@
           "shape": "Kształt",
           "sharpness": "Ostrość"
         },
+        "maskImageMissing": "Brak obrazu",
         "maskNeedsImage": "dodaj najpierw obraz",
+        "off": "Wyłączone",
+        "on": "Włączone",
         "opacity": "Krycie",
+        "params": {
+          "amount": "Szerokość",
+          "blockSize": "Rozmiar",
+          "blur": "Rozmycie",
+          "brightness": "Jasność",
+          "color": "Kolor",
+          "contrast": "Kontrast",
+          "gamma": "Gamma",
+          "hue": "Barwa",
+          "inverted": "Odwrócenie",
+          "maskImage": "Obraz maski",
+          "mode": "Tryb",
+          "offsetX": "Przesun. X",
+          "offsetY": "Przesun. Y",
+          "opacity": "Krycie",
+          "radius": "Promień",
+          "saturation": "Nasycenie",
+          "similarity": "Podobieństwo",
+          "size": "Rozmiar",
+          "smoothness": "Wygładzenie",
+          "softness": "Miękkość",
+          "spill": "Poświata",
+          "strength": "Siła",
+          "temperature": "Temperatura",
+          "threshold": "Próg",
+          "width": "Grubość"
+        },
         "remove": "Usuń",
         "reset": "Przywróć domyślne",
+        "short": {
+          "brightness": "jasn.",
+          "contrast": "kontr.",
+          "gamma": "gamma",
+          "hue": "barwa",
+          "saturation": "nasyc.",
+          "temperature": "temp."
+        },
         "state": {
           "notDrawn": "nieaktywny",
           "previewOnly": "tylko podgląd"
@@ -1282,7 +1327,8 @@
           "shadow": "Cień",
           "sharpen": "Wyostrzanie",
           "vignette": "Winieta"
-        }
+        },
+        "unchanged": "bez zmian"
       },
       "assetMissing": "Brak assetu",
       "browserNotes": {

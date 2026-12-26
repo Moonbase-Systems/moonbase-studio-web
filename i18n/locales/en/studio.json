@@ -1252,8 +1252,15 @@
           "normal": "Normal",
           "screen": "Screen"
         },
+        "choices": {
+          "alpha": "Alpha",
+          "chroma": "Chroma",
+          "color": "Color",
+          "luminance": "Luminance"
+        },
         "effects": "Effects",
         "enable": "Turn on the effect: {name}",
+        "eyedropper": "Pick a color from the screen",
         "groups": {
           "color": "Color",
           "edge": "Edge",
@@ -1261,10 +1268,48 @@
           "shape": "Shape",
           "sharpness": "Sharpness"
         },
+        "maskImageMissing": "No image",
         "maskNeedsImage": "add an image first",
+        "off": "Off",
+        "on": "On",
         "opacity": "Opacity",
+        "params": {
+          "amount": "Width",
+          "blockSize": "Size",
+          "blur": "Blur",
+          "brightness": "Brightness",
+          "color": "Color",
+          "contrast": "Contrast",
+          "gamma": "Gamma",
+          "hue": "Hue",
+          "inverted": "Inverted",
+          "maskImage": "Mask image",
+          "mode": "Mode",
+          "offsetX": "Offset X",
+          "offsetY": "Offset Y",
+          "opacity": "Opacity",
+          "radius": "Radius",
+          "saturation": "Saturation",
+          "similarity": "Similarity",
+          "size": "Size",
+          "smoothness": "Smoothness",
+          "softness": "Softness",
+          "spill": "Spill",
+          "strength": "Strength",
+          "temperature": "Temperature",
+          "threshold": "Threshold",
+          "width": "Width"
+        },
         "remove": "Remove",
         "reset": "Restore defaults",
+        "short": {
+          "brightness": "bright.",
+          "contrast": "contr.",
+          "gamma": "gamma",
+          "hue": "hue",
+          "saturation": "satur.",
+          "temperature": "temp."
+        },
         "state": {
           "notDrawn": "inactive",
           "previewOnly": "preview only"
@@ -1282,7 +1327,8 @@
           "shadow": "Shadow",
           "sharpen": "Sharpen",
           "vignette": "Vignette"
-        }
+        },
+        "unchanged": "no change"
       },
       "assetMissing": "Missing asset",
       "browserNotes": {

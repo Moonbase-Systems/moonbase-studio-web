@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { effectSummary, maskSources } from '../../../application/effect-form';
 import {
   addEffect,
   effectMenuGroups,
   removeEffect,
   resetEffect,
   setEffectEnabled,
+  setEffectParameter,
 } from '../../../application/effect-list';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { useHistoryGesture } from '../../../composables/useHistoryGesture';
@@ -30,6 +32,7 @@ import {
   inspectorToggleClass,
 } from '../inspector-control-classes';
 import { appearanceGridClass, scrubHandlePressed } from './appearance/appearance-controls';
+import EffectParameters from './appearance/EffectParameters.vue';
 import EffectRow from './appearance/EffectRow.vue';
 import InspectorFloatingMenu from './appearance/InspectorFloatingMenu.vue';
 
@@ -80,7 +83,8 @@ const store = useStudioSessionStore();
 
 const effects = computed(() => sortEffectsByPipeline(props.element.effects));
 const takesEffects = computed(() => allowedEffectTypesForElement(props.element.type).length > 0);
-const maskSourceId = computed(() => store.project?.sources.find((source) => source.type === 'image')?.id);
+const sources = computed(() => maskSources(store.project));
+const maskSourceId = computed(() => sources.value[0]?.id);
 const menuGroups = computed(() =>
   effectMenuGroups(props.element.type, props.element.effects, maskSourceId.value !== undefined),
 );
@@ -91,6 +95,23 @@ const rowMenu = ref<{ id: string; anchor: HTMLElement } | null>(null);
 
 function commitEffects(next: ElementEffect[]): boolean {
   return applyUpdate(props.sceneId, props.element.id, { effects: next });
+}
+
+function summaryOf(effect: ElementEffect): string {
+  if (effect.type === 'mask') {
+    return sources.value.find((source) => source.id === effect.parameters.sourceId)?.name ?? '';
+  }
+  const parts = effectSummary(effect).map((part) =>
+    part.short ? `${t(`studio.properties.appearance.short.${part.short}`)} ${part.value}` : part.value,
+  );
+  if (effect.type === 'color-correction' && parts.length === 0) {
+    return t('studio.properties.appearance.unchanged');
+  }
+  return parts.join(' · ');
+}
+
+function setParameter(id: string, key: string, value: string | number | boolean) {
+  commitEffects(setEffectParameter(props.element.effects, id, key, value));
 }
 
 function toggleExpanded(id: string) {
@@ -197,10 +218,17 @@ function remove() {
         :state="effectState(effect, bridge.drawnEffects)"
         :expanded="expanded.has(effect.id)"
         :menu-open="rowMenu?.id === effect.id"
+        :summary="summaryOf(effect)"
         @toggle-expanded="toggleExpanded(effect.id)"
         @toggle-enabled="commitEffects(setEffectEnabled(element.effects, effect.id, !effect.enabled))"
         @menu="toggleRowMenu(effect.id, $event)"
-      />
+      >
+        <EffectParameters
+          :effect="effect"
+          :sources="sources"
+          @set="(key, value) => setParameter(effect.id, key, value)"
+        />
+      </EffectRow>
     </section>
 
     <InspectorFloatingMenu
