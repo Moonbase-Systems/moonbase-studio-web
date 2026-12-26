@@ -9,23 +9,26 @@ import {
 } from '../models/effects';
 import type { AssetId, SourceId } from '../models/ids.domain';
 
-export type EffectGroupId = 'keying' | 'color' | 'sharpness' | 'shape' | 'edge';
+export type EffectGroupId = 'keying' | 'color' | 'sharpness' | 'shape' | 'edge' | 'background';
 
 /** The add menu, in the order it is shown. */
 export const EFFECT_GROUPS: readonly { id: EffectGroupId; types: readonly ElementEffectType[] }[] = [
   { id: 'keying', types: ['chroma-key', 'luma-key'] },
   { id: 'color', types: ['color-correction', 'lut', 'duotone'] },
-  { id: 'sharpness', types: ['sharpen', 'pixelate', 'blur', 'backdrop-blur'] },
+  { id: 'sharpness', types: ['sharpen', 'pixelate', 'blur'] },
   { id: 'shape', types: ['vignette', 'feather', 'mask'] },
   { id: 'edge', types: ['shadow', 'glow', 'outline'] },
+  { id: 'background', types: ['backdrop-blur'] },
 ];
 
 export type EffectMenuItem = {
   type: ElementEffectType;
   /** The layer has one of this type already. */
   added: boolean;
-  /** A mask with no picture or a LUT with no file to take: it cannot be added. */
+  /** A mask with no picture to take: it cannot be added. */
   needsSource: boolean;
+  /** A LUT while the project has no file of one: adding it asks for a file. */
+  picksFile: boolean;
 };
 
 export type EffectMenuGroup = { id: EffectGroupId; items: EffectMenuItem[] };
@@ -44,8 +47,12 @@ export const effectMenuGroups = (
       .filter((type) => allowed.includes(type))
       .map((type) => {
         const added = effects.some((effect) => effect.type === type);
-        const lacks = (type === 'mask' && !hasMaskSource) || (type === 'lut' && !hasLutAsset);
-        return { type, added, needsSource: !added && lacks };
+        return {
+          type,
+          added,
+          needsSource: !added && type === 'mask' && !hasMaskSource,
+          picksFile: !added && type === 'lut' && !hasLutAsset,
+        };
       }),
   })).filter((group) => group.items.length > 0);
 };

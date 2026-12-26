@@ -1262,13 +1262,21 @@
         "enable": "Turn on the effect: {name}",
         "eyedropper": "Pick a color from the screen",
         "groups": {
+          "background": "Background",
           "color": "Color",
           "edge": "Edge",
           "keying": "Keying",
           "shape": "Shape",
           "sharpness": "Sharpness"
         },
-        "lutNeedsFile": "add a .cube file first",
+        "lut": {
+          "invalid": "This is not a valid 3D LUT in the .cube format.",
+          "load": "Load a file…",
+          "missing": "file missing",
+          "notAdded": "The file could not be added to the project.",
+          "pickHint": "choose a .cube file",
+          "tooLarge": "The file is too large. A LUT file can be 32 MB at most."
+        },
         "maskImageMissing": "No image",
         "maskNeedsImage": "add an image first",
         "off": "Off",

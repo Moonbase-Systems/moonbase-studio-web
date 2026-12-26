@@ -9,6 +9,8 @@ const props = defineProps<{
   state: ElementEffectState;
   expanded: boolean;
   summary?: string;
+  /** Something the effect needs is missing. It is said instead of the state. */
+  problem?: string;
   menuOpen: boolean;
 }>();
 
@@ -47,7 +49,12 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
           >{{ name }}</span
         >
         <span
-          v-if="state === 'preview-only'"
+          v-if="problem"
+          class="text-label text-warning ml-auto shrink-0 font-mono uppercase"
+          >{{ problem }}</span
+        >
+        <span
+          v-else-if="state === 'preview-only'"
           class="text-label text-warning ml-auto shrink-0 font-mono uppercase"
           >{{ t('studio.properties.appearance.state.previewOnly') }}</span
         >

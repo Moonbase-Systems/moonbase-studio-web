@@ -22,13 +22,21 @@ describe('effectMenuGroups', () => {
 
   it('shows all five groups for a video source', () => {
     const groups = effectMenuGroups('camera', [], true);
-    expect(groups.map((group) => group.id)).toEqual(['keying', 'color', 'sharpness', 'shape', 'edge']);
+    expect(groups.map((group) => group.id)).toEqual(['keying', 'color', 'sharpness', 'shape', 'edge', 'background']);
   });
 
   it('leaves out the types and the groups text does not take', () => {
     const groups = effectMenuGroups('text', [], true);
-    expect(groups.map((group) => group.id)).toEqual(['color', 'sharpness', 'edge']);
+    expect(groups.map((group) => group.id)).toEqual(['color', 'sharpness', 'edge', 'background']);
     expect(groups.flatMap((group) => group.items.map((item) => item.type))).not.toContain('mask');
+  });
+
+  it('keeps duotone and LUT with the colors and the backdrop blur in a group of its own, last', () => {
+    const groups = effectMenuGroups('image', [], true);
+    const typesOf = (id: string) => groups.find((group) => group.id === id)?.items.map((item) => item.type);
+    expect(typesOf('color')).toEqual(['color-correction', 'lut', 'duotone']);
+    expect(groups.at(-1)?.id).toBe('background');
+    expect(typesOf('background')).toEqual(['backdrop-blur']);
   });
 
   it('has nothing for audio', () => {
@@ -43,15 +51,16 @@ describe('effectMenuGroups', () => {
     expect(item?.added).toBe(true);
   });
 
-  it('holds the LUT back while the project has no file of one', () => {
-    const lut = (hasLut: boolean) =>
-      effectMenuGroups('text', [], true, hasLut)
+  it('asks for a file when a LUT is added to a project that has none', () => {
+    const lut = (hasLut: boolean, effects: ElementEffect[] = []) =>
+      effectMenuGroups('text', effects, true, hasLut)
         .flatMap((group) => group.items)
         .find((entry) => entry.type === 'lut');
-    expect(lut(false)?.needsSource).toBe(true);
-    expect(lut(true)?.needsSource).toBe(false);
-    expect(addEffect('image', [], 'lut', 'a')).toBeNull();
+    expect(lut(false)).toMatchObject({ needsSource: false, picksFile: true });
+    expect(lut(true)).toMatchObject({ needsSource: false, picksFile: false });
     const assetId = 'asset-1' as AssetId;
+    expect(lut(false, [createDefaultEffect('lut', 'a', assetId)])).toMatchObject({ added: true, picksFile: false });
+    expect(addEffect('image', [], 'lut', 'a')).toBeNull();
     const added = addEffect('image', [], 'lut', 'a', undefined, assetId)!;
     expect(resetEffect(setEffectParameter(added, 'a', 'intensity', 0.2), 'a')).toEqual(added);
   });

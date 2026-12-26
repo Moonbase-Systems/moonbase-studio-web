@@ -1262,13 +1262,21 @@
         "enable": "Włącz efekt: {name}",
         "eyedropper": "Pobierz kolor z ekranu",
         "groups": {
+          "background": "Tło",
           "color": "Kolor",
           "edge": "Krawędź",
           "keying": "Kluczowanie",
           "shape": "Kształt",
           "sharpness": "Ostrość"
         },
-        "lutNeedsFile": "najpierw dodaj plik .cube",
+        "lut": {
+          "invalid": "To nie jest poprawny trójwymiarowy LUT w formacie .cube.",
+          "load": "Wczytaj plik…",
+          "missing": "brak pliku",
+          "notAdded": "Nie udało się dodać pliku do projektu.",
+          "pickHint": "wybierz plik .cube",
+          "tooLarge": "Plik jest za duży. Plik LUT może mieć najwyżej 32 MB."
+        },
         "maskImageMissing": "Brak obrazu",
         "maskNeedsImage": "dodaj najpierw obraz",
         "off": "Wyłączone",
@@ -1307,7 +1315,7 @@
           "width": "Grubość"
         },
         "presets": {
-          "blackAndWhite": "Czarno-białe",
+          "blackAndWhite": "Czarno-biały",
           "duotone": "Duoton",
           "glass": "Szkło",
           "sepia": "Sepia"

@@ -19,7 +19,12 @@ import {
   inspectorMenuItemClass,
   inspectorToggleClass,
 } from '../../inspector-control-classes';
-import { appearanceGridClass, commaAsDecimalPoint, scrubHandlePressed } from './appearance-controls';
+import {
+  appearanceGridClass,
+  commaAsDecimalPoint,
+  type LutFileChoice,
+  scrubHandlePressed,
+} from './appearance-controls';
 import EffectColorField from './EffectColorField.vue';
 import InspectorFloatingMenu from './InspectorFloatingMenu.vue';
 
@@ -27,10 +32,16 @@ const props = defineProps<{
   effect: ElementEffect;
   /** The pictures a mask can take. */
   sources: readonly ImageSource[];
+  /** The LUT files of the project. */
+  lutFiles: readonly LutFileChoice[];
+  /** The i18n key of what was wrong with the last file picked for this effect. */
+  fileError?: string;
 }>();
 
 const emit = defineEmits<{
   set: [key: string, value: string | number | boolean];
+  /** The operator wants a new file from the disk. */
+  'load-file': [];
 }>();
 
 const { t } = useI18n();
@@ -83,6 +94,26 @@ function pickSource(id: string) {
     choose(sourceMenu.value.key, value(sourceMenu.value.key), id);
     sourceMenu.value = null;
   }
+}
+
+const lutFile = computed(() => props.lutFiles.find((file) => file.id === value('assetId')));
+const fileName = computed(() =>
+  lutFile.value && !lutFile.value.missing ? lutFile.value.name : t('studio.properties.appearance.lut.missing'),
+);
+const fileMenu = ref<HTMLElement | null>(null);
+
+function toggleFileMenu(event: MouseEvent) {
+  fileMenu.value = fileMenu.value ? null : (event.currentTarget as HTMLElement);
+}
+
+function pickFile(id: string) {
+  choose('assetId', value('assetId'), id);
+  fileMenu.value = null;
+}
+
+function loadFile() {
+  fileMenu.value = null;
+  emit('load-file');
 }
 </script>
 
@@ -168,15 +199,64 @@ function pickSource(id: string) {
           <span :class="cn(inspectorChevronClass, sourceMenu && 'rotate-90')">&gt;</span>
         </button>
 
-        <!-- The file picker of a LUT is not built yet. -->
-        <span
-          v-else
-          :class="inspectorLabelClass"
-          >—</span
+        <button
+          v-else-if="field.kind === 'asset'"
+          type="button"
+          :class="cn(inspectorFieldShellClass, 'w-full')"
+          :aria-expanded="fileMenu !== null"
+          :aria-label="`${t(`studio.properties.appearance.params.${field.label}`)}: ${fileName}`"
+          :title="fileName"
+          @click="toggleFileMenu"
         >
+          <span
+            class="min-w-0 flex-1 truncate text-left"
+            :class="(!lutFile || lutFile.missing) && 'text-warning'"
+            >{{ fileName }}</span
+          >
+          <span :class="cn(inspectorChevronClass, fileMenu && 'rotate-90')">&gt;</span>
+        </button>
       </template>
     </template>
   </div>
+
+  <p
+    v-if="fileError"
+    class="text-body-sm text-error mt-xxx-sm font-sans"
+    role="alert"
+  >
+    {{ t(fileError) }}
+  </p>
+
+  <InspectorFloatingMenu
+    v-if="fileMenu"
+    :anchor="fileMenu"
+    :label="t('studio.properties.appearance.params.lutFile')"
+    @close="fileMenu = null"
+  >
+    <button
+      v-for="file in lutFiles"
+      :key="file.id"
+      type="button"
+      :class="cn(inspectorMenuItemClass(file.id === value('assetId')), 'gap-xxx-sm justify-between')"
+      :aria-pressed="file.id === value('assetId')"
+      :title="file.name"
+      @click="pickFile(file.id)"
+    >
+      <span class="truncate">{{ file.name }}</span>
+      <span
+        v-if="file.missing"
+        class="text-label text-warning shrink-0 font-mono uppercase"
+        >{{ t('studio.properties.appearance.lut.missing') }}</span
+      >
+    </button>
+    <button
+      type="button"
+      :class="inspectorMenuItemClass()"
+      @click="loadFile"
+    >
+      {{ t('studio.properties.appearance.lut.load') }}
+    </button>
+  </InspectorFloatingMenu>
 
   <InspectorFloatingMenu
     v-if="sourceMenu"

@@ -17,3 +17,11 @@ export const commaAsDecimalPoint = (event: Event): void => {
   input.setRangeText('.', input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
+
+/** A `.cube` file of the project, as the LUT field offers it. */
+export type LutFileChoice = {
+  id: string;
+  name: string;
+  /** The project names it, but this session does not have its bytes. */
+  missing: boolean;
+};

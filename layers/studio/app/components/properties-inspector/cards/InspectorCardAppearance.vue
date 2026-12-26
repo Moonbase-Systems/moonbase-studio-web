@@ -12,6 +12,9 @@ import {
 } from '../../../application/effect-list';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { useHistoryGesture } from '../../../composables/useHistoryGesture';
+import { useLutPicker } from '../../../composables/useLutPicker';
+import { assetSessionRevision, sessionUrlForAsset } from '../../../infrastructure/assets/asset-session';
+import { lutAssets } from '../../../infrastructure/assets/lut-file';
 import type { BlendMode } from '../../../models/common.domain';
 import {
   allowedEffectTypesForElement,
@@ -20,7 +23,7 @@ import {
   type ElementEffectType,
   sortEffectsByPipeline,
 } from '../../../models/effects';
-import type { SceneId } from '../../../models/ids.domain';
+import type { AssetId, SceneId } from '../../../models/ids.domain';
 import type { SceneElement } from '../../../models/scene-element.domain';
 import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../../store/studio-session.store';
@@ -85,8 +88,21 @@ const effects = computed(() => sortEffectsByPipeline(props.element.effects));
 const takesEffects = computed(() => allowedEffectTypesForElement(props.element.type).length > 0);
 const sources = computed(() => maskSources(store.project));
 const maskSourceId = computed(() => sources.value[0]?.id);
+const lutFiles = computed(() => {
+  void assetSessionRevision.value;
+  return lutAssets(store.project).map((asset) => ({
+    id: asset.id as string,
+    name: asset.name,
+    missing: sessionUrlForAsset(asset) === null,
+  }));
+});
 const menuGroups = computed(() =>
-  effectMenuGroups(props.element.type, props.element.effects, maskSourceId.value !== undefined),
+  effectMenuGroups(
+    props.element.type,
+    props.element.effects,
+    maskSourceId.value !== undefined,
+    lutFiles.value.length > 0,
+  ),
 );
 
 const expanded = ref(new Set<string>());
@@ -110,6 +126,32 @@ function summaryOf(effect: ElementEffect): string {
   return parts.join(' · ');
 }
 
+const fileInput = ref<HTMLInputElement | null>(null);
+const lut = useLutPicker((id) => expanded.value.add(id));
+
+/** Opens the file dialog for a new LUT effect, or for the file of one there is. */
+function chooseLutFile(effectId: string | null) {
+  lut.aim({ sceneId: props.sceneId, elementId: props.element.id, effectId });
+  fileInput.value?.click();
+}
+
+function onLutFile(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (file) {
+    void lut.take(file);
+  }
+}
+
+function problemOf(effect: ElementEffect): string | undefined {
+  if (effect.type !== 'lut') {
+    return undefined;
+  }
+  const file = lutFiles.value.find((item) => item.id === effect.parameters.assetId);
+  return file && !file.missing ? undefined : t('studio.properties.appearance.lut.missing');
+}
+
 function setParameter(id: string, key: string, value: string | number | boolean) {
   commitEffects(setEffectParameter(props.element.effects, id, key, value));
 }
@@ -125,12 +167,23 @@ function toggleAddMenu(event: MouseEvent) {
 }
 
 function add(type: ElementEffectType) {
+  addAnchor.value = null;
+  lut.clearError();
+  if (type === 'lut') {
+    const latest = lutFiles.value.findLast((file) => !file.missing);
+    if (latest) {
+      lut.use({ sceneId: props.sceneId, elementId: props.element.id, effectId: null }, latest.id as AssetId);
+    } else {
+      // In the click itself, or the browser does not open the dialog.
+      chooseLutFile(null);
+    }
+    return;
+  }
   const id = crypto.randomUUID();
   const next = addEffect(props.element.type, props.element.effects, type, id, maskSourceId.value);
   if (next && commitEffects(next)) {
     expanded.value.add(id);
   }
-  addAnchor.value = null;
 }
 
 function toggleRowMenu(id: string, anchor: HTMLElement) {
@@ -211,6 +264,21 @@ function remove() {
           {{ t('studio.properties.appearance.add') }}
         </button>
       </div>
+      <input
+        ref="fileInput"
+        type="file"
+        accept=".cube"
+        class="hidden"
+        :aria-label="t('studio.properties.appearance.params.lutFile')"
+        @change="onLutFile"
+      />
+      <p
+        v-if="lut.error.value && lut.error.value.effectId === null"
+        class="text-body-sm text-error font-sans"
+        role="alert"
+      >
+        {{ t(lut.error.value.key) }}
+      </p>
       <EffectRow
         v-for="effect in effects"
         :key="effect.id"
@@ -219,6 +287,7 @@ function remove() {
         :expanded="expanded.has(effect.id)"
         :menu-open="rowMenu?.id === effect.id"
         :summary="summaryOf(effect)"
+        :problem="problemOf(effect)"
         @toggle-expanded="toggleExpanded(effect.id)"
         @toggle-enabled="commitEffects(setEffectEnabled(element.effects, effect.id, !effect.enabled))"
         @menu="toggleRowMenu(effect.id, $event)"
@@ -226,6 +295,9 @@ function remove() {
         <EffectParameters
           :effect="effect"
           :sources="sources"
+          :lut-files="lutFiles"
+          :file-error="lut.error.value?.effectId === effect.id ? lut.error.value.key : undefined"
+          @load-file="chooseLutFile(effect.id)"
           @set="(key, value) => setParameter(effect.id, key, value)"
         />
       </EffectRow>
@@ -269,7 +341,12 @@ function remove() {
           <span
             v-else-if="item.needsSource"
             class="text-body-x-sm text-right"
-            >{{ t(`studio.properties.appearance.${item.type === 'lut' ? 'lutNeedsFile' : 'maskNeedsImage'}`) }}</span
+            >{{ t('studio.properties.appearance.maskNeedsImage') }}</span
+          >
+          <span
+            v-else-if="item.picksFile"
+            class="text-body-x-sm text-on-surface-dim text-right"
+            >{{ t('studio.properties.appearance.lut.pickHint') }}</span
           >
         </button>
       </template>

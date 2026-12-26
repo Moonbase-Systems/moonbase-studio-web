@@ -37,6 +37,20 @@ describe('effect fields', () => {
     }
   });
 
+  it('gives the LUT a file field and duotone two colors', () => {
+    const kinds = (type: ElementEffect['type']) => EFFECT_FIELDS[type].map((item) => [item.key, item.kind]);
+    expect(kinds('lut')).toEqual([
+      ['assetId', 'asset'],
+      ['intensity', 'number'],
+    ]);
+    expect(kinds('duotone')).toEqual([
+      ['shadowColor', 'color'],
+      ['highlightColor', 'color'],
+      ['amount', 'number'],
+    ]);
+    expect(kinds('backdrop-blur')).toEqual([['radius', 'number']]);
+  });
+
   it('takes the ranges of the model, in shown units', () => {
     for (const type of EFFECT_PIPELINE_ORDER) {
       const numbers = EFFECT_FIELDS[type].filter((item): item is EffectNumberField => item.kind === 'number');
