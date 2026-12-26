@@ -8,6 +8,7 @@ import { inspectorFieldShellClass, inspectorToggleClass } from '../../inspector-
 const props = defineProps<{
   modelValue: string;
   label: string;
+  disabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -63,7 +64,13 @@ async function pickFromScreen() {
 <template>
   <div class="gap-xxx-sm flex min-w-0">
     <div
-      :class="cn(inspectorFieldShellClass, 'px-xxxx-sm flex-1')"
+      :class="
+        cn(
+          inspectorFieldShellClass,
+          'px-xxxx-sm flex-1',
+          disabled && 'text-on-surface-dim hover:border-line cursor-not-allowed border-dashed',
+        )
+      "
       @change="gesture.end"
       @focusout="gesture.end"
     >
@@ -71,12 +78,14 @@ async function pickFromScreen() {
         type="color"
         class="!size-sm"
         :model-value="swatch"
+        :disabled="disabled"
         :label="label"
         @update:model-value="onPick"
       />
       <input
         type="text"
-        class="text-body-sm text-on-surface w-full min-w-0 border-0 bg-transparent p-0 font-sans uppercase outline-none"
+        class="text-body-sm text-on-surface disabled:text-on-surface-dim w-full min-w-0 border-0 bg-transparent p-0 font-sans uppercase outline-none disabled:cursor-not-allowed"
+        :disabled="disabled"
         :value="modelValue.toUpperCase()"
         :aria-label="label"
         spellcheck="false"
@@ -88,7 +97,8 @@ async function pickFromScreen() {
     <button
       v-if="hasEyeDropper"
       type="button"
-      :class="cn(inspectorToggleClass(false), 'px-0')"
+      :class="cn(inspectorToggleClass(false, disabled), 'px-0')"
+      :disabled="disabled"
       :aria-label="t('studio.properties.appearance.eyedropper')"
       :title="t('studio.properties.appearance.eyedropper')"
       @click="pickFromScreen"

@@ -36,6 +36,8 @@ const props = defineProps<{
   lutFiles: readonly LutFileChoice[];
   /** The i18n key of what was wrong with the last file picked for this effect. */
   fileError?: string;
+  /** The layer is locked. */
+  disabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -111,6 +113,16 @@ function pickFile(id: string) {
   fileMenu.value = null;
 }
 
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled) {
+      sourceMenu.value = null;
+      fileMenu.value = null;
+    }
+  },
+);
+
 function loadFile() {
   fileMenu.value = null;
   emit('load-file');
@@ -137,6 +149,7 @@ function loadFile() {
         <BaseScrubField
           compact
           class="contents"
+          :disabled="disabled"
           :model-value="shown(field)"
           :label="t(`studio.properties.appearance.params.${field.label}`)"
           :suffix="field.unit || undefined"
@@ -154,6 +167,7 @@ function loadFile() {
         <EffectColorField
           v-if="field.kind === 'color'"
           :model-value="String(value(field.key))"
+          :disabled="disabled"
           :label="t(`studio.properties.appearance.params.${field.label}`)"
           @change="emit('set', field.key, $event)"
         />
@@ -168,7 +182,8 @@ function loadFile() {
             v-for="option in field.options"
             :key="option"
             type="button"
-            :class="inspectorToggleClass(choiceValue(field) === option)"
+            :class="inspectorToggleClass(choiceValue(field) === option, disabled)"
+            :disabled="disabled"
             :aria-pressed="choiceValue(field) === option"
             @click="choose(field.key, choiceValue(field), option)"
           >
@@ -179,7 +194,8 @@ function loadFile() {
         <button
           v-else-if="field.kind === 'boolean'"
           type="button"
-          :class="cn(inspectorToggleClass(value(field.key) === true), 'justify-self-start')"
+          :class="cn(inspectorToggleClass(value(field.key) === true, disabled), 'justify-self-start')"
+          :disabled="disabled"
           :aria-pressed="value(field.key) === true"
           :aria-label="t(`studio.properties.appearance.params.${field.label}`)"
           @click="emit('set', field.key, value(field.key) !== true)"
@@ -192,6 +208,7 @@ function loadFile() {
           type="button"
           :class="cn(inspectorFieldShellClass, 'w-full')"
           :aria-expanded="sourceMenu !== null"
+          :disabled="disabled"
           :aria-label="`${t(`studio.properties.appearance.params.${field.label}`)}: ${sourceName}`"
           @click="toggleSourceMenu(field.key, $event)"
         >
@@ -204,6 +221,7 @@ function loadFile() {
           type="button"
           :class="cn(inspectorFieldShellClass, 'w-full')"
           :aria-expanded="fileMenu !== null"
+          :disabled="disabled"
           :aria-label="`${t(`studio.properties.appearance.params.${field.label}`)}: ${fileName}`"
           :title="fileName"
           @click="toggleFileMenu"

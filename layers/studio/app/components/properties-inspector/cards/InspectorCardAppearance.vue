@@ -106,7 +106,10 @@ const menuGroups = computed(() =>
   ),
 );
 
-const expanded = ref(new Set<string>());
+/** One row is open at a time, so a layer with many effects stays on the screen. */
+const expandedId = ref<string | null>(null);
+const effectList = ref<HTMLElement | null>(null);
+const locked = computed(() => props.element.locked);
 const addAnchor = ref<HTMLElement | null>(null);
 const presetsAnchor = ref<HTMLElement | null>(null);
 const rowMenu = ref<{ id: string; anchor: HTMLElement } | null>(null);
@@ -129,7 +132,7 @@ function summaryOf(effect: ElementEffect): string {
 }
 
 const fileInput = ref<HTMLInputElement | null>(null);
-const lut = useLutPicker((id) => expanded.value.add(id));
+const lut = useLutPicker((id) => void openAdded(id));
 
 /** Opens the file dialog for a new LUT effect, or for the file of one there is. */
 function chooseLutFile(effectId: string | null) {
@@ -159,9 +162,14 @@ function setParameter(id: string, key: string, value: string | number | boolean)
 }
 
 function toggleExpanded(id: string) {
-  if (!expanded.value.delete(id)) {
-    expanded.value.add(id);
-  }
+  expandedId.value = expandedId.value === id ? null : id;
+}
+
+/** Opens a row that was just added and brings it into view. */
+async function openAdded(id: string) {
+  expandedId.value = id;
+  await nextTick();
+  effectList.value?.querySelector(`[data-effect-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
 function togglePresetsMenu(event: MouseEvent) {
@@ -188,7 +196,7 @@ function add(type: ElementEffectType) {
   const id = crypto.randomUUID();
   const next = addEffect(props.element.type, props.element.effects, type, id, maskSourceId.value);
   if (next && commitEffects(next)) {
-    expanded.value.add(id);
+    void openAdded(id);
   }
 }
 
@@ -209,6 +217,22 @@ function remove() {
     rowMenu.value = null;
   }
 }
+
+function onPresetApplied() {
+  expandedId.value = null;
+  lut.clearError();
+}
+
+// A locked layer refuses every change, so nothing that offers one stays open.
+watch(locked, (isLocked) => {
+  if (isLocked) {
+    addAnchor.value = null;
+    presetsAnchor.value = null;
+    rowMenu.value = null;
+    blendAnchor.value = null;
+    gesture.end();
+  }
+});
 </script>
 
 <template>
@@ -226,6 +250,7 @@ function remove() {
         <BaseScrubField
           compact
           class="contents"
+          :disabled="locked"
           :model-value="opacityPercent"
           :label="t('studio.properties.appearance.opacity')"
           suffix="%"
@@ -242,6 +267,7 @@ function remove() {
         :class="cn(inspectorFieldShellClass, 'w-full')"
         :aria-expanded="blendAnchor !== null"
         :aria-label="`${t('studio.properties.appearance.blend')}: ${blendLabel}`"
+        :disabled="locked"
         @click="toggleBlendMenu"
       >
         <span class="min-w-0 flex-1 truncate text-left">{{ blendLabel }}</span>
@@ -251,6 +277,7 @@ function remove() {
 
     <section
       v-if="takesEffects"
+      ref="effectList"
       class="border-line mt-md pt-sm gap-xxxx-sm flex w-full min-w-0 flex-col border-t"
       :aria-label="t('studio.properties.appearance.effects')"
     >
@@ -258,7 +285,8 @@ function remove() {
         <span :class="cn(inspectorLabelClass, 'mr-auto')">{{ t('studio.properties.appearance.effects') }}</span>
         <button
           type="button"
-          :class="cn(inspectorToggleClass(false), 'gap-xxx-sm')"
+          :class="cn(inspectorToggleClass(false, locked), 'gap-xxx-sm')"
+          :disabled="locked"
           :aria-expanded="presetsAnchor !== null"
           @click="togglePresetsMenu"
         >
@@ -267,7 +295,8 @@ function remove() {
         </button>
         <button
           type="button"
-          :class="cn(inspectorToggleClass(true), 'gap-xxxx-sm')"
+          :class="cn(inspectorToggleClass(!locked, locked), 'gap-xxxx-sm')"
+          :disabled="locked"
           :aria-expanded="addAnchor !== null"
           @click="toggleAddMenu"
         >
@@ -299,7 +328,9 @@ function remove() {
         :key="effect.id"
         :effect="effect"
         :state="effectState(effect, bridge.drawnEffects)"
-        :expanded="expanded.has(effect.id)"
+        :expanded="expandedId === effect.id"
+        :locked="locked"
+        :data-effect-id="effect.id"
         :menu-open="rowMenu?.id === effect.id"
         :summary="summaryOf(effect)"
         :problem="problemOf(effect)"
@@ -311,6 +342,7 @@ function remove() {
           :effect="effect"
           :sources="sources"
           :lut-files="lutFiles"
+          :disabled="locked"
           :file-error="lut.error.value?.effectId === effect.id ? lut.error.value.key : undefined"
           @load-file="chooseLutFile(effect.id)"
           @set="(key, value) => setParameter(effect.id, key, value)"
@@ -323,7 +355,7 @@ function remove() {
       :scene-id="sceneId"
       :element="element"
       :anchor="presetsAnchor"
-      @applied="lut.clearError()"
+      @applied="onPresetApplied"
       @close="presetsAnchor = null"
     />
 

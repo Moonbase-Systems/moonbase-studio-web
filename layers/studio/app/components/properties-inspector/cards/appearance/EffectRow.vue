@@ -12,6 +12,8 @@ const props = defineProps<{
   /** Something the effect needs is missing. It is said instead of the state. */
   problem?: string;
   menuOpen: boolean;
+  /** The layer is locked: the row can be opened and read, not changed. */
+  locked?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -74,12 +76,22 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
         role="switch"
         :aria-checked="effect.enabled"
         :aria-label="t('studio.properties.appearance.enable', { name })"
-        :class="cn('h-row w-xx-lg flex shrink-0 items-center justify-center', inspectorFocusRingClass)"
+        :class="
+          cn(
+            'h-row w-xx-lg flex shrink-0 items-center justify-center disabled:cursor-not-allowed',
+            inspectorFocusRingClass,
+          )
+        "
+        :disabled="locked"
         @click="emit('toggle-enabled')"
       >
         <span
           class="size-sm border"
-          :class="effect.enabled ? 'border-accent bg-accent' : 'border-on-surface-dim'"
+          :class="[
+            effect.enabled ? 'border-accent bg-accent' : 'border-on-surface-dim',
+            locked && 'border-on-surface-dim border-dashed',
+            locked && effect.enabled && 'bg-on-surface-dim',
+          ]"
         />
       </button>
       <button
@@ -87,11 +99,13 @@ const name = computed(() => t(`studio.properties.appearance.types.${props.effect
         :class="
           cn(
             'h-row w-xx-lg text-on-surface-dim hover:text-on-surface flex shrink-0 items-center justify-center',
+            'disabled:hover:text-on-surface-dim disabled:cursor-not-allowed disabled:opacity-50',
             inspectorFocusRingClass,
           )
         "
         :aria-label="t('studio.properties.appearance.actions', { name })"
         :aria-expanded="menuOpen"
+        :disabled="locked"
         @click="emit('menu', $event.currentTarget as HTMLElement)"
       >
         <Icon
