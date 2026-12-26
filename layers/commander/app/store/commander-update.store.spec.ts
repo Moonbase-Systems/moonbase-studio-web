@@ -1,4 +1,13 @@
-import { Link, ModuleType, Role, UpdateState } from '@moonbase/commander-protocol';
+import { create, toBinary } from '@bufbuild/protobuf';
+import {
+  Link,
+  ModuleType,
+  ReleaseNotesSchema,
+  Role,
+  updateHeader,
+  type UpdateImage,
+  UpdateState,
+} from '@moonbase/commander-protocol';
 import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,6 +95,27 @@ describe('commander update', () => {
     expect(readFirmwareFile(new TextEncoder().encode('{"profile": 1}'))).toBeNull();
   });
 
+  it('reads the images of a file and leaves its list of changes out', () => {
+    const about = { fwVersion: 0x000300, oldestAllowed: 0x000200, signature: new Uint8Array(64).fill(7) };
+    const part = (moduleType: ModuleType, content: Uint8Array<ArrayBuffer>) => {
+      const image: UpdateImage = { ...about, moduleType, content };
+      return [...updateHeader(image), ...image.signature, ...content];
+    };
+    const notes = toBinary(ReleaseNotesSchema, create(ReleaseNotesSchema, about));
+    const file = [...part(ModuleType.CORE, Uint8Array.of(1, 2)), ...part(ModuleType.UNSPECIFIED, notes)];
+    expect(readFirmwareFile(Uint8Array.from(file))).toEqual([
+      { type: 'core', version: '0.3.0', oldest: '0.2.0', signature: about.signature, content: Uint8Array.of(1, 2) },
+    ]);
+  });
+
+  it('says that a version is too old for the device', async () => {
+    await virtual();
+    const image = { type: 'core' as const, signature: new Uint8Array(64), content: new Uint8Array(100) };
+    const sent = commander.sendFirmware({ ...image, version: '0.0.9', oldest: '0.0.9' }, () => undefined);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await sent).toEqual({ ok: false, reason: 'too-old' });
+  });
+
   it('says what a file means for each module', () => {
     const image = { signature: new Uint8Array(64), content: new Uint8Array(1) };
     const at = (type: 'core' | 'deck' | 'bay' | 'strip-master', firmware: string) => ({
@@ -96,7 +126,12 @@ describe('commander update', () => {
     });
     const choices = updateChoices(
       [at('core', '0.1.0'), at('deck', '0.2.0'), at('strip-master', '0.3.0'), at('bay', '0.1.0')],
-      (['core', 'deck', 'strip-master'] as const).map((type) => ({ ...image, type, version: '0.2.0' })),
+      (['core', 'deck', 'strip-master'] as const).map((type) => ({
+        ...image,
+        type,
+        version: '0.2.0',
+        oldest: '0.1.0',
+      })),
     );
     expect(choices.map(({ relation }) => relation)).toEqual(['newer', 'same', 'older', 'missing']);
   });
@@ -156,7 +191,9 @@ describe('commander update', () => {
     expect(commander.status).toBe('incompatible');
     expect(update.modules).toMatchObject([{ type: 'core', firmware: '0.1.0' }]);
 
-    update.choose([{ type: 'core', version: '0.3.0', signature: new Uint8Array(64), content: new Uint8Array(5000) }]);
+    update.choose([
+      { type: 'core', version: '0.3.0', oldest: '0.1.0', signature: new Uint8Array(64), content: new Uint8Array(5000) },
+    ]);
     void update.start();
     await vi.advanceTimersByTimeAsync(3000);
     expect(update.phase).toBe('sending');
@@ -190,7 +227,9 @@ describe('commander update', () => {
     core.hello(99, 0x000100);
     await opening;
     await vi.advanceTimersByTimeAsync(0);
-    update.choose([{ type: 'core', version: '0.3.0', signature: new Uint8Array(64), content: new Uint8Array(5000) }]);
+    update.choose([
+      { type: 'core', version: '0.3.0', oldest: '0.1.0', signature: new Uint8Array(64), content: new Uint8Array(5000) },
+    ]);
     void update.start();
     await vi.advanceTimersByTimeAsync(500);
     core.say(UpdateState.RESTARTING, 100);
@@ -227,6 +266,7 @@ describe('commander update', () => {
     const images = (['deck', 'core'] as const).map((type) => ({
       type,
       version: '1.0.0',
+      oldest: '0.1.0',
       signature: new Uint8Array(64),
       content: new Uint8Array(1_400_000),
     }));

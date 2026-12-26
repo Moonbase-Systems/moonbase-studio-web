@@ -10,6 +10,7 @@ export const createVirtualFirmware = (modules: readonly CommanderModule[]): Comm
     return {
       type,
       version: `${major}.${minor + 1}.0`,
+      oldest: firmware,
       signature: new Uint8Array(64),
       content: new Uint8Array(BYTES),
     };

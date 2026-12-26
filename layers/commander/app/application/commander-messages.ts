@@ -110,16 +110,24 @@ const firmwareNumber = (text: string): number => {
   return ((major << 16) | (minor << 8) | patch) >>> 0;
 };
 
-export const toFirmware = ({ moduleType, fwVersion, signature, content }: UpdateImage): CommanderFirmware => ({
+export const toFirmware = ({
+  moduleType,
+  fwVersion,
+  oldestAllowed,
+  signature,
+  content,
+}: UpdateImage): CommanderFirmware => ({
   type: MODULE_TYPES[moduleType] ?? 'unknown',
   version: firmwareText(fwVersion),
+  oldest: firmwareText(oldestAllowed),
   signature,
   content,
 });
 
-export const fromFirmware = ({ type, version, signature, content }: CommanderFirmware): UpdateImage => ({
+export const fromFirmware = ({ type, version, oldest, signature, content }: CommanderFirmware): UpdateImage => ({
   moduleType: MODULE_TYPE_LIST.find((known) => MODULE_TYPES[known] === type) ?? ModuleType.UNSPECIFIED,
   fwVersion: firmwareNumber(version),
+  oldestAllowed: firmwareNumber(oldest),
   signature,
   content,
 });

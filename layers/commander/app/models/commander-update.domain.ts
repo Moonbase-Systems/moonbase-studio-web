@@ -6,6 +6,8 @@ export type CommanderFirmware = {
   type: CommanderModuleType;
   /** As text, for example `1.2.0`. */
   version: string;
+  /** After this version the device takes nothing older than that one. Part of what is signed. */
+  oldest: string;
   signature: Uint8Array<ArrayBuffer>;
   content: Uint8Array<ArrayBuffer>;
 };
