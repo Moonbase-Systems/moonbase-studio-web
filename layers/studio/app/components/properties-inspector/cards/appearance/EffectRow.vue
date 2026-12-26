@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import { cn } from '~/utils/index';
+
+import type { ElementEffect, ElementEffectState } from '../../../../models/effects';
+import { inspectorChevronClass, inspectorFocusRingClass } from '../../inspector-control-classes';
+
+const props = defineProps<{
+  effect: ElementEffect;
+  state: ElementEffectState;
+  expanded: boolean;
+  summary?: string;
+  menuOpen: boolean;
+}>();
+
+const emit = defineEmits<{
+  'toggle-expanded': [];
+  'toggle-enabled': [];
+  menu: [anchor: HTMLElement];
+}>();
+
+const { t } = useI18n();
+
+const bodyId = useId();
+const name = computed(() => t(`studio.properties.appearance.types.${props.effect.type}`));
+</script>
+
+<template>
+  <div class="border-line w-full min-w-0 border">
+    <div class="h-huge pr-tiny flex items-center">
+      <button
+        type="button"
+        :class="cn('gap-xxx-sm px-xxx-sm flex h-full min-w-0 flex-1 items-center text-left', inspectorFocusRingClass)"
+        :aria-expanded="expanded"
+        :aria-controls="expanded ? bodyId : undefined"
+        @click="emit('toggle-expanded')"
+      >
+        <span
+          :class="cn(inspectorChevronClass, 'w-xx-sm shrink-0 text-center', expanded && 'rotate-90')"
+          aria-hidden="true"
+          >&gt;</span
+        >
+        <span
+          class="text-body-sm min-w-0 flex-1 truncate font-sans"
+          :class="state === 'disabled' ? 'text-on-surface-dim' : 'text-on-surface'"
+          >{{ name }}</span
+        >
+        <span
+          v-if="state === 'preview-only'"
+          class="text-label text-warning shrink-0 font-mono uppercase"
+          >{{ t('studio.properties.appearance.state.previewOnly') }}</span
+        >
+        <span
+          v-else-if="state === 'not-drawn'"
+          class="text-label text-on-surface-dim shrink-0 font-mono uppercase"
+          >{{ t('studio.properties.appearance.state.notDrawn') }}</span
+        >
+        <span
+          v-else-if="!expanded && summary"
+          class="text-label text-on-surface-dim max-w-[55%] truncate font-mono uppercase"
+          >{{ summary }}</span
+        >
+      </button>
+      <button
+        type="button"
+        role="switch"
+        :aria-checked="effect.enabled"
+        :aria-label="t('studio.properties.appearance.enable', { name })"
+        :class="cn('size-row flex shrink-0 items-center justify-center', inspectorFocusRingClass)"
+        @click="emit('toggle-enabled')"
+      >
+        <span
+          class="size-sm border"
+          :class="effect.enabled ? 'border-accent bg-accent' : 'border-on-surface-dim'"
+        />
+      </button>
+      <button
+        type="button"
+        :class="
+          cn(
+            'size-row text-on-surface-dim hover:text-on-surface flex shrink-0 items-center justify-center',
+            inspectorFocusRingClass,
+          )
+        "
+        :aria-label="t('studio.properties.appearance.actions', { name })"
+        :aria-expanded="menuOpen"
+        @click="emit('menu', $event.currentTarget as HTMLElement)"
+      >
+        <Icon
+          name="mdi:dots-horizontal"
+          class="size-lg"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+    <div
+      v-if="expanded"
+      :id="bodyId"
+      class="border-line p-xxx-sm border-t"
+    >
+      <slot />
+    </div>
+  </div>
+</template>

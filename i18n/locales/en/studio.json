@@ -1242,6 +1242,9 @@
         "unsupported": "Unsupported format."
       },
       "appearance": {
+        "actions": "More options: {name}",
+        "add": "Add",
+        "added": "added",
         "blend": "Blending",
         "blendModes": {
           "add": "Add",
@@ -1249,7 +1252,37 @@
           "normal": "Normal",
           "screen": "Screen"
         },
-        "opacity": "Opacity"
+        "effects": "Effects",
+        "enable": "Turn on the effect: {name}",
+        "groups": {
+          "color": "Color",
+          "edge": "Edge",
+          "keying": "Keying",
+          "shape": "Shape",
+          "sharpness": "Sharpness"
+        },
+        "maskNeedsImage": "add an image first",
+        "opacity": "Opacity",
+        "remove": "Remove",
+        "reset": "Restore defaults",
+        "state": {
+          "notDrawn": "inactive",
+          "previewOnly": "preview only"
+        },
+        "types": {
+          "blur": "Blur",
+          "chroma-key": "Chroma key",
+          "color-correction": "Color correction",
+          "feather": "Feather",
+          "glow": "Glow",
+          "luma-key": "Luma key",
+          "mask": "Mask",
+          "outline": "Outline",
+          "pixelate": "Pixelate",
+          "shadow": "Shadow",
+          "sharpen": "Sharpen",
+          "vignette": "Vignette"
+        }
       },
       "assetMissing": "Missing asset",
       "browserNotes": {

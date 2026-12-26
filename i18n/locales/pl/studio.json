@@ -1242,6 +1242,9 @@
         "unsupported": "Nieobsługiwany format."
       },
       "appearance": {
+        "actions": "Więcej opcji: {name}",
+        "add": "Dodaj",
+        "added": "dodany",
         "blend": "Mieszanie",
         "blendModes": {
           "add": "Dodawanie",
@@ -1249,7 +1252,37 @@
           "normal": "Normalne",
           "screen": "Ekran"
         },
-        "opacity": "Krycie"
+        "effects": "Efekty",
+        "enable": "Włącz efekt: {name}",
+        "groups": {
+          "color": "Kolor",
+          "edge": "Krawędź",
+          "keying": "Kluczowanie",
+          "shape": "Kształt",
+          "sharpness": "Ostrość"
+        },
+        "maskNeedsImage": "dodaj najpierw obraz",
+        "opacity": "Krycie",
+        "remove": "Usuń",
+        "reset": "Przywróć domyślne",
+        "state": {
+          "notDrawn": "nieaktywny",
+          "previewOnly": "tylko podgląd"
+        },
+        "types": {
+          "blur": "Blur",
+          "chroma-key": "Chroma key",
+          "color-correction": "Korekcja kolorów",
+          "feather": "Miękkie krawędzie",
+          "glow": "Poświata",
+          "luma-key": "Luma key",
+          "mask": "Maska",
+          "outline": "Obrys",
+          "pixelate": "Pikselizacja",
+          "shadow": "Cień",
+          "sharpen": "Wyostrzanie",
+          "vignette": "Winieta"
+        }
       },
       "assetMissing": "Brak assetu",
       "browserNotes": {

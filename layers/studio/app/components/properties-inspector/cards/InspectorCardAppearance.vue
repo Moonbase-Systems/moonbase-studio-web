@@ -1,18 +1,36 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import {
+  addEffect,
+  effectMenuGroups,
+  removeEffect,
+  resetEffect,
+  setEffectEnabled,
+} from '../../../application/effect-list';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
 import { useHistoryGesture } from '../../../composables/useHistoryGesture';
 import type { BlendMode } from '../../../models/common.domain';
+import {
+  allowedEffectTypesForElement,
+  effectState,
+  type ElementEffect,
+  type ElementEffectType,
+  sortEffectsByPipeline,
+} from '../../../models/effects';
 import type { SceneId } from '../../../models/ids.domain';
 import type { SceneElement } from '../../../models/scene-element.domain';
+import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
+import { useStudioSessionStore } from '../../../store/studio-session.store';
 import {
   inspectorChevronClass,
   inspectorFieldShellClass,
   inspectorLabelClass,
   inspectorMenuItemClass,
+  inspectorToggleClass,
 } from '../inspector-control-classes';
 import { appearanceGridClass, scrubHandlePressed } from './appearance/appearance-controls';
+import EffectRow from './appearance/EffectRow.vue';
 import InspectorFloatingMenu from './appearance/InspectorFloatingMenu.vue';
 
 const props = defineProps<{
@@ -56,6 +74,61 @@ function pickBlendMode(mode: BlendMode) {
   }
   blendAnchor.value = null;
 }
+
+const bridge = useBridgeConnectionStore();
+const store = useStudioSessionStore();
+
+const effects = computed(() => sortEffectsByPipeline(props.element.effects));
+const takesEffects = computed(() => allowedEffectTypesForElement(props.element.type).length > 0);
+const maskSourceId = computed(() => store.project?.sources.find((source) => source.type === 'image')?.id);
+const menuGroups = computed(() =>
+  effectMenuGroups(props.element.type, props.element.effects, maskSourceId.value !== undefined),
+);
+
+const expanded = ref(new Set<string>());
+const addAnchor = ref<HTMLElement | null>(null);
+const rowMenu = ref<{ id: string; anchor: HTMLElement } | null>(null);
+
+function commitEffects(next: ElementEffect[]): boolean {
+  return applyUpdate(props.sceneId, props.element.id, { effects: next });
+}
+
+function toggleExpanded(id: string) {
+  if (!expanded.value.delete(id)) {
+    expanded.value.add(id);
+  }
+}
+
+function toggleAddMenu(event: MouseEvent) {
+  addAnchor.value = addAnchor.value ? null : (event.currentTarget as HTMLElement);
+}
+
+function add(type: ElementEffectType) {
+  const id = crypto.randomUUID();
+  const next = addEffect(props.element.type, props.element.effects, type, id, maskSourceId.value);
+  if (next && commitEffects(next)) {
+    expanded.value.add(id);
+  }
+  addAnchor.value = null;
+}
+
+function toggleRowMenu(id: string, anchor: HTMLElement) {
+  rowMenu.value = rowMenu.value?.id === id ? null : { id, anchor };
+}
+
+function reset() {
+  if (rowMenu.value) {
+    commitEffects(resetEffect(props.element.effects, rowMenu.value.id));
+    rowMenu.value = null;
+  }
+}
+
+function remove() {
+  if (rowMenu.value) {
+    commitEffects(removeEffect(props.element.effects, rowMenu.value.id));
+    rowMenu.value = null;
+  }
+}
 </script>
 
 <template>
@@ -95,6 +168,107 @@ function pickBlendMode(mode: BlendMode) {
         <span :class="cn(inspectorChevronClass, blendAnchor && 'rotate-90')">&gt;</span>
       </button>
     </div>
+
+    <section
+      v-if="takesEffects"
+      class="border-line mt-md pt-sm gap-xxxx-sm flex w-full min-w-0 flex-col border-t"
+      :aria-label="t('studio.properties.appearance.effects')"
+    >
+      <div class="gap-xxx-sm mb-tiny flex items-center justify-between">
+        <span :class="inspectorLabelClass">{{ t('studio.properties.appearance.effects') }}</span>
+        <button
+          type="button"
+          :class="cn(inspectorToggleClass(true), 'gap-xxxx-sm')"
+          :aria-expanded="addAnchor !== null"
+          @click="toggleAddMenu"
+        >
+          <Icon
+            name="mdi:plus"
+            class="size-md"
+            aria-hidden="true"
+          />
+          {{ t('studio.properties.appearance.add') }}
+        </button>
+      </div>
+      <EffectRow
+        v-for="effect in effects"
+        :key="effect.id"
+        :effect="effect"
+        :state="effectState(effect, bridge.drawnEffects)"
+        :expanded="expanded.has(effect.id)"
+        :menu-open="rowMenu?.id === effect.id"
+        @toggle-expanded="toggleExpanded(effect.id)"
+        @toggle-enabled="commitEffects(setEffectEnabled(element.effects, effect.id, !effect.enabled))"
+        @menu="toggleRowMenu(effect.id, $event)"
+      />
+    </section>
+
+    <InspectorFloatingMenu
+      v-if="addAnchor"
+      :anchor="addAnchor"
+      :width="236"
+      :label="t('studio.properties.appearance.add')"
+      @close="addAnchor = null"
+    >
+      <template
+        v-for="group in menuGroups"
+        :key="group.id"
+      >
+        <p :class="cn(inspectorLabelClass, 'px-xxx-sm pt-xxx-sm pb-x-tiny')">
+          {{ t(`studio.properties.appearance.groups.${group.id}`) }}
+        </p>
+        <button
+          v-for="item in group.items"
+          :key="item.type"
+          type="button"
+          :class="
+            cn(
+              inspectorMenuItemClass(),
+              'gap-xxx-sm justify-between',
+              (item.added || item.needsSource) && 'text-on-surface-dim cursor-not-allowed hover:bg-transparent',
+              item.needsSource && 'py-tiny h-auto',
+            )
+          "
+          :disabled="item.added || item.needsSource"
+          @click="add(item.type)"
+        >
+          <span>{{ t(`studio.properties.appearance.types.${item.type}`) }}</span>
+          <span
+            v-if="item.added"
+            :class="inspectorLabelClass"
+            >{{ t('studio.properties.appearance.added') }}</span
+          >
+          <span
+            v-else-if="item.needsSource"
+            class="text-body-x-sm text-right"
+            >{{ t('studio.properties.appearance.maskNeedsImage') }}</span
+          >
+        </button>
+      </template>
+    </InspectorFloatingMenu>
+
+    <InspectorFloatingMenu
+      v-if="rowMenu"
+      :anchor="rowMenu.anchor"
+      :width="200"
+      :label="t('studio.properties.appearance.effects')"
+      @close="rowMenu = null"
+    >
+      <button
+        type="button"
+        :class="inspectorMenuItemClass()"
+        @click="reset"
+      >
+        {{ t('studio.properties.appearance.reset') }}
+      </button>
+      <button
+        type="button"
+        :class="inspectorMenuItemClass()"
+        @click="remove"
+      >
+        {{ t('studio.properties.appearance.remove') }}
+      </button>
+    </InspectorFloatingMenu>
 
     <InspectorFloatingMenu
       v-if="blendAnchor"
