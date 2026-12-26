@@ -579,8 +579,8 @@
         "unknown": "brak danych"
       },
       "status": {
-        "current": "Aktualny, zgodny z core.",
-        "due": "Starsza niż core. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
+        "current": "Aktualny, zgodny z modułem głównym.",
+        "due": "Starsza niż w module głównym. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
         "unknown": "Starsze oprogramowanie nie podaje builda ani zgodności. Zaktualizuj zestaw."
       },
       "tab": {
