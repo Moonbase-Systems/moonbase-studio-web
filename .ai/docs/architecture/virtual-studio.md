@@ -27,7 +27,7 @@ There are two layouts, "Na żywo" (`live`: monitors, desk, small plan) and "Ukł
 `studio-plan-model.ts` turns the document into items to draw, `studio-geometry.ts` holds all floor maths, and `infrastructure/three/` draws. `studio-plan-renderer.ts` is the only owner of the WebGL context.
 
 - **It draws on demand.** No animation loop and no damping, so there is nothing to slow down for `prefers-reduced-motion`.
-- **Look.** Solids in the surface colour with thin edges, no lights, no shadows. Labels are HTML (`CSS2DRenderer`).
+- **Look.** Solids in the surface colour with thin edges, no lights, no shadows. Labels are HTML (`CSS2DRenderer`). Labels that would cover each other step up or hide (`application/studio-plan-labels.ts`); the hovered and the selected item keep theirs, then cameras, people, microphones.
 - **Three.js is pinned** to an exact version (`0.187.0`). Only `infrastructure/three/` may import it (`three-import-boundary.spec.ts`).
 - **Angles.** 0° looks toward +x, 90° toward +z. In Three.js the sign is opposite: `yawFromRotationDeg`.
 - **A drag is one undo step.** Escape, a cancelled pointer or lost capture puts the old value back.
@@ -113,4 +113,4 @@ An older Bridge gets a text in place of the picture.
 - **The cost of the scene preview on Windows is not measured.** Bridge has a switch, `--no-scene-preview`, if it slows Program down.
 - **Decimal comma** in the number fields of the plan: see the traps in the [project map](../README.md#traps).
 
-`/dev/studio-plan?director=demo&log=demo` shows the view without Bridge. `director=failed`, `none`, `missing` and `empty` show those states, `&paused=1` the pause.
+`/dev/studio-plan?director=demo&log=demo` shows the view without Bridge. `director=failed`, `none`, `missing` and `empty` show those states, `&paused=1` the pause, `&decision=none` a director that has not decided yet. A failed plugin or a broken folder shows a sentence by the code of Bridge, with its log text under "Details" (`DirectorPluginProblem.vue`).
