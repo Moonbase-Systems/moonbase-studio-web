@@ -11,10 +11,14 @@ import {
   deckSceneTitle,
 } from './director-deck-text';
 import { planCaptionClass, planLabelClass } from './studio-plan-classes';
-import StudioDirectorSegments from './StudioDirectorSegments.vue';
 
-const props = defineProps<{ bar: DirectorBarView; deck: DirectorDeckView; picking: string | null }>();
-const emit = defineEmits<{ cut: [sceneId: string] }>();
+const props = defineProps<{
+  bar: DirectorBarView;
+  deck: DirectorDeckView;
+  picking: string | null;
+  cancelling: boolean;
+}>();
+const emit = defineEmits<{ cut: [sceneId: string]; cancel: [id: string] }>();
 
 const { t, locale } = useI18n();
 
@@ -24,9 +28,12 @@ const cut = () => {
     emit('cut', props.deck.next.sceneId);
   }
 };
-const lockSeconds = computed(() =>
-  props.deck.lock ? deckCountdownText(locale.value, props.deck.lock.remainingMs) : '',
-);
+const cancelEnabled = computed(() => props.deck.canCancel && !props.cancelling);
+const cancel = () => {
+  if (cancelEnabled.value && props.deck.next) {
+    emit('cancel', props.deck.next.id);
+  }
+};
 </script>
 
 <template>
@@ -46,10 +53,7 @@ const lockSeconds = computed(() =>
         >
           {{ deckProgramCaption(t, bar) }}
         </span>
-        <p
-          class="text-body-sm text-on-surface line-clamp-2"
-          :title="deckReasonLine(t, locale, bar)"
-        >
+        <p class="text-body-sm text-on-surface break-words">
           {{ deckReasonLine(t, locale, bar) }}
         </p>
       </div>
@@ -63,27 +67,39 @@ const lockSeconds = computed(() =>
           {{ deck.next?.name ?? '—' }}
         </span>
         <p :class="planCaptionClass">{{ deckNoteText(t, locale, deck) }}</p>
-        <button
-          type="button"
-          :class="[deckActionClass(cutEnabled), 'mt-tiny min-w-0 max-w-full self-start']"
-          :aria-disabled="!cutEnabled"
-          :title="deckCutLabel(t, deck)"
-          :aria-label="deckCutLabel(t, deck)"
-          data-director-cut
-          @click="cut"
-        >
-          <svg
-            aria-hidden="true"
-            width="14"
-            height="12"
-            viewBox="0 0 14 12"
-            class="flex-none"
-            fill="currentColor"
+        <div class="gap-xxx-sm mt-tiny flex min-w-0 flex-wrap">
+          <button
+            type="button"
+            :class="[deckActionClass(cutEnabled), 'min-w-0 max-w-full']"
+            :aria-disabled="!cutEnabled"
+            :title="deckCutLabel(t, deck)"
+            :aria-label="deckCutLabel(t, deck)"
+            data-director-cut
+            @click="cut"
           >
-            <path d="M1 1l6 5-6 5zM7 1l6 5-6 5z" />
-          </svg>
-          <span class="truncate">{{ deckCutLabel(t, deck) }}</span>
-        </button>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="12"
+              viewBox="0 0 14 12"
+              class="flex-none"
+              fill="currentColor"
+            >
+              <path d="M1 1l6 5-6 5zM7 1l6 5-6 5z" />
+            </svg>
+            <span class="truncate">{{ deckCutLabel(t, deck) }}</span>
+          </button>
+          <button
+            type="button"
+            :class="deckActionClass(cancelEnabled)"
+            :aria-disabled="!cancelEnabled"
+            :title="t('studio.director.deck.cancelNextTitle')"
+            data-director-cancel-next
+            @click="cancel"
+          >
+            {{ t('studio.director.deck.cancelNext') }}
+          </button>
+        </div>
       </div>
 
       <div class="gap-tiny flex min-w-0 flex-col">
@@ -95,23 +111,6 @@ const lockSeconds = computed(() =>
             class="text-body-sm [@container(min-width:110rem)]:text-title text-on-surface-dim"
           >
             {{ t('studio.director.deck.secondsUnit') }}
-          </span>
-        </span>
-        <span
-          v-if="deck.lock"
-          class="gap-xxx-sm [@container(min-width:110rem)]:gap-x-sm flex flex-col [@container(min-width:110rem)]:flex-row [@container(min-width:110rem)]:items-center"
-        >
-          <StudioDirectorSegments
-            class="w-full [@container(min-width:110rem)]:w-[16rem] [@container(min-width:110rem)]:flex-none"
-            :lit="deck.lock.lit"
-            :tone="deck.lock.lit === 10 ? 'dim' : 'warning'"
-          />
-          <span :class="planLabelClass">
-            {{
-              deck.lock.remainingMs > 0
-                ? t('studio.director.deck.lock.held', { seconds: lockSeconds })
-                : t('studio.director.deck.lock.free')
-            }}
           </span>
         </span>
       </div>

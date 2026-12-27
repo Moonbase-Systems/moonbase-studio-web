@@ -4,12 +4,12 @@ Start here. This page says what lives where, how data moves, how to run and ship
 
 ## The parts of Moonbase
 
-| Part                         | Repository            | Job                                                                                                                                                       |
-| ---------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Studio** (this repository) | `moonbase-studio-web` | Web editor of the project document: scenes, layers, sound, room plan. Works without Bridge.                                                               |
-| **Bridge**                   | `moonbase-bridge`     | Rust program on the operator's computer. Draws Program, mixes sound, streams over RTMP, records, runs the automatic director. Studio talks to it on `ws`. |
-| **Core**                     | `moonbase-core`       | Shared Nuxt layer: Orbit components (`Base*`), tokens, two themes. Not a media engine.                                                                    |
-| **Commander**                | `moonbase-commander`  | Hardware controller. Studio talks to it over a USB cable (Web Serial), in `layers/commander/`.                                                            |
+| Part                         | Repository            | Job                                                                                                                                                                             |
+| ---------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Studio** (this repository) | `moonbase-studio-web` | Web editor of the project document: scenes, layers, sound, room plan. Works without Bridge.                                                                                     |
+| **Bridge**                   | `moonbase-bridge`     | Rust program on the operator's computer. Draws Program, mixes sound, streams over RTMP, records, runs the director plugin (the automatic director). Studio talks to it on `ws`. |
+| **Core**                     | `moonbase-core`       | Shared Nuxt layer: Orbit components (`Base*`), tokens, two themes. Not a media engine.                                                                                          |
+| **Commander**                | `moonbase-commander`  | Hardware controller. Studio talks to it over a USB cable (Web Serial), in `layers/commander/`.                                                                                  |
 
 Rule of the split (ADR-010): **Studio edits, Bridge executes.** The document holds what was authored. Connection state, device sessions, the director's mode and scores never enter it.
 
@@ -95,7 +95,7 @@ Paths are relative to `layers/studio/app/`.
 | Web page layers                  | `SceneBrowserFrames.vue`, `cards/InspectorCardBrowser.vue`                      |                                                               | `bridge-browser-source`                                                                                  | [browser-layer](./architecture/browser-layer.md)                                                                                  |
 | Scene transitions                | `scenes-sidebar/SceneContextMenu.vue`                                           |                                                               | `scene-transition-choices`, `commands/transition-commands`; `infrastructure/pixi/transition-playback.ts` | [settings](./ustawienia-dostepnosc.md) section 8                                                                                  |
 | Studio view: 3D plan             | `studio-plan/`                                                                  | `useStoredChoice`                                             | `models/studio.domain`, `studio-geometry`, `studio-plan-*`; `infrastructure/three/`                      | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
-| Director desk, options, packages | `StudioDirector*.vue`, `StudioPlanDirectorTab.vue`, `StudioPlanPackagesTab.vue` | `useDirector`, `useDirectorDeck`, `useDirectorLog`            | `director-bar-view`, `director-deck-view`, `director-settings-view`, `director-modules-view`             | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
+| Director desk, options, packages | `StudioDirector*.vue`, `StudioPlanDirectorTab.vue`, `StudioPlanPackagesTab.vue` | `useDirector`, `useDirectorDeck`, `useDirectorLog`            | `director-bar-view`, `director-deck-view`, `director-plugins-view`, `director-plugin-values`             | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
 | Program and Next monitors        | `StudioMonitors.vue`, `ProgramMonitor.vue`                                      | `useScenePreview`, `useMonitorPlaying`                        | `studio-monitors-view`, `scene-preview-schedule`                                                         | [virtual-studio](./architecture/virtual-studio.md)                                                                                |
 | Shortcuts                        | `StudioSceneShortcuts.vue`, `StudioGlobalHotkeys.vue`                           | `shortcut.store`, `useDocumentShortcuts`, `useSceneShortcuts` | `shortcut-bindings`, `shortcut-match`, `global-hotkeys-view`                                             | [virtual-studio](./architecture/virtual-studio.md#two-kinds-of-scene-shortcuts), [settings](./ustawienia-dostepnosc.md) section 9 |
 | Bridge download and update       | `StudioBridgeDownloadLink.vue`                                                  | `useBridgeRelease`                                            | `bridge-download`, `bridge-version`; `layers/studio/server/`                                             | [decisions](./architecture/decisions.md) ADR-014                                                                                  |
@@ -118,23 +118,24 @@ Paths are relative to `layers/studio/app/`.
 
 Node 22 and pnpm. `moonbase-core` must stand next to this repository (`../moonbase-core`), or set `CORE_LAYER_PATH`. Copy `.env.example` to `.env`.
 
-| Command                     | What it does                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                  | Studio on `http://localhost:3000`                                                                            |
-| `pnpm test`                 | Vitest, no browser. WebGL, devices and real playback are not covered: check them by hand                     |
-| `pnpm typecheck`            | Also runs before each push (Husky)                                                                           |
-| `pnpm lint`                 | ESLint, Stylelint, Prettier                                                                                  |
-| `pnpm build`, `pnpm start`  | Production build and server                                                                                  |
-| `pnpm bridge:types`         | Generates `models/bridge/` from `../moonbase-bridge`. With `--check` it only checks the committed files (CI) |
-| `pnpm bridge:fixtures`      | Writes sample projects into the Bridge repository. Only after a change of the document format                |
-| `pnpm bridge:audio-goldens` | Golden files of the browser's audio effects for the Bridge tests                                             |
-| `pnpm effects:check`        | Draws the element effects with the real filters and compares pixels with the spec (`--verbose` per case)     |
+| Command                          | What it does                                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                       | Studio on `http://localhost:3000`                                                                                                                                        |
+| `pnpm test`                      | Vitest, no browser. WebGL, devices and real playback are not covered: check them by hand                                                                                 |
+| `pnpm typecheck`                 | Also runs before each push (Husky)                                                                                                                                       |
+| `pnpm lint`                      | ESLint, Stylelint, Prettier                                                                                                                                              |
+| `pnpm build`, `pnpm start`       | Production build and server                                                                                                                                              |
+| `pnpm bridge:types`              | Generates `models/bridge/` from `../moonbase-bridge`. With `--check` it only checks the committed files (CI). `BRIDGE_REPO_PATH` points it at another checkout of Bridge |
+| `pnpm bridge:fixtures`           | Writes sample projects into the Bridge repository. Only after a change of the document format                                                                            |
+| `pnpm bridge:audio-goldens`      | Golden files of the browser's audio effects for the Bridge tests                                                                                                         |
+| `pnpm effects:check`             | Draws the element effects with the real filters and compares pixels with the spec (`--verbose` per case)                                                                 |
+| `pnpm simulation:project <pack>` | Writes `projekt-studio.moonbase` for a simulation pack (`symulacja.json`), to import in Studio and play with Bridge `--simulate-studio`                                  |
 
 `docker-helper.sh dev|prod --up` runs the same in Docker.
 
 To try Bridge features, start Bridge on the same computer (default `http://127.0.0.1:9473`, `PUBLIC_BRIDGE_URL`). Bridge accepts a page only from the origins it knows; its README describes `--origin`.
 
-**Contract version.** The types here are contract **1.24** (`BRIDGE_CONTRACT`). 1.24 adds the versions of the web page engine and `director.modules.choose`, used only when the package carries `versions`. 1.22 adds `screen.pick` for Linux, used only when Bridge advertises `screen_pick`. From 1.21 the Commander layer uses `mixer.set` and `GET /sources/{id}.jpg`, each only when Bridge advertises its feature. A higher minor version is compatible.
+**Contract version.** The types here are contract **1.27** (`BRIDGE_CONTRACT`). 1.27 adds director plugins (flag `director_plugins`), 1.26 the element effects (`capabilities.effects`). 1.24 adds the versions of the web page engine and `director.modules.choose`, used only when the package carries `versions`. 1.22 adds `screen.pick` for Linux, used only when Bridge advertises `screen_pick`. From 1.21 the Commander layer uses `mixer.set` and `GET /sources/{id}.jpg`, each only when Bridge advertises its feature. A higher minor version is compatible.
 
 ## Deployment
 
@@ -146,7 +147,7 @@ A push to `main` deploys **https://app.moonbasestudio.pl**. `ci.yaml` runs lint,
 
 ## Traps
 
-- **Format 5 does not open in an older Studio.** Everything on `localhost:3000` shares one IndexedDB, so a Studio from an old branch meets projects it cannot read. Export first or use another browser profile.
+- **Format 6 does not open in an older Studio.** Everything on `localhost:3000` shares one IndexedDB, so a Studio from an old branch meets projects it cannot read. Export first or use another browser profile.
 - **The stream key is in the saved project, not in an export.** Export goes through `serializeExportedProjectFile`, which empties the key, and Studio asks for it after an import. Use that function for every file that leaves the browser. Packages exported before this change still hold the key.
 - **The editor columns stay mounted in the Studio view** (`v-show`): the local recording draws the Pixi canvas. Do not turn that into `v-if`. The Studio view is `v-if`, so leaving it frees its WebGL context.
 - **An MJPEG `<img>` keeps its connection** until `src` is removed. Remove it before unmount, as `StudioMonitors.vue` does.

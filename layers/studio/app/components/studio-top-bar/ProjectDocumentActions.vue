@@ -35,6 +35,10 @@ const nameInputRef = ref<HTMLInputElement | null>(null);
 const menuRootRef = ref<HTMLElement | null>(null);
 const importInputRef = ref<HTMLInputElement | null>(null);
 
+/** "Saved" is one word and stays in the bar; anything longer is a notice under it. */
+const savedWord = computed(() => (statusMessage.value === t('studio.document.saved') ? statusMessage.value : null));
+const notice = computed(() => (savedWord.value ? null : statusMessage.value));
+
 const menuProjects = computed(() => {
   const current = store.project;
   if (!current) {
@@ -207,148 +211,176 @@ const menuItemClass =
 </script>
 
 <template>
-  <div class="gap-xx-lg flex h-full min-w-0 flex-1 items-center">
-    <div
-      v-if="store.project"
-      ref="menuRootRef"
-      class="relative min-w-0 max-w-[22.4rem]"
-    >
-      <input
-        v-if="renaming"
-        ref="nameInputRef"
-        v-model="nameDraft"
-        type="text"
-        maxlength="128"
-        class="text-body-sm text-on-surface border-on-surface-dim px-xxx-sm focus:border-accent h-row w-full min-w-0 border bg-transparent font-sans outline-none"
-        :aria-label="t('studio.document.renameProject')"
-        :aria-invalid="nameError ? true : undefined"
-        @keydown="onRenameKeydown"
-        @blur="commitRename"
-      />
-      <button
-        v-else
-        type="button"
-        class="text-body-sm text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface gap-xxx-sm h-row flex max-w-full items-center text-left font-sans outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-        data-project-menu-trigger
-        :aria-expanded="menuOpen"
-        aria-haspopup="menu"
-        :aria-label="t('studio.document.menu')"
-        @click="toggleMenu"
-      >
-        <span
-          v-if="store.isDirty"
-          class="bg-accent size-xxx-sm shrink-0 rounded-full"
-          aria-hidden="true"
-        />
-        <span class="min-w-0 truncate">{{ store.project.name }}</span>
-        <IconChevronRight
-          v-if="!menuOpen"
-          class="text-on-surface-dim size-4 shrink-0"
-        />
-        <IconChevronDown
-          v-else
-          class="text-on-surface-dim size-4 shrink-0"
-        />
-      </button>
+  <div class="gap-x-md 2xl:gap-x-xx-lg min-h-bar flex min-w-0 flex-1 flex-wrap items-center">
+    <!-- What does not fit one row (a recording and a paused automatic at 1280 px) goes to a second one, not off screen. -->
+    <!-- One group that never gets narrower than its parts, so the right side wraps before they are lost. -->
+    <div class="gap-x-md 2xl:gap-x-xx-lg flex flex-1 items-center">
       <div
-        v-if="menuOpen"
-        class="border-line bg-surface-container p-tiny mt-tiny absolute left-0 top-full z-40 w-[28rem] border"
-        role="menu"
+        v-if="store.project"
+        ref="menuRootRef"
+        class="relative w-[12rem] min-w-[12rem] max-w-fit grow"
       >
-        <span class="text-label text-on-surface-dim px-xxx-sm py-tiny block font-mono uppercase">
-          {{ t('studio.document.projects') }}
-        </span>
-        <p
-          v-if="menuProjects.length === 0"
-          class="text-body-sm text-on-surface-dim px-xxx-sm h-row flex items-center font-sans"
-        >
-          {{ t('studio.document.emptyCatalog') }}
-        </p>
+        <input
+          v-if="renaming"
+          ref="nameInputRef"
+          v-model="nameDraft"
+          type="text"
+          maxlength="128"
+          class="text-body-sm text-on-surface border-on-surface-dim px-xxx-sm focus:border-accent h-row w-full min-w-0 border bg-transparent font-sans outline-none"
+          :aria-label="t('studio.document.renameProject')"
+          :aria-invalid="nameError ? true : undefined"
+          @keydown="onRenameKeydown"
+          @blur="commitRename"
+        />
         <button
-          v-for="project in menuProjects"
-          :key="project.id"
+          v-else
           type="button"
-          role="menuitem"
-          :class="[menuItemClass, project.id === store.project?.id ? 'text-accent' : 'text-on-surface']"
-          @click="chooseProject(project.id)"
+          class="text-body-sm text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface gap-xxx-sm h-row flex max-w-[min(100%,22.4rem)] items-center text-left font-sans outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          data-project-menu-trigger
+          :title="store.project.name"
+          :aria-expanded="menuOpen"
+          aria-haspopup="menu"
+          :aria-label="t('studio.document.menu')"
+          @click="toggleMenu"
         >
-          {{ project.name }}
+          <span
+            v-if="store.isDirty"
+            class="bg-accent size-xxx-sm shrink-0 rounded-full"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 truncate">{{ store.project.name }}</span>
+          <IconChevronRight
+            v-if="!menuOpen"
+            class="text-on-surface-dim size-4 shrink-0"
+          />
+          <IconChevronDown
+            v-else
+            class="text-on-surface-dim size-4 shrink-0"
+          />
         </button>
-        <div class="border-line mt-tiny pt-tiny flex flex-col border-t">
+        <div
+          v-if="menuOpen"
+          class="border-line bg-surface-container p-tiny mt-tiny absolute left-0 top-full z-40 w-[28rem] border"
+          role="menu"
+        >
+          <span class="text-label text-on-surface-dim px-xxx-sm py-tiny block font-mono uppercase">
+            {{ t('studio.document.projects') }}
+          </span>
+          <p
+            v-if="menuProjects.length === 0"
+            class="text-body-sm text-on-surface-dim px-xxx-sm h-row flex items-center font-sans"
+          >
+            {{ t('studio.document.emptyCatalog') }}
+          </p>
           <button
+            v-for="project in menuProjects"
+            :key="project.id"
             type="button"
             role="menuitem"
-            :class="[menuItemClass, 'text-on-surface']"
-            :disabled="!store.project"
-            @click="onSave"
+            :class="[menuItemClass, project.id === store.project?.id ? 'text-accent' : 'text-on-surface']"
+            @click="chooseProject(project.id)"
           >
-            {{ t('studio.document.save') }}
+            {{ project.name }}
           </button>
+          <div class="border-line mt-tiny pt-tiny flex flex-col border-t">
+            <button
+              type="button"
+              role="menuitem"
+              :class="[menuItemClass, 'text-on-surface']"
+              :disabled="!store.project"
+              @click="onSave"
+            >
+              {{ t('studio.document.save') }}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              :class="[menuItemClass, 'text-on-surface']"
+              :disabled="!store.project"
+              @click="onSaveAs"
+            >
+              {{ t('studio.document.saveAs') }}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              :class="[menuItemClass, 'text-on-surface']"
+              :disabled="!store.project"
+              @click="onExport"
+            >
+              {{ t('studio.document.exportFile') }}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              :class="[menuItemClass, 'text-on-surface']"
+              @click="onImport"
+            >
+              {{ t('studio.document.importFile') }}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              :class="[menuItemClass, 'text-on-surface']"
+              @click="onOptions"
+            >
+              {{ t('studio.document.options') }}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              :class="[menuItemClass, 'text-on-surface']"
+              @click="startRename"
+            >
+              {{ t('studio.document.rename') }}
+            </button>
+          </div>
+        </div>
+        <p
+          v-if="nameError"
+          class="text-body-x-sm text-error mt-x-tiny truncate"
+        >
+          {{ nameError }}
+        </p>
+        <!-- A notice is a sentence: under the bar it is read whole, however narrow the window is. -->
+        <div
+          v-if="notice && !menuOpen"
+          class="border-line bg-surface-container px-x-sm py-xxx-sm gap-x-sm absolute left-0 top-full z-30 mt-3 flex w-[36rem] items-start border"
+          data-document-notice
+        >
+          <p
+            class="text-body-sm text-on-surface min-w-0 flex-1 font-sans"
+            role="status"
+          >
+            {{ notice }}
+          </p>
           <button
             type="button"
-            role="menuitem"
-            :class="[menuItemClass, 'text-on-surface']"
-            :disabled="!store.project"
-            @click="onSaveAs"
+            class="text-on-surface-dim hover:text-on-surface focus-visible:ring-accent size-control inline-flex shrink-0 items-center justify-center outline-none focus-visible:ring-2"
+            :aria-label="t('studio.document.closeNotice')"
+            @click="statusMessage = null"
           >
-            {{ t('studio.document.saveAs') }}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            :class="[menuItemClass, 'text-on-surface']"
-            :disabled="!store.project"
-            @click="onExport"
-          >
-            {{ t('studio.document.exportFile') }}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            :class="[menuItemClass, 'text-on-surface']"
-            @click="onImport"
-          >
-            {{ t('studio.document.importFile') }}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            :class="[menuItemClass, 'text-on-surface']"
-            @click="onOptions"
-          >
-            {{ t('studio.document.options') }}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            :class="[menuItemClass, 'text-on-surface']"
-            @click="startRename"
-          >
-            {{ t('studio.document.rename') }}
+            <Icon
+              name="mdi:close"
+              class="size-md"
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>
-      <p
-        v-if="nameError"
-        class="text-body-x-sm text-error mt-x-tiny truncate"
+
+      <slot name="leading" />
+
+      <span
+        v-if="savedWord"
+        class="text-label text-on-surface-dim truncate font-mono uppercase"
+        role="status"
       >
-        {{ nameError }}
-      </p>
+        {{ savedWord }}
+      </span>
     </div>
 
-    <slot name="leading" />
-
-    <span
-      v-if="statusMessage"
-      class="text-label text-on-surface-dim truncate font-mono uppercase"
-      role="status"
-    >
-      {{ statusMessage }}
-    </span>
-
-    <div class="min-w-0 flex-1" />
-
-    <div class="gap-md flex h-full shrink-0 items-center">
+    <div class="gap-md min-h-bar ml-auto flex max-w-full flex-wrap items-center justify-end">
       <slot name="trailing" />
     </div>
 

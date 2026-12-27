@@ -99,7 +99,7 @@ function cameraNote(camera: NonNullable<typeof studio.value>['cameras'][number])
         :aria-pressed="isSelected('camera', camera.id)"
         @click="select({ kind: 'camera', id: camera.id })"
       >
-        <span class="truncate">{{ camera.name }}</span>
+        <span class="max-w-[60%] shrink-0 truncate">{{ camera.name }}</span>
         <span
           v-if="!sourceExists(camera.sourceId)"
           class="text-warning text-label shrink-0 font-mono uppercase"
@@ -108,7 +108,8 @@ function cameraNote(camera: NonNullable<typeof studio.value>['cameras'][number])
         </span>
         <span
           v-else
-          class="text-on-surface-dim text-label shrink-0 truncate font-mono uppercase"
+          class="text-on-surface-dim text-label min-w-0 truncate font-mono uppercase"
+          :title="cameraNote(camera)"
         >
           {{ cameraNote(camera) }}
         </span>

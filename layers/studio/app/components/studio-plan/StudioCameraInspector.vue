@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { occludedCameraIds } from '../../application/director-bar-view';
+import { cameraSignals } from '../../application/director-bar-view';
+import { findPlugin } from '../../application/director-plugins-view';
 import {
   cameraSourceChoices,
   cameraTargetSummary,
@@ -20,12 +21,21 @@ import StudioPlanTextField from './StudioPlanTextField.vue';
 
 const props = defineProps<{ cameraId: string }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useStudioSessionStore();
-const { availability, state } = useDirector();
+const { availability, state, plugins } = useDirector();
 
-/** The director sees the lens of this camera covered (only in Auto, from the signal `occluded`). */
-const covered = computed(() => availability.value === 'ready' && occludedCameraIds(state.value).has(props.cameraId));
+/** What the director reports about this camera now. */
+const signalText = computed(() => {
+  if (availability.value !== 'ready') {
+    return '';
+  }
+  const plugin = findPlugin(plugins.value, store.project?.settings.director?.plugin ?? null);
+  return cameraSignals(state.value, plugin, props.cameraId, locale.value)
+    .filter((signal) => signal.worded)
+    .map((signal) => signal.label)
+    .join(' · ');
+});
 
 /** Stand-ins: the select needs a non-empty value for "automatic". */
 const AUTO = '__auto__';
@@ -91,11 +101,11 @@ function setZ(value: number) {
   <template v-if="camera">
     <StudioCameraPreview :source-id="camera.sourceId" />
     <p
-      v-if="covered"
+      v-if="signalText"
       role="status"
-      class="text-body-sm text-warning"
+      class="text-body-sm text-on-surface-dim"
     >
-      {{ t('studio.plan.cameraCovered') }}
+      {{ t('studio.plan.cameraSignals', { signals: signalText }) }}
     </p>
     <BaseFrame
       :label="t('studio.plan.sections.sourceAndShot')"

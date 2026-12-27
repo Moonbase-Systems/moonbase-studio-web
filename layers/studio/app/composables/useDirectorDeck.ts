@@ -12,6 +12,7 @@ export function useDirectorDeck() {
   const director = useDirector();
   const bridge = useBridgeConnectionStore();
   const store = useStudioSessionStore();
+  const { locale } = useI18n();
   const now = ref(Date.now());
 
   const onAir = computed(() => {
@@ -31,7 +32,9 @@ export function useDirectorDeck() {
     return directorBarView({
       availability: director.availability.value,
       state: director.state.value,
+      plugins: director.plugins.value,
       project,
+      locale: locale.value,
       programSceneId: director.programSceneId.value,
       onAir: onAir.value,
       nowMs: now.value,
@@ -46,7 +49,6 @@ export function useDirectorDeck() {
     return directorDeckView({
       bar: bar.value,
       project,
-      decision: director.state.value?.decision ?? null,
       nowMs: now.value,
       keepsAuto: director.keepsAuto.value,
       canPick: director.canPick.value,

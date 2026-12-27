@@ -12,6 +12,7 @@ import {
   audioLevels,
   bridgeHello,
   devicesChanged,
+  directorPluginsState,
   directorState,
   hotkeysState,
   monitorState,
@@ -117,6 +118,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -154,6 +156,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -174,6 +177,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -241,6 +245,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     };
@@ -280,6 +285,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     };
@@ -358,6 +364,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -390,6 +397,56 @@ describe('useBridgeConnectionStore', () => {
     });
   });
 
+  describe('director plugins', () => {
+    const connected = (features: string[]) =>
+      ({
+        status: 'connected',
+        hello: { ...bridgeHello.payload, capabilities: { ...bridgeHello.payload.capabilities, features } },
+        session: sessionState.payload,
+        rtmp: null,
+        devices: [],
+        stats: [],
+        sourceErrors: {},
+        monitor: null,
+        recording: null,
+        benchmark: null,
+        media: null,
+        modules: null,
+        plugins: directorPluginsState.payload,
+        hotkeys: null,
+        windows: null,
+      }) as unknown as BridgeConnectionState;
+
+    it('keeps the plugin list behind its feature and forgets it when the connection goes', () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(connected(['director']));
+      expect(store.hasDirectorPlugins).toBe(false);
+      emit(connected(['director', 'director_plugins']));
+      expect(store.hasDirectorPlugins).toBe(true);
+      expect(store.directorPlugins).toEqual(directorPluginsState.payload);
+      emit({ status: 'offline', attempt: 1 });
+      expect(store.directorPlugins).toBeNull();
+    });
+
+    it('sends the four commands', async () => {
+      const store = useBridgeConnectionStore();
+      const { client, emit } = fakeClient();
+      store.connect(client);
+      emit(connected(['director_plugins']));
+      const send = vi.mocked(client.send);
+      await store.rescanDirectorPlugins();
+      expect(send).toHaveBeenLastCalledWith('director.plugins.rescan', {});
+      await store.restartDirectorPlugin();
+      expect(send).toHaveBeenLastCalledWith('director.plugins.restart', {});
+      await store.openDirectorFolder();
+      expect(send).toHaveBeenLastCalledWith('director.plugins.openFolder', {});
+      await store.cancelDirectorNext('n-17');
+      expect(send).toHaveBeenLastCalledWith('director.cancelNext', { id: 'n-17' });
+    });
+  });
+
   describe('director packages', () => {
     const withModules = (features: string[], modules: unknown) =>
       ({
@@ -405,6 +462,7 @@ describe('useBridgeConnectionStore', () => {
         benchmark: null,
         media: null,
         modules,
+        plugins: null,
         hotkeys: null,
         windows: null,
       }) as BridgeConnectionState;
@@ -416,13 +474,13 @@ describe('useBridgeConnectionStore', () => {
       emit(withModules([], null));
       expect(store.hasDirectorModules).toBe(false);
       expect(store.directorModules).toBeNull();
-      const list = [{ id: 'face', version: '1.0.0', state: 'missing', sizeBytes: 1, signals: [] }];
+      const list = [{ id: 'browser', version: '1.0.0', state: 'missing', sizeBytes: 1, signals: [] }];
       emit(withModules(['director_modules'], list));
       expect(store.hasDirectorModules).toBe(true);
       expect(store.directorModules).toEqual(list);
       const send = vi.mocked(client.send);
-      await store.installDirectorModule('face');
-      expect(send).toHaveBeenLastCalledWith('director.modules.install', { id: 'face' });
+      await store.installDirectorModule('browser');
+      expect(send).toHaveBeenLastCalledWith('director.modules.install', { id: 'browser' });
       await store.chooseDirectorModule('browser', '158.0.7');
       expect(send).toHaveBeenLastCalledWith('director.modules.choose', { id: 'browser', version: '158.0.7' });
       await store.chooseDirectorModule('browser', null);
@@ -463,6 +521,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -517,6 +576,7 @@ describe('useBridgeConnectionStore', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });

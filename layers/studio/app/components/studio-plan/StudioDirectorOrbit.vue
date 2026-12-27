@@ -23,7 +23,7 @@ const pick = (satellite: DeckSatellite) => {
 
 <template>
   <div class="border-line pl-md flex flex-col border-l border-dashed">
-    <span :class="[planLabelClass, 'flex h-[2rem] items-center']">{{ t('studio.director.deck.orbit.title') }}</span>
+    <span :class="[planLabelClass, 'flex min-h-[2rem] items-center']">{{ t('studio.director.deck.orbit.title') }}</span>
     <p
       v-if="satellites.length === 0"
       :class="planCaptionClass"
@@ -71,17 +71,20 @@ const pick = (satellite: DeckSatellite) => {
           >
             {{ keys.label(true, satellite.key) }}
           </span>
-          <span
-            class="flex-1 truncate"
-            :class="satellite.onProgram ? 'text-warning' : 'text-on-surface-dim'"
-          >
-            {{ satellite.name }}
-          </span>
-          <span
-            v-if="satellite.onProgram"
-            :class="cn(planLabelClass, 'text-warning')"
-          >
-            {{ t('studio.director.program.onProgram') }}
+          <!-- "On Program" stands under the name, so it never takes the name's place in a narrow orbit. -->
+          <span class="flex min-w-0 flex-1 flex-col items-start">
+            <span
+              class="max-w-full truncate"
+              :class="satellite.onProgram ? 'text-warning' : 'text-on-surface-dim'"
+            >
+              {{ satellite.name }}
+            </span>
+            <span
+              v-if="satellite.onProgram"
+              :class="cn(planLabelClass, 'text-warning whitespace-nowrap')"
+            >
+              {{ t('studio.director.program.onProgram') }}
+            </span>
           </span>
         </button>
       </li>

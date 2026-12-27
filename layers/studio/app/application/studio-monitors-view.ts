@@ -56,12 +56,12 @@ export const programMonitorView = (input: {
   };
 };
 
-/** The next scene as the director desk (part K2) computes it, in the words of the monitor. */
+/** The next scene as the director announced it, in the words of the monitor. */
 export type MonitorNext = {
   sceneId: string;
   name: string | null;
   shot: CameraShot | null;
-  wait: { kind: 'in'; ms: number } | { kind: 'short'; missing: number } | { kind: 'resume' };
+  wait: { kind: 'in'; ms: number } | { kind: 'announced' } | { kind: 'resume' } | { kind: 'manual' };
 };
 
 /**
@@ -100,28 +100,20 @@ export const nextPreviewSource = (input: {
 };
 
 /**
- * Turns the desk's "Next" (part K2) into the words of the "Next" monitor; the desk computes, this only maps.
- * A paused auto waits for resume, a scene past the threshold counts down the shot lock (`0` when Bridge
- * switches at once), any other scene lacks `gap` of score.
+ * Turns the desk's "Next" into the words of the "Next" monitor. An announcement with a time counts down, a paused
+ * auto waits for resume, in manual nothing comes by itself.
  */
-export const monitorNextOf = (
-  deck: Pick<DirectorDeckView, 'next' | 'note' | 'countdownMs' | 'gap'>,
-  project: Pick<Project, 'scenes' | 'studio'>,
-): MonitorNext | null => {
+export const monitorNextOf = (deck: Pick<DirectorDeckView, 'next' | 'note' | 'countdownMs'>): MonitorNext | null => {
   const next = deck.next;
   if (next === null) {
     return null;
   }
-  const name = next.name || (project.scenes.find((scene) => scene.id === next.sceneId)?.name ?? null);
-  const base = { sceneId: next.sceneId, name: name || null, shot: next.shot ?? sceneShot(project, next.sceneId) };
-  switch (deck.note) {
-    case 'pausedOutside':
-    case 'pausedReady':
-    case 'pausedShort':
-      return { ...base, wait: { kind: 'resume' } };
-    case 'ready':
-      return { ...base, wait: { kind: 'in', ms: Math.max(0, deck.countdownMs ?? 0) } };
-    default:
-      return { ...base, wait: { kind: 'short', missing: Math.max(0, deck.gap ?? 0) } };
+  const base = { sceneId: next.sceneId, name: next.name || null, shot: next.shot };
+  if (deck.note === 'manual') {
+    return { ...base, wait: { kind: 'manual' } };
   }
+  if (deck.note === 'paused') {
+    return { ...base, wait: { kind: 'resume' } };
+  }
+  return { ...base, wait: deck.countdownMs === null ? { kind: 'announced' } : { kind: 'in', ms: deck.countdownMs } };
 };

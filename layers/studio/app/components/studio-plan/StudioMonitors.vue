@@ -66,10 +66,10 @@ const program = computed<ProgramMonitorView | null>(() => {
 
 // Part K2 computes the next scene for the desk; the monitor only words it.
 const { deck } = useDirectorDeck();
-const next = computed<MonitorNext | null>(() => (store.project ? monitorNextOf(deck.value, store.project) : null));
+const next = computed<MonitorNext | null>(() => monitorNextOf(deck.value));
 const root = ref<HTMLElement | null>(null);
 const { playing } = useMonitorPlaying(root);
-useScenePreview(next, playing);
+const { told } = useScenePreview(next, playing);
 
 // No scene in the address: a new one would close the stream with every change of the next scene.
 const streamUrl = computed(() => {
@@ -96,7 +96,18 @@ const source = computed(() =>
 const nextImage = ref<HTMLImageElement | null>(null);
 const closeStream = () => nextImage.value?.removeAttribute('src');
 // Runs before the DOM changes: `nextImage` is still the element being removed.
-watch(() => (source.value.kind === 'stream' ? source.value.url : null), closeStream);
+// A new scene is a new element and a new connection: the old one still holds the picture of the scene before.
+const streamKey = computed(() => (source.value.kind === 'stream' ? `${source.value.url} ${told.value}` : null));
+// The first picture takes a moment (Bridge is told the scene, then draws it). Until it is there, and
+// while Bridge still draws another scene, the monitor shows the name.
+const loadedKey = ref<string | null>(null);
+const pictureShown = computed(
+  () => streamKey.value !== null && loadedKey.value === streamKey.value && told.value === next.value?.sceneId,
+);
+watch(streamKey, () => {
+  loadedKey.value = null;
+  closeStream();
+});
 onBeforeUnmount(closeStream);
 
 const aspect = computed(() => {
@@ -106,9 +117,6 @@ const aspect = computed(() => {
 
 const oneDecimal = computed(
   () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-);
-const twoDecimals = computed(
-  () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 );
 
 const secondsText = (seconds: number) =>
@@ -125,8 +133,10 @@ const waitText = (wait: MonitorNext['wait']) => {
   switch (wait.kind) {
     case 'in':
       return t('studio.plan.monitors.caption.switchIn', { seconds: oneDecimal.value.format(wait.ms / 1000) });
-    case 'short':
-      return t('studio.plan.monitors.caption.short', { missing: twoDecimals.value.format(wait.missing) });
+    case 'announced':
+      return t('studio.plan.monitors.caption.announced');
+    case 'manual':
+      return t('studio.plan.monitors.caption.manual');
     default:
       return t('studio.plan.monitors.caption.waitsForResume');
   }
@@ -157,9 +167,9 @@ const nextNote = computed(() => {
 });
 
 const nextStateWord = computed(() =>
-  t(source.value.kind === 'stream' ? 'studio.plan.monitors.state.preview' : 'studio.plan.monitors.state.noPicture'),
+  t(pictureShown.value ? 'studio.plan.monitors.state.preview' : 'studio.plan.monitors.state.noPicture'),
 );
-const nextStateClass = computed(() => (source.value.kind === 'stream' ? 'text-on-surface' : 'text-on-surface-dim'));
+const nextStateClass = computed(() => (pictureShown.value ? 'text-on-surface' : 'text-on-surface-dim'));
 
 const programStateWord = computed(() => {
   switch (program.value?.state) {
@@ -221,16 +231,8 @@ const programCaption = computed(() => {
         :state-class="nextStateClass"
         :active="false"
       >
-        <img
-          v-if="source.kind === 'stream'"
-          ref="nextImage"
-          :key="source.url"
-          :src="source.url"
-          alt=""
-          class="absolute inset-0 block size-full bg-black object-contain"
-        />
         <div
-          v-else
+          v-if="!pictureShown"
           class="gap-tiny flex size-full min-w-0 flex-col items-center justify-center text-center"
         >
           <span class="text-body-lg min-[1780px]:text-title text-on-surface-dim max-w-full truncate font-light">{{
@@ -243,6 +245,15 @@ const programCaption = computed(() => {
             {{ nextNote }}
           </span>
         </div>
+        <img
+          v-if="source.kind === 'stream'"
+          ref="nextImage"
+          :key="streamKey ?? ''"
+          :src="source.url"
+          alt=""
+          :class="['absolute inset-0 block size-full bg-black object-contain', pictureShown ? '' : 'opacity-0']"
+          @load="loadedKey = streamKey"
+        />
         <template #caption>{{ nextCaption }}</template>
       </StudioMonitorFrame>
       <StudioMonitorFrame

@@ -1,6 +1,7 @@
 import { effectScope, type Ref, shallowRef, watch } from 'vue';
 
 import { type DirectorLog, EMPTY_DIRECTOR_LOG, nextDirectorLog } from '../application/director-log';
+import { findPlugin } from '../application/director-plugins-view';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useDirector } from './useDirector';
 
@@ -19,15 +20,16 @@ export function useDirectorLog(): Readonly<Ref<DirectorLog>> {
     started = true;
     effectScope(true).run(() => {
       const store = useStudioSessionStore();
-      const { availability, state } = useDirector();
+      const { availability, state, plugins } = useDirector();
       watch(
         () => ({
           ready: availability.value === 'ready',
           decision: state.value?.decision ?? null,
           project: store.project ?? null,
+          plugin: findPlugin(plugins.value, store.project?.settings.director?.plugin ?? null),
         }),
-        ({ ready, decision, project }) => {
-          const next = nextDirectorLog(log.value, { ready, projectId: project?.id ?? null, decision, project });
+        ({ ready, decision, project, plugin }) => {
+          const next = nextDirectorLog(log.value, { ready, projectId: project?.id ?? null, decision, project, plugin });
           if (next !== log.value) {
             log.value = next;
           }

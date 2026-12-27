@@ -26,6 +26,9 @@ const {
   pauseSupported,
   pauseFailed,
   pause,
+  cancelling,
+  cancelFailed,
+  cancelNext,
 } = useDirectorDeck();
 
 const pauseHintId = useId();
@@ -51,6 +54,11 @@ const turnAuto = () => {
 const doPause = () => {
   if (pauseEnabled.value) {
     void pause();
+  }
+};
+const cancel = () => {
+  if (deck.value.canCancel && deck.value.next && !cancelling.value) {
+    void cancelNext(deck.value.next.id);
   }
 };
 const cut = () => {
@@ -183,6 +191,16 @@ const cut = () => {
       {{ deckCutLabel(t, deck) }}
     </button>
     <button
+      v-if="bar && deck.shown"
+      type="button"
+      :class="deckActionClass(deck.canCancel && !cancelling)"
+      :aria-disabled="!deck.canCancel || cancelling"
+      data-director-cancel-next
+      @click="cancel"
+    >
+      {{ t('studio.director.deck.cancelNext') }}
+    </button>
+    <button
       type="button"
       :class="planButtonClass"
       @click="emit('expand')"
@@ -209,6 +227,13 @@ const cut = () => {
       class="text-body-x-sm text-error basis-full"
     >
       {{ t('studio.director.deck.pauseFailed') }}
+    </p>
+    <p
+      v-if="cancelFailed"
+      role="alert"
+      class="text-body-x-sm text-error basis-full"
+    >
+      {{ t('studio.director.deck.cancelFailed') }}
     </p>
   </BaseFrame>
 </template>

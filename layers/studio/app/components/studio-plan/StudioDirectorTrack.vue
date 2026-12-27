@@ -2,9 +2,8 @@
 import { cn } from '~/utils/index';
 
 import type { DeckLane } from '../../application/director-deck-view';
-import { DECK_THRESHOLD } from '../../application/director-deck-view';
 import { deckLaneClass } from './director-deck-classes';
-import { decimalFormat, deckLaneLabel, deckRuleName } from './director-deck-text';
+import { decimalFormat, deckLaneLabel } from './director-deck-text';
 import { planCaptionClass, planLabelClass } from './studio-plan-classes';
 import { useSceneShortcutLabels } from './useSceneShortcutLabels';
 
@@ -13,7 +12,6 @@ const props = defineProps<{
   tone: 'accent' | 'warning';
   canPick: boolean;
   picking: string | null;
-  limitsText: string;
 }>();
 const emit = defineEmits<{ pick: [sceneId: string] }>();
 
@@ -30,22 +28,19 @@ const colorOf = (lane: DeckLane) => {
   if (lane.state === 'program') {
     return props.tone === 'warning' ? 'text-warning' : 'text-accent';
   }
-  return lane.state === 'ready' ? 'text-on-surface' : 'text-on-surface-dim';
+  return lane.state === 'next' ? 'text-on-surface' : 'text-on-surface-dim';
 };
 const wordOf = (lane: DeckLane) => {
   if (lane.state === 'program') {
     return t('studio.director.program.onProgram');
   }
-  return lane.state === 'ready' ? t('studio.director.deck.lane.ready') : '';
+  return lane.state === 'next' ? t('studio.director.deck.lane.next') : '';
 };
 const scoreText = (lane: DeckLane) => (lane.score === null ? '—' : decimalFormat(locale.value, 2).format(lane.score));
 const titleOf = (lane: DeckLane) => {
-  const parts = lane.contributions.map(
-    (part) => `${deckRuleName(t, part.rule)} ${decimalFormat(locale.value, 2).format(part.value)}`,
-  );
+  const parts = lane.contributions.map((part) => `${part.name} ${decimalFormat(locale.value, 2).format(part.value)}`);
   return [parts.join(' · '), t(`studio.director.deck.effect.${lane.effect}`)].filter(Boolean).join('\n');
 };
-const thresholdLeft = `${DECK_THRESHOLD * 100}%`;
 </script>
 
 <template>
@@ -53,12 +48,6 @@ const thresholdLeft = `${DECK_THRESHOLD * 100}%`;
     <div class="flex h-[2rem] items-center">
       <span :class="[planLabelClass, 'w-[18rem] shrink-0']">{{ t('studio.director.deck.track.title') }}</span>
       <span class="relative h-full flex-1">
-        <span
-          :class="[planLabelClass, 'pr-xxx-sm absolute top-1/2 -translate-x-full -translate-y-1/2 whitespace-nowrap']"
-          :style="{ left: thresholdLeft }"
-        >
-          {{ t('studio.director.deck.track.threshold') }}
-        </span>
         <span
           :class="
             cn(
@@ -104,11 +93,6 @@ const thresholdLeft = `${DECK_THRESHOLD * 100}%`;
               aria-hidden="true"
             />
             <span
-              class="border-on-surface-dim absolute inset-y-0 border-l"
-              :style="{ left: thresholdLeft }"
-              aria-hidden="true"
-            />
-            <span
               class="gap-xxx-sm motion-safe:duration-short absolute top-[0.6rem] flex -translate-x-full items-center whitespace-nowrap motion-safe:transition-[left] motion-safe:ease-out"
               :class="colorOf(lane)"
               :style="{ left: `max(${lane.position * 100}%, 5.2rem)` }"
@@ -143,7 +127,6 @@ const thresholdLeft = `${DECK_THRESHOLD * 100}%`;
     </ul>
     <div class="border-line pt-xxx-sm gap-xxx-sm flex flex-col border-t">
       <p :class="planCaptionClass">{{ t('studio.director.deck.track.hint') }}</p>
-      <p :class="planCaptionClass">{{ limitsText }}</p>
     </div>
   </div>
 </template>

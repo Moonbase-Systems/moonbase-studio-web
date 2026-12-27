@@ -13,6 +13,7 @@
     "dev": "nuxt dev --port 3000",
     "dev:network": "nuxt dev --port 3000 --host 0.0.0.0 --qr",
     "effects:check": "node --experimental-strip-types scripts/effect-check.ts",
+    "simulation:project": "node --experimental-strip-types scripts/simulation-project.ts",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "prepare:nuxt": "nuxt prepare",

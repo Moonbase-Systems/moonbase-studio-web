@@ -6,8 +6,9 @@ import { type AudioMigrationConflict, migrateProjectFileV2ToV3 } from './audio-m
 import { migrateProjectFileV1ToV2 } from './project-file-migrate-v1-v2';
 import { migrateProjectFileV3ToV4 } from './project-file-migrate-v3-v4';
 import { migrateProjectFileV4ToV5 } from './project-file-migrate-v4-v5';
+import { migrateProjectFileV5ToV6 } from './project-file-migrate-v5-v6';
 
-export const CURRENT_PROJECT_FILE_FORMAT_VERSION = 5 as const;
+export const CURRENT_PROJECT_FILE_FORMAT_VERSION = 6 as const;
 
 const defaultProfileId = (): string => crypto.randomUUID();
 
@@ -22,7 +23,8 @@ export type ProjectFileParseResult =
 
 /**
  * v1 files are upgraded to v2, v2 files to v3 (project audio channels), then v3 to v4
- * (output profile), then v4 to v5 (virtual studio and director, all optional; only the number changes). Conflicts are returned beside the file and are not written back by this step.
+ * (output profile), then v4 to v5 (virtual studio and director, all optional; only the number changes), then v5 to v6
+ * (the director became a plugin). Conflicts are returned beside the file and are not written back by this step.
  * The profile id is generated only while leaving v3. A file that is already v4 is not passed to that step.
  */
 export const migrateProjectFile = (
@@ -55,6 +57,11 @@ export const migrateProjectFile = (
   const withProfile = current as { formatVersion?: unknown };
   if (withProfile && typeof withProfile === 'object' && withProfile.formatVersion === 4) {
     current = migrateProjectFileV4ToV5(current);
+  }
+
+  const withStudio = current as { formatVersion?: unknown };
+  if (withStudio && typeof withStudio === 'object' && withStudio.formatVersion === 5) {
+    current = migrateProjectFileV5ToV6(current);
   }
 
   return { file: current, conflicts };
