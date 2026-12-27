@@ -17,4 +17,10 @@ describe('declutterPlanLabels', () => {
     const lifts = declutterPlanLabels([box(0, 100, 3), box(0, 100, 0)]);
     expect(lifts).toEqual([15, 0]);
   });
+
+  it('keeps off the areas that are taken', () => {
+    const button = { left: 0, top: 80, width: 60, height: 14 };
+    expect(declutterPlanLabels([box(0, 80)], [button])).toEqual([15]);
+    expect(declutterPlanLabels([box(0, 80)], [{ ...button, top: 50, height: 44 }])).toEqual([null]);
+  });
 });

@@ -329,7 +329,12 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
       const { left, top, width, height } = label.element.getBoundingClientRect();
       return { left, top, width, height, rank: rankOf(label) };
     });
-    declutterPlanLabels(boxes).forEach((lift, index) => {
+    // The buttons that lie over the view.
+    const stage = host.closest('[data-studio-plan-stage]');
+    const taken = [...(stage?.querySelectorAll('[data-plan-overlay] button, [data-studio-plan-navigator]') ?? [])].map(
+      (element) => element.getBoundingClientRect(),
+    );
+    declutterPlanLabels(boxes, taken).forEach((lift, index) => {
       const { style } = labels[index]!.element;
       style.visibility = lift === null ? 'hidden' : '';
       style.marginTop = lift ? `-${lift}px` : '';
