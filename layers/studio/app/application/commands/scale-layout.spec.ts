@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { bridgeLayout, type LayoutFixture, type LayoutPoint } from '../../infrastructure/pixi/bridge-layout';
-import { createDefaultBlurEffect } from '../../models/effects';
+import {
+  createDefaultBlurEffect,
+  createDefaultEffect,
+  EFFECT_PIPELINE_ORDER,
+  type ElementEffect,
+} from '../../models/effects';
+import type { AssetId, SourceId } from '../../models/ids.domain';
 import type { ProjectFile } from '../../models/project.domain';
 import { bridgeFixtures } from '../../serialization/bridge-fixtures';
 import { layoutScaleFactor, scaleProjectLayout } from './scale-layout';
@@ -120,6 +126,60 @@ describe('scaleProjectLayout', () => {
       const after = radiusOf(scaled(file, { width: 1280, height: 720 }));
       after.forEach((radius, index) => expect(radius).toBeCloseTo(before[index]! * (2 / 3), 10));
     }
+  });
+
+  const everyEffect = (): ElementEffect[] =>
+    EFFECT_PIPELINE_ORDER.map((type) =>
+      type === 'mask'
+        ? createDefaultEffect(type, type, 'source-1' as SourceId)
+        : type === 'lut'
+          ? createDefaultEffect(type, type, 'asset-1' as AssetId)
+          : createDefaultEffect(type, type),
+    );
+  const withEffects = (effects: ElementEffect[], to: { width: number; height: number }) => {
+    const file = files().transform;
+    file.project.scenes[0]!.elements[0]!.effects = effects;
+    return scaled(file, to).project.scenes[0]!.elements[0]!.effects;
+  };
+
+  it('scales every effect length in output pixels and nothing else', () => {
+    const before = everyEffect();
+    const after = withEffects(everyEffect(), { width: 1280, height: 720 });
+    const changed = after.flatMap((effect, index) =>
+      Object.entries(effect.parameters).flatMap(([key, value]) => {
+        const old = (before[index]!.parameters as Record<string, unknown>)[key];
+        if (value === old) {
+          return [];
+        }
+        expect(value, `${effect.type}.${key}`).toBeCloseTo((old as number) * (2 / 3), 10);
+        return [`${effect.type}.${key}`];
+      }),
+    );
+    expect(changed.sort()).toEqual([
+      'backdrop-blur.radius',
+      'blur.radius',
+      'feather.amount',
+      'glow.blur',
+      'outline.width',
+      'pixelate.size',
+      'shadow.blur',
+      'shadow.offsetX',
+      'shadow.offsetY',
+    ]);
+  });
+
+  it('keeps a scaled length in its range', () => {
+    const feather = createDefaultEffect('feather', 'f');
+    feather.parameters.amount = 500;
+    const pixelate = createDefaultEffect('pixelate', 'p');
+    pixelate.parameters.size = 1;
+    const shadow = createDefaultEffect('shadow', 's');
+    shadow.parameters.offsetX = -500;
+    expect(withEffects([feather, shadow], { width: 3840, height: 2160 }).map((effect) => effect.parameters)).toEqual([
+      expect.objectContaining({ amount: 500 }),
+      expect.objectContaining({ offsetX: -500 }),
+    ]);
+    expect(withEffects([pixelate], { width: 1280, height: 720 })[0]!.parameters).toEqual({ size: 1 });
   });
 
   it('leaves corner radius, crop and the box size alone', () => {

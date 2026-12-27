@@ -1,4 +1,6 @@
 import type { Transform2D } from '../../models/common.domain';
+import type { ElementEffectType } from '../../models/effects';
+import { clamp, EFFECT_PARAMETER_RANGES } from '../../models/effects/effect-math';
 import type { Project } from '../../models/project.domain';
 import type { SceneElement } from '../../models/scene-element.domain';
 
@@ -26,10 +28,28 @@ const scaleTransform = (transform: Transform2D, k: number): void => {
   transform.scaleY *= k;
 };
 
-const scaleBlur = (element: SceneElement, k: number): void => {
+/** The effect parameters that are lengths in output pixels (`element-effects.md`). */
+const PIXEL_LENGTHS: Partial<Record<ElementEffectType, readonly string[]>> = {
+  'backdrop-blur': ['radius'],
+  blur: ['radius'],
+  pixelate: ['size'],
+  feather: ['amount'],
+  shadow: ['offsetX', 'offsetY', 'blur'],
+  glow: ['blur'],
+  outline: ['width'],
+};
+
+/** A scaled length stays in its range: the project file does not take every value outside it. */
+const scaleEffectLengths = (element: SceneElement, k: number): void => {
   for (const effect of element.effects) {
-    if (effect.type === 'blur') {
-      effect.parameters.radius *= k;
+    const parameters = effect.parameters as Record<string, unknown>;
+    const ranges: Record<string, readonly [number, number]> = EFFECT_PARAMETER_RANGES[effect.type];
+    for (const key of PIXEL_LENGTHS[effect.type] ?? []) {
+      const value = parameters[key];
+      const [min, max] = ranges[key]!;
+      if (typeof value === 'number') {
+        parameters[key] = clamp(value * k, min, max);
+      }
     }
   }
 };
@@ -39,7 +59,8 @@ const scaleBlur = (element: SceneElement, k: number): void => {
  *
  * - Elements outside a group and the groups themselves are scaled. A group's members keep their
  *   transforms, because their group already carries them.
- * - A blur radius is in output pixels, so it follows, grouped or not.
+ * - The effect lengths in output pixels (blur radius, shadow offset, outline width and the like)
+ *   follow, grouped or not.
  * - Corner radius, crop and text settings stay: they belong to the element or its source and
  *   already scale with it.
  *
@@ -55,7 +76,7 @@ export const scaleProjectLayout = (project: Pick<Project, 'scenes'>, from: Size,
       if (element.parentGroupId === null) {
         scaleTransform(element.transform, k);
       }
-      scaleBlur(element, k);
+      scaleEffectLengths(element, k);
     }
     for (const group of scene.groups) {
       scaleTransform(group.transform, k);

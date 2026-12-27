@@ -1,9 +1,11 @@
 <script setup lang="ts">
+const TONES = { accent: 'bg-accent', dim: 'bg-on-surface-dim', warning: 'bg-warning' } as const;
+
 withDefaults(
   defineProps<{
     lit: number;
     total?: number;
-    tone?: 'accent' | 'dim';
+    tone?: 'accent' | 'dim' | 'warning';
   }>(),
   { total: 10, tone: 'dim' },
 );
@@ -18,7 +20,7 @@ withDefaults(
       v-for="index in total"
       :key="index"
       class="h-[0.8rem] flex-1"
-      :class="index <= lit ? (tone === 'accent' ? 'bg-accent' : 'bg-on-surface-dim') : 'bg-surface-container-high'"
+      :class="index <= lit ? TONES[tone] : 'bg-surface-container-high'"
     />
   </span>
 </template>

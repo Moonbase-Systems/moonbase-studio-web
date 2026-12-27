@@ -13,7 +13,7 @@ export const optionGroupClass = 'font-mono text-label uppercase text-on-surface-
 
 /** Outlined field box: 1 px line on the page surface, signal on focus, dashed when off. */
 export const optionBoxClass = cn(
-  'flex h-row min-w-0 flex-1 items-center gap-xxx-sm border border-line bg-surface px-xxx-sm',
+  'flex h-row min-h-row min-w-0 flex-1 items-center gap-xxx-sm border border-line bg-surface px-xxx-sm',
   'font-sans text-body-sm text-on-surface outline-none transition-colors duration-short',
   'hover:border-on-surface-dim focus:border-accent focus-visible:border-accent data-[state=open]:border-accent',
   'disabled:cursor-not-allowed disabled:border-dashed disabled:text-on-surface-dim disabled:hover:border-line',

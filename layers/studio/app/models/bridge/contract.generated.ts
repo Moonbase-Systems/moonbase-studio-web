@@ -3,10 +3,10 @@
 // Source: moonbase-bridge/schema. Refresh with `pnpm bridge:types`.
 
 /** Contract version Studio sends in `hello`. Taken from the Bridge examples. */
-export const BRIDGE_CONTRACT = { major: 1, minor: 17 } as const satisfies Version;
+export const BRIDGE_CONTRACT = { major: 1, minor: 26 } as const satisfies Version;
 
 /**
- * Commands Studio sends to Bridge. Contract 1.17.
+ * Commands Studio sends to Bridge. Contract 1.26.
  */
 export type ClientFrame =
   | {
@@ -111,8 +111,38 @@ export type ClientFrame =
     }
   | {
       id: RequestId;
+      payload: Empty;
+      type: "director.pause";
+    }
+  | {
+      id: RequestId;
       payload: DirectorModulesInstall;
       type: "director.modules.install";
+    }
+  | {
+      id: RequestId;
+      payload: DirectorModulesChoose;
+      type: "director.modules.choose";
+    }
+  | {
+      id: RequestId;
+      payload: HotkeysSet;
+      type: "hotkeys.set";
+    }
+  | {
+      id: RequestId;
+      payload: PreviewSetScene;
+      type: "preview.setScene";
+    }
+  | {
+      id: RequestId;
+      payload: MixerSet;
+      type: "mixer.set";
+    }
+  | {
+      id: RequestId;
+      payload: ScreenPick;
+      type: "screen.pick";
     };
 
 /**
@@ -146,6 +176,21 @@ export type SourceId = string;
  * Who picks the Program scene.
  */
 export type DirectorMode = "auto" | "manual";
+
+/**
+ * A modifier of a global hotkey.
+ */
+export type HotkeyModifier = "ctrl" | "alt" | "shift" | "win";
+
+/**
+ * The strip `mixer.set` changes.
+ */
+export type MixerTarget = "channel" | "master" | "overlay";
+
+/**
+ * What the dialog offers: the values of `screen.settings.captureTarget`.
+ */
+export type ScreenPickTarget = "display" | "window";
 
 /**
  * Body of the `hello` command.
@@ -349,7 +394,112 @@ export interface DirectorModulesInstall {
 }
 
 /**
- * Frames Bridge sends to Studio. Contract 1.17.
+ * Body of `director.modules.choose`. Added in 1.24.
+ */
+export interface DirectorModulesChoose {
+  /**
+   * Id of a package with `versions`, see [`director_module`].
+   */
+  id: string;
+  /**
+   * One of `versions.offered`, or `null` for automatic updates.
+   */
+  version?: string | null;
+}
+
+/**
+ * Body of `hotkeys.set`. The list replaces the stored one. Added in 1.19.
+ */
+export interface HotkeysSet {
+  /**
+   * At most one entry per action. An action that is absent has no hotkey.
+   */
+  bindings: HotkeyBinding[];
+  /**
+   * Whether the hotkeys are registered with the system.
+   */
+  enabled: boolean;
+}
+
+/**
+ * The hotkey of one action.
+ */
+export interface HotkeyBinding {
+  /**
+   * `scene.1`…`scene.9` or `orbit.1`…`orbit.9`.
+   */
+  action: string;
+  keys: HotkeyKeys;
+}
+
+/**
+ * The keys of a global hotkey: modifiers and one physical key.
+ */
+export interface HotkeyKeys {
+  /**
+   * Physical key, named as `KeyboardEvent.code`: `Digit0`…`Digit9`, `KeyA`…`KeyZ`,
+   * `F1`…`F24`, `Numpad0`…`Numpad9`.
+   */
+  code: string;
+  /**
+   * Order does not matter. A repeated modifier counts once.
+   */
+  modifiers: HotkeyModifier[];
+}
+
+/**
+ * Payload of `preview.setScene`.
+ */
+export interface PreviewSetScene {
+  /**
+   * The scene `GET /preview.mjpeg` shows, `null` for none.
+   */
+  sceneId?: SceneId | null;
+}
+
+/**
+ * Body of `mixer.set`. Added in 1.21.
+ *
+ * Changes what the mixer plays, not the document. A value holds until the document gives this
+ * field of this strip another value, or a `session.load`. An omitted field stays as it is.
+ */
+export interface MixerSet {
+  /**
+   * The mixer channel, with `target` `channel` only.
+   */
+  channelId?: string | null;
+  /**
+   * Fader in dB, −60…12. Channels and the overlay bus.
+   */
+  faderDb?: number | null;
+  /**
+   * Silences the strip.
+   */
+  muted?: boolean | null;
+  /**
+   * −1 left to 1 right. Channels only.
+   */
+  pan?: number | null;
+  target: MixerTarget;
+  /**
+   * Input gain in dB, −24…24. Channels only.
+   */
+  trimDb?: number | null;
+  /**
+   * Linear volume, 0…1. The master only.
+   */
+  volume?: number | null;
+}
+
+/**
+ * Payload of `screen.pick`.
+ */
+export interface ScreenPick {
+  target: ScreenPickTarget;
+}
+
+/**
+ * Frames Bridge sends to Studio. Contract 1.26.
  */
 export type ServerFrame =
   | {
@@ -425,6 +575,14 @@ export type ServerFrame =
   | {
       payload: DirectorModulesStatePayload;
       type: "director.modules.state";
+    }
+  | {
+      payload: HotkeysStatePayload;
+      type: "hotkeys.state";
+    }
+  | {
+      payload: ScreenPickedPayload;
+      type: "screen.picked";
     };
 
 /**
@@ -514,6 +672,16 @@ export type SignalSubjectType = "person" | "camera";
 export type ModuleState = "missing" | "downloading" | "ready" | "failed";
 
 /**
+ * Where the next version of a package is. Added in 1.24.
+ */
+export type NextVersionState = "downloading" | "waiting" | "failed";
+
+/**
+ * How a `screen.pick` ended.
+ */
+export type ScreenPickOutcome = "picked" | "cancelled" | "busy" | "failed";
+
+/**
  * Body of an `error` frame.
  */
 export interface ErrorPayload {
@@ -555,6 +723,14 @@ export interface BridgeHello {
  */
 export interface Capabilities {
   devicePlatform: DevicePlatform;
+  /**
+   * Types of `element.effects[]` that Program Output draws, for example `chroma-key`.
+   * Added in 1.26.
+   *
+   * Empty when Bridge has no renderer. A Bridge before 1.26 omits it and draws `blur` and
+   * `mask` (alpha, not inverted) only.
+   */
+  effects?: string[];
   /**
    * H.264 encoders that work on this machine, most preferred first. Filled from 1.2.
    *
@@ -1487,6 +1663,10 @@ export interface DirectorModule {
    * Version of the package Bridge installs.
    */
   version: string;
+  /**
+   * The versions to choose from. Only for a package that has several. Added in 1.24.
+   */
+  versions?: ModuleVersions | null;
 }
 
 /**
@@ -1504,7 +1684,148 @@ export interface ModuleError {
 }
 
 /**
- * Body of GET /health. Contract 1.17.
+ * The versions of a package, and how Bridge moves between them. Added in 1.24.
+ */
+export interface ModuleVersions {
+  /**
+   * The version the operator chose, which turns updates off. `null`: Bridge updates by itself.
+   */
+  chosen?: string | null;
+  /**
+   * The version Bridge moves to, while the package goes on with the one in `version`.
+   */
+  next?: ModuleNextVersion | null;
+  /**
+   * Why Bridge uses another version than the operator or an update asked for.
+   */
+  notice?: ModuleNotice | null;
+  /**
+   * What `director.modules.choose` takes, newest first. Never empty.
+   */
+  offered: ModuleVersion[];
+}
+
+/**
+ * The version a package moves to. Added in 1.24.
+ */
+export interface ModuleNextVersion {
+  /**
+   * Set when `failed`.
+   */
+  error?: ModuleError | null;
+  /**
+   * 0..1 while `downloading`, otherwise absent.
+   */
+  progress?: number | null;
+  state: NextVersionState;
+  /**
+   * Its name.
+   */
+  version: string;
+}
+
+/**
+ * Something the operator should know about a version. Added in 1.24.
+ */
+export interface ModuleNotice {
+  /**
+   * Stable string, see [`module_notice`]. Studio builds the text.
+   */
+  code: string;
+  /**
+   * The version it is about.
+   */
+  version: string;
+}
+
+/**
+ * One version of a package. Added in 1.24.
+ */
+export interface ModuleVersion {
+  /**
+   * Its files are on this machine.
+   */
+  installed: boolean;
+  /**
+   * Bytes Bridge downloads for it.
+   */
+  sizeBytes: number;
+  /**
+   * Its name, for example `158.0.7`.
+   */
+  version: string;
+}
+
+/**
+ * Body of `hotkeys.state`. Added in 1.19.
+ */
+export interface HotkeysStatePayload {
+  /**
+   * The stored hotkeys, in the order of the last `hotkeys.set`.
+   */
+  bindings: HotkeyBindingState[];
+  /**
+   * Whether the hotkeys are on.
+   */
+  enabled: boolean;
+}
+
+/**
+ * One stored hotkey and whether the system holds it for Bridge.
+ */
+export interface HotkeyBindingState {
+  /**
+   * `scene.1`…`scene.9` or `orbit.1`…`orbit.9`.
+   */
+  action: string;
+  keys: HotkeyKeys;
+  /**
+   * The hotkey works. `false` while `enabled` is off, and when the system did not give it: on
+   * Windows another program holds the keys, on Linux the system assigned none.
+   */
+  registered: boolean;
+  /**
+   * The keys the system assigned, in its own words, for display only. Sent only where the
+   * system decides the keys (Linux), where they may differ from `keys`, the ones asked for.
+   * At most 80 characters, no control characters. Added in 1.22.
+   */
+  systemKeys?: string | null;
+}
+
+/**
+ * Payload of `screen.picked`.
+ */
+export interface ScreenPickedPayload {
+  /**
+   * What was picked. With `picked`.
+   */
+  captureTarget?: ScreenPickTarget | null;
+  /**
+   * A `source.error` code. With `failed`.
+   */
+  code?: string | null;
+  commandId: RequestId;
+  /**
+   * The value for `screen.displayId`, `portal:` and 32 hex digits. With `picked`.
+   */
+  displayId?: string | null;
+  /**
+   * Height in pixels, when the system says it. With `picked`.
+   */
+  height?: number | null;
+  /**
+   * For the operator and the log. With `failed`.
+   */
+  message?: string | null;
+  outcome: ScreenPickOutcome;
+  /**
+   * Width in pixels, when the system says it. With `picked`.
+   */
+  width?: number | null;
+}
+
+/**
+ * Body of GET /health. Contract 1.26.
  */
 export interface HealthResponse {
   /**
@@ -1523,7 +1844,7 @@ export interface HealthResponse {
 }
 
 /**
- * Body of POST /assets/missing, request and response. Contract 1.17.
+ * Body of POST /assets/missing, request and response. Contract 1.26.
  */
 export interface AssetList {
   /**

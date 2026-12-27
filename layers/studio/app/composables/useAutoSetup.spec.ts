@@ -52,6 +52,7 @@ const connected = (
   benchmark,
   media: null,
   modules: null,
+  hotkeys: null,
   windows: null,
 });
 

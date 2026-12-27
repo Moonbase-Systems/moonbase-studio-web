@@ -1,0 +1,480 @@
+import {
+  ControlKind,
+  Edge,
+  FADER_POSITION_MAX,
+  Link,
+  type MessageBody,
+  ModuleFault,
+  ModuleState,
+  ModuleType,
+  PowerState,
+  PROTOCOL_VERSION,
+  Role,
+  type StartSound,
+} from '@moonbase/commander-protocol';
+import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createVirtualTransport } from '../infrastructure/virtual-transport';
+import { type CommanderControlEvent, type CommanderDevice, needsAttention } from '../models/commander-device.domain';
+import type { CommanderProfile } from '../models/commander-profile.domain';
+import {
+  type CommanderTransport,
+  CommanderTransportError,
+  type CommanderWireHandlers,
+} from '../ports/commander-transport';
+import { type CommanderSession, createCommanderSession } from './commander-session';
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+const deviceOf = (session: CommanderSession): CommanderDevice => {
+  const state = session.getState();
+  if (state.status !== 'connected') {
+    throw new Error(`not connected: ${state.status}`);
+  }
+  return state.device;
+};
+
+/** A device end written by hand, for what the virtual one never does. */
+const handmade = (closed = vi.fn()) => {
+  let handlers: CommanderWireHandlers | null = null;
+  const device = new Link({ side: 'device', write: (frame) => handlers?.onBytes(frame) });
+  const transport: CommanderTransport = {
+    open: async (given) => {
+      handlers = given;
+      return { write: (frame) => device.receive(frame), close: async () => void closed() };
+    },
+  };
+  const hello = (protocolVersion: number) =>
+    device.send({
+      case: 'hello',
+      value: { role: Role.CORE, deviceUid: new Uint8Array(8), name: 'Old', fwVersion: 0x000100, protocolVersion },
+    });
+  return { transport, hello, closed, send: (body: MessageBody) => device.send(body), lose: () => handlers?.onLost() };
+};
+
+describe('commander session', () => {
+  let session: CommanderSession;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    session = createCommanderSession();
+  });
+
+  afterEach(async () => {
+    await session.disconnect();
+    vi.useRealTimers();
+  });
+
+  it('shakes hands and learns the whole set', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+
+    expect(virtual.hostAccepted).toBe(true);
+    const device = deviceOf(session);
+    expect(device).toMatchObject({ name: 'Commander', firmware: '0.2.0', activeProfileId: 1, chainBroken: false });
+    expect(device.modules.map(({ type }) => type)).toEqual([
+      'core',
+      'bay',
+      'deck',
+      'encoder-deck',
+      'strip-master',
+      ...Array<string>(4).fill('strip-channel'),
+    ]);
+    const [core, bay, deck] = device.modules;
+    expect(core).toMatchObject({ edge: null, bay: null });
+    expect(deck).toMatchObject({ edge: 'left', keys: 9, bay: { uid: bay?.uid, slot: 0 } });
+    expect(device.power).toEqual({ state: 'full', watts: 36, neededWatts: null, cutEdges: [] });
+    expect(device.keyPages).toEqual({ [deck?.uid ?? '']: { page: 0, visible: true } });
+  });
+
+  it('follows modules, power and pages', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const strip = virtual.inventory.findLast(({ type }) => type === ModuleType.STRIP_CHANNEL);
+    if (!strip) {
+      throw new Error('no strip');
+    }
+
+    virtual.detach(strip.uid);
+    virtual.setPower(PowerState.PD_REQUIRED);
+    await settle();
+    expect(deviceOf(session).modules).toHaveLength(8);
+    expect(deviceOf(session).power).toMatchObject({ state: 'pd-required', neededWatts: 45 });
+
+    virtual.attach(strip);
+    await settle();
+    expect(deviceOf(session).modules).toHaveLength(9);
+  });
+
+  it('keeps the reason of a fault while the module and the edge have it', async () => {
+    const { transport, hello, send } = handmade();
+    await session.connect(transport);
+    hello(PROTOCOL_VERSION);
+    await settle();
+    const strip = (id: number, state = ModuleState.READY) => ({
+      uid: new Uint8Array(8).fill(id),
+      type: ModuleType.STRIP_CHANNEL,
+      state,
+      edge: Edge.RIGHT,
+      position: id,
+    });
+    send({ case: 'inventory', value: { modules: [strip(1), strip(2)] } });
+    send({ case: 'moduleEvent', value: { module: strip(1), fault: ModuleFault.FADER_STALL } });
+    send({ case: 'inventory', value: { modules: [strip(1), strip(2), strip(3)] } });
+    await settle();
+    expect(deviceOf(session).modules.map(({ position, fault }) => [position, fault])).toEqual([
+      [1, 'fader-stall'],
+      [2, null],
+      [3, null],
+    ]);
+    expect(needsAttention(deviceOf(session))).toBe(true);
+    send({ case: 'moduleEvent', value: { module: strip(1) } });
+    await settle();
+    expect(needsAttention(deviceOf(session))).toBe(false);
+
+    const power = (left: boolean) => ({
+      state: PowerState.FULL,
+      contract: { millivolts: 12000, milliamps: 3000 },
+      edges: [
+        { edge: Edge.LEFT, enabled: left },
+        { edge: Edge.RIGHT, enabled: true },
+      ],
+    });
+    send({ case: 'moduleEvent', value: { fault: ModuleFault.EDGE_BUS_STUCK } });
+    send({ case: 'powerStatus', value: power(false) });
+    await settle();
+    expect(deviceOf(session)).toMatchObject({ edgeFault: 'bus-stuck', power: { cutEdges: ['left'] } });
+    expect(deviceOf(session).modules).toHaveLength(3);
+    expect(needsAttention(deviceOf(session))).toBe(true);
+    send({ case: 'powerStatus', value: power(true) });
+    await settle();
+    expect(deviceOf(session)).toMatchObject({ edgeFault: null, power: { cutEdges: [] } });
+  });
+
+  it('passes on what a hand does', async () => {
+    const virtual = new VirtualCommander();
+    const events: CommanderControlEvent[] = [];
+    session.subscribeEvents((event) => events.push(event));
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const uid = (type: ModuleType) => virtual.inventory.find((module) => module.type === type)?.uid ?? new Uint8Array();
+    const key = { moduleUid: uid(ModuleType.DECK), kind: ControlKind.KEY, index: 4 };
+    const encoder = { moduleUid: uid(ModuleType.ENCODER_DECK), kind: ControlKind.ENCODER, index: 1 };
+    const fader = { moduleUid: uid(ModuleType.STRIP_MASTER), kind: ControlKind.FADER, index: 0 };
+
+    virtual.pressKey(key);
+    virtual.releaseKey(key);
+    virtual.turn(encoder, -3);
+    virtual.moveFader(fader, FADER_POSITION_MAX);
+    virtual.releaseFader(fader);
+    await settle();
+
+    expect(events).toMatchObject([
+      { type: 'key', control: { kind: 'key', index: 4 }, page: 0, phase: 'down' },
+      { type: 'key', phase: 'up' },
+      { type: 'encoder', control: { kind: 'encoder', index: 1 }, delta: -3, pressed: false },
+      { type: 'fader', position: 1, touched: true },
+      { type: 'fader', position: 1, touched: false },
+    ]);
+  });
+
+  it('reads the settings and writes only the changed ones', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).settings).toEqual({
+      name: 'Commander',
+      theme: 'dark',
+      language: 'pl',
+      brightnessPercent: 70,
+      brightnessAuto: true,
+      sounds: false,
+      deckFullCharge: false,
+      deckSleepMinutes: 10,
+      deckIdle: 'dark',
+      deckIdleMinutes: 2,
+      deckShowsPercent: true,
+      deckShowsTime: true,
+      deckShowsSpeed: true,
+      rawMeasurements: false,
+      startStyle: 'default',
+      deckStart: 'as-core',
+      faderSweep: true,
+      startSound: 'signal',
+      reduceMotion: false,
+      demoContent: 'show',
+      demoSound: true,
+    });
+
+    const written = session.changeSettings({ theme: 'host', name: 'Reżyserka' });
+    await settle();
+    expect(await written).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session)).toMatchObject({
+      name: 'Reżyserka',
+      settings: { theme: 'host', brightnessPercent: 70, language: 'pl' },
+    });
+
+    const deck = session.changeSettings({ deckIdle: 'dim', deckIdleMinutes: 0, deckShowsTime: false });
+    await settle();
+    expect(await deck).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session).settings).toMatchObject({
+      deckIdle: 'dim',
+      deckIdleMinutes: 0,
+      deckShowsPercent: true,
+      deckShowsTime: false,
+    });
+
+    const refused = session.changeSettings({ brightnessPercent: 101 });
+    await settle();
+    expect(await refused).toMatchObject({ ok: false });
+    expect(deviceOf(session).settings?.brightnessPercent).toBe(70);
+  });
+
+  it('writes the settings of the start and the demo', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const change = {
+      startStyle: 'telemetry',
+      deckStart: 'tests',
+      faderSweep: false,
+      startSound: 'orbit',
+      reduceMotion: true,
+      demoContent: 'guide',
+      demoSound: false,
+    } as const;
+    const written = session.changeSettings(change);
+    await settle();
+    expect(await written).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session).settings).toMatchObject({ ...change, theme: 'dark', sounds: false });
+  });
+
+  it('knows which settings an older firmware does not have', async () => {
+    const virtual = new VirtualCommander();
+    virtual.settings.startStyle = undefined;
+    virtual.settings.faderSweep = undefined;
+    // A value of a newer protocol is not a choice this Studio can show.
+    virtual.settings.startSound = 99 as StartSound;
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).settings).toMatchObject({
+      startStyle: null,
+      faderSweep: null,
+      startSound: null,
+      deckStart: 'as-core',
+    });
+  });
+
+  it('measures the link on request', async () => {
+    await session.connect(createVirtualTransport(new VirtualCommander()));
+    await settle();
+    const [first, second] = [session.diagnose(), session.diagnose()];
+    await settle();
+    const result = await first;
+    expect(result).toMatchObject({ ok: true, value: { crcErrors: 0 } });
+    expect(result.ok && result.value.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(result.ok && result.value.modules).toHaveLength(8);
+    expect(await second).toBe(result);
+
+    const cut = session.diagnose();
+    await session.disconnect();
+    expect(await cut).toEqual({ ok: false, reason: 'no-connection' });
+  });
+
+  it('stays connected while the device answers the pings', async () => {
+    await session.connect(createVirtualTransport(new VirtualCommander()));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(session.getState().status).toBe('connected');
+  });
+
+  it('notices a device that went silent', async () => {
+    const virtual = new VirtualCommander();
+    const transport = createVirtualTransport(virtual);
+    let mute = false;
+    await session.connect({
+      open: (handlers) => transport.open({ ...handlers, onBytes: (chunk) => mute || handlers.onBytes(chunk) }),
+    });
+    await settle();
+    mute = true;
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(session.getState().status).toBe('connected');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(session.getState()).toEqual({ status: 'failed', reason: 'lost' });
+  });
+
+  it('refuses another protocol version and tells which one', async () => {
+    const old = handmade();
+    await session.connect(old.transport);
+    old.hello(PROTOCOL_VERSION - 1);
+    expect(session.getState()).toEqual({
+      status: 'incompatible',
+      uid: '0000000000000000',
+      type: 'core',
+      name: 'Old',
+      firmware: '0.1.0',
+      protocol: PROTOCOL_VERSION - 1,
+    });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(session.getState().status).toBe('incompatible');
+  });
+
+  it('gives up on a port where nobody says hello', async () => {
+    const other = handmade();
+    await session.connect(other.transport);
+    expect(session.getState()).toEqual({ status: 'connecting' });
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(session.getState()).toEqual({ status: 'failed', reason: 'no-answer' });
+    expect(other.closed).toHaveBeenCalledOnce();
+  });
+
+  it('tells a cable that is out from a disconnect', async () => {
+    const first = handmade();
+    await session.connect(first.transport);
+    first.hello(PROTOCOL_VERSION);
+    first.lose();
+    expect(session.getState()).toEqual({ status: 'failed', reason: 'lost' });
+
+    const second = handmade();
+    await session.connect(second.transport);
+    second.hello(PROTOCOL_VERSION);
+    await session.disconnect();
+    second.lose();
+    expect(session.getState()).toEqual({ status: 'idle' });
+    expect(second.closed).toHaveBeenCalledOnce();
+  });
+
+  it('starts again after a new hello of a restarted device', async () => {
+    const device = handmade();
+    await session.connect(device.transport);
+    device.hello(PROTOCOL_VERSION);
+    device.hello(PROTOCOL_VERSION);
+    expect(deviceOf(session).modules).toEqual([]);
+  });
+
+  it('keeps the reason of a port that did not open', async () => {
+    await session.connect({ open: () => Promise.reject(new CommanderTransportError('port-busy')) });
+    expect(session.getState()).toEqual({ status: 'failed', reason: 'port-busy' });
+  });
+
+  it('closes a port that opened after the disconnect', async () => {
+    const closed = vi.fn();
+    let opened: () => void = () => {};
+    const connecting = session.connect({
+      open: () =>
+        new Promise((resolve) => {
+          opened = () => resolve({ write: () => {}, close: async () => void closed() });
+        }),
+    });
+    await session.disconnect();
+    opened();
+    await connecting;
+    expect(closed).toHaveBeenCalledOnce();
+    expect(session.getState()).toEqual({ status: 'idle' });
+  });
+
+  describe('profiles', () => {
+    const read = async (id: number): Promise<CommanderProfile> => {
+      const result = await session.readProfile(id);
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      return result.value;
+    };
+
+    it('reads, changes and writes a profile, and gets its new revision', async () => {
+      const virtual = new VirtualCommander();
+      await session.connect(createVirtualTransport(virtual));
+      await settle();
+
+      const factory = await read(1);
+      expect(factory).toMatchObject({ id: 1, name: 'Fabryczny', revision: 1, keyPages: 1, layout: 'factory' });
+      expect(factory.mappings[4]).toMatchObject({
+        control: { kind: 'key', index: 4 },
+        gesture: 'hold',
+        action: { kind: 'recording-toggle', targetId: '' },
+        holdMs: 1000,
+        range: null,
+      });
+
+      const changed = { ...factory, name: 'Koncert', mappings: factory.mappings.slice(0, 2) };
+      expect(await session.writeProfile(changed)).toEqual({ ok: true, value: 2 });
+      await settle();
+      expect(deviceOf(session).profiles).toEqual([{ id: 1, name: 'Koncert', revision: 2 }]);
+      expect(await read(1)).toEqual({ ...changed, revision: 2 });
+    });
+
+    it('refuses to write over a change made since the read', async () => {
+      await session.connect(createVirtualTransport(new VirtualCommander()));
+      await settle();
+      const factory = await read(1);
+      await session.writeProfile(factory);
+      expect(await session.writeProfile(factory)).toEqual({ ok: false, reason: 'conflict' });
+    });
+
+    it('adds, activates and deletes a profile', async () => {
+      await session.connect(createVirtualTransport(new VirtualCommander()));
+      await settle();
+      const copy = { ...(await read(1)), id: 2, name: 'Kopia', revision: 0 };
+      expect(await session.writeProfile(copy)).toEqual({ ok: true, value: 1 });
+      expect(await session.activateProfile(2)).toEqual({ ok: true, value: undefined });
+      await settle();
+      expect(deviceOf(session).activeProfileId).toBe(2);
+      expect(await session.deleteProfile(2)).toEqual({ ok: false, reason: 'not-allowed' });
+      expect(await session.deleteProfile(1)).toEqual({ ok: true, value: undefined });
+      expect(await session.readProfile(1)).toEqual({ ok: false, reason: 'not-found' });
+    });
+
+    it('refuses an identifier the device would cut', async () => {
+      await session.connect(createVirtualTransport(new VirtualCommander()));
+      await settle();
+      const factory = await read(1);
+      const mappings = factory.mappings.map((mapping) => ({
+        ...mapping,
+        action: { ...mapping.action, targetId: 'x'.repeat(41) },
+      }));
+      expect(await session.writeProfile({ ...factory, mappings })).toEqual({ ok: false, reason: 'too-long' });
+    });
+
+    it('answers a read that the lost link cuts', async () => {
+      const { transport, hello, lose } = handmade();
+      await session.connect(transport);
+      hello(PROTOCOL_VERSION);
+      const pending = session.readProfile(1);
+      lose();
+      expect(await pending).toEqual({ ok: false, reason: 'no-connection' });
+      expect(await session.readProfile(1)).toEqual({ ok: false, reason: 'no-connection' });
+    });
+  });
+
+  describe('a port that another tab is letting go', () => {
+    const busyFor = (times: number): CommanderTransport => {
+      const virtual = createVirtualTransport(new VirtualCommander());
+      let left = times;
+      return {
+        open: async (handlers) => {
+          if (left > 0) {
+            left -= 1;
+            throw new CommanderTransportError('port-busy');
+          }
+          return virtual.open(handlers);
+        },
+      };
+    };
+
+    it('is tried again after a take-over', async () => {
+      const connecting = session.connect(busyFor(3), { waitForPort: true });
+      await vi.advanceTimersByTimeAsync(1000);
+      await connecting;
+      await settle();
+      expect(session.getState().status).toBe('connected');
+    });
+
+    it('is not tried again without one', async () => {
+      await session.connect(busyFor(1));
+      expect(session.getState()).toEqual({ status: 'failed', reason: 'port-busy' });
+    });
+  });
+});

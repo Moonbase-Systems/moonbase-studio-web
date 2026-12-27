@@ -4,20 +4,29 @@ import { computed, shallowRef } from 'vue';
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { type BridgeAssetUploadState, createBridgeAssetUploadState } from '../application/bridge-asset-upload';
 import { bridgeAudioDevices } from '../application/bridge-audio';
+import { bridgePlaysPages } from '../application/bridge-browser-source';
 import {
   type BridgeConnectionState,
   createBridgeConnectionState,
   isBridgeSessionUsable,
 } from '../application/bridge-connection';
+import type { ScreenPickProblem } from '../application/bridge-portal';
 import type {
   AudioLevels,
   DirectorMode,
   DirectorStatePayload,
+  HotkeyBinding,
   MediaAction,
   OverlayVoiceEnded,
+  ScreenPickedPayload,
+  ScreenPickTarget,
 } from '../models/bridge/contract.generated';
+import { bridgeDrawnEffects } from '../models/effects';
 import type { BridgeClient, BridgeCommandError, BridgeCommandPayload, BridgeCommandType } from '../ports/bridge-client';
 import { portErr, type PortResult } from '../ports/result';
+
+/** The last pick in the system dialog from this tab, for the screen layer that asked. */
+export type SystemScreenPick = { elementId: string; state: 'waiting' | ScreenPickProblem };
 
 /**
  * Connection to the local Bridge process.
@@ -60,12 +69,22 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   });
 
   const connected = computed(() => (state.value.status === 'connected' ? state.value : null));
+  /** Effect types Program Output draws, `null` while no Bridge is connected. */
+  const drawnEffects = computed(() =>
+    connected.value ? bridgeDrawnEffects(connected.value.hello.capabilities) : null,
+  );
   /** Bridge downloads director packages (`director_modules`, contract 1.16). */
   const hasDirectorModules = computed(
     () => connected.value?.hello.capabilities.features.includes('director_modules') ?? false,
   );
   /** The packages and where each is, `null` before the first `director.modules.state`. */
   const directorModules = computed(() => connected.value?.modules ?? null);
+  /** Bridge switches Program on a key pressed in any program (`global_hotkeys`, contract 1.19). */
+  const hasGlobalHotkeys = computed(
+    () => connected.value?.hello.capabilities.features.includes('global_hotkeys') ?? false,
+  );
+  /** The global hotkeys Bridge keeps, `null` before the first `hotkeys.state`. */
+  const hotkeys = computed(() => connected.value?.hotkeys ?? null);
   /** Bridge runs the automatic director (`director`, contract 1.15). */
   const hasDirector = computed(() => connected.value?.hello.capabilities.features.includes('director') ?? false);
   const sessionState = computed(() => connected.value?.session?.state ?? null);
@@ -86,6 +105,10 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canPreviewProgram = computed(
     () => connected.value?.hello.capabilities.features.includes('program_preview') ?? false,
   );
+  /** Bridge draws a scene beside Program (`GET /preview.mjpeg`, `scene_preview`, contract 1.20). */
+  const canPreviewScene = computed(
+    () => connected.value?.hello.capabilities.features.includes('scene_preview') ?? false,
+  );
   /** Bridge serves what a source shows (`GET /sources/{id}.mjpeg`, contract 1.5). */
   const canPreviewSources = computed(
     () => connected.value?.hello.capabilities.features.includes('source_preview') ?? false,
@@ -98,6 +121,20 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const canCaptureWindows = computed(
     () => connected.value?.hello.capabilities.features.includes('window_capture') ?? false,
   );
+  /** Screens and windows are picked in the system dialog (`screen_pick`, contract 1.22, Linux). */
+  const canPickScreen = computed(() => connected.value?.hello.capabilities.features.includes('screen_pick') ?? false);
+  /** Written by `useSystemScreenPick`. It outlives the inspector: the dialog can stay open for minutes. */
+  const systemPick = shallowRef<SystemScreenPick | null>(null);
+
+  function setSystemPick(next: SystemScreenPick | null) {
+    systemPick.value = next;
+  }
+
+  /** Opens the system dialog of Bridge. Resolves when the operator has answered it. */
+  function pickScreen(target: ScreenPickTarget): Promise<PortResult<ScreenPickedPayload, BridgeCommandError>> {
+    return client ? client.pickScreen(target) : Promise.resolve(portErr({ kind: 'not-connected' }));
+  }
+
   /** Last window list Bridge sent, `null` until `requestWindows` was answered. */
   const windows = computed(() => connected.value?.windows ?? null);
   /** Bridge captures cameras itself (`camera_capture`). */
@@ -142,9 +179,9 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const drawsBrowserSources = computed(
     () => connected.value?.hello.capabilities.features.includes('browser_source') ?? false,
   );
-  /** Bridge mixes the sound of web pages into Program (`browser_audio`). */
-  const playsBrowserAudio = computed(
-    () => connected.value?.hello.capabilities.features.includes('browser_audio') ?? false,
+  /** Bridge mixes the sound of web pages into Program (`browser_audio`, contract 1.25). */
+  const playsBrowserAudio = computed(() =>
+    connected.value ? bridgePlaysPages(connected.value.hello, connected.value.modules) : false,
   );
   /** Bridge plays the headphone monitor itself (`audio_monitor`, contract 1.7). */
   const playsMonitor = computed(() => connected.value?.hello.capabilities.features.includes('audio_monitor') ?? false);
@@ -178,6 +215,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   const loadedProjectId = computed(() => connected.value?.session?.projectId ?? null);
   /** Bridge pauses, stops and restarts films on Program (`media_control`, contract 1.12). */
   const controlsMedia = computed(() => connected.value?.hello.capabilities.features.includes('media_control') ?? false);
+  /** Bridge moves one value of the mixer at once, without a new document (`mixer_control`, contract 1.21). */
+  const controlsMixer = computed(() => connected.value?.hello.capabilities.features.includes('mixer_control') ?? false);
+  /** Bridge gives one picture of a source on request (`source_still`, contract 1.21). */
+  const givesSourceStills = computed(
+    () => connected.value?.hello.capabilities.features.includes('source_still') ?? false,
+  );
   /** The films Bridge holds (paused, stopped, ended), `null` before its first `media.state`. */
   const mediaFilms = computed(() => connected.value?.media ?? null);
   /** Why the last `media.control` did not take effect on Bridge. Session state, cleared by the next success. */
@@ -245,9 +288,29 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     return send('director.setMode', { mode });
   }
 
+  /** Asks Bridge to pause the director. The pause comes back as `director.state`, never from the `ack`. */
+  function pauseDirector(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.pause', {});
+  }
+
+  /** Chooses the scene `/preview.mjpeg` draws, `null` for none. */
+  function setPreviewScene(sceneId: string | null): Promise<PortResult<void, BridgeCommandError>> {
+    return send('preview.setScene', { sceneId });
+  }
+
+  /** Replaces the global hotkeys in Bridge. The list comes back as `hotkeys.state`, never from the `ack`. */
+  function setHotkeys(enabled: boolean, bindings: HotkeyBinding[]): Promise<PortResult<void, BridgeCommandError>> {
+    return send('hotkeys.set', { enabled, bindings });
+  }
+
   /** Asks Bridge to download a package. The state comes back as `director.modules.state`, never from the `ack`. */
   function installDirectorModule(id: string): Promise<PortResult<void, BridgeCommandError>> {
     return send('director.modules.install', { id });
+  }
+
+  /** Chooses the version of a package that has `versions` (contract 1.24). `null`: automatic updates. */
+  function chooseDirectorModule(id: string, version: string | null): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.modules.choose', { id, version });
   }
 
   /** Calls `listener` for every `overlay.voice.ended`, across reconnects. Returns the way to stop. */
@@ -322,10 +385,17 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     canPublish,
     isSimulated,
     sourceErrors,
+    drawnEffects,
     canPreviewProgram,
     canPreviewSources,
+    canPreviewScene,
+    setPreviewScene,
     canCaptureScreens,
     canCaptureWindows,
+    canPickScreen,
+    systemPick,
+    setSystemPick,
+    pickScreen,
     windows,
     canCaptureCameras,
     bridgeAudioInputs,
@@ -353,8 +423,15 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     hasDirectorModules,
     directorModules,
     installDirectorModule,
+    chooseDirectorModule,
+    hasGlobalHotkeys,
+    hotkeys,
+    setHotkeys,
     setDirectorMode,
+    pauseDirector,
     controlsMedia,
+    controlsMixer,
+    givesSourceStills,
     mediaFilms,
     mediaRefusal,
     controlMedia,

@@ -212,7 +212,21 @@ export const bridgeHello = {
             "selected": false
           }
         ]
-      }
+      },
+      "effects": [
+        "chroma-key",
+        "luma-key",
+        "color-correction",
+        "sharpen",
+        "pixelate",
+        "blur",
+        "vignette",
+        "feather",
+        "mask",
+        "shadow",
+        "glow",
+        "outline"
+      ]
     }
   }
 } as const satisfies ServerFrame;
@@ -281,6 +295,15 @@ export const devicesList = {
   }
 } as const satisfies ClientFrame;
 
+export const directorModulesChoose = {
+  "type": "director.modules.choose",
+  "id": "c-1",
+  "payload": {
+    "id": "browser",
+    "version": "158.0.7"
+  }
+} as const satisfies ClientFrame;
+
 export const directorModulesInstall = {
   "type": "director.modules.install",
   "id": "c-1",
@@ -308,6 +331,45 @@ export const directorModulesStateFailed = {
   }
 } as const satisfies ServerFrame;
 
+export const directorModulesStateVersions = {
+  "type": "director.modules.state",
+  "payload": {
+    "modules": [
+      {
+        "id": "browser",
+        "version": "158.0.7",
+        "state": "ready",
+        "sizeBytes": 339832832,
+        "signals": [],
+        "versions": {
+          "chosen": null,
+          "offered": [
+            {
+              "version": "159.0.3",
+              "sizeBytes": 273000000,
+              "installed": false
+            },
+            {
+              "version": "158.0.7",
+              "sizeBytes": 339832832,
+              "installed": true
+            }
+          ],
+          "next": {
+            "version": "159.0.3",
+            "state": "downloading",
+            "progress": 0.42
+          },
+          "notice": {
+            "code": "withdrawn",
+            "version": "157.0.4"
+          }
+        }
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const directorModulesState = {
   "type": "director.modules.state",
   "payload": {
@@ -319,10 +381,23 @@ export const directorModulesState = {
         "progress": 0.42,
         "sizeBytes": 84000000,
         "signals": []
+      },
+      {
+        "id": "browser",
+        "version": "158.0.7",
+        "state": "missing",
+        "sizeBytes": 339832832,
+        "signals": []
       }
     ]
   }
 } as const satisfies ServerFrame;
+
+export const directorPause = {
+  "type": "director.pause",
+  "id": "c-13",
+  "payload": {}
+} as const satisfies ClientFrame;
 
 export const directorSetMode = {
   "type": "director.setMode",
@@ -548,7 +623,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 17
+    "minor": 26
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -561,7 +636,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 17
+      "minor": 26
     },
     "client": {
       "name": "studio",
@@ -569,6 +644,310 @@ export const hello = {
     }
   }
 } as const satisfies ClientFrame;
+
+export const hotkeysSet = {
+  "type": "hotkeys.set",
+  "id": "c-14",
+  "payload": {
+    "enabled": true,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        }
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [],
+          "code": "F13"
+        }
+      }
+    ]
+  }
+} as const satisfies ClientFrame;
+
+export const hotkeysStateDefault = {
+  "type": "hotkeys.state",
+  "payload": {
+    "enabled": false,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.2",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit2"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.3",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit3"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.4",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit4"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.5",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit5"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.6",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit6"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.7",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit7"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.8",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit8"
+        },
+        "registered": false
+      },
+      {
+        "action": "scene.9",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit9"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit1"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.2",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit2"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.3",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit3"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.4",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit4"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.5",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit5"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.6",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit6"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.7",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit7"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.8",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit8"
+        },
+        "registered": false
+      },
+      {
+        "action": "orbit.9",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit9"
+        },
+        "registered": false
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const hotkeysStateSystemKeys = {
+  "type": "hotkeys.state",
+  "payload": {
+    "enabled": true,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        },
+        "registered": true,
+        "systemKeys": "Meta+1"
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt",
+            "shift"
+          ],
+          "code": "Digit1"
+        },
+        "registered": false
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
+export const hotkeysState = {
+  "type": "hotkeys.state",
+  "payload": {
+    "enabled": true,
+    "bindings": [
+      {
+        "action": "scene.1",
+        "keys": {
+          "modifiers": [
+            "ctrl",
+            "alt"
+          ],
+          "code": "Digit1"
+        },
+        "registered": true
+      },
+      {
+        "action": "orbit.1",
+        "keys": {
+          "modifiers": [],
+          "code": "F13"
+        },
+        "registered": false
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
 
 export const mediaControl = {
   "type": "media.control",
@@ -598,6 +977,26 @@ export const mediaState = {
     ]
   }
 } as const satisfies ServerFrame;
+
+export const mixerSetMaster = {
+  "type": "mixer.set",
+  "id": "c-32",
+  "payload": {
+    "target": "master",
+    "volume": 0.8,
+    "muted": false
+  }
+} as const satisfies ClientFrame;
+
+export const mixerSet = {
+  "type": "mixer.set",
+  "id": "c-31",
+  "payload": {
+    "target": "channel",
+    "channelId": "mic-1",
+    "faderDb": -7.5
+  }
+} as const satisfies ClientFrame;
 
 export const monitorState = {
   "type": "monitor.state",
@@ -652,6 +1051,22 @@ export const overlayVoiceStop = {
   }
 } as const satisfies ClientFrame;
 
+export const previewSetSceneNone = {
+  "type": "preview.setScene",
+  "id": "c-16",
+  "payload": {
+    "sceneId": null
+  }
+} as const satisfies ClientFrame;
+
+export const previewSetScene = {
+  "type": "preview.setScene",
+  "id": "c-15",
+  "payload": {
+    "sceneId": "00000000-0000-4000-8000-000000000002"
+  }
+} as const satisfies ClientFrame;
+
 export const programSetSceneKeepAuto = {
   "type": "program.setScene",
   "id": "c-5",
@@ -698,7 +1113,7 @@ export const recordingStateError = {
   "payload": {
     "state": "error",
     "since": "2026-12-16T14:40:00Z",
-    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "folder": "C:\\Users\\ola\\Videos\\Moonbase",
     "file": "Wywiad-20261216-143012.mkv",
     "lowDisk": false,
     "error": {
@@ -718,7 +1133,7 @@ export const recordingState = {
   "payload": {
     "state": "recording",
     "since": "2026-12-16T14:30:12Z",
-    "folder": "C:\\Users\\ola\\Videos\\MoonBase",
+    "folder": "C:\\Users\\ola\\Videos\\Moonbase",
     "file": "Wywiad-20261216-143012.mkv",
     "lowDisk": false
   }
@@ -930,6 +1345,34 @@ export const runtimeStats = {
     "previews": null,
     "audio": null,
     "recording": null
+  }
+} as const satisfies ServerFrame;
+
+export const screenPick = {
+  "type": "screen.pick",
+  "id": "c-31",
+  "payload": {
+    "target": "window"
+  }
+} as const satisfies ClientFrame;
+
+export const screenPickedCancelled = {
+  "type": "screen.picked",
+  "payload": {
+    "commandId": "c-31",
+    "outcome": "cancelled"
+  }
+} as const satisfies ServerFrame;
+
+export const screenPicked = {
+  "type": "screen.picked",
+  "payload": {
+    "commandId": "c-31",
+    "outcome": "picked",
+    "displayId": "portal:9f2c41b7a0d8465e8c13f6a2b4d07e59",
+    "captureTarget": "window",
+    "width": 1280,
+    "height": 720
   }
 } as const satisfies ServerFrame;
 

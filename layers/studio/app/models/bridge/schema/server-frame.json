@@ -332,6 +332,14 @@
           "$ref": "#/$defs/DevicePlatform",
           "description": "Device backend compiled into this process."
         },
+        "effects": {
+          "default": [],
+          "description": "Types of `element.effects[]` that Program Output draws, for example `chroma-key`.\nAdded in 1.26.\n\nEmpty when Bridge has no renderer. A Bridge before 1.26 omits it and draws `blur` and\n`mask` (alpha, not inverted) only.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "encoders": {
           "description": "H.264 encoders that work on this machine, most preferred first. Filled from 1.2.\n\nEmpty when `ffmpeg` is missing. Then `stream.start` answers `not_supported`.",
           "items": {
@@ -654,6 +662,17 @@
         "version": {
           "description": "Version of the package Bridge installs.",
           "type": "string"
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleVersions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The versions to choose from. Only for a package that has several. Added in 1.24."
         }
       },
       "required": [
@@ -901,6 +920,103 @@
       ],
       "type": "object"
     },
+    "HotkeyBindingState": {
+      "description": "One stored hotkey and whether the system holds it for Bridge.",
+      "properties": {
+        "action": {
+          "description": "`scene.1`…`scene.9` or `orbit.1`…`orbit.9`.",
+          "type": "string"
+        },
+        "keys": {
+          "$ref": "#/$defs/HotkeyKeys",
+          "description": "The keys."
+        },
+        "registered": {
+          "description": "The hotkey works. `false` while `enabled` is off, and when the system did not give it: on\nWindows another program holds the keys, on Linux the system assigned none.",
+          "type": "boolean"
+        },
+        "systemKeys": {
+          "description": "The keys the system assigned, in its own words, for display only. Sent only where the\nsystem decides the keys (Linux), where they may differ from `keys`, the ones asked for.\nAt most 80 characters, no control characters. Added in 1.22.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "keys",
+        "registered"
+      ],
+      "type": "object"
+    },
+    "HotkeyKeys": {
+      "description": "The keys of a global hotkey: modifiers and one physical key.",
+      "properties": {
+        "code": {
+          "description": "Physical key, named as `KeyboardEvent.code`: `Digit0`…`Digit9`, `KeyA`…`KeyZ`,\n`F1`…`F24`, `Numpad0`…`Numpad9`.",
+          "type": "string"
+        },
+        "modifiers": {
+          "description": "Order does not matter. A repeated modifier counts once.",
+          "items": {
+            "$ref": "#/$defs/HotkeyModifier"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "modifiers",
+        "code"
+      ],
+      "type": "object"
+    },
+    "HotkeyModifier": {
+      "description": "A modifier of a global hotkey.",
+      "oneOf": [
+        {
+          "const": "ctrl",
+          "description": "Ctrl.",
+          "type": "string"
+        },
+        {
+          "const": "alt",
+          "description": "Alt. `AltGr` counts as Ctrl and Alt.",
+          "type": "string"
+        },
+        {
+          "const": "shift",
+          "description": "Shift.",
+          "type": "string"
+        },
+        {
+          "const": "win",
+          "description": "The Windows key.",
+          "type": "string"
+        }
+      ]
+    },
+    "HotkeysStatePayload": {
+      "description": "Body of `hotkeys.state`. Added in 1.19.",
+      "properties": {
+        "bindings": {
+          "description": "The stored hotkeys, in the order of the last `hotkeys.set`.",
+          "items": {
+            "$ref": "#/$defs/HotkeyBindingState"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "description": "Whether the hotkeys are on.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "bindings"
+      ],
+      "type": "object"
+    },
     "LevelReading": {
       "description": "One meter reading in dB, floored at −60. Added in 1.6.",
       "properties": {
@@ -993,6 +1109,61 @@
       ],
       "type": "object"
     },
+    "ModuleNextVersion": {
+      "description": "The version a package moves to. Added in 1.24.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when `failed`."
+        },
+        "progress": {
+          "description": "0..1 while `downloading`, otherwise absent.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/NextVersionState",
+          "description": "Where it is."
+        },
+        "version": {
+          "description": "Its name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "state"
+      ],
+      "type": "object"
+    },
+    "ModuleNotice": {
+      "description": "Something the operator should know about a version. Added in 1.24.",
+      "properties": {
+        "code": {
+          "description": "Stable string, see [`module_notice`]. Studio builds the text.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version it is about.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "version"
+      ],
+      "type": "object"
+    },
     "ModuleState": {
       "description": "Where a package is.",
       "oneOf": [
@@ -1017,6 +1188,76 @@
           "type": "string"
         }
       ]
+    },
+    "ModuleVersion": {
+      "description": "One version of a package. Added in 1.24.",
+      "properties": {
+        "installed": {
+          "description": "Its files are on this machine.",
+          "type": "boolean"
+        },
+        "sizeBytes": {
+          "description": "Bytes Bridge downloads for it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "version": {
+          "description": "Its name, for example `158.0.7`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "sizeBytes",
+        "installed"
+      ],
+      "type": "object"
+    },
+    "ModuleVersions": {
+      "description": "The versions of a package, and how Bridge moves between them. Added in 1.24.",
+      "properties": {
+        "chosen": {
+          "description": "The version the operator chose, which turns updates off. `null`: Bridge updates by itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleNextVersion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The version Bridge moves to, while the package goes on with the one in `version`."
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleNotice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why Bridge uses another version than the operator or an update asked for."
+        },
+        "offered": {
+          "description": "What `director.modules.choose` takes, newest first. Never empty.",
+          "items": {
+            "$ref": "#/$defs/ModuleVersion"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "offered"
+      ],
+      "type": "object"
     },
     "MonitorState": {
       "description": "What the headphone monitor Bridge plays is doing.",
@@ -1081,6 +1322,26 @@
         "echoRisk"
       ],
       "type": "object"
+    },
+    "NextVersionState": {
+      "description": "Where the next version of a package is. Added in 1.24.",
+      "oneOf": [
+        {
+          "const": "downloading",
+          "description": "Bridge downloads and checks it.",
+          "type": "string"
+        },
+        {
+          "const": "waiting",
+          "description": "It is here. Bridge tries it and changes to it when nothing is streamed or recorded.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The download failed. `error` says why. Bridge tries again later.",
+          "type": "string"
+        }
+      ]
     },
     "OverlayVoiceEnded": {
       "description": "Body of `overlay.voice.ended`. Added in 1.6.",
@@ -1674,6 +1935,114 @@
       ],
       "type": "object"
     },
+    "ScreenPickOutcome": {
+      "description": "How a `screen.pick` ended.",
+      "oneOf": [
+        {
+          "const": "picked",
+          "description": "The operator picked. `displayId` and `captureTarget` are set.",
+          "type": "string"
+        },
+        {
+          "const": "cancelled",
+          "description": "The operator closed the dialog.",
+          "type": "string"
+        },
+        {
+          "const": "busy",
+          "description": "Another pick is waiting for its answer. No dialog was shown for this one.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The pick did not work. `code` and `message` are set.",
+          "type": "string"
+        }
+      ]
+    },
+    "ScreenPickTarget": {
+      "description": "What the dialog offers: the values of `screen.settings.captureTarget`.",
+      "oneOf": [
+        {
+          "const": "display",
+          "description": "A whole screen.",
+          "type": "string"
+        },
+        {
+          "const": "window",
+          "description": "One window.",
+          "type": "string"
+        }
+      ]
+    },
+    "ScreenPickedPayload": {
+      "description": "Payload of `screen.picked`.",
+      "properties": {
+        "captureTarget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScreenPickTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What was picked. With `picked`."
+        },
+        "code": {
+          "description": "A `source.error` code. With `failed`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commandId": {
+          "$ref": "#/$defs/RequestId",
+          "description": "The `id` of the `screen.pick` this answers."
+        },
+        "displayId": {
+          "description": "The value for `screen.displayId`, `portal:` and 32 hex digits. With `picked`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "description": "Height in pixels, when the system says it. With `picked`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "For the operator and the log. With `failed`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "$ref": "#/$defs/ScreenPickOutcome",
+          "description": "How it ended."
+        },
+        "width": {
+          "description": "Width in pixels, when the system says it. With `picked`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "commandId",
+        "outcome"
+      ],
+      "type": "object"
+    },
     "SessionState": {
       "description": "Lifecycle of the loaded project inside Bridge.",
       "oneOf": [
@@ -2100,9 +2469,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.17",
+  "$id": "bridge-contract://server-frame/1.26",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.17.",
+  "description": "Frames Bridge sends to Studio. Contract 1.26.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -2415,6 +2784,40 @@
         },
         "type": {
           "const": "director.modules.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The global hotkeys Bridge holds. Sent with `global_hotkeys` only. Added in 1.19.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/HotkeysStatePayload"
+        },
+        "type": {
+          "const": "hotkeys.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "How a `screen.pick` ended. Sent with `screen_pick` only, not in the snapshot.\nAdded in 1.22.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/ScreenPickedPayload"
+        },
+        "type": {
+          "const": "screen.picked",
           "type": "string"
         }
       },

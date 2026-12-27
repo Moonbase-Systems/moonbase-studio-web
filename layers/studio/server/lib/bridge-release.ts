@@ -28,17 +28,21 @@ export const parseLatestRelease = (json: unknown): BridgeRelease | null => {
   }
 
   const releaseUrl = `https://github.com/${BRIDGE_REPO}/releases`;
-  const installerName = `moonbase-bridge-${version}-windows-x64-setup.exe`;
-  const installerUrl = `${releaseUrl}/download/v${version}/${installerName}`;
   const assets = Array.isArray(json.assets) ? (json.assets as unknown[]) : [];
-  const hasInstaller = assets.some(
-    (asset) => isRecord(asset) && asset.name === installerName && asset.browser_download_url === installerUrl,
-  );
+  /** The address of the file, only when GitHub names it with exactly the address built here. */
+  const assetUrl = (suffix: string): string | null => {
+    const name = `moonbase-bridge-${version}-${suffix}`;
+    const url = `${releaseUrl}/download/v${version}/${name}`;
+    const listed = assets.some((asset) => isRecord(asset) && asset.name === name && asset.browser_download_url === url);
+    return listed ? url : null;
+  };
 
   return {
     version,
     pageUrl: `${releaseUrl}/tag/v${version}`,
-    installerUrl: hasInstaller ? installerUrl : null,
+    installerUrl: assetUrl('windows-x64-setup.exe'),
+    linuxX64Url: assetUrl('linux-x64.tar.gz'),
+    linuxArm64Url: assetUrl('linux-arm64.tar.gz'),
   };
 };
 

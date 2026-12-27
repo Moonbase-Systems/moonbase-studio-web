@@ -276,6 +276,10 @@ watch(
     // A camera error, a lost camera or a failed name match changes the camera's caption.
     () => bridge.sourceErrors,
     () => bridge.devices,
+    // What a screen source means depends on the Bridge: one picked on another system says so.
+    () => bridge.isSessionUsable,
+    () => bridge.canPickScreen,
+    () => bridge.canCaptureScreens,
     cameraMatchIssues,
   ],
   ([scene, , ready]) => {

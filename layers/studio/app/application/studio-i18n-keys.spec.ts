@@ -59,6 +59,7 @@ describe('studio texts', () => {
         'properties.animation.sound.turnOn',
         'properties.animation.sound.turnOff',
         'properties.animation.sound.none',
+        'audio.bridge.page',
         'audio.bridge.monitorEcho',
         'audio.bridge.browserDeniedMonitored',
         'audio.bridge.mirrorMissingMonitored',
@@ -78,7 +79,18 @@ describe('studio texts', () => {
   it('has the browser source notes in both', () => {
     for (const language of ['en', 'pl']) {
       const keys = keysOf(language);
-      for (const key of ['noFeature', 'pageFailed', 'crashed', 'noAudio']) {
+      for (const key of [
+        'noFeature',
+        'engineMissing',
+        'engineDownloading',
+        'engineUnpacking',
+        'engineFailed',
+        'pageFailed',
+        'crashed',
+        'noAudio',
+        'noAudioLinux',
+        'limitsLinux',
+      ]) {
         expect(keys, `${language} ${key}`).toContain(`studio.properties.browserNotes.${key}`);
       }
     }

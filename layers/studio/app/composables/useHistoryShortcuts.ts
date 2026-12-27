@@ -13,8 +13,8 @@ export function useHistoryShortcuts() {
   const shortcuts = useShortcutStore();
 
   function onKeyDown(event: KeyboardEvent) {
-    // Undo under an open drag would cut the step of the drag in two.
-    if (isEditableTarget(event.target) || store.gestureActive) {
+    // Undo under an open drag would cut the step of the drag in two. The Commander view undoes its own edits.
+    if (isEditableTarget(event.target) || store.gestureActive || store.workspaceView === 'controller') {
       return;
     }
     if (shortcuts.matchesKey(event, 'history.undo')) {

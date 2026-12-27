@@ -171,15 +171,6 @@ export const OPTION_FIELD_CATALOG: OptionFieldSpec[] = [
     value: '',
   },
   {
-    id: 'restoreToken',
-    section: 'devices',
-    groupKey: 'studio.options.groups.screen',
-    labelKey: 'studio.options.fields.restoreToken',
-    off: true,
-    kind: 'text',
-    value: '',
-  },
-  {
     id: 'start',
     section: 'control',
     groupKey: 'studio.options.groups.control',

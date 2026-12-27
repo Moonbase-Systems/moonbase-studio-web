@@ -25,7 +25,7 @@
         "browserDenied": "Przeglądarka nie ma zgody na mikrofon. Program gra z Bridge, ale nie usłyszysz mikrofonu w słuchawkach ani w nagraniu lokalnym.",
         "browserDeniedMonitored": "Przeglądarka nie ma zgody na mikrofon. Program i odsłuch grają z Bridge, ale nie usłyszysz mikrofonu w nagraniu lokalnym.",
         "busy": "Mikrofonu „{name}” używa na wyłączność inny program. Kanał milczy na programie.",
-        "denied": "Windows nie pozwala Bridge używać mikrofonu „{name}”. Włącz dostęp dla aplikacji klasycznych w ustawieniach prywatności.",
+        "denied": "System nie pozwala Bridge używać mikrofonu „{name}”. Sprawdź dostęp do mikrofonu w ustawieniach prywatności (na Windows: dla aplikacji klasycznych).",
         "failed": "Bridge nie może użyć „{name}”. Kanał milczy na programie.",
         "fileBroken": "Bridge nie potrafi odczytać pliku „{name}”.",
         "fileMissing": "Bridge nie ma pliku dla „{name}”. Kanał milczy na programie.",
@@ -42,6 +42,7 @@
         "overlayMissing": "Bridge nie ma jeszcze pliku dźwięku. Nie słychać go na programie ani w odsłuchu z Bridge, jest tylko w nagraniu lokalnym.",
         "overlayRecordingMissing": "Ta przeglądarka nie może odczytać pliku dźwięku, więc brakuje go w nagraniach lokalnych.",
         "overlayUrlOnly": "Bridge nie odtwarza dźwięków z adresu internetowego. Nie słychać ich na programie ani w odsłuchu z Bridge, są tylko w nagraniu lokalnym.",
+        "page": "Ten Bridge nie wysyła dźwięku stron na program.",
         "system": "Bridge nie wysyła jeszcze dźwięku systemu na program. „{name}” słychać tylko w tej przeglądarce.",
         "systemFailed": "Bridge nie może nagrać dźwięku systemu. Kanał milczy na programie.",
         "systemFromBridge": "Dźwięk systemu nagrywa Bridge. Nie ma go w nagraniu lokalnym.",
@@ -287,11 +288,14 @@
     "bridgeDownload": {
       "download": "Pobierz Bridge",
       "downloadVersion": "Pobierz Bridge {version}",
+      "linuxInstall": "Na Linuksie rozpakuj paczkę i uruchom ./install.sh.",
+      "linuxMissing": "W tym wydaniu nie ma paczki Bridge dla tego komputera.",
       "newer": "Jest nowszy Bridge {version}.",
       "opensGithub": "(otwiera GitHub)",
       "opensNewTab": "(otwiera nową kartę)",
       "update": "Zaktualizuj do {version}",
       "updateUnknown": "Zaktualizuj Bridge",
+      "windowsAndLinux": "Bridge jest dla Windows x64 i Linuksa.",
       "windowsOnly": "Bridge jest na razie tylko dla Windows x64."
     },
     "bridgeRecording": {
@@ -383,10 +387,69 @@
         "pausedTitle": "Automat wstrzymany. Wróć do automatu.",
         "title": "Realizator: {mode}"
       },
+      "deck": {
+        "autoOn": "Włącz automat",
+        "bar": {
+          "in": "wejdzie za {seconds} s",
+          "short": "brakuje {gap} oceny",
+          "waits": "czeka na wznowienie"
+        },
+        "countdown": "Do zmiany",
+        "cutNow": "Zmień teraz",
+        "cutTo": "Zmień teraz na: {scene}",
+        "effect": {
+          "keepsAuto": "Daj na Program, automat zostaje.",
+          "onProgram": "Jest na Programie.",
+          "pauses": "Daj na Program, automat się wstrzyma.",
+          "plain": "Daj na Program.",
+          "resumes": "Daj na Program, automat wraca."
+        },
+        "lane": {
+          "noScore": "bez oceny",
+          "ready": "Gotowa",
+          "score": "ocena {score}"
+        },
+        "lock": {
+          "free": "Ujęcie można zmienić",
+          "held": "Blokada ujęcia {seconds} s"
+        },
+        "next": "Następna",
+        "notSynced": "Bridge wczytuje zmiany projektu. Scenę przełączysz za chwilę.",
+        "note": {
+          "manual": "Ręczne przejęcie: sceny zmieniasz sam.",
+          "noAnalyses": "Wszystkie analizy są wyłączone, więc automat nie zmienia sceny.",
+          "none": "Żadna inna scena realizatora nie ma oceny.",
+          "pausedOutside": "Wejdzie od razu po „Wróć do automatu”.",
+          "pausedReady": "Ma przewagę. Wejdzie po „Wróć do automatu”.",
+          "pausedShort": "Brakuje jej {gap} oceny, także po „Wróć do automatu”.",
+          "ready": "Ma wystarczającą przewagę. Wejdzie po blokadzie ujęcia.",
+          "short": "Brakuje jej {gap} oceny. Bez zmiany, dopóki warunki się nie zmienią."
+        },
+        "orbit": {
+          "empty": "Wszystkie sceny prowadzi realizator.",
+          "hint": "Satelita na Programie wstrzymuje automat do „Wróć do automatu” albo do kliknięcia rakiety.",
+          "title": "Orbita · poza realizatorem"
+        },
+        "pause": "Wstrzymaj automat",
+        "pauseFailed": "Bridge nie wstrzymał automatu. Spróbuj ponownie.",
+        "pauseTitle": "Scena zostaje na Programie, automat czeka. Oceny dalej się liczą.",
+        "pauseUnavailable": "Ten Bridge nie wstrzymuje automatu. Zaktualizuj Bridge albo wybierz scenę z orbity.",
+        "pickFailed": "Bridge nie przełączył sceny. Spróbuj ponownie.",
+        "secondsUnit": "s",
+        "show": "Pokaż pulpit",
+        "track": {
+          "hint": "Rakieta przy prawej krawędzi to scena na Programie. Pozostałe ją gonią: która minie próg, wejdzie po blokadzie ujęcia. Kliknij rakietę, żeby dać scenę na Program; automat zostaje włączony.",
+          "program": "Program",
+          "threshold": "Próg zmiany",
+          "title": "Sceny realizatora"
+        }
+      },
       "mode": {
         "auto": "Automat",
         "failed": "Awaria",
         "group": "Tryb realizatora",
+        "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
+        "hintKeepsAuto": "Scena wybrana ręcznie przy włączonym automacie idzie na Program. Scena realizatora zostaje jego nowym ujęciem, inna scena wstrzymuje automat do „Wróć do automatu”. „Ręczne przejęcie” wyłącza automat.",
         "manual": "Ręczne przejęcie",
         "paused": "Automat wstrzymany",
         "unavailable": "Niedostępny"
@@ -406,6 +469,7 @@
         "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
         "operatorPick": "Scenę wybrał operator. Automat może ją zmienić po {seconds} s ujęcia.",
         "paused": "Na Programie jest scena spoza realizatora, więc automat czeka. Oceny dalej się liczą.",
+        "pausedHold": "Automat wstrzymany. Ujęcie zostaje, oceny dalej się liczą.",
         "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
         "silenceWide": "Powód: nikt nie mówi, więc ujęcie ogólne.",
         "speaker": "Powód: mówi {person}.",
@@ -430,9 +494,7 @@
         "speaker": "Mówca"
       },
       "scores": {
-        "empty": "Realizator nie ocenił jeszcze żadnej sceny.",
-        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}.",
-        "title": "Oceny scen"
+        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}."
       },
       "signals": {
         "clear": "Obraz OK",
@@ -450,7 +512,7 @@
         "failed": "Realizator zatrzymał się po błędzie. Scenę wybiera operator, transmisja i nagranie trwają. Uruchom Bridge ponownie, żeby włączyć automat.",
         "incompatible": "Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge.",
         "modeFailed": "Bridge nie zmienił trybu. Spróbuj ponownie.",
-        "noDirector": "Ten Bridge nie ma realizatora. Realizator działa w Bridge 0.2.0 lub nowszym na Windows, z miksem dźwięku.",
+        "noDirector": "Ten Bridge nie ma realizatora. Potrzebny jest Bridge 0.2.0 lub nowszy, z miksem dźwięku.",
         "noScenes": "Żadna scena z kamerami nie jest dostępna dla realizatora. Zaznacz sceny w „Sceny dla realizatora”.",
         "notLoaded": "Bridge nie ma jeszcze projektu. Realizator ruszy, gdy Bridge wczyta ten projekt.",
         "offline": "Bridge nie jest połączony. Plan możesz edytować, realizator ruszy po połączeniu.",
@@ -482,7 +544,8 @@
       "save": "Zapisz",
       "saveAs": "Zapisz jako",
       "saveFailed": "Nie udało się zapisać projektu.",
-      "saved": "Zapisano"
+      "saved": "Zapisano",
+      "streamKeyNeeded": "Projekt nie ma klucza transmisji. Wpisz go w opcjach."
     },
     "exitConfirm": {
       "message": "Przejdziesz na stronę moonbasestudio.pl.",
@@ -518,6 +581,7 @@
         "renameCommit": "Zatwierdź nazwę",
         "reorderDown": "Warstwa niżej",
         "reorderUp": "Warstwa wyżej",
+        "resetView": "Reset widoku planu studia",
         "save": "Zapisz projekt",
         "selectAll": "Zaznacz wszystkie warstwy",
         "selectionRange": "Zaznacz zakres",
@@ -585,69 +649,6 @@
         "transport_raw": "Surowe RGBA"
       },
       "close": "Zamknij",
-      "director": {
-        "analyses": {
-          "group": "Analizy i wagi",
-          "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
-          "kind": {
-            "builtin": "Wbudowana",
-            "package": "Pakiet",
-            "rule": "Reguła"
-          },
-          "needsPackage": "Wymaga pakietu",
-          "off": "Wyłączona",
-          "on": "Włączona",
-          "packageLater": "Analiza jeszcze nie działa",
-          "toggle": "{rule}: włączona",
-          "weight": "{value} / 5",
-          "weightSegment": "{rule}: waga {value} z 5"
-        },
-        "mode": {
-          "group": "Tryb",
-          "hint": "Ręczny wybór sceny w trakcie transmisji od razu przełącza na ręczne przejęcie.",
-          "hintKeepsAuto": "Scena wybrana ręcznie przy włączonym automacie idzie na Program. Scena realizatora zostaje jego nowym ujęciem, inna scena wstrzymuje automat do „Wróć do automatu”. „Ręczne przejęcie” wyłącza automat.",
-          "title": "Automatyczny wybór sceny"
-        },
-        "noProject": "Otwórz projekt, żeby ustawić realizatora.",
-        "packages": {
-          "download": "Pobierz",
-          "errors": {
-            "archive": "w archiwum brakuje pliku",
-            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
-            "disk": "nie da się zapisać plików na dysku",
-            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
-            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
-            "network": "brak połączenia z serwerem pobierania",
-            "unknown": "nieznany błąd"
-          },
-          "face": "Wykrywanie twarzy",
-          "failed": "Błąd: {error}.",
-          "group": "Pakiety",
-          "hint": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT), razem około {size} MB. Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
-          "hintNoSize": "Pakiet pobiera z internetu bibliotekę ONNX Runtime (Microsoft, licencja MIT) i model UltraFace (licencja MIT). Bridge sprawdza sumę kontrolną każdego pliku i trzyma pakiet w swoim folderze danych. Pobieraj przed transmisją.",
-          "progressLabel": "Pobieranie pakietu {name}",
-          "refused": "Bridge nie przyjął polecenia.",
-          "retry": "Pobierz ponownie",
-          "size": "{size} MB",
-          "state": {
-            "downloading": "Pobieranie {percent}%",
-            "missing": "Nie pobrano",
-            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
-            "ready": "Zainstalowany",
-            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
-            "unavailable": "Ten Bridge nie pobiera pakietów.",
-            "waiting": "Bridge sprawdza pakiet…"
-          }
-        },
-        "switching": {
-          "group": "Przełączanie",
-          "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
-          "hold": "Podtrzymanie mówcy",
-          "margin": "Próg poprawy oceny",
-          "minShot": "Minimalny czas ujęcia",
-          "threshold": "Próg mowy"
-        }
-      },
       "fields": {
         "audioBitrateKbps": "Bitrate dźwięku, kb/s",
         "audioCodec": "Kodek",
@@ -688,7 +689,6 @@
         "recordingEncoder": "Koder nagrania",
         "recordingPath": "Katalog zapisu",
         "renderFps": "Klatki procesu",
-        "restoreToken": "Token portalu",
         "resume": "Wznowienie",
         "retryDelaySec": "Odstęp prób, s",
         "sampleRate": "Częstotliwość, Hz",
@@ -779,7 +779,6 @@
         "connection": "Połączenie",
         "control": "Sterowanie",
         "devices": "Urządzenia",
-        "director": "Realizator",
         "picture": "Obraz",
         "readout": "Odczyt",
         "recording": "Nagranie",
@@ -788,9 +787,35 @@
       },
       "shortcuts": {
         "click": "klik",
+        "global": {
+          "assignedBySystem": "Klawisze przydzielił system. Zmienisz je w jego ustawieniach klawiatury.",
+          "description": "Działają w każdym programie, także gdy Studio jest zamknięte. Zabierają te klawisze innym programom. Na polskiej klawiaturze prawy Alt to Ctrl+Alt.",
+          "enable": "Skróty globalne",
+          "failed": "Bridge nie zapisał skrótów",
+          "needsModifier": "Dodaj Ctrl, Alt albo Win",
+          "offline": "Połącz z Bridge, żeby ustawić skróty globalne.",
+          "taken": "Zajęty przez inny program",
+          "title": "Skróty globalne (Bridge)",
+          "unassigned": "System nie przydzielił klawiszy. Ustaw je w ustawieniach klawiatury systemu.",
+          "unknownKey": "Ten klawisz nie jest obsługiwany",
+          "unsupported": "Ten Bridge nie ma skrótów globalnych. Na Windows potrzebny jest Bridge z kontraktem 1.19 lub nowszym, a na Linuksie także pulpit, który obsługuje skróty globalne."
+        },
         "hold": "przytrzymanie",
         "pause": "Pauza lub wznowienie",
         "record": "Start lub stop nagrania",
+        "scenes": {
+          "browser": "Przeglądarka może przejąć ten skrót",
+          "change": "{action}: {keys}. Zmień",
+          "intro": "Działają w widoku Studio, poza polami i oknami. Zapisane na tym komputerze.",
+          "lane": "Scena realizatora {n}",
+          "lanes": "Sceny realizatora",
+          "none": "Brak",
+          "orbit": "Sceny z orbity",
+          "press": "Naciśnij klawisze…",
+          "reset": "Przywróć domyślne",
+          "satellite": "Scena z orbity {n}",
+          "taken": "Zajęte przez: {action}"
+        },
         "start": "Start transmisji",
         "stop": "Stop transmisji"
       },
@@ -805,7 +830,8 @@
           "missing_destination": "Ustaw adres RTMP, żeby nadawać.",
           "missing_url": "Ustaw adres RTMP, żeby nadawać."
         },
-        "keyHint": "Klucz zapisuje się w pliku projektu.",
+        "keyHint": "Klucz zapisuje się w projekcie w tej przeglądarce. Plik z eksportu go nie zawiera.",
+        "keyMissing": "Wpisz klucz transmisji z panelu platformy.",
         "nextStart": "Transmisja trwa. Zmiany wejdą przy następnym starcie.",
         "showKey": "Pokaż klucz"
       },
@@ -835,6 +861,25 @@
         "needsChannel": "Najpierw dodaj kanał w mikserze.",
         "needsSource": "Każda kamera planu potrzebuje własnego źródła kamery. Dodaj je w edytorze.",
         "person": "+ Osoba"
+      },
+      "broadcast": {
+        "bitrate": "Bitrate",
+        "bitrateUnit": "Mb/s",
+        "fps": "Klatki",
+        "label": "Transmisja",
+        "link": "Łącze",
+        "linkState": {
+          "connecting": "łączy",
+          "idle": "bez transmisji",
+          "lost": "zerwane",
+          "offline": "brak Bridge",
+          "paused": "wstrzymane",
+          "simulated": "symulacja",
+          "stable": "stabilne",
+          "unstable": "niestabilne"
+        },
+        "lost": "Zgubione",
+        "lostUnit": "%"
       },
       "cameraCovered": "Realizator widzi zasłonięty obiektyw tej kamery.",
       "canvasLabel": "Rzut studia: kamery {cameras}, osoby {people}, mikrofony {microphones}",
@@ -881,12 +926,181 @@
         "people": "Osoby",
         "scenes": "Sceny dla realizatora"
       },
-      "inspector": "Właściwości planu",
       "kind": {
         "camera": "Kamera",
         "microphone": "Mikrofon",
         "person": "Osoba",
         "room": "Pomieszczenie"
+      },
+      "layout": {
+        "group": "Układ widoku Studio",
+        "live": "Na żywo",
+        "plan": "Układ planu",
+        "planHidden": "Plan studia jest w układzie planu"
+      },
+      "log": {
+        "empty": "Brak zmian od otwarcia widoku Studio.",
+        "label": "Dziennik zmian",
+        "reason": {
+          "cameraOccluded": "zasłonięty obiektyw: {camera}",
+          "faceMissing": "brak twarzy: {camera}",
+          "operator": "wybór operatora",
+          "score": "najwyższa ocena",
+          "silenceWide": "cisza, plan ogólny",
+          "speaker": "mówi {person}",
+          "speakerCamera": "mówi {person}, kamera: {camera}",
+          "speakerMany": "mówi kilka osób",
+          "unknown": "ocena realizatora"
+        },
+        "unavailable": "Dziennik zapisuje zmiany realizatora z Bridge.",
+        "unknownScene": "Scena spoza projektu"
+      },
+      "monitors": {
+        "caption": {
+          "minutes": "{m} min {s} s",
+          "noNext": "Brak następnej sceny",
+          "noScene": "Program bez sceny",
+          "outsideDirector": "Poza realizatorem",
+          "seconds": "{s} s",
+          "short": "brakuje {missing} oceny",
+          "switchIn": "wejdzie za {seconds} s",
+          "unknownScene": "Scena spoza projektu",
+          "waitsForResume": "czeka na wznowienie"
+        },
+        "label": "Monitory",
+        "next": "Następna",
+        "nextNote": {
+          "needsBridge": "Podgląd wymaga nowszego Bridge",
+          "offline": "Bridge niepołączony"
+        },
+        "program": "Program",
+        "programNote": {
+          "no-preview": "Ten Bridge nie wysyła obrazu Programu",
+          "not-loaded": "Bridge nie ma projektu",
+          "offline": "Bridge niepołączony"
+        },
+        "state": {
+          "noPicture": "Bez obrazu",
+          "offAir": "Poza anteną",
+          "onAir": "Na antenie",
+          "preview": "Podgląd"
+        }
+      },
+      "navigator": {
+        "axis": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "label": "Kierunek patrzenia, rzut: {view}",
+        "reset": "Reset",
+        "resetHint": "Wróć do widoku podstawowego w obu rzutach (Home)",
+        "resetLabel": "Reset widoku",
+        "toPerspective": "Perspektywa",
+        "toTop": "Z góry, oś Y",
+        "view": {
+          "perspective": "perspektywa",
+          "top": "z góry"
+        }
+      },
+      "panel": {
+        "director": {
+          "analyses": {
+            "download": "Pobierz",
+            "downloadLabel": "Pobierz pakiet dla „{rule}” w zakładce Pakiety",
+            "downloading": "Pobieranie pakietu {percent}%",
+            "group": "Analizy i wagi",
+            "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
+            "kind": {
+              "builtin": "Wbudowana",
+              "package": "Pakiet",
+              "rule": "Reguła"
+            },
+            "needsPackage": "Wymaga pakietu",
+            "off": "Wyłączona",
+            "on": "Włączona",
+            "openPackages": "Pakiety",
+            "openPackagesLabel": "Pakiety: stan pakietu dla „{rule}”",
+            "packageLater": "Analiza jeszcze nie działa",
+            "toggle": "{rule}: włączona",
+            "weight": "{value} / 5",
+            "weightGroup": "{rule}: waga",
+            "weightSegment": "{rule}: waga {value} z 5"
+          },
+          "intro": "Ustawienia są w projekcie i działają od razu, także bez Bridge.",
+          "noProject": "Otwórz projekt, żeby ustawić realizatora.",
+          "switching": {
+            "group": "Przełączanie",
+            "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
+            "hold": "Podtrzymanie mówcy",
+            "margin": "Próg poprawy oceny",
+            "minShot": "Minimalny czas ujęcia",
+            "threshold": "Próg mowy"
+          },
+          "title": "Strojenie realizatora"
+        },
+        "label": "Panel boczny",
+        "packages": {
+          "browser": "Silnik stron internetowych",
+          "browserAbout": "Rysuje na programie źródła „Przeglądarka”. Strony nie mają dźwięku i nie odtwarzają filmów H.264 (MP4) ani WebGL.",
+          "browserLicence": "Chromium Embedded Framework, licencja BSD, około {size} MB.",
+          "browserLicenceNoSize": "Chromium Embedded Framework, licencja BSD.",
+          "download": "Pobierz",
+          "errors": {
+            "archive": "w archiwum brakuje pliku",
+            "browserLoadFailed": "silnik się nie uruchamia. System może blokować jego piaskownicę albo brakuje biblioteki. Co zrobić, jest w README.txt paczki Bridge, w części „Web pages”",
+            "checksumMismatch": "pobrany plik nie zgadza się z sumą kontrolną",
+            "disk": "nie da się zapisać plików na dysku",
+            "loadFailed": "biblioteka albo model się nie wczytuje (na Windows sprawdź Microsoft Visual C++ Redistributable)",
+            "modelFailed": "model przestał działać; uruchom Bridge ponownie",
+            "network": "brak połączenia z serwerem pobierania",
+            "unknown": "nieznany błąd"
+          },
+          "face": "Wykrywanie twarzy",
+          "faceAbout": "Obniża ocenę zbliżenia albo planu średniego, którego kamera nie widzi twarzy osoby.",
+          "faceLicence": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT, razem około {size} MB.",
+          "faceLicenceNoSize": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT.",
+          "failed": "Błąd: {error}.",
+          "intro": "Dodatki, których nie ma w paczce Bridge. Bridge pobiera je z internetu, sprawdza sumę kontrolną każdego pliku i trzyma je w swoim folderze danych. Pobieraj przed transmisją.",
+          "progressLabel": "Pobieranie pakietu {name}",
+          "refused": "Bridge nie przyjął polecenia.",
+          "retry": "Spróbuj ponownie",
+          "state": {
+            "downloading": "Pobieranie {percent}%",
+            "missing": "Nie pobrano",
+            "offline": "Połącz z Bridge, żeby pobrać pakiet.",
+            "ready": "Zainstalowany",
+            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
+            "unavailable": "Ten Bridge nie pobiera pakietów.",
+            "unpacking": "Rozpakowywanie…",
+            "waiting": "Bridge sprawdza pakiet…"
+          },
+          "title": "Pakiety",
+          "versions": {
+            "automatic": "Automatycznie (zalecane)",
+            "didNotStart": "Wersja {version} nie uruchomiła się na tym komputerze. Bridge zostaje przy obecnej.",
+            "downloadSize": "{size} MB do pobrania",
+            "inUse": "Używana wersja",
+            "label": "Wersja",
+            "newest": "najnowsza",
+            "next": {
+              "downloading": "Pobieranie wersji {version}:",
+              "failed": "Nie udało się pobrać wersji {version}: {error}. Bridge spróbuje ponownie.",
+              "unpacking": "Rozpakowywanie wersji {version}…",
+              "waiting": "Wersja {version} jest pobrana. Bridge przejdzie na nią po zakończeniu transmisji albo nagrania."
+            },
+            "outdated": "Uwaga: ta wersja silnika nie dostaje już poprawek bezpieczeństwa.",
+            "progressLabel": "Pobieranie wersji {version}",
+            "toDownload": "Wersja do pobrania",
+            "updatesOff": "Automatyczne aktualizacje są wyłączone.",
+            "withdrawn": "Wersja {version} została wycofana. Bridge wybiera teraz wersję automatycznie."
+          }
+        },
+        "tabs": {
+          "director": "Realizator",
+          "element": "Element",
+          "packages": "Pakiety"
+        }
       },
       "preview": {
         "alt": "Miniatura obrazu z kamery",
@@ -1027,10 +1241,138 @@
         "unreadable": "Nie udało się odczytać pliku.",
         "unsupported": "Nieobsługiwany format."
       },
+      "appearance": {
+        "actions": "Więcej opcji: {name}",
+        "add": "Dodaj",
+        "added": "dodany",
+        "blend": "Mieszanie",
+        "blendModes": {
+          "add": "Dodawanie",
+          "multiply": "Mnożenie",
+          "normal": "Normalne",
+          "screen": "Ekran"
+        },
+        "choices": {
+          "alpha": "Alfa",
+          "chroma": "Chroma",
+          "color": "Kolor",
+          "luminance": "Jasność"
+        },
+        "confirmRemovePreset": "Usunąć zestaw „{name}”?",
+        "effects": "Efekty",
+        "enable": "Włącz efekt: {name}",
+        "eyedropper": "Pobierz kolor z ekranu",
+        "groups": {
+          "background": "Tło",
+          "color": "Kolor",
+          "edge": "Krawędź",
+          "keying": "Kluczowanie",
+          "shape": "Kształt",
+          "sharpness": "Ostrość"
+        },
+        "lut": {
+          "invalid": "To nie jest poprawny trójwymiarowy LUT w formacie .cube.",
+          "load": "Wczytaj plik…",
+          "missing": "brak pliku",
+          "notAdded": "Nie udało się dodać pliku do projektu.",
+          "pickHint": "wybierz plik .cube",
+          "tooLarge": "Plik jest za duży. Plik LUT może mieć najwyżej 32 MB."
+        },
+        "maskImageMissing": "Brak obrazu",
+        "maskNeedsImage": "dodaj najpierw obraz",
+        "nothingToSave": "brak efektów do zapisania",
+        "off": "Wyłączone",
+        "on": "Włączone",
+        "opacity": "Krycie",
+        "params": {
+          "amount": "Szerokość",
+          "blockSize": "Rozmiar",
+          "blur": "Rozmycie",
+          "brightness": "Jasność",
+          "color": "Kolor",
+          "contrast": "Kontrast",
+          "gamma": "Gamma",
+          "highlightColor": "Światła",
+          "hue": "Barwa",
+          "intensity": "Intensywność",
+          "inverted": "Odwrócenie",
+          "lutFile": "Plik LUT",
+          "maskImage": "Obraz maski",
+          "mix": "Ilość",
+          "mode": "Tryb",
+          "offsetX": "Przesun. X",
+          "offsetY": "Przesun. Y",
+          "opacity": "Krycie",
+          "radius": "Promień",
+          "saturation": "Nasycenie",
+          "shadowColor": "Cienie",
+          "similarity": "Podobieństwo",
+          "size": "Rozmiar",
+          "smoothness": "Wygładzenie",
+          "softness": "Miękkość",
+          "spill": "Poświata",
+          "strength": "Siła",
+          "temperature": "Temperatura",
+          "threshold": "Próg",
+          "width": "Grubość"
+        },
+        "presetName": "Nazwa zestawu",
+        "presetNameRequired": "Podaj nazwę zestawu.",
+        "presets": {
+          "blackAndWhite": "Czarno-biały",
+          "duotone": "Duoton",
+          "glass": "Szkło",
+          "sepia": "Sepia"
+        },
+        "presetsBuiltIn": "Gotowe",
+        "presetsButton": "Zestawy",
+        "presetsSaved": "Zapisane",
+        "remove": "Usuń",
+        "removePreset": "Usuń zestaw {name}",
+        "reset": "Przywróć domyślne",
+        "savePreset": "Zapisz bieżące efekty…",
+        "savePresetConfirm": "Zapisz",
+        "short": {
+          "brightness": "jasn.",
+          "contrast": "kontr.",
+          "gamma": "gamma",
+          "hue": "barwa",
+          "saturation": "nasyc.",
+          "temperature": "temp."
+        },
+        "state": {
+          "notDrawn": "nieaktywny",
+          "previewOnly": "tylko podgląd"
+        },
+        "types": {
+          "backdrop-blur": "Rozmycie tła",
+          "blur": "Blur",
+          "chroma-key": "Chroma key",
+          "color-correction": "Korekcja kolorów",
+          "duotone": "Duoton",
+          "feather": "Miękkie krawędzie",
+          "glow": "Poświata",
+          "luma-key": "Luma key",
+          "lut": "LUT",
+          "mask": "Maska",
+          "outline": "Obrys",
+          "pixelate": "Pikselizacja",
+          "shadow": "Cień",
+          "sharpen": "Wyostrzanie",
+          "vignette": "Winieta"
+        },
+        "unchanged": "bez zmian"
+      },
       "assetMissing": "Brak assetu",
       "browserNotes": {
         "crashed": "Strona przestała działać. Bridge otwiera ją ponownie.",
+        "engineDownloading": "Bridge pobiera silnik stron: {percent}%.",
+        "engineFailed": "Silnik stron nie działa. Przyczyna jest w widoku Studio, w zakładce Pakiety.",
+        "engineMissing": "Bridge potrzebuje silnika stron (około {size} MB), żeby pokazać tę stronę na programie.",
+        "engineUnpacking": "Bridge rozpakowuje silnik stron. Może to potrwać do minuty.",
+        "limitsLinux": "Na programie ta strona nie odtwarza filmów MP4 (H.264, AAC) ani WebGL. Film z pliku dodaj warstwą „Animacja”.",
         "noAudio": "Na programie ta strona nie ma dźwięku.",
+        "noAudioLinux": "Na programie ta strona nie ma dźwięku, a filmy MP4 (H.264, AAC) i WebGL nie działają. Nowszy Bridge gra dźwięk stron.",
         "noFeature": "Ten Bridge nie pokazuje stron na programie.",
         "pageFailed": "Bridge nie może otworzyć tej strony. Próbuje ponownie."
       },
@@ -1054,10 +1396,10 @@
       },
       "cardTitles": {
         "animation": "Animacja",
+        "appearance": "Wygląd",
         "audio": "Audio",
         "browser": "Przeglądarka",
         "camera": "Kamera",
-        "effects": "Efekty",
         "filters": "Filtry",
         "image": "Obraz",
         "screen": "Ekran",
@@ -1067,9 +1409,6 @@
         "transformation": "Transformacja",
         "video": "Wideo"
       },
-      "effectInactive": "Nie jest nakładany na kadr",
-      "effectsEmpty": "Brak efektów na tym elemencie.",
-      "effectsHint": "Obsługiwane typy efektów: {types}",
       "emptySelection": "Wybierz element sceny, aby edytować właściwości.",
       "fields": {
         "anchorX": "Kotwica X",
@@ -1138,6 +1477,8 @@
         "browserAudio": "Dźwięk",
         "browserAudioConnect": "Podłącz dźwięk",
         "browserAudioHint": "Dźwięk tej karty jest w dźwiękach globalnych. Odsłuch na tym pasku puszcza go na głośniki.",
+        "browserEngineDownload": "Pobierz silnik stron",
+        "browserTabAudio": "Dźwięk karty",
         "browserUrl": "Adres",
         "browserUrlPlaceholder": "Podaj adres",
         "bypassCache": "Pomiń cache",
@@ -1186,8 +1527,8 @@
       "previewUnavailable": "Brak podglądu",
       "rails": {
         "animation": "Animacja",
+        "appearance": "Wygląd",
         "audio": "Audio",
-        "effects": "Efekty",
         "filters": "Filtry",
         "shape": "Kształt",
         "source": "Źródło",
@@ -1196,6 +1537,7 @@
       "resize": "Zmień wysokość właściwości",
       "screen": {
         "choose": "Wybierz ekran",
+        "chooseInSystem": "Wybierz w systemie",
         "chooseWindow": "Wybierz okno",
         "displayMissing": "Ekran {name} nie jest podłączony",
         "displayMissingShort": "Ekran niepodłączony",
@@ -1203,6 +1545,17 @@
         "noBridgeDisplays": "Bridge nie widzi żadnego ekranu",
         "noBridgeWindows": "Bridge nie widzi żadnego okna",
         "notLoaded": "Nie udało się wczytać źródła. Wybierz ekran ponownie.",
+        "pickAgainShort": "Wybierz ponownie",
+        "pickBusy": "Okno wyboru jest już otwarte. Dokończ tamten wybór i spróbuj ponownie.",
+        "pickDenied": "System nie pozwolił na udostępnianie.",
+        "pickDisconnected": "Utracono połączenie z Bridge. Wybierz ponownie po połączeniu.",
+        "pickFailed": "Nie udało się wybrać. Spróbuj ponownie.",
+        "pickUnsupported": "Ten system nie pozwala Bridge wybrać ekranu.",
+        "pickWaiting": "Wybierz w oknie systemu.",
+        "pickedElsewhere": "„{name}” wybrano w innym systemie albo na innym komputerze. Wybierz ponownie na tym komputerze.",
+        "sharingStopped": "Udostępnianie „{name}” zatrzymano albo trzeba wybrać je ponownie.",
+        "systemDisplay": "Ekran z systemu",
+        "systemWindow": "Okno z systemu",
         "targetDisplay": "Ekran",
         "targetWindow": "Okno",
         "windowAmbiguous": "Pasuje kilka okien {name}. Wybierz okno ponownie.",
@@ -1334,7 +1687,6 @@
         "offline": "Bridge nie działa na tym komputerze",
         "stopped": "Bridge nie jest sprawdzany"
       },
-      "controller": "Kontroler",
       "group": "Transmisja",
       "notConfigured": "Ustaw adres RTMP, żeby nadawać.",
       "pause": "Pauza",
@@ -1372,10 +1724,11 @@
       }
     },
     "workspaceView": {
+      "controller": "Kontroler",
       "editor": "Edytor",
       "label": "Widok",
       "locked": {
-        "body": "Plan studia i automatyczny realizator działają na komputerze z MoonBase Bridge. Po połączeniu przełącznik odblokuje się sam.",
+        "body": "Plan studia i automatyczny realizator działają na komputerze z Moonbase Bridge. Po połączeniu przełącznik odblokuje się sam.",
         "bodyIncompatible": "Zainstalowany Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge, żeby otworzyć wirtualne studio.",
         "bodyNoDirector": "Ten Bridge nie ma jeszcze realizatora. Zaktualizuj Bridge, żeby otworzyć wirtualne studio.",
         "close": "Zamknij",

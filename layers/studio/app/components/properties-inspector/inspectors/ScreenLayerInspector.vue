@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
+import { type ScreenPickProblem, screenRepickReason } from '../../../application/bridge-portal';
 import { type BridgeDisplayChoice, bridgeDisplays, bridgeScreenPick } from '../../../application/bridge-source-preview';
 import {
   type BridgeWindowChoice,
@@ -10,6 +11,7 @@ import {
   windowSourceProblem,
 } from '../../../application/bridge-window';
 import { useElementInspectorUpdate } from '../../../composables/useElementInspectorUpdate';
+import { useSystemScreenPick } from '../../../composables/useSystemScreenPick';
 import { captureFrameRateOf } from '../../../models/capture-rate.domain';
 import type { SceneId } from '../../../models/ids.domain';
 import { outputFrame } from '../../../models/output-profile.domain';
@@ -62,7 +64,40 @@ const bridgeChoices = computed<BridgeDisplayChoice[]>(() => (fromBridge.value ? 
 /** Bridge also captures single windows: the panel offers "Display / Window". */
 const canPickWindows = computed(() => fromBridge.value && bridge.canCaptureWindows);
 const mode = ref<'display' | 'window'>(linkedScreen.value?.settings?.captureTarget === 'window' ? 'window' : 'display');
-const showsWindows = computed(() => canPickWindows.value && mode.value === 'window');
+/** Linux: the system dialog picks, and Bridge lists neither displays nor windows. */
+const picksInSystem = computed(() => fromBridge.value && bridge.canPickScreen);
+const showsWindows = computed(() => canPickWindows.value && !picksInSystem.value && mode.value === 'window');
+const { pick: pickInSystem } = useSystemScreenPick();
+const waitingForSystem = computed(() => bridge.systemPick?.state === 'waiting');
+const systemProblemKeys: Record<ScreenPickProblem, string> = {
+  busy: 'studio.properties.screen.pickBusy',
+  denied: 'studio.properties.screen.pickDenied',
+  unsupported: 'studio.properties.screen.pickUnsupported',
+  failed: 'studio.properties.screen.pickFailed',
+  disconnected: 'studio.properties.screen.pickDisconnected',
+};
+const systemNote = computed(() => {
+  const current = bridge.systemPick;
+  if (!current || current.elementId !== props.element.id) {
+    return null;
+  }
+  return t(current.state === 'waiting' ? 'studio.properties.screen.pickWaiting' : systemProblemKeys[current.state]);
+});
+/** What the source names, as this Bridge reads it. */
+const bridgePick = computed(() => bridgeScreenPick(linkedScreen.value, bridge.devices, picksInSystem.value));
+const repickReason = computed(() =>
+  fromBridge.value ? screenRepickReason(bridgePick.value, bridge.sourceErrors[linkedScreen.value?.id ?? '']) : null,
+);
+
+function chooseInSystem(target: 'display' | 'window') {
+  open.value = false;
+  void pickInSystem({
+    sceneId: props.sceneId,
+    elementId: props.element.id,
+    target,
+    name: t(target === 'window' ? 'studio.properties.screen.systemWindow' : 'studio.properties.screen.systemDisplay'),
+  });
+}
 const windowChoices = computed<BridgeWindowChoice[]>(() => (showsWindows.value ? bridgeWindows(bridge.windows) : []));
 /** A `windows.list` is on its way. The previous list stays visible meanwhile. */
 const loadingWindows = ref(false);
@@ -86,7 +121,7 @@ async function refreshWindows() {
 
 function setMode(next: 'display' | 'window') {
   mode.value = next;
-  if (next === 'window') {
+  if (next === 'window' && !picksInSystem.value) {
     void refreshWindows();
   }
 }
@@ -100,7 +135,13 @@ const captureLive = computed(() => {
 const sourceLabel = computed(() => {
   const source = linkedScreen.value;
   if (fromBridge.value) {
-    const pick = bridgeScreenPick(source, bridge.devices);
+    const pick = bridgePick.value;
+    if (repickReason.value) {
+      return t('studio.properties.screen.pickAgainShort');
+    }
+    if (pick === 'portal' && source) {
+      return source.name;
+    }
     if (pick === 'window' && source) {
       if (windowProblem.value === 'ambiguous') {
         return t('studio.properties.screen.windowAmbiguousShort');
@@ -357,7 +398,43 @@ async function pickDisplay() {
         </div>
 
         <div
-          v-if="fromBridge && windowProblem === 'ambiguous'"
+          v-if="repickReason"
+          class="gap-x-sm flex items-center"
+        >
+          <p :class="cn(textControlClass, 'text-on-surface-dim')">
+            {{
+              t(
+                repickReason === 'elsewhere'
+                  ? 'studio.properties.screen.pickedElsewhere'
+                  : 'studio.properties.screen.sharingStopped',
+                { name: linkedScreen?.name ?? '' },
+              )
+            }}
+          </p>
+          <button
+            type="button"
+            :class="cn(inspectorMenuItemClass(), 'w-auto shrink-0')"
+            :disabled="picksInSystem && waitingForSystem"
+            @click="
+              picksInSystem
+                ? chooseInSystem(linkedScreen?.settings?.captureTarget === 'window' ? 'window' : 'display')
+                : togglePanel()
+            "
+          >
+            {{ t(picksInSystem ? 'studio.properties.screen.chooseInSystem' : 'studio.properties.screen.choose') }}
+          </button>
+        </div>
+
+        <p
+          v-if="systemNote"
+          role="status"
+          :class="cn(textControlClass, 'text-on-surface-dim')"
+        >
+          {{ systemNote }}
+        </p>
+
+        <div
+          v-if="fromBridge && !repickReason && windowProblem === 'ambiguous'"
           class="gap-x-sm flex items-center"
         >
           <p :class="cn(textControlClass, 'text-on-surface-dim')">
@@ -418,7 +495,16 @@ async function pickDisplay() {
                 }}
               </button>
             </div>
-            <template v-if="showsWindows">
+            <button
+              v-if="picksInSystem"
+              type="button"
+              :class="inspectorMenuItemClass()"
+              :disabled="waitingForSystem"
+              @click="chooseInSystem(canPickWindows ? mode : 'display')"
+            >
+              {{ t('studio.properties.screen.chooseInSystem') }}
+            </button>
+            <template v-else-if="showsWindows">
               <p
                 v-if="loadingWindows"
                 :class="cn(textControlClass, 'px-xxx-sm text-on-surface-dim')"

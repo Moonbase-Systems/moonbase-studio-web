@@ -1,0 +1,1 @@
+{ "type": "hotkeys.state", "payload": { "enabled": true, "bindings": [ { "action": "scene.1", "keys": { "modifiers": ["ctrl", "alt"], "code": "Digit1" }, "registered": true }, { "action": "orbit.1", "keys": { "modifiers": [], "code": "F13" }, "registered": false } ] } }

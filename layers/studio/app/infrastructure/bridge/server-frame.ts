@@ -10,6 +10,33 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === 'nu
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isOptionalText = (value: unknown) => value === undefined || value === null || isText(value);
 
+const isOptionalNumber = (value: unknown) => value === undefined || value === null || isFiniteNumber(value);
+const isOptionalModuleError = (value: unknown) =>
+  value === undefined || value === null || (isRecord(value) && isText(value.code));
+
+/** `versions` of a package (contract 1.24): the choice, the list, and where the next version is. */
+const isModuleVersions = (value: unknown): boolean =>
+  isRecord(value) &&
+  isOptionalText(value.chosen) &&
+  Array.isArray(value.offered) &&
+  value.offered.every(
+    (entry) =>
+      isRecord(entry) &&
+      isText(entry.version) &&
+      isFiniteNumber(entry.sizeBytes) &&
+      typeof entry.installed === 'boolean',
+  ) &&
+  (value.next === undefined ||
+    value.next === null ||
+    (isRecord(value.next) &&
+      isText(value.next.version) &&
+      isText(value.next.state) &&
+      isOptionalNumber(value.next.progress) &&
+      isOptionalModuleError(value.next.error))) &&
+  (value.notice === undefined ||
+    value.notice === null ||
+    (isRecord(value.notice) && isText(value.notice.code) && isText(value.notice.version)));
+
 /** The parts of `director.modules.state` the options read: a list of packages with a state and signals. */
 const isModulesState = (payload: Record<string, unknown>): boolean =>
   Array.isArray(payload.modules) &&
@@ -20,10 +47,42 @@ const isModulesState = (payload: Record<string, unknown>): boolean =>
       isText(module.state) &&
       Array.isArray(module.signals) &&
       module.signals.every(isText) &&
-      (module.progress === undefined || module.progress === null || isFiniteNumber(module.progress)) &&
+      isOptionalNumber(module.progress) &&
       (module.sizeBytes === undefined || isFiniteNumber(module.sizeBytes)) &&
-      (module.error === undefined || module.error === null || (isRecord(module.error) && isText(module.error.code))),
+      isOptionalModuleError(module.error) &&
+      // `version` is shown only with `versions`.
+      (module.versions === undefined ||
+        module.versions === null ||
+        (isText(module.version) && isModuleVersions(module.versions))),
   );
+
+/** `hotkeys.state` as the shortcut options read it: a switch and the keys of each action. */
+const isHotkeysState = (payload: Record<string, unknown>): boolean =>
+  typeof payload.enabled === 'boolean' &&
+  Array.isArray(payload.bindings) &&
+  payload.bindings.every(
+    (binding) =>
+      isRecord(binding) &&
+      isText(binding.action) &&
+      isRecord(binding.keys) &&
+      Array.isArray(binding.keys.modifiers) &&
+      binding.keys.modifiers.every(isText) &&
+      isText(binding.keys.code) &&
+      typeof binding.registered === 'boolean' &&
+      isOptionalText(binding.systemKeys),
+  );
+
+/** `screen.picked` as the screen inspector reads it. */
+const isScreenPicked = (payload: Record<string, unknown>): boolean =>
+  isText(payload.commandId) &&
+  ['picked', 'cancelled', 'busy', 'failed'].includes(payload.outcome as string) &&
+  isOptionalText(payload.displayId) &&
+  isOptionalText(payload.code) &&
+  (payload.captureTarget === undefined ||
+    payload.captureTarget === null ||
+    payload.captureTarget === 'display' ||
+    payload.captureTarget === 'window') &&
+  [payload.width, payload.height].every((size) => size === undefined || size === null || isFiniteNumber(size));
 
 /** The parts of `director.state` the director bar reads. Anything else in the payload is trusted. */
 const isDirectorState = (payload: Record<string, unknown>): boolean => {
@@ -106,6 +165,11 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
         return null;
       }
       break;
+    case 'screen.picked':
+      if (!isScreenPicked(payload)) {
+        return null;
+      }
+      break;
     case 'director.state':
       if (!isDirectorState(payload)) {
         return null;
@@ -113,6 +177,11 @@ export const parseServerFrame = (text: string): ServerFrame | null => {
       break;
     case 'director.modules.state':
       if (!isModulesState(payload)) {
+        return null;
+      }
+      break;
+    case 'hotkeys.state':
+      if (!isHotkeysState(payload)) {
         return null;
       }
       break;

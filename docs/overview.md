@@ -1,5 +1,7 @@
 # Architektura Systemu Moonbase Studio
 
+> Opis systemu dla czytelnika spoza kodu. Nazwy modułów `moonbase-…` to podział odpowiedzialności, a nie pakiety ani foldery. Gdzie co leży w kodzie: tabela niżej i [mapa projektu](../.ai/docs/README.md). Co jest zrobione, a co nie: [plan.md](./plan.md).
+
 **Moonbase Studio** to webowa aplikacja przeznaczona do kompleksowego przygotowywania, zarządzania i realizowania transmisji audiowizualnych na żywo. System został zaprojektowany jako modularne środowisko pracy, łączące funkcjonalności klasycznych narzędzi do realizacji transmisji z mechanizmami automatyzacji oraz analizy obrazu i dźwięku z wykorzystaniem algorytmów sztucznej inteligencji.
 
 Głównym założeniem projektu jest stworzenie zintegrowanej przestrzeni roboczej, w której użytkownik może zarządzać źródłami multimedialnymi, budować kompozycje wizualne, konfigurować parametry dźwięku, przygotowywać wiele scen transmisyjnych oraz kontrolować przebieg transmisji z jednego interfejsu. System ma również umożliwiać automatyczne wspomaganie operatora w wyborze odpowiedniego ujęcia na podstawie analizy obrazu pochodzącego z podłączonych kamer.
@@ -9,6 +11,17 @@ Architektura aplikacji opiera się na rozdzieleniu warstwy prezentacji, logiki a
 ## 1. Główne moduły systemu
 
 System Moonbase Studio składa się z kilku współpracujących ze sobą modułów funkcjonalnych. Każdy z nich odpowiada za określony obszar działania aplikacji, a ich integracja umożliwia przygotowanie i realizację kompletnej transmisji.
+
+| Moduł                       | Gdzie jest naprawdę                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `moonbase-studio-ui`        | `layers/studio/app/components/` i wspólna warstwa `moonbase-core`                                            |
+| `moonbase-application`      | `layers/studio/app/application/`, `store/`, `composables/`                                                   |
+| `moonbase-project-model`    | `layers/studio/app/models/`, `schemas/`, `serialization/`                                                    |
+| Moonbase Bridge, realizator | osobne repozytorium `moonbase-bridge` (Rust)                                                                 |
+| `moonbase-streaming`        | ustawienia i przyciski w Studio (`application/stream-*.ts`), wysyłanie w Bridge                              |
+| `moonbase-audio`            | miks Programu w Bridge; miks lokalnego nagrania i część odsłuchu w `layers/studio/app/infrastructure/audio/` |
+| `moonbase-project-manager`  | `useProjectDocument.ts`, IndexedDB, paczka `.moonbase`                                                       |
+| `moonbase-monitoring`       | pomiar w Bridge (`runtime.stats`), widok w Opcje → Odczyt i na pasku widoku Studio                           |
 
 ### 1.1. Interfejs użytkownika — `moonbase-studio-ui`
 
@@ -62,7 +75,7 @@ Model projektu powinien być niezależny od bieżącego stanu wykonawczego aplik
 
 ### 1.4. Silnik wykonawczy — Moonbase Bridge
 
-Moonbase Bridge jest osobną aplikacją na Windows i Linux (x64 i arm64), którą operator pobiera i uruchamia. Na obu systemach ma ten sam zakres. Identyfikator urządzenia zależy od systemu, więc po przeniesieniu projektu między Windows a Linuxem kamery trzeba przypisać ponownie. Nie ma okna operatora. Realizuje konfigurację przygotowaną w edytorze oraz komunikuje się z urządzeniami i źródłami multimedialnymi. Jeden Program Output zasila klatkę programu w Studio i publikację RTMP.
+Moonbase Bridge jest osobną aplikacją, którą operator pobiera i uruchamia. Pełny zakres działa na Windows, a instalator jest dla Windows x64. Na Linuksie proces działa, ale nie ma jeszcze kamer, ekranu, dźwięku, realizatora ani stron internetowych. Identyfikator urządzenia zależy od systemu, więc po przeniesieniu projektu między Windows a Linuxem kamery trzeba przypisać ponownie. Nie ma okna operatora. Realizuje konfigurację przygotowaną w edytorze oraz komunikuje się z urządzeniami i źródłami multimedialnymi. Jeden Program Output zasila klatkę programu w Studio i publikację RTMP.
 
 Pakiet `moonbase-core` w tym repozytorium to wspólna warstwa UI Nuxt. Nie jest silnikiem mediów.
 
@@ -83,19 +96,17 @@ Silnik powinien pozostawać oddzielony od warstwy interfejsu i logiki aplikacyjn
 
 Moduł sztucznej inteligencji odpowiada za analizę obrazu pochodzącego z aktywnych kamer oraz dostarczanie informacji wykorzystywanych przez mechanizmy automatycznego sterowania transmisją.
 
-Jego zadaniem jest wspomaganie operatora w podejmowaniu decyzji dotyczących wyboru odpowiedniego ujęcia. Analiza może obejmować:
+Jego zadaniem jest wspomaganie operatora w podejmowaniu decyzji dotyczących wyboru odpowiedniego ujęcia. Dziś analiza obejmuje:
 
-- wykrywanie obecności określonych obiektów w kadrze;
-- analizę zachowania obserwowanych osób;
-- wykrywanie kierunku patrzenia;
-- identyfikowanie momentu wypowiadania się konkretnej osoby;
-- analizę podstawowych gestów;
-- ocenę jakości aktualnego kadru;
-- wykrywanie zasłonięcia lub nieprawidłowego działania kamery.
+- identyfikowanie, kto mówi, z poziomu jego mikrofonu;
+- wykrywanie zasłonięcia obiektywu;
+- wykrywanie, czy w zbliżeniu widać twarz (pakiet do pobrania).
+
+Do tego dochodzą dane z opisu studia: typ ujęcia i priorytet kamery. Wymagania mówią też o kierunku patrzenia, gestach i jakości kadru. Tych analiz nie ma.
 
 Na podstawie uzyskanych informacji system może porównywać dostępne ujęcia i wskazywać kamerę zapewniającą najlepszy aktualnie obraz. Mechanizm automatycznego wyboru powinien uwzględniać również priorytety kamer zdefiniowane przez użytkownika oraz umożliwiać ręczne przejęcie kontroli nad wyborem ujęcia. Realizator nie zapisuje dokumentu projektu. Awaria realizatora wyłącza automat, nie transmisję.
 
-Realizator działa w Bridge, na osobnym wątku. Wybiera scenę, nie kamerę. Układ studia (kamery, osoby, mikrofony) użytkownik opisuje w widoku „Studio” edytora, na makiecie trójwymiarowej. W pierwszej wersji analizy to mowa na kanałach mikrofonów i zasłonięcie obiektywu, wykrywanie twarzy przychodzi jako pakiet do pobrania.
+Realizator działa w Bridge, na osobnym wątku. Wybiera scenę, nie kamerę. Układ studia (kamery, osoby, mikrofony) użytkownik opisuje w widoku „Studio” edytora, na makiecie trójwymiarowej. Opis widoku: [virtual-studio.md](../.ai/docs/architecture/virtual-studio.md).
 
 ### 1.6. Moduł transmisji strumieniowej — `moonbase-streaming`
 
@@ -170,7 +181,7 @@ Ogólny przepływ komunikacji można przedstawić następująco:
 4. **Warstwa integracyjna:** zmiana wymagająca aktualizacji stanu wykonawczego zostaje przekazana do odpowiedniego adaptera.
 5. **Moonbase Bridge:** silnik wykonawczy realizuje otrzymaną konfigurację, aktualizując stan źródeł, scen i renderowania. Utrata Studio nie gasi programu, który już działa. Utrata Bridge nie gasi edycji ani zapisu.
 
-W przypadku uruchamiania projektu lub ponownej synchronizacji silnika może zostać przekazana pełna konfiguracja projektu. Podczas normalnej pracy systemu aktualizacje mogą być przekazywane jako pojedyncze operacje zmieniające wybrane właściwości.
+Studio przekazuje Bridge zawsze cały dokument: przy otwarciu (`session.load`) i po każdej zatwierdzonej zmianie (`project.update` z numerem rewizji). Pojedynczych operacji nie ma, bo cały dokument łatwiej sprawdzić i trudniej rozjechać. Pliki obrazów, filmów i dźwięków idą osobno, przez HTTP.
 
 Moduły AI, audio, transmisji i monitorowania współpracują z pozostałymi częściami systemu poprzez określone interfejsy, dostarczając wyników analizy, przetworzonych danych lub informacji o aktualnym stanie działania aplikacji.
 

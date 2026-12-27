@@ -1,1 +1,1 @@
-{ "type": "director.modules.state", "payload": { "modules": [ { "id": "face", "version": "1.0.0", "state": "downloading", "progress": 0.42, "sizeBytes": 84000000, "signals": [] } ] } }
+{ "type": "director.modules.state", "payload": { "modules": [ { "id": "face", "version": "1.0.0", "state": "downloading", "progress": 0.42, "sizeBytes": 84000000, "signals": [] }, { "id": "browser", "version": "158.0.7", "state": "missing", "sizeBytes": 339832832, "signals": [] } ] } }

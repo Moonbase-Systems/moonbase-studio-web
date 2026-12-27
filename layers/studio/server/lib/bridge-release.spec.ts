@@ -14,7 +14,29 @@ describe('parseLatestRelease', () => {
       version: '0.2.0',
       pageUrl: `${BASE}/tag/v0.2.0`,
       installerUrl: INSTALLER,
+      linuxX64Url: null,
+      linuxArm64Url: null,
     });
+  });
+
+  it('reads the Linux packages of a release, each only with its own address', () => {
+    const asset = (suffix: string) => ({
+      name: `moonbase-bridge-0.2.0-${suffix}`,
+      browser_download_url: `${BASE}/download/v0.2.0/moonbase-bridge-0.2.0-${suffix}`,
+    });
+    const assets = [...fixture.assets, asset('linux-x64.tar.gz'), asset('linux-arm64.tar.gz.sha256')];
+    expect(parseLatestRelease(withAssets(assets))).toMatchObject({
+      installerUrl: INSTALLER,
+      linuxX64Url: asset('linux-x64.tar.gz').browser_download_url,
+      linuxArm64Url: null,
+    });
+    expect(parseLatestRelease(withAssets([asset('linux-arm64.tar.gz')]))).toMatchObject({
+      installerUrl: null,
+      linuxX64Url: null,
+      linuxArm64Url: asset('linux-arm64.tar.gz').browser_download_url,
+    });
+    const foreign = { ...asset('linux-x64.tar.gz'), browser_download_url: 'https://evil.example/x.tar.gz' };
+    expect(parseLatestRelease(withAssets([foreign]))?.linuxX64Url).toBeNull();
   });
 
   it('has no installer link when the release has no installer', () => {

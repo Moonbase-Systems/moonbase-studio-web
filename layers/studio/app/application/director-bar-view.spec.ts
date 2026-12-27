@@ -6,6 +6,7 @@ import type { SceneElement } from '../models/scene-element.domain';
 import type { StudioCamera, VirtualStudio } from '../models/studio.domain';
 import type { BridgeConnectionState } from './bridge-connection';
 import {
+  bridgePausesDirector,
   directorAvailability,
   directorBarView,
   evaluatedSceneIds,
@@ -13,6 +14,8 @@ import {
   occludedCameraIds,
   pickKeepsAuto,
   previewWithMode,
+  previewWithPause,
+  previewWithPick,
   sceneShot,
 } from './director-bar-view';
 
@@ -80,6 +83,7 @@ const connected = (features: string[], session: object | null = sessionState.pay
     benchmark: null,
     media: null,
     modules: null,
+    hotkeys: null,
     windows: null,
   }) as unknown as BridgeConnectionState;
 
@@ -330,12 +334,20 @@ describe('a pick in auto', () => {
   });
 
   it('pauses and offers a way back, while manual takeover stays possible', () => {
-    const result = view(auto({ paused: true }));
+    const result = view(auto({ paused: true, decision: { ...decision('operator'), sceneId: 's-break' } }), {
+      programSceneId: 's-break',
+    });
     expect(result.status).toBe('auto');
     expect(result.reason).toEqual({ key: 'paused' });
     expect(result.paused).toBe(true);
     expect(result.canResume).toBe(true);
     expect(result.canSetMode).toEqual({ auto: false, manual: true });
+  });
+
+  it('says the shot stays when auto is paused with a director scene on Program', () => {
+    const result = view(auto({ paused: true }));
+    expect(result.reason).toEqual({ key: 'pausedHold' });
+    expect(result.canResume).toBe(true);
   });
 
   it('keeps the old reason in manual mode and ignores paused there', () => {
@@ -361,5 +373,55 @@ describe('pickKeepsAuto', () => {
     expect(pickKeepsAuto(withContract(16))).toBe(false);
     expect(pickKeepsAuto(withContract(17))).toBe(true);
     expect(pickKeepsAuto({ status: 'stopped' })).toBe(false);
+  });
+});
+
+describe('bridgePausesDirector', () => {
+  const withContract = (minor: number) =>
+    ({
+      ...connected(['director']),
+      hello: { ...bridgeHello.payload, contract: { major: 1, minor } },
+    }) as unknown as BridgeConnectionState;
+
+  it('is true from contract 1.18 on', () => {
+    expect(bridgePausesDirector(withContract(17))).toBe(false);
+    expect(bridgePausesDirector(withContract(18))).toBe(true);
+    expect(bridgePausesDirector(withContract(19))).toBe(true);
+    expect(bridgePausesDirector({ status: 'stopped' })).toBe(false);
+  });
+});
+
+describe('previewWithPick', () => {
+  const at = '2026-12-19T18:05:00.000Z';
+
+  it('keeps auto on for a director scene and takes the pause away', () => {
+    const result = previewWithPick(state({ paused: true, decision: decision('speaker') }), 's-both', true, at);
+    expect(result).toMatchObject({ mode: 'auto', paused: false });
+    expect(result.decision).toEqual({ sceneId: 's-both', at, reason: { code: 'operator' } });
+  });
+
+  it('pauses auto for a scene the director does not evaluate', () => {
+    expect(previewWithPick(state(), 's-break', false, at).paused).toBe(true);
+  });
+
+  it('never pauses in manual mode', () => {
+    const result = previewWithPick(state({ mode: 'manual' }), 's-break', false, at);
+    expect(result).toMatchObject({ mode: 'manual', paused: false });
+  });
+});
+
+describe('previewWithPause', () => {
+  it('pauses auto and keeps the shot and its start', () => {
+    const before = state({ decision: decision('speaker') });
+    const result = previewWithPause(before);
+    expect(result.paused).toBe(true);
+    expect(result.decision).toMatchObject({ sceneId: 's-anna', at: before.decision!.at, reason: { code: 'operator' } });
+  });
+
+  it('changes nothing in manual mode or after a failure', () => {
+    const manual = state({ mode: 'manual' });
+    expect(previewWithPause(manual)).toBe(manual);
+    const failed = state({ failed: true });
+    expect(previewWithPause(failed)).toBe(failed);
   });
 });

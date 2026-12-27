@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { planLabelClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
+import { placesOf } from '../../application/commander-places';
+import { useCommanderStore } from '../../store/commander.store';
+import CommanderModuleBlock from './CommanderModuleBlock.vue';
+
+const { t } = useI18n();
+const commander = useCommanderStore();
+
+const places = computed(() => placesOf(commander.device?.modules ?? []));
+</script>
+
+<template>
+  <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+    <div class="gap-xxx-sm p-md mx-auto flex w-max items-start">
+      <template
+        v-for="{ module, inside } in places"
+        :key="module.uid"
+      >
+        <section
+          v-if="module.type === 'bay'"
+          class="border-line gap-xxx-sm p-xxx-sm flex shrink-0 flex-col border border-dashed"
+          :aria-label="t('commander.module.bay')"
+          data-commander-module="bay"
+        >
+          <h3 :class="planLabelClass">{{ t('commander.module.bay') }}</h3>
+          <CommanderModuleBlock
+            v-for="item in inside"
+            :key="item.uid"
+            :module="item"
+          />
+          <p
+            v-if="inside.length === 0"
+            class="text-body-x-sm text-on-surface-dim"
+          >
+            {{ t('commander.module.bayEmpty') }}
+          </p>
+        </section>
+        <CommanderModuleBlock
+          v-else
+          :module="module"
+        />
+      </template>
+    </div>
+  </div>
+</template>

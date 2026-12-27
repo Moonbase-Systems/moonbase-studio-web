@@ -7,6 +7,8 @@ import {
   bridgeHello,
   devicesChanged,
   health,
+  hotkeysState,
+  hotkeysStateSystemKeys,
   mediaState,
   monitorState,
   recordingState,
@@ -101,6 +103,7 @@ describe('bridge connection', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
     // The handshake alone is not enough: Bridge has no project yet.
@@ -136,8 +139,19 @@ describe('bridge connection', () => {
       benchmark: null,
       media: null,
       modules: null,
+      hotkeys: null,
       windows: null,
     });
+  });
+
+  it('takes the newest hotkeys.state, also one sent after the system dialog is answered', () => {
+    const waiting = { ...hotkeysStateSystemKeys.payload, bindings: [] };
+    const { state } = run([
+      ...handshake,
+      { kind: 'frame', frame: { type: 'hotkeys.state', payload: waiting } },
+      { kind: 'frame', frame: hotkeysStateSystemKeys },
+    ]);
+    expect(state.status === 'connected' && state.hotkeys).toEqual(hotkeysStateSystemKeys.payload);
   });
 
   it('ignores snapshot frames before the handshake ends', () => {
@@ -262,6 +276,7 @@ describe('runtime stats', () => {
     benchmark: null,
     media: null,
     modules: null,
+    hotkeys: null,
     windows: null,
   });
 
@@ -344,6 +359,22 @@ describe('runtime stats', () => {
       state,
     ).state;
     expect(again.status === 'connected' && again.modules).toBeNull();
+  });
+
+  it('stores hotkeys.state and clears it with a new handshake', () => {
+    const state = reduceBridgeConnection(connectedState(), { kind: 'frame', frame: hotkeysState }).state;
+    expect(state.status === 'connected' && state.hotkeys).toEqual(hotkeysState.payload);
+
+    const again = run(
+      [
+        { kind: 'socket_closed', code: 1006 },
+        { kind: 'probe_ok', health },
+        { kind: 'frame', frame: bridgeHello },
+        { kind: 'hello_acked' },
+      ],
+      state,
+    ).state;
+    expect(again.status === 'connected' && again.hotkeys).toBeNull();
   });
 
   it('ignores media.state before the handshake is done', () => {
@@ -439,6 +470,7 @@ describe('runtime stats during a recording', () => {
     benchmark: null,
     media: null,
     modules: null,
+    hotkeys: null,
     windows: null,
   });
 
@@ -484,6 +516,7 @@ describe('source errors', () => {
     benchmark: null,
     media: null,
     modules: null,
+    hotkeys: null,
     windows: null,
   });
 

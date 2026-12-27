@@ -266,6 +266,14 @@ describe('source commands', () => {
       });
     });
 
+    it('takes a window picked in the system dialog of Linux, without a title', () => {
+      const { session, ctx, sceneId } = screenLayer({}, ['src-new']);
+      const picked = { id: 'portal:9f2c', name: 'Window', target: 'window' as const };
+      const result = assignScreenDisplay(session, sceneId, 'layer-1', picked, ctx);
+      const source = result.ok ? result.value.project!.sources[0] : undefined;
+      expect(source?.type === 'screen' && source.settings).toEqual({ captureTarget: 'window' });
+    });
+
     it('turns a display source into a window and back', () => {
       const { session, ctx, sceneId } = screenLayer({ displayId: 'display-a', width: 1920, height: 1080 });
       const toWindow = assignScreenDisplay(session, sceneId, 'layer-1', chromeWindow, ctx);

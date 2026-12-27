@@ -10,11 +10,13 @@ The live editor store is `useStudioSessionStore` (`STORE_KEYS.STUDIO_SESSION`). 
 
 ## Store map
 
-| Store key       | Constant                    | Persistable?                                                             | Responsibility                                                          |
-| --------------- | --------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `studioSession` | `STORE_KEYS.STUDIO_SESSION` | No. The document is saved as `ProjectFile` v3 through `SceneRepository`. | Open project, editor selection and viewport, dirty flag, initialization |
-| `userSession`   | `STORE_KEYS.USER_SESSION`   | Cookie Pinia                                                             | Auth only                                                               |
-| `shortcuts`     | `STORE_KEYS.SHORTCUTS`      | No                                                                       | Keyboard bindings                                                       |
+| Store key           | Constant                         | Persistable?                                                                     | Responsibility                                                                                  |
+| ------------------- | -------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `studioSession`     | `STORE_KEYS.STUDIO_SESSION`      | No. The document is saved as `ProjectFile` through `SceneRepository`.            | Open project, editor selection and viewport, dirty flag, initialization                         |
+| `userSession`       | `STORE_KEYS.USER_SESSION`        | Cookie Pinia                                                                     | Auth only                                                                                       |
+| `shortcuts`         | `STORE_KEYS.SHORTCUTS`           | Changed scene shortcuts only, in `localStorage` (`moonbase.studio.shortcuts.v1`) | Keyboard bindings: the fixed list, scene defaults and changes                                   |
+| `bridgeConnection`  | `STORE_KEYS.BRIDGE_CONNECTION`   | No                                                                               | What Bridge reports: connection, features, devices, levels, director, recording. Sends commands |
+| `bridgeProjectSync` | `STORE_KEYS.BRIDGE_PROJECT_SYNC` | No                                                                               | Whether Bridge runs the document of this tab, and why it refused one                            |
 
 `Project`, scenes, sources, assets, the mixer, transitions, and `history` are fields of the open project. They are not separate stores.
 
@@ -51,7 +53,7 @@ Implemented on the service and the store:
 - `undo` / `redo`, `runTransaction`
 - selection and active scene (`recordHistory: false`)
 
-Save and load go through `createSceneRepository`. The browser adapter stores `ProjectFile` v3 in IndexedDB. `openProject` validates the file, drops history, and resets editor selection. A v2 file is migrated in memory; conflicting audio strips are reported on the session and block save until that report is dismissed.
+Save and load go through `createSceneRepository`. The browser adapter stores `ProjectFile` in the IndexedDB database `moonbase-studio`. `openProject` validates the file, drops history, and resets editor selection. A v2 file is migrated in memory; conflicting audio strips are reported on the session and block save until that report is dismissed.
 
 ### Isolation
 
@@ -59,11 +61,14 @@ Save and load go through `createSceneRepository`. The browser adapter stores `Pr
 
 ### Persistence
 
-| Data                        | Where                                                    |
-| --------------------------- | -------------------------------------------------------- |
-| `Project` without `history` | `ProjectFile` (`formatVersion: 4`) via `SceneRepository` |
-| `history`                   | Memory only                                              |
-| catalog                     | `listProjects()` over saved files                        |
+| Data                              | Where                                                                |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `Project` without `history`       | `ProjectFile` (`formatVersion: 5`) via `SceneRepository`             |
+| The open document, saved or not   | Store `working-copy`, 300 ms after a change. Restored after a reload |
+| Bytes of images, films and sounds | Store `assets`, by project and key                                   |
+| List of local recordings          | Store `recordings`                                                   |
+| `history`                         | Memory only                                                          |
+| catalog                           | `listProjects()` over saved files                                    |
 
 ---
 
@@ -81,6 +86,8 @@ Save and load go through `createSceneRepository`. The browser adapter stores `Pr
 | `tool`                    | `EditorTool`             |                                                                         |
 | `viewport`                | `{ zoom, panX, panY }`   |                                                                         |
 | `panels`                  | panel flags              |                                                                         |
+| `workspaceView`           | `'editor' \| 'studio'`   | Kept when another project opens                                         |
+| `studioSelection`         | `StudioItemRef \| null`  | Item open in the plan inspector. `null` shows the room                  |
 
 Selection changes do not mark the project dirty and are not undo steps, except that an undo snapshot also restores the active scene and selection from the moment of the edit.
 

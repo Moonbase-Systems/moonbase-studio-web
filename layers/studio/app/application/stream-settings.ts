@@ -38,5 +38,11 @@ export const streamSettingsIssue = (output: ProjectOutputSettings | undefined): 
   return RTMP_ADDRESS.test(url) ? null : 'bad_scheme';
 };
 
+/** An address without a key, as after importing a file: exports leave the key out. */
+export const streamKeyMissing = (output: ProjectOutputSettings | undefined): boolean => {
+  const destination = output?.destination;
+  return Boolean(destination?.url.trim()) && !destination?.streamKey.trim();
+};
+
 /** Masks the key for anything shown outside the key field. */
 export const maskStreamKey = (key: string): string => (key ? '••••' : '');

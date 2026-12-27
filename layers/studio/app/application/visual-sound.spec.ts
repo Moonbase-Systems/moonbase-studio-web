@@ -261,6 +261,54 @@ describe('the sound of a video layer', () => {
   });
 });
 
+describe('the sound of a web page', () => {
+  const withPage = () => {
+    const base = setup();
+    const { service, project, one } = base;
+    service.addSource({
+      name: 'Alerts',
+      type: 'browser',
+      url: 'https://example.com/alerts',
+      width: 800,
+      height: 600,
+      audio: false,
+      refreshSettings: { intervalMs: null, refreshOnActivate: false, bypassCache: false },
+    });
+    const page = project().sources.at(-1)!;
+    service.addLayer(one, page.id, { name: 'Alerts' });
+    return { ...base, page };
+  };
+
+  it('has no channel until the operator turns it on, and then one of its own at 0 dB', () => {
+    const { service, project, page } = withPage();
+    expect(project().audioMixer.channels).toEqual([]);
+    service.turnOnVisualSound(page.id);
+    expect(project().audioMixer.channels).toMatchObject([
+      { name: 'Alerts', sourceIds: [page.id], faderDb: 0, muted: false, monitoring: 'monitor-and-output' },
+    ]);
+    service.turnOffVisualSound(page.id);
+    expect(project().audioMixer.channels).toEqual([]);
+  });
+
+  it('is let through by the scene that shows the page, and goes with its last layer', () => {
+    const { service, project, one, page } = withPage();
+    service.turnOnVisualSound(page.id);
+    const channelId = project().audioMixer.channels[0]!.id;
+    const enabled = () => {
+      const scene = project().scenes.find((item) => item.id === one);
+      return [...enabledChannelIdsInScene(scene, project().audioMixer.channels, project().sources)];
+    };
+    expect(enabled()).toEqual([channelId]);
+    const layer = project()
+      .scenes.find((item) => item.id === one)!
+      .elements.at(-1)!;
+    service.updateLayer(one, layer.id, { visibility: false });
+    expect(enabled()).toEqual([]);
+    service.removeLayer(one, layer.id);
+    expect(project().audioMixer.channels).toEqual([]);
+  });
+});
+
 describe('a project saved before the sound of video layers', () => {
   it('opens silent: the file is read and no channel appears', () => {
     const file = bridgeFixtures()['video-sound.json']!;

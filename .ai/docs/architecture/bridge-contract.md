@@ -1,6 +1,6 @@
 # Bridge contract types
 
-Studio does not hand-write the frames it exchanges with MoonBase Bridge. The source of truth is the Rust crate `bridge-contract` in `moonbase-bridge`. That crate generates JSON Schema into `moonbase-bridge/schema/`.
+Studio does not hand-write the frames it exchanges with Moonbase Bridge. The source of truth is the Rust crate `bridge-contract` in `moonbase-bridge`. That crate generates JSON Schema into `moonbase-bridge/schema/`.
 
 `pnpm bridge:types` copies that schema, and the JSON examples next to it, into `layers/studio/app/models/bridge/schema/`. It then writes `layers/studio/app/models/bridge/contract.generated.ts` and `examples.generated.ts`. The copy is committed because Studio CI does not have the Bridge repository. The examples file keeps each sample as a const object so TypeScript still sees the `type` discriminant. A JSON import would widen those strings.
 
@@ -101,25 +101,73 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 
 ## Director (contract 1.15)
 
-`director` in `capabilities.features` means Bridge runs the automatic director (it is advertised only with `audio_mix`, so only on Windows). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
+`director` in `capabilities.features` means Bridge runs the automatic director (it is advertised only with `audio_mix`). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
 
 - `director.state` goes beside the connection state like `audio.levels`: `subscribeDirectorState` on the port, delivered only while `connected`, and the store keeps the last one in its own `shallowRef` `director` (cleared when the connection leaves `connected`). Through the reducer it would wake every Bridge computed 5 times a second.
 - `parseServerFrame` checks the parts of the payload the bar reads and drops the whole frame when they are malformed. `failed` and `decision` may be missing: read them as `false` and `null`.
-- The logic of the bar is in the pure functions of `director-bar-view.ts` (availability, status, reason, people, scores). The components only draw. `/dev/studio-plan?director=demo` shows the bar without Bridge.
+- The logic of the bar is in the pure functions of `director-bar-view.ts` (availability, status, reason, people, scores). The components only draw. `/dev/studio-plan?director=demo` shows the bar without Bridge. The bar is in the desk of the "Live" layout (`StudioDirectorDeck`).
 - The analysis `occlusion` sends the signal `occluded` for each studio camera (only in `auto`) and the rule `occlusion` lists a negative contribution when it lowers the score of a scene with a covered camera. The bar lists the cameras that have an `occluded` signal in the card "Signals" (`camerasOf`, `occludedCameraIds`); in manual mode there are none.
 - A scene picked by hand (`program.setScene` accepted by an older Bridge, 1.16) switches Bridge to `manual`; Studio shows that from the next `director.state`. From 1.17 see "Director pause" below.
 
 ## Director pause (contract 1.17)
 
-The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With a Bridge 1.17 in `auto`, a scene the director evaluates becomes its new shot (reason `operator`, mode stays `auto`), and any other scene pauses the director: `director.state.paused` is `true` and the mode stays `auto`. The bar then says "Auto paused" with a "Back to auto" button, and the top bar shows the same button in both views. Resuming is `director.setMode { mode: "auto" }` (Bridge evaluates at once). "Manual takeover" ends the pause too. A Bridge 1.16 ignores `keepAuto` and turns to `manual`, as before; `pickKeepsAuto` (contract minor 17 or more) only changes the hint in the options. `paused` may be missing: read it as `false`.
+The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With a Bridge 1.17 in `auto`, a scene the director evaluates becomes its new shot (reason `operator`, mode stays `auto`), and any other scene pauses the director: `director.state.paused` is `true` and the mode stays `auto`. The desk then says "Auto paused" with a "Back to auto" button, and the top bar shows the same button in both views. Resuming is `director.setMode { mode: "auto" }` (Bridge evaluates at once). "Manual takeover" ends the pause too. A Bridge 1.16 ignores `keepAuto` and turns to `manual`, as before; `pickKeepsAuto` (contract minor 17 or more) picks the hint under the mode buttons of the desk (`studio.director.mode.hint` or `hintKeepsAuto`) and the effect named on the rockets and satellites. `paused` may be missing: read it as `false`.
+
+The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeckBar`) computes Next, the score gap to the switch threshold, the rocket positions and the countdown in `director-deck-view.ts` from `scores`, `decision.at` and the document limits, with the same tie and tolerance as Bridge (`decide.rs`). Bridge sends no forecast; after a resume or a project load `decision.at` can be later than the start of the shot lock, so the countdown may run long. Rockets and satellites send `program.setScene { keepAuto: true }` through `useDirector().pickScene`. "Pause auto" sends `director.pause` (contract 1.18, `bridgePausesDirector`); with an older Bridge the button is inactive. After that pause "Back to auto" keeps the shot lock, so the countdown stays right; after a pause by a scene outside the director it may still run long.
+
+## Global hotkeys (contract 1.19)
+
+`global_hotkeys` in `capabilities.features` means Bridge switches Program on a key pressed in any program (Windows, and Linux desktops with the GlobalShortcuts portal). Bridge is the source of truth: it keeps the list in its data folder and Studio stores nothing of it, neither in the project nor in the browser.
+
+- `hotkeys.state` goes through the reducer: `connected.hotkeys`, `null` until the first event and after each new handshake. It arrives after the snapshot and after every accepted `hotkeys.set`, to every tab.
+- `parseServerFrame` checks `enabled` and each binding (`action`, `keys`, `registered`); a malformed frame is dropped.
+- Opcje → Skróty (`StudioGlobalHotkeys`, logic in `global-hotkeys-view.ts`) sends the whole list with `hotkeys.set` on every change and waits for the next `hotkeys.state`. `enabled` with `registered: false` means on Windows that another program holds the keys. Without the feature Studio sends nothing.
+- The keys are checked before sending with the rules of Bridge. The default list in Studio is compared with the example `hotkeys-state-default.json` in a test, and `studio-room` numbers the scenes the same way on both sides.
+
+On Linux the system assigns the keys, not Bridge. A binding of `hotkeys.state` may then carry `systemKeys` (1.22), a text for display only, absent on Windows. Studio shows it as the keys of the action and, when Bridge runs on Linux (`hello.os`), says that they are changed in the keyboard settings of the system: new keys set in Studio do not reach an action the system already knows. An enabled binding with `registered: false` says there that the system has not assigned keys. The system may ask the user in a dialog, so Bridge can send `hotkeys.state` again after the answer; Studio keeps the newest one.
 
 ## Director packages (contract 1.16)
 
-`director_modules` in `capabilities.features` means Bridge downloads analysis packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
+`director_modules` in `capabilities.features` means Bridge downloads packages (Windows x64 and Linux x64). `director.modules.install { id }` answers `ack` at once; the progress and the result arrive only as `director.modules.state { modules: [{ id, version, state, progress?, sizeBytes, error?, signals }] }`, never from the `ack`. Bridge repeats the newest state after each handshake.
 
 - The state goes through the reducer like `media.state` (it is rare, at most twice a second while downloading): `connected.modules`, `null` until the first event and after each new handshake. The store has `hasDirectorModules`, `directorModules` and `installDirectorModule(id)`.
 - `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
-- The row "Pakiety" of the options reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the options turns into a weight row.
+- The Packages tab of the Studio view (`StudioPlanPackagesTab`) reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the Director tab turns into a weight row.
+- Bridge on Linux x64 also lists `browser` (contract 1.23), the engine of web pages (`browserPackageView`). It has no signals. `progress` stays at 1 while Bridge unpacks it, and the state then says so. See [browser-layer.md](./browser-layer.md#on-program).
+- `browser` may carry `versions` (contract 1.24): `chosen` (`null`: automatic updates), `offered` (newest first), `next` (the version Bridge downloads or waits with, while the package stays usable) and `notice` (`withdrawn`, `did_not_start`). `director.modules.choose { id, version | null }` picks one, also before the engine is downloaded: then it decides what the download brings. There is no feature flag: without `versions` (`browserVersionsView` gives `null`) Studio shows no choice and never sends the command. The select shows `chosen` as Bridge reports it, never the click. A `next.state` or a `notice.code` Studio does not know shows nothing; `versions` of another shape drops the frame like any malformed package.
+
+## Scene preview (contract 1.20)
+
+`scene_preview` in `capabilities.features` means Bridge draws one more scene beside Program and serves it as `GET /preview.mjpeg?fps=1..10&width=160..640`. `preview.setScene { sceneId | null }` chooses the scene. It answers `ack`, also for a scene Bridge does not know, and no event follows: the picture is the only proof.
+
+- Studio sends the desk's next scene (`useScenePreview.ts`, `scene-preview-schedule.ts`): after 300 ms without a change, at most once a second, `null` when the monitor is hidden or unmounted, and again after a reconnect.
+- Every connection has its own wish. The stream shows the one chosen last, so two tabs share one picture. A closed connection withdraws its wish.
+- Bridge sends nothing for the Program scene and nothing until the new scene is drawn. The browser then keeps the last picture, so `nextPreviewSource` replaces it with a placeholder.
+- The preview has no transitions and no sound, and it gives way to Program when time is short.
+
+## Live mixer values and source stills (contract 1.21)
+
+Only the Commander layer (`layers/commander/`) uses these two, and only when `capabilities.features` names them:
+
+- `mixer.set` (feature `mixer_control`): one fader value at once, without a document revision. `controlsMixer` in `bridge-connection.store.ts`, sent by `commander-mixer.ts`.
+- `GET /sources/{sourceId}.jpg` (feature `source_still`): one small still of a source, for the pictures on the keys. `givesSourceStills` in the store, asked for by `useCommanderStills.ts`.
+
+## Screens and windows on Linux (contract 1.22)
+
+`screen_pick` in `capabilities.features` means Bridge picks a screen or a window in the system's own dialog (Linux, ScreenCast portal). Bridge lists no displays and no windows there.
+
+- `screen.pick { target: 'display' | 'window' }` answers `ack`, then one `screen.picked { commandId, outcome, displayId?, captureTarget?, width?, height?, code?, message? }` with `outcome` `picked`, `cancelled`, `busy` or `failed`. The operator can take minutes, so `BridgeClient.pickScreen` has no time limit: a lost connection ends the wait.
+- `screen.picked` goes to every connection. Command ids of Studio count from one in every tab, so a pick has its own id (`pick-…`) and only the tab that sent it acts.
+- The screen inspector offers the button "Choose in the system" instead of the two lists (`useSystemScreenPick.ts`, `application/bridge-portal.ts`). `picked` is one step of undo: `displayId`, `captureTarget`, `width`, `height` (the output frame when the system gives no size) and no `windowTitle`. `cancelled` changes nothing. `busy`, `failed` and a lost connection show a message. The waiting state and the message live in the connection store (`systemPick`), because the inspector may be gone when the answer comes.
+- `displayId` is `portal:` and 32 hex digits. The restore token of the portal stays in Bridge and is never in the document.
+- `bridgeScreenPick` answers `elsewhere` for an id of another system (a `portal:` id on Windows, any other id on Linux): the inspector and the canvas say to pick again on this computer. A `portal:` source with `source.error` `permission_denied` says that sharing was stopped or has to be picked again.
+
+## Studio desk: monitors, stream strip, change log
+
+- The Program monitor of the Studio view is `ProgramMonitor` (`inset`, `/program.mjpeg` at 10 fps and 640 px) with `tally: false`; it plays only while visible (`useMonitorPlaying`). The "Next" monitor shows the scene preview, see below. The logic is in `studio-monitors-view.ts`.
+- The stream strip reads `runtime.stats` and `rtmp.state` through `broadcast-strip-view.ts` (loss over the last 10 samples, link word).
+- The change log is built in Studio from `director.state.decision` (Bridge keeps only the last decision): a new entry when the Program scene changes, three entries, in the memory of the tab (`director-log.ts`, `useDirectorLog.ts`).
+- `/dev/studio-plan?director=demo&log=demo` fills the log without Bridge.
 
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).
 
