@@ -462,7 +462,8 @@
         "operatorPick": "The operator picked this scene. Auto may change it later.",
         "paused": "Program shows a scene the director does not use, so auto waits. Scores keep counting.",
         "pausedHold": "Auto is paused. The shot stays, scores keep counting.",
-        "plugin": "Reason: {reason}."
+        "plugin": "Reason: {reason}.",
+        "undecided": "The director has not decided on a change yet."
       },
       "resume": "Back to auto",
       "resumeTitle": "The director picks the best scene at once.",

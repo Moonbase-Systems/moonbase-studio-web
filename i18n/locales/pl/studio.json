@@ -462,7 +462,8 @@
         "operatorPick": "Scenę wybrał operator. Automat może ją później zmienić.",
         "paused": "Na Programie jest scena spoza realizatora, więc automat czeka. Oceny dalej się liczą.",
         "pausedHold": "Automat wstrzymany. Ujęcie zostaje, oceny dalej się liczą.",
-        "plugin": "Powód: {reason}."
+        "plugin": "Powód: {reason}.",
+        "undecided": "Realizator jeszcze nie zdecydował o żadnej zmianie."
       },
       "resume": "Wróć do automatu",
       "resumeTitle": "Realizator od razu wybierze najlepszą scenę.",

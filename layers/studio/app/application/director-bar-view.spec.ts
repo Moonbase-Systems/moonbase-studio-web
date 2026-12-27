@@ -153,7 +153,7 @@ describe('directorBarView status', () => {
     const result = view(null);
     expect(result.status).toBe('manual');
     expect(result.canSetMode).toEqual({ auto: true, manual: false });
-    expect(result.reason).toEqual({ key: 'none' });
+    expect(result.reason).toEqual({ key: 'undecided' });
   });
 
   it('says that the project has no director', () => {
@@ -201,6 +201,18 @@ describe('directorBarView status', () => {
 });
 
 describe('directorBarView', () => {
+  it('does not wait for a scene while one is on Program without a decision', () => {
+    expect(view(state({ decision: null }), { programSceneId: 's-both' }).reason).toEqual({ key: 'undecided' });
+    expect(view(state({ decision: null }), { programSceneId: null }).reason).toEqual({ key: 'none' });
+  });
+
+  it('has no signal rows for a plugin that declares none and sends none', () => {
+    const silent = directorPluginsState({ plugins: [{ ...podcastPlugin, signals: undefined }] });
+    const result = view(state({ signals: [] }), { plugins: silent });
+    expect(result.people).toEqual([]);
+    expect(result.cameras).toEqual([]);
+  });
+
   it('words a reason with the manifest and keeps an unknown code', () => {
     const reasonOf = (code: string, extra: object = {}) => view(state({ decision: decision(code, extra) })).reason;
     expect(reasonOf('speaker', { personId: 'anna', cameraId: 'cam-1' })).toEqual({

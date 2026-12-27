@@ -18,7 +18,8 @@ const route = useRoute();
  * ?director=demo shows the director without Bridge, for screenshots; `next` is announced and carried out in a loop.
  * With &paused=1 an operator pick outside the director's scenes pauses it, with &log=demo only the change log
  * moves faster. ?director=demo2 is the same with a second made-up plugin that has every field type;
- * ?director=failed, =none, =missing and =empty show those states.
+ * ?director=failed, =none, =missing and =empty show those states. ?director=demo&decision=none: a scene is on
+ * Program and the director has not decided anything yet.
  */
 const variant = String(route.query.director ?? '');
 /** A running director, announced changes included. */
@@ -140,7 +141,8 @@ function buildDirectorDemo(): DirectorStatePayload {
 /** Without a running director the mode is manual and nothing is scored; a failed one says so. */
 function demoStateOf(state: DirectorStatePayload): DirectorStatePayload {
   if (isDemo) {
-    return state;
+    // The made-up second director declares no signals, so it reports none.
+    return variant === 'demo2' ? { ...state, signals: [] } : state;
   }
   const idle: DirectorStatePayload = { ...state, mode: 'manual', plugin: null, next: null, scores: [], signals: [] };
   return variant === 'failed'
@@ -240,6 +242,14 @@ onMounted(() => {
   if (variant !== '') {
     directorPreview.value = { plugins: buildPluginsDemo(), state: demoStateOf(buildDirectorDemo()) };
   }
+  const undecided = isDemo && route.query.decision === 'none';
+  if (undecided) {
+    directorPreview.value = {
+      ...directorPreview.value,
+      programSceneId: directorPreview.value.state.decision?.sceneId,
+      state: { ...directorPreview.value.state, decision: null },
+    };
+  }
   if (isDemo) {
     if (route.query.paused === '1') {
       // "Przerwa" has no layers, so the director never evaluates it: a pick there pauses auto.
@@ -265,7 +275,7 @@ onMounted(() => {
   } else if (kind === 'microphone') {
     store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
   }
-  if (isDemo && route.query.paused !== '1') {
+  if (isDemo && !undecided && route.query.paused !== '1') {
     startDemoLoop(route.query.log === 'demo' ? 4000 : 8000);
   }
   ready.value = true;

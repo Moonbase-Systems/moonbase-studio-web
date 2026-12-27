@@ -23,6 +23,9 @@ export type DirectorReasonView =
       person: string | null;
       camera: string | null;
     }
+  /** A scene is on Program and Bridge reports no decision about it yet. */
+  | { key: 'undecided' }
+  /** No scene on Program and no decision. */
   | { key: 'none' };
 
 export type PluginReason = Extract<DirectorReasonView, { key: 'plugin' }>;

@@ -150,10 +150,11 @@ const reasonOf = (
   state: DirectorStatePayload,
   project: DirectorProject,
   plugin: DirectorPlugin | null,
+  programSceneId: string | null,
 ): DirectorReasonView => {
   const decision = state.decision;
   if (!decision) {
-    return { key: 'none' };
+    return { key: programSceneId === null ? 'none' : 'undecided' };
   }
   if (decision.reason.code !== 'operator') {
     return pluginReason(decision.reason, project.studio, plugin);
@@ -306,6 +307,9 @@ export const directorBarView = (input: {
     };
   }
 
+  /** A plugin that declares no signals and sends none gets no row that would wait for one. */
+  const hasSignals = running && (Object.keys(plugin?.signals ?? {}).length > 0 || state.signals.length > 0);
+
   const scenes = new Map(project.scenes.map((scene) => [scene.id, scene.name]));
   const toolName = (rule: string) => pluginText(plugin?.tools?.find((tool) => tool.id === rule)?.name, locale) || rule;
   const scores: DirectorScoreRow[] = !running
@@ -345,10 +349,10 @@ export const directorBarView = (input: {
     canResume: paused,
     pluginId,
     program,
-    reason: running ? reasonOf(state, project, plugin) : null,
+    reason: running ? reasonOf(state, project, plugin, programSceneId) : null,
     next,
-    people: running ? peopleOf(state, project, plugin, locale) : [],
-    cameras: running ? camerasOf(state, project, plugin, locale) : [],
+    people: hasSignals ? peopleOf(state, project, plugin, locale) : [],
+    cameras: hasSignals ? camerasOf(state, project, plugin, locale) : [],
     scores,
   };
 };

@@ -21,7 +21,12 @@ import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
 /** A director without Bridge: what `director.state` and `director.plugins.state` would say. */
-export type DirectorPreview = { state: DirectorStatePayload; plugins: DirectorPluginsStatePayload };
+export type DirectorPreview = {
+  state: DirectorStatePayload;
+  plugins: DirectorPluginsStatePayload;
+  /** The scene on Program while the state has no decision. */
+  programSceneId?: string;
+};
 
 /** Provided only by /dev/studio-plan?director=…, for screenshots. */
 export const DIRECTOR_PREVIEW_KEY: InjectionKey<Ref<DirectorPreview>> = Symbol('director-preview');
@@ -39,7 +44,7 @@ export function useDirector() {
   const state = computed(() => (preview ? preview.value.state : bridge.director));
   const plugins = computed(() => (preview ? preview.value.plugins : bridge.directorPlugins));
   const programSceneId = computed(() =>
-    preview ? (preview.value.state.decision?.sceneId ?? null) : bridge.programSceneId,
+    preview ? (preview.value.state.decision?.sceneId ?? preview.value.programSceneId ?? null) : bridge.programSceneId,
   );
   const setPreviewState = (next: DirectorStatePayload) => {
     preview!.value = { ...preview!.value, state: next };
