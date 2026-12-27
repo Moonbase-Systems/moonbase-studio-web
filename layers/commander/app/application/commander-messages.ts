@@ -3,6 +3,9 @@ import {
   ControlKind,
   type ControlRef,
   DeckIdle,
+  DeckStart,
+  DemoContent,
+  type DeviceLog,
   type Diagnostics,
   Edge,
   FADER_POSITION_MAX,
@@ -14,9 +17,14 @@ import {
   ModuleFault,
   ModuleState,
   ModuleType,
+  type ModuleVersion,
   PowerState,
   type PowerStatus,
+  RestartReason,
   type Settings,
+  StartSound,
+  StartStyle,
+  StartTest,
   Theme,
   type UpdateImage,
   UpdateState,
@@ -26,6 +34,8 @@ import type {
   CommanderControl,
   CommanderControlEvent,
   CommanderDeckIdle,
+  CommanderDeckStart,
+  CommanderDemoContent,
   CommanderDiagnostics,
   CommanderEdgeFault,
   CommanderFault,
@@ -34,10 +44,19 @@ import type {
   CommanderModuleType,
   CommanderPower,
   CommanderSettings,
+  CommanderSettingsChange,
+  CommanderStartSound,
+  CommanderStartStyle,
   CommanderTheme,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile } from '../models/commander-picture.domain';
 import type { CommanderFirmware, CommanderUpdateState, CommanderUpdateStatus } from '../models/commander-update.domain';
+import type {
+  CommanderLog,
+  CommanderModuleVersion,
+  CommanderRestartReason,
+  CommanderStartTest,
+} from '../models/commander-versions.domain';
 
 /** The one place where messages of the device become Studio's own types. */
 
@@ -155,6 +174,7 @@ export const toModule = (module: Module, fault = ModuleFault.UNSPECIFIED): Comma
   position: module.position,
   bay: module.bayUid.length > 0 ? { uid: uidText(module.bayUid), slot: module.baySlot } : null,
   firmware: firmwareText(module.fwVersion),
+  board: module.hwRevision,
   keys: module.keyCount,
   encoders: module.encoderCount,
   faders: module.faderCount,
@@ -185,6 +205,34 @@ const DECK_IDLES: Record<CommanderDeckIdle, DeckIdle> = {
 };
 const LANGUAGES: Record<CommanderSettings['language'], Language> = { pl: Language.POLISH, en: Language.ENGLISH };
 
+const START_STYLES: Record<CommanderStartStyle, StartStyle> = {
+  default: StartStyle.DEFAULT,
+  sunrise: StartStyle.SUNRISE,
+  telemetry: StartStyle.TELEMETRY,
+};
+const DECK_STARTS: Record<CommanderDeckStart, DeckStart> = {
+  'as-core': DeckStart.AS_CORE,
+  sign: DeckStart.SIGN,
+  wordmark: DeckStart.WORDMARK,
+  tests: DeckStart.TESTS,
+};
+const START_SOUNDS: Record<CommanderStartSound, StartSound> = {
+  off: StartSound.OFF,
+  signal: StartSound.SIGNAL,
+  pulse: StartSound.PULSE,
+  orbit: StartSound.ORBIT,
+};
+const DEMO_CONTENTS: Record<CommanderDemoContent, DemoContent> = {
+  show: DemoContent.SHOW,
+  playground: DemoContent.PLAYGROUND,
+  guide: DemoContent.GUIDE,
+  session: DemoContent.SESSION,
+};
+
+/** Studio's name of a value. `null` for a missing one and for one this Studio does not know. */
+const nameIn = <Name extends string>(names: Record<Name, number>, value: number | undefined): Name | null =>
+  (Object.keys(names) as Name[]).find((name) => names[name] === value) ?? null;
+
 export const toSettings = (settings: Settings): CommanderSettings => ({
   name: settings.deviceName ?? '',
   theme: settings.theme === Theme.LIGHT ? 'light' : settings.theme === Theme.HOST ? 'host' : 'dark',
@@ -200,15 +248,36 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   deckShowsTime: settings.deckShowsTime ?? false,
   deckShowsSpeed: settings.deckShowsSpeed ?? false,
   rawMeasurements: settings.rawMeasurements ?? false,
+  startStyle: nameIn(START_STYLES, settings.startStyle),
+  deckStart: nameIn(DECK_STARTS, settings.deckStart),
+  faderSweep: settings.faderSweep ?? null,
+  startSound: nameIn(START_SOUNDS, settings.startSound),
+  reduceMotion: settings.reduceMotion ?? null,
+  demoContent: nameIn(DEMO_CONTENTS, settings.demoContent),
+  demoSound: settings.demoSound ?? null,
 });
 
 /** Only what is in `change` is written on the device. */
-export const fromSettings = ({ name, theme, language, deckIdle, ...rest }: Partial<CommanderSettings>) => ({
+export const fromSettings = ({
+  name,
+  theme,
+  language,
+  deckIdle,
+  startStyle,
+  deckStart,
+  startSound,
+  demoContent,
+  ...rest
+}: CommanderSettingsChange) => ({
   ...rest,
   ...(name === undefined ? {} : { deviceName: name }),
   ...(theme === undefined ? {} : { theme: THEMES[theme] }),
   ...(language === undefined ? {} : { language: LANGUAGES[language] }),
   ...(deckIdle === undefined ? {} : { deckIdle: DECK_IDLES[deckIdle] }),
+  ...(startStyle === undefined ? {} : { startStyle: START_STYLES[startStyle] }),
+  ...(deckStart === undefined ? {} : { deckStart: DECK_STARTS[deckStart] }),
+  ...(startSound === undefined ? {} : { startSound: START_SOUNDS[startSound] }),
+  ...(demoContent === undefined ? {} : { demoContent: DEMO_CONTENTS[demoContent] }),
 });
 
 export const toDiagnostics = (diagnostics: Diagnostics, latencyMs: number): CommanderDiagnostics => ({
@@ -253,3 +322,64 @@ export const toControlEvent = ({ body }: CommanderMessage): CommanderControlEven
       };
   }
 };
+
+/** Zero is how the device says that it does not know. */
+const known = (version: number) => (version === 0 ? null : firmwareText(version));
+
+export const toModuleVersion = (version: ModuleVersion): CommanderModuleVersion => ({
+  uid: uidText(version.moduleUid),
+  firmware: firmwareText(version.fwVersion),
+  build:
+    version.buildCommit === 0
+      ? null
+      : {
+          commit: version.buildCommit.toString(16).padStart(8, '0'),
+          time: version.buildTime || null,
+          modified: version.buildModified,
+        },
+  previous: known(version.previousFwVersion),
+  copy: version.runningCopy,
+  oldest: known(version.oldestAllowed),
+  needed: known(version.neededFwVersion),
+  fader:
+    version.faderFwVersion === 0
+      ? null
+      : {
+          firmware: firmwareText(version.faderFwVersion),
+          protocol: `${version.faderProtocol >>> 8}.${version.faderProtocol & 0xff}`,
+        },
+  radio: known(version.radioFwVersion),
+});
+
+const RESTARTS: Partial<Record<RestartReason, CommanderRestartReason>> = {
+  [RestartReason.POWER]: 'power',
+  [RestartReason.USER]: 'user',
+  [RestartReason.UPDATE]: 'update',
+  [RestartReason.ROLLBACK]: 'rollback',
+  [RestartReason.FAULT]: 'fault',
+  [RestartReason.WATCHDOG]: 'watchdog',
+  [RestartReason.BROWNOUT]: 'brownout',
+};
+
+const START_TESTS: Partial<Record<StartTest, CommanderStartTest>> = {
+  [StartTest.SCREEN]: 'screen',
+  [StartTest.TOUCH]: 'touch',
+  [StartTest.BUS]: 'bus',
+  [StartTest.RADIO]: 'radio',
+  [StartTest.POWER]: 'power',
+  [StartTest.MEMORY]: 'memory',
+  [StartTest.SOFTWARE]: 'software',
+  [StartTest.MODULES]: 'modules',
+};
+
+export const toLog = (log: DeviceLog): CommanderLog => ({
+  uptimeSeconds: log.uptimeS,
+  lastRestart: RESTARTS[log.lastRestart] ?? 'unknown',
+  lastRestartTime: log.lastRestartTime || null,
+  restartsAfterFault: log.restartsAfterFault,
+  lastFailedTest: START_TESTS[log.lastFailedTest] ?? null,
+  lastFailedTestTime: log.lastFailedTestTime || null,
+  rollbacks: log.rollbacks,
+  hardwareTestTime: log.hardwareTestTime || null,
+  hardwareTestWarnings: log.hardwareTestWarnings,
+});

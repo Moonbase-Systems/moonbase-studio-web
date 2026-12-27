@@ -8,7 +8,7 @@ import { planLabelClass } from '../../../../studio/app/components/studio-plan/st
 import StudioPlanNumberField from '../../../../studio/app/components/studio-plan/StudioPlanNumberField.vue';
 import StudioPlanSelectField from '../../../../studio/app/components/studio-plan/StudioPlanSelectField.vue';
 import StudioPlanTextField from '../../../../studio/app/components/studio-plan/StudioPlanTextField.vue';
-import type { CommanderSettings } from '../../models/commander-device.domain';
+import type { CommanderSettings, CommanderSettingsChange } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
 
 /** Settings kept by the device. They are not a part of a profile, so a change works at once. */
@@ -18,7 +18,7 @@ const settings = computed(() => commander.device?.settings ?? null);
 const hasDeck = computed(() => commander.device?.modules.some(({ type }) => type === 'deck') ?? false);
 const refused = ref<string | null>(null);
 
-async function change(next: Partial<CommanderSettings>) {
+async function change(next: CommanderSettingsChange) {
   const result = await commander.changeSettings(next);
   refused.value = result.ok ? null : t(`commander.refusal.${result.reason}`);
 }

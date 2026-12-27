@@ -56,6 +56,18 @@ Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-bo
 - `application/commander-session.ts` is the handshake and the watch over the link, `commander-live.ts` turns moves of the hand into commands of Studio, and `composables/useCommanderStudio.ts` is the only place that knows the stores of Studio.
 - Two transports: `web-serial-transport.ts` for the device and `virtual-transport.ts` for a Commander without hardware. A Web Lock lets one tab own the device.
 - The security headers allow `serial` only for Studio itself (`config/security.ts`).
+- `assets/modules/` has the renders of the modules from above, all in one scale.
+
+**Names of the modules.** Every screen and text uses these names, from `commander.module` in `i18n/`:
+
+| Type            | Polish       | English       |
+| --------------- | ------------ | ------------- |
+| `core`          | Moduł główny | Core          |
+| `strip-master`  | Suma         | Master strip  |
+| `strip-channel` | Kanał        | Channel strip |
+| `deck`          | Deck         | Deck          |
+| `encoder-deck`  | Enkodery     | Encoder deck  |
+| `bay`           | Bay          | Bay           |
 
 Outside `app/`: `layers/studio/server/` answers `GET /bridge-release.json` (ADR-014).
 

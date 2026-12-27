@@ -423,6 +423,52 @@
       },
       "title": "Ustawienia"
     },
+    "start": {
+      "contents": {
+        "guide": "Przewodnik",
+        "playground": "Plac zabaw",
+        "session": "Sesja demo",
+        "show": "Pokaz"
+      },
+      "deckStart": "Start decka",
+      "deckStartAbout": "Deck pamięta wybór także bez modułu głównego.",
+      "deckStarts": {
+        "as-core": "Jak moduł główny",
+        "sign": "Znak",
+        "tests": "Wynik testu",
+        "wordmark": "Napis"
+      },
+      "demo": "Demo",
+      "demoContent": "Co gra",
+      "demoContentAbout": "Sesja demo otwiera się w Studio.",
+      "demoSound": "Dźwięk z głośnika",
+      "faderSweep": "Przejazd faderów",
+      "faderSweepAbout": "Raz góra–dół, tylko przy pełnej mocy.",
+      "kept": "Zapisane w kontrolerze",
+      "playing": "Dźwięk gra",
+      "reduceMotion": "Ogranicz animacje",
+      "reduceMotionAbout": "Start bez animacji, spokojniejsze demo i samouczek.",
+      "sounds": {
+        "off": "Wyłączony",
+        "orbit": "Orbita",
+        "pulse": "Puls",
+        "signal": "Sygnał"
+      },
+      "start": "Start",
+      "startSound": "Dźwięk startu",
+      "startSoundAbout": "Kliknięty dźwięk odzywa się w kontrolerze.",
+      "startSoundMuted": "Milczy, gdy „Dźwięki” są wyłączone.",
+      "startStyle": "Styl startu",
+      "startStyleAbout": "Przy błędzie każdy styl pokazuje listę testów.",
+      "styles": {
+        "default": "Domyślny",
+        "sunrise": "Wschód",
+        "telemetry": "Telemetria"
+      },
+      "title": "Start i demo",
+      "tooOld": "To oprogramowanie nie ma jeszcze ustawień startu i demo. Zaktualizuj zestaw.",
+      "waiting": "Czekam na ustawienia kontrolera."
+    },
     "status": {
       "attention": "wymaga uwagi",
       "connected": "połączony",
@@ -510,6 +556,97 @@
       "title": "Aktualizacja",
       "trial": "Przygotuj aktualizację próbną",
       "unreadable": "To nie jest plik aktualizacji Commandera albo jest niepełny."
+    },
+    "versions": {
+      "board": "Płytka",
+      "build": "Build",
+      "caption": "Kontroler · Moonbase Commander",
+      "close": "Zamknij",
+      "copied": "Raport skopiowany",
+      "copyFailed": "Przeglądarka nie pozwoliła skopiować raportu",
+      "copyReport": "Kopiuj raport",
+      "extra": {
+        "bay": "Zajęte gniazda: {n}",
+        "cell": "Ogniwo {percent}%",
+        "controls": "Enkodery {encoders}, klawisze {keys}",
+        "fader": "FaderBuddy {firmware} · protokół {protocol}",
+        "radio": "Radio ESP32-C6 {version}"
+      },
+      "extraTitle": "Dodatkowo",
+      "headline": {
+        "current": "Wszystkie moduły są aktualne",
+        "due": "Moduły do aktualizacji: {n}",
+        "unknown": "Commander nie podaje szczegółów wersji"
+      },
+      "log": {
+        "failedTest": "Ostatni nieudany test startowy",
+        "faults": "Restarty po błędzie",
+        "hardwareTest": "Ostatni test sprzętu",
+        "lastRestart": "Ostatni restart",
+        "rollbacks": "Powroty do poprzedniej wersji",
+        "uptime": "Czas pracy",
+        "warnings": "uwagi: {n}"
+      },
+      "module": "Moduł",
+      "others": "Pozostałe mają wersję {version}.",
+      "place": {
+        "front": "bay, przód",
+        "left": "lewa {n}",
+        "middle": "środek",
+        "rear": "bay, tył",
+        "right": "prawa {n}",
+        "title": "Miejsce"
+      },
+      "previous": "Poprzednia wersja {version}",
+      "protocol": "Protokół {version}, zgodny",
+      "read": "Odczytano {time}",
+      "report": {
+        "copy": "kopia {n}",
+        "needed": "do aktualizacji, potrzebna {version}",
+        "oldest": "najstarsza dozwolona {version}",
+        "previous": "poprzednia {version}",
+        "protocol": "Protokół {version}",
+        "title": "Moonbase Commander, raport wersji"
+      },
+      "restart": {
+        "brownout": "spadek napięcia",
+        "fault": "błąd programu",
+        "power": "włączenie zasilania",
+        "rollback": "powrót do poprzedniej wersji",
+        "unknown": "brak danych",
+        "update": "aktualizacja",
+        "user": "na żądanie",
+        "watchdog": "zawieszenie programu"
+      },
+      "state": {
+        "current": "aktualny",
+        "due": "do aktualizacji",
+        "title": "Stan",
+        "unknown": "brak danych"
+      },
+      "status": {
+        "current": "Aktualny, zgodny z modułem głównym.",
+        "due": "Starsza niż w module głównym. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
+        "unknown": "Starsze oprogramowanie nie podaje builda ani zgodności. Zaktualizuj zestaw."
+      },
+      "tab": {
+        "label": "Widok wersji",
+        "set": "Zestaw",
+        "table": "Tabela dla serwisu"
+      },
+      "test": {
+        "bus": "Magistrala",
+        "memory": "Pamięć",
+        "modules": "Moduły",
+        "power": "Zasilanie",
+        "radio": "Radio",
+        "screen": "Ekran",
+        "software": "Oprogramowanie",
+        "touch": "Dotyk"
+      },
+      "title": "Oprogramowanie",
+      "update": "Aktualizuj",
+      "version": "Wersja"
     },
     "widget": {
       "battery": "Bateria",

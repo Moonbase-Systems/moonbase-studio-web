@@ -17,6 +17,7 @@ const module = (uid: string, type: CommanderModule['type'], position: number): C
   firmware: '0.2.0',
   keys: 9,
   encoders: 2,
+  board: 1,
   faders: 1,
 });
 

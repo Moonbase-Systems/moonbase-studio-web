@@ -423,6 +423,52 @@
       },
       "title": "Settings"
     },
+    "start": {
+      "contents": {
+        "guide": "Guide",
+        "playground": "Playground",
+        "session": "Demo session",
+        "show": "Show"
+      },
+      "deckStart": "Deck start",
+      "deckStartAbout": "The deck keeps the choice without the core too.",
+      "deckStarts": {
+        "as-core": "As the core",
+        "sign": "Sign",
+        "tests": "Test result",
+        "wordmark": "Wordmark"
+      },
+      "demo": "Demo",
+      "demoContent": "What plays",
+      "demoContentAbout": "The demo session opens in Studio.",
+      "demoSound": "Sound from the speaker",
+      "faderSweep": "Fader sweep",
+      "faderSweepAbout": "Up and down once, with full power only.",
+      "kept": "Kept in the controller",
+      "playing": "The sound is playing",
+      "reduceMotion": "Reduce motion",
+      "reduceMotionAbout": "A start without animation, a calmer demo and tour.",
+      "sounds": {
+        "off": "Off",
+        "orbit": "Orbit",
+        "pulse": "Pulse",
+        "signal": "Signal"
+      },
+      "start": "Start",
+      "startSound": "Start sound",
+      "startSoundAbout": "A clicked sound plays in the controller.",
+      "startSoundMuted": "Silent while “Sounds” are off.",
+      "startStyle": "Start style",
+      "startStyleAbout": "After a fault every style shows the list of tests.",
+      "styles": {
+        "default": "Default",
+        "sunrise": "Sunrise",
+        "telemetry": "Telemetry"
+      },
+      "title": "Start and demo",
+      "tooOld": "This firmware does not have the start and demo settings yet. Update the set.",
+      "waiting": "Waiting for the settings of the controller."
+    },
     "status": {
       "attention": "needs attention",
       "connected": "connected",
@@ -510,6 +556,97 @@
       "title": "Update",
       "trial": "Prepare a trial update",
       "unreadable": "This is not a Commander update file, or it is incomplete."
+    },
+    "versions": {
+      "board": "Board",
+      "build": "Build",
+      "caption": "Controller · Moonbase Commander",
+      "close": "Close",
+      "copied": "Report copied",
+      "copyFailed": "The browser did not let Studio copy the report",
+      "copyReport": "Copy report",
+      "extra": {
+        "bay": "Slots in use: {n}",
+        "cell": "Cell {percent}%",
+        "controls": "Encoders {encoders}, keys {keys}",
+        "fader": "FaderBuddy {firmware} · protocol {protocol}",
+        "radio": "Radio ESP32-C6 {version}"
+      },
+      "extraTitle": "More",
+      "headline": {
+        "current": "All modules are up to date",
+        "due": "Modules to update: {n}",
+        "unknown": "The Commander does not tell the details of its versions"
+      },
+      "log": {
+        "failedTest": "Last failed start test",
+        "faults": "Restarts after a fault",
+        "hardwareTest": "Last hardware test",
+        "lastRestart": "Last restart",
+        "rollbacks": "Returns to the previous version",
+        "uptime": "Uptime",
+        "warnings": "warnings: {n}"
+      },
+      "module": "Module",
+      "others": "The others have version {version}.",
+      "place": {
+        "front": "bay, front",
+        "left": "left {n}",
+        "middle": "middle",
+        "rear": "bay, rear",
+        "right": "right {n}",
+        "title": "Place"
+      },
+      "previous": "Previous version {version}",
+      "protocol": "Protocol {version}, compatible",
+      "read": "Read at {time}",
+      "report": {
+        "copy": "copy {n}",
+        "needed": "to update, needs {version}",
+        "oldest": "oldest allowed {version}",
+        "previous": "previous {version}",
+        "protocol": "Protocol {version}",
+        "title": "Moonbase Commander, version report"
+      },
+      "restart": {
+        "brownout": "voltage drop",
+        "fault": "program fault",
+        "power": "power on",
+        "rollback": "return to the previous version",
+        "unknown": "no data",
+        "update": "update",
+        "user": "on request",
+        "watchdog": "program hang"
+      },
+      "state": {
+        "current": "up to date",
+        "due": "to update",
+        "title": "State",
+        "unknown": "no data"
+      },
+      "status": {
+        "current": "Up to date, matches the core.",
+        "due": "Older than the core. The rest of the set works, this module may lack new functions.",
+        "unknown": "An older firmware does not tell its build or whether it matches. Update the set."
+      },
+      "tab": {
+        "label": "View of the versions",
+        "set": "Set",
+        "table": "Service table"
+      },
+      "test": {
+        "bus": "Bus",
+        "memory": "Memory",
+        "modules": "Modules",
+        "power": "Power",
+        "radio": "Radio",
+        "screen": "Screen",
+        "software": "Software",
+        "touch": "Touch"
+      },
+      "title": "Software",
+      "update": "Update",
+      "version": "Version"
     },
     "widget": {
       "battery": "Battery",
