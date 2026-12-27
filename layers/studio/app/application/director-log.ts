@@ -1,17 +1,10 @@
-import type { DirectorDecision } from '../models/bridge/contract.generated';
+import type { DirectorDecision, DirectorPlugin } from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
+import { type PluginReason, pluginReason } from './director-reason';
 
 export const DIRECTOR_LOG_SIZE = 3;
 
-export type DirectorLogReason =
-  | { key: 'speaker'; person: string; camera: string | null }
-  | { key: 'speakerMany' }
-  | { key: 'silenceWide' }
-  | { key: 'score' }
-  | { key: 'operator' }
-  | { key: 'cameraOccluded'; camera: string }
-  | { key: 'faceMissing'; camera: string }
-  | { key: 'unknown' };
+export type DirectorLogReason = { key: 'operator' } | PluginReason;
 
 export type DirectorLogEntry = {
   sceneId: string;
@@ -23,36 +16,22 @@ export type DirectorLogEntry = {
 };
 
 /** The last changes of Program in this tab, newest first. Session state, never in the document. */
-export type DirectorLog = { projectId: string | null; entries: readonly DirectorLogEntry[] };
+export type DirectorLog = {
+  projectId: string | null;
+  entries: readonly DirectorLogEntry[];
+  /** `at` of the decision that was still about the project before this one. It never enters the log. */
+  staleAt?: string;
+};
 
 export const EMPTY_DIRECTOR_LOG: DirectorLog = { projectId: null, entries: [] };
 
-/** The reason of a decision in short words; names are taken from the document now. */
-export const directorLogReason = (decision: DirectorDecision, project: Pick<Project, 'studio'>): DirectorLogReason => {
-  const { code, personId, cameraId } = decision.reason;
-  const camera = project.studio?.cameras.find((item) => item.id === cameraId) ?? null;
-  switch (code) {
-    case 'speaker': {
-      if (!personId) {
-        return { key: 'speakerMany' };
-      }
-      const person = project.studio?.people.find((item) => item.id === personId);
-      return person ? { key: 'speaker', person: person.name, camera: camera?.name ?? null } : { key: 'unknown' };
-    }
-    case 'silence_wide':
-      return { key: 'silenceWide' };
-    case 'score':
-      return { key: 'score' };
-    case 'operator':
-      return { key: 'operator' };
-    case 'camera_occluded':
-      return camera ? { key: 'cameraOccluded', camera: camera.name } : { key: 'unknown' };
-    case 'face_missing':
-      return camera ? { key: 'faceMissing', camera: camera.name } : { key: 'unknown' };
-    default:
-      return { key: 'unknown' };
-  }
-};
+/** The reason of a decision; names are taken from the document now. */
+export const directorLogReason = (
+  decision: DirectorDecision,
+  project: Pick<Project, 'studio'>,
+  plugin: Pick<DirectorPlugin, 'reasons'> | null,
+): DirectorLogReason =>
+  decision.reason.code === 'operator' ? { key: 'operator' } : pluginReason(decision.reason, project.studio, plugin);
 
 /**
  * The log after one `director.state`. A new entry only when the Program scene changed:
@@ -66,11 +45,18 @@ export const nextDirectorLog = (
     projectId: string | null;
     decision: DirectorDecision | null;
     project: Pick<Project, 'scenes' | 'studio'> | null;
+    plugin: Pick<DirectorPlugin, 'reasons'> | null;
   },
 ): DirectorLog => {
-  const current = input.projectId === log.projectId ? log : { projectId: input.projectId, entries: [] };
-  const { decision, project } = input;
-  if (!input.ready || decision === null || project === null) {
+  let current: DirectorLog = input.projectId === log.projectId ? log : { projectId: input.projectId, entries: [] };
+  const { decision, project, plugin } = input;
+  // After a switch of project the decision of the one before stays until Bridge has loaded the new one.
+  const switching =
+    current.entries.length === 0 && log !== EMPTY_DIRECTOR_LOG && (current !== log || current.staleAt !== undefined);
+  if (!input.ready && switching && decision !== null && current.staleAt !== decision.at) {
+    current = { ...current, staleAt: decision.at };
+  }
+  if (!input.ready || decision === null || project === null || decision.at === current.staleAt) {
     return current;
   }
   if (decision.sceneId === current.entries[0]?.sceneId) {
@@ -80,7 +66,7 @@ export const nextDirectorLog = (
     sceneId: decision.sceneId,
     sceneName: project.scenes.find((scene) => scene.id === decision.sceneId)?.name ?? null,
     at: decision.at,
-    reason: directorLogReason(decision, project),
+    reason: directorLogReason(decision, project, plugin),
   };
-  return { projectId: current.projectId, entries: [entry, ...current.entries].slice(0, DIRECTOR_LOG_SIZE) };
+  return { ...current, entries: [entry, ...current.entries].slice(0, DIRECTOR_LOG_SIZE) };
 };

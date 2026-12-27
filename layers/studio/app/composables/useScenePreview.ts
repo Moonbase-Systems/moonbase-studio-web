@@ -5,6 +5,9 @@ import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 /**
  * Tells Bridge which scene `/preview.mjpeg` draws: the next one while the monitor is seen, none
  * otherwise and after the monitor is gone. Bridge sends nothing back, the picture is the proof.
+ *
+ * Returns the scene Bridge was last told to draw: until it is the next one, a picture on the
+ * stream is of another scene.
  */
 export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing: Readonly<Ref<boolean>>) => {
   const bridge = useBridgeConnectionStore();
@@ -12,7 +15,11 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
   const usable = computed(() => bridge.isOnline && bridge.canPreviewScene);
   const wanted = computed(() => (bridge.isSessionUsable && playing.value ? (next.value?.sceneId ?? null) : null));
 
+  // An announcement with its change still coming. Without one (manual, paused, nothing next) the settle wait stays.
+  const announced = () => wanted.value !== null && ['in', 'announced'].includes(next.value?.wait.kind ?? '');
+
   let sent: string | null | undefined;
+  const told = shallowRef<string | null>(null);
   let sentAt: number | null = null;
   let changedAt = Date.now();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -26,6 +33,7 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
 
   function send(sceneId: string | null) {
     sent = sceneId;
+    told.value = sceneId;
     sentAt = Date.now();
     // A refused or lost command only means there is no picture.
     void bridge.setPreviewScene(sceneId);
@@ -36,7 +44,14 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
     if (!usable.value) {
       return;
     }
-    const step = scenePreviewStep({ wanted: wanted.value, sent, sentAt, changedAt, now: Date.now() });
+    const step = scenePreviewStep({
+      wanted: wanted.value,
+      announced: announced(),
+      sent,
+      sentAt,
+      changedAt,
+      now: Date.now(),
+    });
     if (step.kind === 'send') {
       send(wanted.value);
     } else if (step.kind === 'wait') {
@@ -52,6 +67,7 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
     // A new connection may be a new Bridge, which has no scene.
     if (on) {
       sent = undefined;
+      told.value = null;
     }
     run();
   });
@@ -62,4 +78,6 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
       send(null);
     }
   });
+
+  return { told: readonly(told) };
 };

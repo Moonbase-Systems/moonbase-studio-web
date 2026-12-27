@@ -122,7 +122,8 @@ const bridgeBadgeTitle = computed(() => {
         os: state.hello.os,
         arch: state.hello.arch,
       });
-      const parts = [identity, syncText.value, streamHint.value, newerBridgeText.value]
+      const studioText = bridge.isSimulatedStudio ? t('studio.transport.simulatedStudio') : null;
+      const parts = [identity, studioText, syncText.value, streamHint.value, newerBridgeText.value]
         .filter((part): part is string => Boolean(part))
         .map((part) => part.replace(/\.$/, ''));
       return `${parts.join('. ')}${newerBridgeText.value ? '.' : ''}`;
@@ -314,14 +315,18 @@ async function leaveToPublicSite() {
 </script>
 
 <template>
-  <header class="border-line bg-surface px-md h-bar gap-xx-lg flex shrink-0 items-center border-b">
+  <header class="border-line bg-surface px-md min-h-bar gap-md 2xl:gap-xx-lg flex shrink-0 items-center border-b">
     <AlertDialogRoot v-model:open="open">
       <AlertDialogTrigger as-child>
         <button
           type="button"
           class="text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-          <BrandLogo :label="t('nav.logo')" />
+          <!-- Below the widest screens the signet stands alone, so the project name keeps its place. -->
+          <BrandLogo
+            :label="t('nav.logo')"
+            class="max-2xl:[&>span[aria-hidden]]:hidden"
+          />
         </button>
       </AlertDialogTrigger>
 

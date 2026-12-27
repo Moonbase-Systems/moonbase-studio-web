@@ -1,0 +1,43 @@
+{
+  "type": "director.plugins.state",
+  "payload": {
+    "dir": "C:\\Users\\Ola\\AppData\\Local\\MoonBase\\Bridge\\directors",
+    "canOpenFolder": true,
+    "selected": { "id": "moonbase.podcast", "installed": true },
+    "plugins": [
+      {
+        "id": null,
+        "folder": "broken",
+        "state": "invalid",
+        "error": { "code": "manifest_invalid", "message": "tools[0].fields[1].min: expected a number" }
+      },
+      {
+        "id": "moonbase.podcast",
+        "folder": "moonbase-podcast",
+        "state": "running",
+        "name": { "en": "Podcast director", "pl": "Realizator podcastowy" },
+        "description": { "en": "Shows who speaks.", "pl": "Pokazuje osobę, która mówi." },
+        "version": "1.0.0",
+        "author": "MoonBase",
+        "homepage": "https://github.com/moonbase/moonbase-director-podcast",
+        "inputs": { "levels": true, "frames": { "width": 320 }, "audio": { "sampleRate": 16000 } },
+        "fields": [
+          { "type": "slider", "id": "minShotMs", "name": { "en": "Shortest shot", "pl": "Najkrótsze ujęcie" }, "min": 500.0, "max": 20000.0, "step": 100.0, "unit": "ms", "default": 3000.0 },
+          { "type": "number", "id": "holdMs", "name": "Hold", "min": 0.0, "max": 10000.0, "default": 1000.0 },
+          { "type": "select", "id": "style", "name": "Style", "options": [ { "value": "calm", "name": "Calm" }, { "value": "lively", "name": "Lively" } ], "default": "calm" }
+        ],
+        "tools": [
+          {
+            "id": "face",
+            "name": { "en": "Face in the picture", "pl": "Twarz w kadrze" },
+            "description": "Leaves a close-up without a face.",
+            "fields": [ { "type": "toggle", "id": "enabled", "name": "On", "default": true } ]
+          }
+        ],
+        "reasons": { "face_missing": { "en": "no face", "pl": "brak twarzy" } },
+        "signals": { "face_visible": { "name": "Face", "on": "Face visible", "off": "No face" } }
+      },
+      { "id": "other.director", "folder": "other", "state": "unsupported", "name": "Other", "version": "2", "inputs": { "levels": false, "frames": false, "audio": false } }
+    ]
+  }
+}

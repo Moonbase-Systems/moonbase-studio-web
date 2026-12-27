@@ -109,105 +109,108 @@ function onResizePointerUp(event: PointerEvent) {
 </script>
 
 <template>
-  <AppBootScreen />
-  <div
-    class="studio-workspace-shell bg-surface text-on-surface flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden font-sans"
-    :class="{ 'studio-workspace-shell-reveal': studioReveal }"
-  >
-    <StudioTopBar :controller="Boolean($slots.controller)">
-      <template #controller>
-        <slot name="controller-status" />
-      </template>
-    </StudioTopBar>
-
+  <div>
+    <!-- One element at the root (no comment beside it either): the page fade cannot animate a fragment. -->
+    <AppBootScreen />
     <div
-      v-show="store.workspaceView === 'editor'"
-      class="flex min-h-0 flex-1 overflow-hidden"
-      data-workspace-row
+      class="studio-workspace-shell bg-surface text-on-surface flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden font-sans"
+      :class="{ 'studio-workspace-shell-reveal': studioReveal }"
     >
-      <div
-        class="px-md py-md relative flex h-full min-h-0 shrink-0 flex-col"
-        :style="{ width: `${sidebarWidth}px` }"
-      >
-        <ScenesSidebar />
-
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          :aria-valuenow="sidebarWidth"
-          :aria-valuemin="SIDEBAR_MIN"
-          :aria-valuemax="SIDEBAR_MAX"
-          :aria-label="t('studio.sceneList.resize')"
-          class="group/resize absolute inset-y-0 right-0 z-10 w-2 translate-x-1/2 cursor-col-resize touch-none"
-          @pointerdown="onResizePointerDown('sidebar', $event)"
-          @pointermove="onResizePointerMove"
-          @pointerup="onResizePointerUp"
-          @pointercancel="onResizePointerUp"
-        >
-          <span
-            class="bg-line group-hover/resize:bg-accent pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-[width,background-color] group-hover/resize:w-0.5"
-            :class="resizeTarget === 'sidebar' && 'bg-accent w-0.5'"
-          />
-        </div>
-      </div>
+      <StudioTopBar :controller="Boolean($slots.controller)">
+        <template #controller>
+          <slot name="controller-status" />
+        </template>
+      </StudioTopBar>
 
       <div
-        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-        data-editor-column
-      >
-        <AudioMigrationReport />
-        <AutoSetupOffer />
-        <div class="min-h-0 flex-1">
-          <ScenePreviewFrame />
-        </div>
-      </div>
-
-      <aside
-        class="relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden"
-        data-properties-panel
-        :style="{
-          width: `${propertiesWidth}px`,
-          minWidth: `${PROPERTIES_MIN}px`,
-          maxWidth: `max(${PROPERTIES_MIN}px, calc(100% - ${sidebarWidth + PREVIEW_MIN}px))`,
-        }"
+        v-show="store.workspaceView === 'editor'"
+        class="flex min-h-0 flex-1 overflow-hidden"
+        data-workspace-row
       >
         <div
-          role="separator"
-          aria-orientation="vertical"
-          :aria-valuenow="propertiesWidth"
-          :aria-valuemin="PROPERTIES_MIN"
-          :aria-valuemax="PROPERTIES_MAX"
-          :aria-label="t('studio.properties.resize')"
-          class="group/resize-properties absolute inset-y-0 left-0 z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none"
-          @pointerdown="onResizePointerDown('properties', $event)"
-          @pointermove="onResizePointerMove"
-          @pointerup="onResizePointerUp"
-          @pointercancel="onResizePointerUp"
+          class="px-md py-md relative flex h-full min-h-0 shrink-0 flex-col"
+          :style="{ width: `${sidebarWidth}px` }"
         >
-          <span
-            class="bg-line group-hover/resize-properties:bg-accent pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-[width,background-color] group-hover/resize-properties:w-0.5"
-            :class="resizeTarget === 'properties' && 'bg-accent w-0.5'"
-          />
+          <ScenesSidebar />
+
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            :aria-valuenow="sidebarWidth"
+            :aria-valuemin="SIDEBAR_MIN"
+            :aria-valuemax="SIDEBAR_MAX"
+            :aria-label="t('studio.sceneList.resize')"
+            class="group/resize absolute inset-y-0 right-0 z-10 w-2 translate-x-1/2 cursor-col-resize touch-none"
+            @pointerdown="onResizePointerDown('sidebar', $event)"
+            @pointermove="onResizePointerMove"
+            @pointerup="onResizePointerUp"
+            @pointercancel="onResizePointerUp"
+          >
+            <span
+              class="bg-line group-hover/resize:bg-accent pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-[width,background-color] group-hover/resize:w-0.5"
+              :class="resizeTarget === 'sidebar' && 'bg-accent w-0.5'"
+            />
+          </div>
         </div>
 
-        <PropertiesInspector />
-      </aside>
+        <div
+          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          data-editor-column
+        >
+          <AudioMigrationReport />
+          <AutoSetupOffer />
+          <div class="min-h-0 flex-1">
+            <ScenePreviewFrame />
+          </div>
+        </div>
+
+        <aside
+          class="relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden"
+          data-properties-panel
+          :style="{
+            width: `${propertiesWidth}px`,
+            minWidth: `${PROPERTIES_MIN}px`,
+            maxWidth: `max(${PROPERTIES_MIN}px, calc(100% - ${sidebarWidth + PREVIEW_MIN}px))`,
+          }"
+        >
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            :aria-valuenow="propertiesWidth"
+            :aria-valuemin="PROPERTIES_MIN"
+            :aria-valuemax="PROPERTIES_MAX"
+            :aria-label="t('studio.properties.resize')"
+            class="group/resize-properties absolute inset-y-0 left-0 z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none"
+            @pointerdown="onResizePointerDown('properties', $event)"
+            @pointermove="onResizePointerMove"
+            @pointerup="onResizePointerUp"
+            @pointercancel="onResizePointerUp"
+          >
+            <span
+              class="bg-line group-hover/resize-properties:bg-accent pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-[width,background-color] group-hover/resize-properties:w-0.5"
+              :class="resizeTarget === 'properties' && 'bg-accent w-0.5'"
+            />
+          </div>
+
+          <PropertiesInspector />
+        </aside>
+      </div>
+
+      <StudioPlanView
+        v-if="store.workspaceView === 'studio'"
+        class="min-h-0 flex-1"
+      />
+
+      <div
+        v-if="$slots.controller && store.workspaceView === 'controller'"
+        class="flex min-h-0 flex-1 flex-col"
+      >
+        <slot name="controller" />
+      </div>
+
+      <!-- Parts of other layers that work in every view, for example the link with the Commander. -->
+      <slot name="background" />
     </div>
-
-    <StudioPlanView
-      v-if="store.workspaceView === 'studio'"
-      class="min-h-0 flex-1"
-    />
-
-    <div
-      v-if="$slots.controller && store.workspaceView === 'controller'"
-      class="flex min-h-0 flex-1 flex-col"
-    >
-      <slot name="controller" />
-    </div>
-
-    <!-- Parts of other layers that work in every view, for example the link with the Commander. -->
-    <slot name="background" />
   </div>
 </template>
 

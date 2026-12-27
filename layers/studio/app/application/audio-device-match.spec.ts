@@ -43,6 +43,7 @@ describe('audio device match', () => {
   it('knows Windows endpoint ids from browser ids', () => {
     expect(isBridgeAudioId(MIC_ID)).toBe(true);
     expect(isBridgeAudioId(OUT_ID)).toBe(true);
+    expect(isBridgeAudioId('sim:mikrofony/mikrofon-1.wav')).toBe(true);
     for (const id of ['9f2c'.repeat(16), 'default', 'system', BROWSER_TAB_AUDIO_DEVICE_ID]) {
       expect(isBridgeAudioId(id)).toBe(false);
     }

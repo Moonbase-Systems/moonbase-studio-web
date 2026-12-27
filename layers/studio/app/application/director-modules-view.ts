@@ -1,11 +1,7 @@
 import type { DirectorModule, ModuleError, ModuleNextVersion, ModuleNotice } from '../models/bridge/contract.generated';
 
-/** The package of the face analysis. */
-export const FACE_PACKAGE_ID = 'face';
 /** The package of the engine that draws web pages. Bridge offers it on Linux (contract 1.23). */
 export const BROWSER_PACKAGE_ID = 'browser';
-/** The `Signal.kind` the face package sends once it runs. */
-const FACE_SIGNAL = 'face_visible';
 
 export type PackageStatus =
   /** No connection to Bridge. */
@@ -17,8 +13,6 @@ export type PackageStatus =
   | 'missing'
   | 'downloading'
   | 'ready'
-  /** Downloaded and checked, but the analysis is loading, or this Bridge does not run it. */
-  | 'ready-no-analysis'
   | 'failed';
 
 export type PackageErrorKey =
@@ -105,16 +99,6 @@ const packageView = (
     default:
       return none('waiting', sizeBytes);
   }
-};
-
-/** The face package. Downloaded is not enough: the analysis runs when Bridge lists its signal. */
-export const facePackageView = (
-  connected: boolean,
-  hasFeature: boolean,
-  modules: DirectorModule[] | null,
-): PackageView => {
-  const view = packageView(FACE_PACKAGE_ID, connected, hasFeature, modules);
-  return view.status === 'ready' && !faceAnalysisReady(modules) ? { ...view, status: 'ready-no-analysis' } : view;
 };
 
 /** The web page engine, `null` when this Bridge does not offer it: on Windows the system has one. */
@@ -216,10 +200,4 @@ export const browserVersionsView = (
     next: nextVersionOf(next),
     notice: versionNoticeOf(notice),
   };
-};
-
-/** The face analysis runs in Bridge: the package is ready and sends `face_visible`. */
-export const faceAnalysisReady = (modules: DirectorModule[] | null): boolean => {
-  const face = packageOf(modules, FACE_PACKAGE_ID);
-  return face !== null && face.state === 'ready' && face.signals.includes(FACE_SIGNAL);
 };

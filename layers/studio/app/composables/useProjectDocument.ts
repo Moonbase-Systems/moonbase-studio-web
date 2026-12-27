@@ -228,7 +228,7 @@ export function useProjectDocument() {
       return;
     }
     if (store.isDirty) {
-      statusMessage.value = t('studio.document.discardMessage');
+      statusMessage.value = t('studio.document.importBlocked');
       return;
     }
     const bytes = new Uint8Array(await file.arrayBuffer());

@@ -79,7 +79,8 @@ describe('Bridge project fixtures', () => {
     });
     const enabled = Object.fromEntries(project.scenes.map((scene) => [scene.name, sceneDirectorEnabled(scene)]));
     expect(enabled).toEqual({ Wide: true, Host: true, Guest: true, Board: false, 'Hidden camera': true });
-    expect(project.settings.director?.minShotMs).toBe(4000);
+    expect(project.settings.director?.plugin).toBe('moonbase.podcast');
+    expect(project.settings.director?.values['moonbase.podcast']?.minShotMs).toBe(4000);
   });
 
   it('studio-room.json: the automatic cameras list the people their cones see', () => {

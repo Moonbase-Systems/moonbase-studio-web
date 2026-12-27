@@ -179,11 +179,8 @@ const virtualStudioSchema = z.object({
 });
 
 const directorSettingsSchema = z.object({
-  minShotMs: z.number().min(500).max(60000),
-  switchMargin: z.number().min(0).max(1),
-  speakerHoldMs: z.number().min(0).max(10000),
-  speechThresholdDb: z.number().min(-90).max(0),
-  analyses: z.record(z.string().min(1), z.object({ enabled: z.boolean(), weight: z.number().min(0).max(5) })),
+  plugin: z.string().min(1).nullable(),
+  values: z.record(z.string(), z.record(z.string(), z.union([z.boolean(), z.number(), z.string()]))),
 });
 
 const sceneSchema = z.object({
@@ -392,7 +389,7 @@ const assertGroupMembershipInvariant = (scene: z.infer<typeof sceneSchema>, ctx:
 
 export const projectFileSchema = z
   .object({
-    formatVersion: z.literal(5),
+    formatVersion: z.literal(6),
     project: persistableProjectSchema,
   })
   .superRefine((file, ctx) => {

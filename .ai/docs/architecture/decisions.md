@@ -154,6 +154,8 @@ The virtual studio (room, cameras, people, microphones) is document data in `pro
 
 **Why:** No new message was needed, and the pure function is easy to test. The cost is known: after a resume from a scene outside the director the countdown can run long, because Bridge does not say when its shot lock really started. A field with Bridge's own forecast would remove that. It is not built.
 
+**Changed by format 6 and contract 1.27:** the director is a plugin, and `director.state.next` carries the announced scene and its time. Studio no longer computes the next scene, the threshold or the countdown from the rules; it still computes the rocket positions. See ADR-025 in `moonbase-bridge/docs/decisions.md`.
+
 ---
 
 ## ADR-016: Scene shortcuts have two layers

@@ -2,7 +2,7 @@
 import { type BroadcastLink, broadcastStripView } from '../../application/broadcast-strip-view';
 import { useDirectorLog } from '../../composables/useDirectorLog';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
-import { planLabelClass } from './studio-plan-classes';
+import { planCaptionClass, planLabelClass } from './studio-plan-classes';
 
 const { t, locale } = useI18n();
 const bridge = useBridgeConnectionStore();
@@ -114,5 +114,12 @@ const LINK_CLASS: Record<BroadcastLink, string> = {
         </dd>
       </div>
     </dl>
+    <p
+      v-if="bridge.isSimulatedStudio"
+      :class="planCaptionClass"
+      data-simulated-studio
+    >
+      {{ t('studio.transport.simulatedStudio') }}
+    </p>
   </section>
 </template>

@@ -383,7 +383,9 @@
         "auto": "Automat",
         "failed": "Awaria",
         "manual": "Ręcznie",
+        "missing": "Brak realizatora",
         "paused": "Automat wstrzymany",
+        "pausedShort": "Pauza",
         "pausedTitle": "Automat wstrzymany. Wróć do automatu.",
         "title": "Realizator: {mode}"
       },
@@ -391,9 +393,11 @@
         "autoOn": "Włącz automat",
         "bar": {
           "in": "wejdzie za {seconds} s",
-          "short": "brakuje {gap} oceny",
           "waits": "czeka na wznowienie"
         },
+        "cancelFailed": "Bridge nie anulował zmiany. Spróbuj ponownie.",
+        "cancelNext": "Anuluj zmianę",
+        "cancelNextTitle": "Realizator nie wykona zapowiedzianej zmiany.",
         "countdown": "Do zmiany",
         "cutNow": "Zmień teraz",
         "cutTo": "Zmień teraz na: {scene}",
@@ -405,25 +409,16 @@
           "resumes": "Daj na Program, automat wraca."
         },
         "lane": {
+          "next": "Następna",
           "noScore": "bez oceny",
-          "ready": "Gotowa",
           "score": "ocena {score}"
-        },
-        "lock": {
-          "free": "Ujęcie można zmienić",
-          "held": "Blokada ujęcia {seconds} s"
         },
         "next": "Następna",
         "notSynced": "Bridge wczytuje zmiany projektu. Scenę przełączysz za chwilę.",
         "note": {
           "manual": "Ręczne przejęcie: sceny zmieniasz sam.",
-          "noAnalyses": "Wszystkie analizy są wyłączone, więc automat nie zmienia sceny.",
-          "none": "Żadna inna scena realizatora nie ma oceny.",
-          "pausedOutside": "Wejdzie od razu po „Wróć do automatu”.",
-          "pausedReady": "Ma przewagę. Wejdzie po „Wróć do automatu”.",
-          "pausedShort": "Brakuje jej {gap} oceny, także po „Wróć do automatu”.",
-          "ready": "Ma wystarczającą przewagę. Wejdzie po blokadzie ujęcia.",
-          "short": "Brakuje jej {gap} oceny. Bez zmiany, dopóki warunki się nie zmienią."
+          "none": "Realizator nie zapowiada zmiany.",
+          "paused": "Automat czeka na „Wróć do automatu”."
         },
         "orbit": {
           "empty": "Wszystkie sceny prowadzi realizator.",
@@ -438,9 +433,8 @@
         "secondsUnit": "s",
         "show": "Pokaż pulpit",
         "track": {
-          "hint": "Rakieta przy prawej krawędzi to scena na Programie. Pozostałe ją gonią: która minie próg, wejdzie po blokadzie ujęcia. Kliknij rakietę, żeby dać scenę na Program; automat zostaje włączony.",
+          "hint": "Rakieta przy prawej krawędzi to scena na Programie. Im dalej w prawo, tym wyższa ocena. „Następna” to scena zapowiedziana przez realizatora. Kliknij rakietę, żeby dać scenę na Program; automat zostaje włączony.",
           "program": "Program",
-          "threshold": "Próg zmiany",
           "title": "Sceny realizatora"
         }
       },
@@ -455,79 +449,56 @@
         "unavailable": "Niedostępny"
       },
       "program": {
-        "minutes": "{m} min {s} s",
+        "minutes": "{m} min {s} s",
         "none": "Brak sceny na Programie",
         "onAir": "Na antenie",
         "onProgram": "Na Programie",
-        "seconds": "{s} s",
+        "seconds": "{s} s",
         "unknownScene": "Scena spoza projektu"
       },
       "reason": {
-        "cameraOccluded": "Powód: zasłonięty obiektyw, kamera: {camera}.",
-        "faceMissing": "Powód: kamera {camera} nie widzi twarzy.",
         "none": "Realizator czeka na scenę na Programie.",
         "operator": "Scenę wybiera operator. Realizator dalej liczy oceny.",
-        "operatorPick": "Scenę wybrał operator. Automat może ją zmienić po {seconds} s ujęcia.",
+        "operatorPick": "Scenę wybrał operator. Automat może ją później zmienić.",
         "paused": "Na Programie jest scena spoza realizatora, więc automat czeka. Oceny dalej się liczą.",
         "pausedHold": "Automat wstrzymany. Ujęcie zostaje, oceny dalej się liczą.",
-        "score": "Powód: mówiącego nie pokazuje żadna scena, wygrała najwyższa ocena.",
-        "silenceWide": "Powód: nikt nie mówi, więc ujęcie ogólne.",
-        "speaker": "Powód: mówi {person}.",
-        "speakerCamera": "Powód: mówi {person}, kamera: {camera}.",
-        "speakerMany": "Powód: scena pokazuje mówiących.",
-        "unknown": "Powód: ocena realizatora."
+        "plugin": "Powód: {reason}.",
+        "undecided": "Realizator jeszcze nie zdecydował o żadnej zmianie."
       },
       "resume": "Wróć do automatu",
       "resumeTitle": "Realizator od razu wybierze najlepszą scenę.",
-      "ruleShort": {
-        "face": "twarz",
-        "occlusion": "zasłonięcie",
-        "priority": "priorytet",
-        "shot": "ujęcie",
-        "speaker": "mówca"
-      },
-      "rules": {
-        "face": "Twarz w kadrze",
-        "occlusion": "Zasłonięcie obiektywu",
-        "priority": "Priorytet kamer",
-        "shot": "Typ ujęcia",
-        "speaker": "Mówca"
-      },
-      "scores": {
-        "limits": "Zmiana sceny po {seconds} s ujęcia i przy ocenie wyższej o {margin}."
-      },
       "signals": {
-        "clear": "Obraz OK",
-        "faceMissing": "Brak twarzy",
-        "faceVisible": "Twarz widoczna",
         "noMicrophone": "Bez mikrofonu",
-        "noPeople": "Plan nie ma osób.",
         "noSignal": "Brak sygnału",
-        "occluded": "Zasłonięta",
-        "silent": "Cisza",
-        "speaking": "Mówi",
+        "none": "Realizator nie zgłasza sygnałów.",
         "title": "Sygnały"
       },
       "status": {
-        "failed": "Realizator zatrzymał się po błędzie. Scenę wybiera operator, transmisja i nagranie trwają. Uruchom Bridge ponownie, żeby włączyć automat.",
+        "failed": "Realizator zatrzymał się po błędzie. Scenę wybierasz sam, transmisja i nagranie trwają.",
         "incompatible": "Bridge {version} jest niezgodny ze Studio. Zaktualizuj Bridge.",
         "modeFailed": "Bridge nie zmienił trybu. Spróbuj ponownie.",
-        "noDirector": "Ten Bridge nie ma realizatora. Potrzebny jest Bridge 0.2.0 lub nowszy, z miksem dźwięku.",
+        "noPlugin": "Projekt nie ma realizatora. Sceny zmieniasz sam. Realizatora wybierzesz w zakładce „Realizator”.",
         "noScenes": "Żadna scena z kamerami nie jest dostępna dla realizatora. Zaznacz sceny w „Sceny dla realizatora”.",
         "notLoaded": "Bridge nie ma jeszcze projektu. Realizator ruszy, gdy Bridge wczyta ten projekt.",
         "offline": "Bridge nie jest połączony. Plan możesz edytować, realizator ruszy po połączeniu.",
-        "otherProject": "Bridge ma otwarty inny projekt. Realizator ocenia sceny tamtego projektu."
+        "oldBridge": "Bridge {version} jest za stary na wtyczki realizatora. Zaktualizuj Bridge.",
+        "otherProject": "Bridge ma otwarty inny projekt. Realizator ocenia sceny tamtego projektu.",
+        "pluginMissing": "Na tym komputerze nie ma realizatora „{id}”. Zobacz zakładkę „Realizator”.",
+        "pluginStarting": "Realizator się uruchamia…",
+        "pluginUnsupported": "Realizator „{id}” nie ma programu na ten komputer."
       },
       "title": "Realizator"
     },
     "document": {
       "cancel": "Anuluj",
+      "closeNotice": "Zamknij komunikat",
       "createFailed": "Nie udało się utworzyć projektu.",
       "discardConfirm": "Odrzuć",
       "discardMessage": "Bieżący projekt ma niezapisane zmiany.",
       "discardTitle": "Odrzucić niezapisane zmiany?",
       "emptyCatalog": "Brak zapisanych projektów.",
       "exportFile": "Eksportuj do pliku",
+      "importBlocked": "Nie zaimportowano: bieżący projekt ma niezapisane zmiany. Zapisz go i spróbuj ponownie.",
       "importFile": "Importuj z pliku",
       "invalidFile": "Plik projektu jest niepoprawny albo ma nieobsługiwaną wersję.",
       "invalidProjectName": "Nazwa musi mieć od 1 do 128 znaków.",
@@ -881,7 +852,7 @@
         "lost": "Zgubione",
         "lostUnit": "%"
       },
-      "cameraCovered": "Realizator widzi zasłonięty obiektyw tej kamery.",
+      "cameraSignals": "Realizator: {signals}",
       "canvasLabel": "Rzut studia: kamery {cameras}, osoby {people}, mikrofony {microphones}",
       "defaultName": {
         "camera": "Kamera {n}",
@@ -941,28 +912,19 @@
       "log": {
         "empty": "Brak zmian od otwarcia widoku Studio.",
         "label": "Dziennik zmian",
-        "reason": {
-          "cameraOccluded": "zasłonięty obiektyw: {camera}",
-          "faceMissing": "brak twarzy: {camera}",
-          "operator": "wybór operatora",
-          "score": "najwyższa ocena",
-          "silenceWide": "cisza, plan ogólny",
-          "speaker": "mówi {person}",
-          "speakerCamera": "mówi {person}, kamera: {camera}",
-          "speakerMany": "mówi kilka osób",
-          "unknown": "ocena realizatora"
-        },
+        "operator": "wybór operatora",
         "unavailable": "Dziennik zapisuje zmiany realizatora z Bridge.",
         "unknownScene": "Scena spoza projektu"
       },
       "monitors": {
         "caption": {
-          "minutes": "{m} min {s} s",
+          "announced": "zapowiedziana",
+          "manual": "ręczne przejęcie",
+          "minutes": "{m} min {s} s",
           "noNext": "Brak następnej sceny",
           "noScene": "Program bez sceny",
           "outsideDirector": "Poza realizatorem",
-          "seconds": "{s} s",
-          "short": "brakuje {missing} oceny",
+          "seconds": "{s} s",
           "switchIn": "wejdzie za {seconds} s",
           "unknownScene": "Scena spoza projektu",
           "waitsForResume": "czeka na wznowienie"
@@ -1005,39 +967,60 @@
       },
       "panel": {
         "director": {
-          "analyses": {
-            "download": "Pobierz",
-            "downloadLabel": "Pobierz pakiet dla „{rule}” w zakładce Pakiety",
-            "downloading": "Pobieranie pakietu {percent}%",
-            "group": "Analizy i wagi",
-            "hint": "Waga mówi, jak mocno analiza wpływa na ocenę sceny. Analiza bez sygnału nic nie wnosi. Zasłonięcie obiektywu obniża ocenę sceny z zasłoniętą kamerą: waga 5 ją zeruje, waga 1 odbiera jedną piątą. Obraz kamer realizator sprawdza tylko w trybie Automat. Twarz w kadrze obniża ocenę sceny, której zbliżenie albo plan średni nie widzi twarzy osoby, w którą celuje (domyślnie waga 3). Działa po pobraniu pakietu.",
-            "kind": {
-              "builtin": "Wbudowana",
-              "package": "Pakiet",
-              "rule": "Reguła"
-            },
-            "needsPackage": "Wymaga pakietu",
-            "off": "Wyłączona",
-            "on": "Włączona",
-            "openPackages": "Pakiety",
-            "openPackagesLabel": "Pakiety: stan pakietu dla „{rule}”",
-            "packageLater": "Analiza jeszcze nie działa",
-            "toggle": "{rule}: włączona",
-            "weight": "{value} / 5",
-            "weightGroup": "{rule}: waga",
-            "weightSegment": "{rule}: waga {value} z 5"
+          "connection": {
+            "chosen": "Projekt używa realizatora „{id}”.",
+            "offline": "Bridge nie jest połączony. Połącz z Bridge, żeby zobaczyć realizatorów i ich ustawienia.",
+            "old-bridge": "Bridge {version} jest za stary na wtyczki realizatora. Zaktualizuj Bridge.",
+            "waiting": "Bridge szuka realizatorów…"
           },
-          "intro": "Ustawienia są w projekcie i działają od razu, także bez Bridge.",
+          "details": "Szczegóły",
+          "empty": "Nie ma jeszcze żadnego realizatora. Pobierz realizatora, rozpakuj go do folderu poniżej i kliknij „Odśwież”.",
+          "errors": {
+            "apiUnsupported": "Wtyczka nie pasuje do tej wersji Bridge. Zaktualizuj Bridge i wtyczkę.",
+            "duplicateId": "Ta wtyczka jest już w innym folderze. Zostaw jeden folder, drugi usuń i kliknij „Odśwież”.",
+            "exited": "Wtyczka sama się wyłączyła. Kliknij „Uruchom ponownie”. Jeśli to się powtarza, zaktualizuj ją albo wybierz inną.",
+            "handshakeTimeout": "Wtyczka nie odpowiedziała po uruchomieniu. Kliknij „Uruchom ponownie”, a jeśli to nie pomoże, pobierz ją jeszcze raz.",
+            "manifestInvalid": "Nie można odczytać opisu wtyczki (manifest.json). Pobierz wtyczkę jeszcze raz, rozpakuj ją w całości i kliknij „Odśwież”.",
+            "protocol": "Bridge nie rozumie tego, co wysyła wtyczka. Zaktualizuj wtyczkę i Bridge.",
+            "silent": "Wtyczka przestała odpowiadać. Kliknij „Uruchom ponownie”.",
+            "spawnFailed": "Nie udało się uruchomić wtyczki. Rozpakuj ją jeszcze raz i sprawdź, czy antywirus jej nie blokuje.",
+            "unknown": "Wtyczka nie działa. Kliknij „Odśwież” albo wybierz inną."
+          },
+          "folder": "Folder realizatorów",
+          "form": {
+            "general": "Ogólne",
+            "reset": "Domyślnie",
+            "resetLabel": "{name}: przywróć domyślną wartość"
+          },
+          "intro": "Wybór i ustawienia są w projekcie.",
+          "invalid": "Foldery z błędem",
+          "list": {
+            "clear": "Nie używaj realizatora",
+            "label": "Realizator projektu",
+            "none": "Brak",
+            "noneHint": "Sceny zmieniasz sam.",
+            "uses": {
+              "cameras": "Ogląda kamery",
+              "microphones": "Słucha mikrofonów"
+            }
+          },
+          "missing": {
+            "fix": "Rozpakuj go do folderu realizatorów i kliknij „Odśwież”, albo wybierz innego.",
+            "title": "Na tym komputerze nie ma realizatora „{id}”."
+          },
           "noProject": "Otwórz projekt, żeby ustawić realizatora.",
-          "switching": {
-            "group": "Przełączanie",
-            "hint": "Wartość spoza zakresu zostaje przycięta: czas ujęcia 0,5–60 s, próg poprawy 0–1, podtrzymanie 0–10 s, próg mowy od −60 do 0 dB.",
-            "hold": "Podtrzymanie mówcy",
-            "margin": "Próg poprawy oceny",
-            "minShot": "Minimalny czas ujęcia",
-            "threshold": "Próg mowy"
+          "openFolder": "Otwórz folder",
+          "refused": "Bridge nie przyjął polecenia.",
+          "rescan": "Odśwież",
+          "restart": "Uruchom ponownie",
+          "state": {
+            "available": "Zainstalowany",
+            "failed": "Awaria",
+            "running": "Działa",
+            "starting": "Uruchamia się",
+            "unsupported": "Nie działa na tym komputerze"
           },
-          "title": "Strojenie realizatora"
+          "title": "Realizator"
         },
         "label": "Panel boczny",
         "packages": {
@@ -1056,12 +1039,9 @@
             "network": "brak połączenia z serwerem pobierania",
             "unknown": "nieznany błąd"
           },
-          "face": "Wykrywanie twarzy",
-          "faceAbout": "Obniża ocenę zbliżenia albo planu średniego, którego kamera nie widzi twarzy osoby.",
-          "faceLicence": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT, razem około {size} MB.",
-          "faceLicenceNoSize": "Biblioteka ONNX Runtime (Microsoft) i model UltraFace, obie na licencji MIT.",
           "failed": "Błąd: {error}.",
           "intro": "Dodatki, których nie ma w paczce Bridge. Bridge pobiera je z internetu, sprawdza sumę kontrolną każdego pliku i trzyma je w swoim folderze danych. Pobieraj przed transmisją.",
+          "none": "Ten Bridge nie ma teraz pakietów do pobrania.",
           "progressLabel": "Pobieranie pakietu {name}",
           "refused": "Bridge nie przyjął polecenia.",
           "retry": "Spróbuj ponownie",
@@ -1070,7 +1050,6 @@
             "missing": "Nie pobrano",
             "offline": "Połącz z Bridge, żeby pobrać pakiet.",
             "ready": "Zainstalowany",
-            "readyNoAnalysis": "Pobrany. Analiza twarzy wczytuje się albo ten Bridge jej nie uruchamia.",
             "unavailable": "Ten Bridge nie pobiera pakietów.",
             "unpacking": "Rozpakowywanie…",
             "waiting": "Bridge sprawdza pakiet…"
@@ -1704,6 +1683,7 @@
         "unknown": "Transmisja przerwana."
       },
       "simulated": "{status} (symulacja)",
+      "simulatedStudio": "Symulowane studio: kamery i mikrofony z nagrania",
       "statusConnecting": "Łączenie…",
       "statusError": "Błąd RTMP",
       "statusIdle": "Cisza",

@@ -48,7 +48,7 @@ All models are TypeScript `type`s in `layers/studio/app/models/` and validated b
 | `audio`         | `ProjectAudioSettings`  | yes      | sampleRate, channels                    |
 | `output`        | `ProjectOutputSettings` | yes      | transmission slot; not the output frame |
 | `preferences`   | `ProjectPreferences`    | yes      | editor defaults for this project        |
-| `director`      | `DirectorSettings`      | no       | format 5; absent means the defaults     |
+| `director`      | `DirectorSettings`      | no       | format 6; absent means no director      |
 
 Do not mix with editor state on `studioSession` (selection, open panels).
 
@@ -366,7 +366,7 @@ Axes: (0, 0) is a room corner, `x` grows to `room.width`, `z` to `room.depth`, a
 
 `StudioCamera`: `id`, `name`, `sourceId`, `position`, `height` (0–10 m), `rotationDeg`, `fovDeg` (10–150), `shot` (`close`, `medium`, `wide`), `priority` (1–5), `target` (`mode` `auto` or `manual`, `personIds`).
 
-`DirectorSettings` (`project.settings.director`): `minShotMs` (500–60000, default 3000), `switchMargin` (0–1, 0.15), `speakerHoldMs` (0–10000, 1000), `speechThresholdDb` (-90–0, -40), `analyses` (map of analysis id to `{ enabled, weight 0–5 }`, default empty).
+`DirectorSettings` (`project.settings.director`, format 6): `plugin` (id of the director plugin or `null`) and `values` (plugin id to map of field key to boolean, number or string). The key is the field id, or `toolId.fieldId` for a field of a tool. Only values that the operator set are stored; the manifest gives the defaults and the limits, so the schema does not check them. Values of a plugin that is not installed stay.
 
 **Who a scene shows:** the people of `studio.people`, in that order, whose id is in `target.personIds` of a studio camera whose `sourceId` is drawn by a visible element of the scene. Elements without a `sourceId` (`overlay`, `audioVisual`) do not count. Ids without a person are skipped. Bridge computes the same on `Project::scene_people`; both are tested on `studio-room.json`.
 
@@ -395,12 +395,12 @@ Axes: (0, 0) is a room corner, `x` grows to `room.width`, `z` to `room.depth`, a
 
 ```ts
 type ProjectFile = {
-  formatVersion: 5;
+  formatVersion: 6;
   project: Omit<Project, 'history'>;
 };
 ```
 
-On load: migrate `formatVersion: 1` to v2, v2 to v3 (project audio channels), then v3 to v4 (output profile), then v4 to v5 (virtual studio and director settings; only the number changes). The v4 step copies `settings.video` width, height and frame rate into `settings.outputProfile` and assigns its id once. A later read of the saved v4 file keeps that id. A conflicting audio strip becomes a neutral channel and a session report; the file is not written until the user saves. Validate with Zod, attach empty `history: { past: [], future: [], limit }`. Unknown versions fail validation.
+On load: migrate `formatVersion: 1` to v2, v2 to v3 (project audio channels), then v3 to v4 (output profile), then v4 to v5 (virtual studio and director settings; only the number changes), then v5 to v6 (director settings: a project with a studio gets the plugin `moonbase.podcast` with its old values under that id, any other gets `plugin: null`). The v4 step copies `settings.video` width, height and frame rate into `settings.outputProfile` and assigns its id once. A later read of the saved v4 file keeps that id. A conflicting audio strip becomes a neutral channel and a session report; the file is not written until the user saves. Validate with Zod, attach empty `history: { past: [], future: [], limit }`. Unknown versions fail validation.
 
 An `audioVisual` layer stores `channelId` and enables that project channel in the scene. The strip lives on the channel.
 

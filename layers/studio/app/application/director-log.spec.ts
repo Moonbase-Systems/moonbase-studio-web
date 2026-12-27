@@ -13,6 +13,8 @@ const project = {
   },
 } as never;
 
+const plugin = { reasons: { speaker: 'speaks' } };
+
 const decision = (
   sceneId: string,
   at = '2026-12-21T12:00:00.000Z',
@@ -33,6 +35,7 @@ const feed = (
     projectId: overrides.projectId === undefined ? 'p1' : overrides.projectId,
     decision: next,
     project,
+    plugin,
   });
 
 const scenes = (log: DirectorLog) => log.entries.map((entry) => entry.sceneId);
@@ -42,7 +45,12 @@ describe('nextDirectorLog', () => {
     const log = feed(EMPTY_DIRECTOR_LOG, decision('s-A', '2026-12-21T12:00:01.000Z'));
     expect(log.projectId).toBe('p1');
     expect(log.entries).toEqual([
-      { sceneId: 's-A', sceneName: 'A', at: '2026-12-21T12:00:01.000Z', reason: { key: 'score' } },
+      {
+        sceneId: 's-A',
+        sceneName: 'A',
+        at: '2026-12-21T12:00:01.000Z',
+        reason: { key: 'plugin', code: 'score', text: null, person: null, camera: null },
+      },
     ]);
   });
 
@@ -84,6 +92,17 @@ describe('nextDirectorLog', () => {
     expect(feed(log, null, { projectId: 'p2' }).entries).toEqual([]);
   });
 
+  it('leaves out the decision about the project before this one', () => {
+    let log = feed(EMPTY_DIRECTOR_LOG, decision('s-A'));
+    const old = decision('s-B', '2026-12-21T12:01:00.000Z');
+    log = feed(log, old, { projectId: 'p2', ready: false });
+    // Bridge says it has the new project before it clears the decision.
+    log = feed(log, old, { projectId: 'p2' });
+    expect(log.entries).toEqual([]);
+    log = feed(feed(log, null, { projectId: 'p2' }), decision('s-C', '2026-12-21T12:02:00.000Z'), { projectId: 'p2' });
+    expect(scenes(log)).toEqual(['s-C']);
+  });
+
   it('keeps a scene the document does not have without a name', () => {
     expect(feed(EMPTY_DIRECTOR_LOG, decision('ghost')).entries[0]?.sceneName).toBeNull();
   });
@@ -91,41 +110,29 @@ describe('nextDirectorLog', () => {
 
 describe('directorLogReason', () => {
   const reasonOf = (reason: DirectorDecision['reason']) =>
-    directorLogReason(decision('s-A', undefined, reason), project);
+    directorLogReason(decision('s-A', undefined, reason), project, plugin);
 
-  it('names the speaker and the camera', () => {
+  it('words the code of the plugin and names the person and the camera', () => {
     expect(reasonOf({ code: 'speaker', personId: 'anna', cameraId: 'cam-1' })).toEqual({
-      key: 'speaker',
+      key: 'plugin',
+      code: 'speaker',
+      text: 'speaks',
       person: 'Anna',
       camera: 'Kamera 1',
     });
-    expect(reasonOf({ code: 'speaker', personId: 'anna' })).toEqual({ key: 'speaker', person: 'Anna', camera: null });
   });
 
-  it('says several people speak without a person', () => {
-    expect(reasonOf({ code: 'speaker' })).toEqual({ key: 'speakerMany' });
-  });
-
-  it('does not know a person that is not in the document', () => {
-    expect(reasonOf({ code: 'speaker', personId: 'ghost' })).toEqual({ key: 'unknown' });
-  });
-
-  it('maps the plain codes', () => {
-    expect(reasonOf({ code: 'silence_wide' })).toEqual({ key: 'silenceWide' });
-    expect(reasonOf({ code: 'score' })).toEqual({ key: 'score' });
-    expect(reasonOf({ code: 'operator' })).toEqual({ key: 'operator' });
-  });
-
-  it('names the camera of a lens or face problem', () => {
-    expect(reasonOf({ code: 'camera_occluded', cameraId: 'cam-1' })).toEqual({
-      key: 'cameraOccluded',
-      camera: 'Kamera 1',
+  it('keeps a code without a text, and a person that is gone without a name', () => {
+    expect(reasonOf({ code: 'new_code', personId: 'ghost' })).toEqual({
+      key: 'plugin',
+      code: 'new_code',
+      text: null,
+      person: null,
+      camera: null,
     });
-    expect(reasonOf({ code: 'face_missing', cameraId: 'cam-1' })).toEqual({ key: 'faceMissing', camera: 'Kamera 1' });
-    expect(reasonOf({ code: 'face_missing', cameraId: 'ghost' })).toEqual({ key: 'unknown' });
   });
 
-  it('keeps an unknown code general', () => {
-    expect(reasonOf({ code: 'new_code' })).toEqual({ key: 'unknown' });
+  it('knows the code of the operator itself', () => {
+    expect(reasonOf({ code: 'operator' })).toEqual({ key: 'operator' });
   });
 });

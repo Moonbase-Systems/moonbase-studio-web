@@ -300,11 +300,8 @@ describe('virtual studio', () => {
       ],
     };
     file.project.settings.director = {
-      minShotMs: 4000,
-      switchMargin: 0.2,
-      speakerHoldMs: 500,
-      speechThresholdDb: -35,
-      analyses: { speaker: { enabled: true, weight: 1.5 } },
+      plugin: 'a.director',
+      values: { 'a.director': { minShotMs: 4000, 'face.enabled': false, style: 'calm' }, 'b.director': {} },
     };
     file.project.scenes[0]!.settings.director = { enabled: true };
     return file;
@@ -339,8 +336,8 @@ describe('virtual studio', () => {
       ['shot', (f) => ((f.project.studio!.cameras[0] as { shot: string }).shot = 'dolly')],
       ['width', (f) => (f.project.studio!.room.width = 0)],
       ['fovDeg', (f) => (f.project.studio!.cameras[0]!.fovDeg = 5)],
-      ['weight', (f) => (f.project.settings.director!.analyses.speaker!.weight = -1)],
-      ['minShotMs', (f) => (f.project.settings.director!.minShotMs = 100)],
+      ['plugin', (f) => (f.project.settings.director!.plugin = '')],
+      ['minShotMs', (f) => (f.project.settings.director!.values['a.director']!.minShotMs = null as never)],
     ];
     for (const [path, mutate] of cases) {
       const result = fails(mutate);
@@ -373,9 +370,9 @@ describe('virtual studio', () => {
     expect(projectFileSchema.safeParse(file).success).toBe(true);
   });
 
-  it('knows only format 5; older files go through the migration', () => {
+  it('knows only format 6; older files go through the migration', () => {
     const file = withStudio() as unknown as { formatVersion: number };
-    file.formatVersion = 4;
+    file.formatVersion = 5;
     expect(projectFileSchema.safeParse(file).success).toBe(false);
   });
 });

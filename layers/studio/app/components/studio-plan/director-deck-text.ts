@@ -1,10 +1,6 @@
-import {
-  DIRECTOR_RULES,
-  type DirectorBarView,
-  type DirectorReason,
-  type DirectorStatus,
-} from '../../application/director-bar-view';
+import type { DirectorBarView, DirectorStatus } from '../../application/director-bar-view';
 import type { DeckLane, DeckPickEffect, DeckSatellite, DirectorDeckView } from '../../application/director-deck-view';
+import { type DirectorReasonView, pluginReasonLabel } from '../../application/director-reason';
 import type { DirectorMode } from '../../models/bridge/contract.generated';
 
 export type Translate = (key: string, params?: Record<string, unknown>) => string;
@@ -12,17 +8,21 @@ export type Translate = (key: string, params?: Record<string, unknown>) => strin
 const STATUS_KEYS: Partial<Record<DirectorStatus, string>> = {
   offline: 'offline',
   incompatible: 'incompatible',
-  'no-director': 'noDirector',
+  'old-bridge': 'oldBridge',
   'not-loaded': 'notLoaded',
   'other-project': 'otherProject',
+  'no-plugin': 'noPlugin',
+  'plugin-missing': 'pluginMissing',
+  'plugin-unsupported': 'pluginUnsupported',
+  'plugin-starting': 'pluginStarting',
   'no-scenes': 'noScenes',
   failed: 'failed',
 };
 
-/** The sentence for a director that shows nothing (offline, failed, no scenes, ...). */
+/** The sentence for a director that shows nothing (offline, none chosen, failed, no scenes, ...). */
 export const deckStatusText = (t: Translate, bar: DirectorBarView, bridgeVersion: string | null): string => {
   const key = STATUS_KEYS[bar.status];
-  return key ? t(`studio.director.status.${key}`, { version: bridgeVersion ?? '?' }) : '';
+  return key ? t(`studio.director.status.${key}`, { version: bridgeVersion ?? '?', id: bar.pluginId ?? '' }) : '';
 };
 
 /** The mode Bridge runs. With `no-scenes` only the enabled button tells: it can leave `auto` and not `manual`. */
@@ -97,46 +97,27 @@ export const deckProgramCaption = (t: Translate, bar: DirectorBarView): string =
 export const decimalFormat = (locale: string, digits: number) =>
   new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-export const deckMinShotSeconds = (locale: string, bar: DirectorBarView): string =>
-  decimalFormat(locale, 1).format(bar.limits.minShotMs / 1000);
-
-const reasonText = (t: Translate, locale: string, bar: DirectorBarView, reason: DirectorReason): string => {
-  switch (reason.key) {
-    case 'speaker':
-      return reason.camera
-        ? t('studio.director.reason.speakerCamera', { person: reason.person, camera: reason.camera })
-        : t('studio.director.reason.speaker', { person: reason.person });
-    case 'cameraOccluded':
-      return t('studio.director.reason.cameraOccluded', { camera: reason.camera });
-    case 'faceMissing':
-      return t('studio.director.reason.faceMissing', { camera: reason.camera });
-    case 'operatorPick':
-      return t('studio.director.reason.operatorPick', { seconds: deckMinShotSeconds(locale, bar) });
-    default:
-      return t(`studio.director.reason.${reason.key}`);
-  }
-};
+export const directorReasonText = (t: Translate, locale: string, reason: DirectorReasonView): string =>
+  reason.key === 'plugin'
+    ? t('studio.director.reason.plugin', { reason: pluginReasonLabel(reason, locale) })
+    : t(`studio.director.reason.${reason.key}`);
 
 /** Why the Program scene is on Program, as a sentence. */
 export const deckReasonLine = (t: Translate, locale: string, bar: DirectorBarView): string => {
   if (bar.status === 'no-scenes') {
     return t('studio.director.status.noScenes');
   }
-  return bar.reason ? reasonText(t, locale, bar, bar.reason) : '';
+  return bar.reason ? directorReasonText(t, locale, bar.reason) : '';
 };
 
-export const deckLimitsText = (t: Translate, locale: string, bar: DirectorBarView): string =>
-  t('studio.director.scores.limits', {
-    seconds: deckMinShotSeconds(locale, bar),
-    margin: decimalFormat(locale, 2).format(bar.limits.switchMargin),
-  });
-
-export const deckRuleName = (t: Translate, rule: string): string =>
-  (DIRECTOR_RULES as readonly string[]).includes(rule) ? t(`studio.director.ruleShort.${rule}`) : rule;
-
-/** The note under "Next". */
-export const deckNoteText = (t: Translate, locale: string, deck: DirectorDeckView): string =>
-  deck.note ? t(`studio.director.deck.note.${deck.note}`, { gap: decimalFormat(locale, 2).format(deck.gap ?? 0) }) : '';
+/** The note under "Next": why the announced scene comes, or why nothing comes by itself. */
+export const deckNoteText = (t: Translate, locale: string, deck: DirectorDeckView): string => {
+  if (deck.note === 'announced' && deck.next) {
+    const reason = deck.next.reason;
+    return reason.key === 'plugin' ? pluginReasonLabel(reason, locale) : '';
+  }
+  return deck.note ? t(`studio.director.deck.note.${deck.note}`) : '';
+};
 
 /** "Until the change" in seconds with a tenth. Rounded up, so 0.0 shows only when the change happens. */
 export const deckCountdownText = (locale: string, countdownMs: number | null): string =>
@@ -147,13 +128,7 @@ export const deckBarNote = (t: Translate, locale: string, deck: DirectorDeckView
   if (deck.countdownMs !== null) {
     return t('studio.director.deck.bar.in', { seconds: deckCountdownText(locale, deck.countdownMs) });
   }
-  if (deck.note === 'short') {
-    return t('studio.director.deck.bar.short', { gap: decimalFormat(locale, 2).format(deck.gap ?? 0) });
-  }
-  if (deck.note === 'pausedOutside' || deck.note === 'pausedReady' || deck.note === 'pausedShort') {
-    return t('studio.director.deck.bar.waits');
-  }
-  return '';
+  return deck.note === 'paused' && deck.next ? t('studio.director.deck.bar.waits') : '';
 };
 
 /** The "Cut now" label, with the scene when there is one. */
@@ -167,8 +142,8 @@ export const deckLaneLabel = (t: Translate, locale: string, lane: DeckLane): str
   const parts = [lane.name];
   if (lane.state === 'program') {
     parts.push(t('studio.director.program.onProgram'));
-  } else if (lane.state === 'ready') {
-    parts.push(t('studio.director.deck.lane.ready'));
+  } else if (lane.state === 'next') {
+    parts.push(t('studio.director.deck.lane.next'));
   }
   parts.push(
     lane.score === null

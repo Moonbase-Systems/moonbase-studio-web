@@ -11,13 +11,25 @@ import {
   previewWithPause,
   previewWithPick,
 } from '../application/director-bar-view';
-import type { DirectorMode, DirectorStatePayload } from '../models/bridge/contract.generated';
+import type {
+  DirectorMode,
+  DirectorPluginsStatePayload,
+  DirectorStatePayload,
+} from '../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 
-/** Provided only by /dev/studio-plan?director=demo: a director without Bridge, for screenshots. */
-export const DIRECTOR_PREVIEW_KEY: InjectionKey<Ref<DirectorStatePayload>> = Symbol('director-preview');
+/** A director without Bridge: what `director.state` and `director.plugins.state` would say. */
+export type DirectorPreview = {
+  state: DirectorStatePayload;
+  plugins: DirectorPluginsStatePayload;
+  /** The scene on Program while the state has no decision. */
+  programSceneId?: string;
+};
+
+/** Provided only by /dev/studio-plan?director=…, for screenshots. */
+export const DIRECTOR_PREVIEW_KEY: InjectionKey<Ref<DirectorPreview>> = Symbol('director-preview');
 
 /** The director as the bar and the options see it: what Bridge says, or the preview, and the way to ask for a mode. */
 export function useDirector() {
@@ -29,8 +41,14 @@ export function useDirector() {
   const availability = computed<DirectorAvailability>(() =>
     preview ? 'ready' : directorAvailability(bridge.state, store.project?.id ?? null),
   );
-  const state = computed(() => (preview ? preview.value : bridge.director));
-  const programSceneId = computed(() => (preview ? (preview.value.decision?.sceneId ?? null) : bridge.programSceneId));
+  const state = computed(() => (preview ? preview.value.state : bridge.director));
+  const plugins = computed(() => (preview ? preview.value.plugins : bridge.directorPlugins));
+  const programSceneId = computed(() =>
+    preview ? (preview.value.state.decision?.sceneId ?? preview.value.programSceneId ?? null) : bridge.programSceneId,
+  );
+  const setPreviewState = (next: DirectorStatePayload) => {
+    preview!.value = { ...preview!.value, state: next };
+  };
   const pending = ref<DirectorMode | null>(null);
   const modeFailed = ref(false);
   const pauseFailed = ref(false);
@@ -42,7 +60,7 @@ export function useDirector() {
     modeFailed.value = false;
     pauseFailed.value = false;
     if (preview) {
-      preview.value = previewWithMode(preview.value, mode);
+      setPreviewState(previewWithMode(preview.value.state, mode));
       return;
     }
     pending.value = mode;
@@ -67,7 +85,7 @@ export function useDirector() {
     pauseFailed.value = false;
     if (preview) {
       const evaluated = store.project ? evaluatedSceneIds(store.project).includes(sceneId) : false;
-      preview.value = previewWithPick(preview.value, sceneId, evaluated, new Date().toISOString());
+      setPreviewState(previewWithPick(preview.value.state, sceneId, evaluated, new Date().toISOString()));
       return;
     }
     picking.value = sceneId;
@@ -87,7 +105,7 @@ export function useDirector() {
     }
     pauseFailed.value = false;
     if (preview) {
-      preview.value = previewWithPause(preview.value);
+      setPreviewState(previewWithPause(preview.value.state));
       return;
     }
     // The mode stays `auto`; `pending` only blocks the other director buttons until Bridge answers.
@@ -97,12 +115,51 @@ export function useDirector() {
     pauseFailed.value = !result.ok;
   }
 
-  /** The demo page shows the director without Bridge: its face row is on too. */
+  const cancelling = ref(false);
+  const cancelFailed = ref(false);
+
+  /** Cancels the announced cut (`director.cancelNext`). The board changes with the next `director.state`. */
+  async function cancelNext(id: string) {
+    if (cancelling.value) {
+      return;
+    }
+    cancelFailed.value = false;
+    if (preview) {
+      setPreviewState({ ...preview.value.state, next: null });
+      return;
+    }
+    cancelling.value = true;
+    const result = await bridge.cancelDirectorNext(id);
+    cancelling.value = false;
+    cancelFailed.value = !result.ok;
+  }
+
+  const restartFailed = ref(false);
+
+  async function restart() {
+    restartFailed.value = false;
+    if (preview) {
+      const { state: shown, plugins: list } = preview.value;
+      preview.value = {
+        state: { ...shown, failed: false },
+        plugins: {
+          ...list,
+          plugins: list.plugins.map((plugin) =>
+            plugin.id === list.selected?.id ? { ...plugin, state: 'running', error: null } : plugin,
+          ),
+        },
+      };
+      return;
+    }
+    restartFailed.value = !(await bridge.restartDirectorPlugin()).ok;
+  }
+
   const isPreview = preview !== null;
 
   return {
     availability,
     state,
+    plugins,
     programSceneId,
     pending,
     modeFailed,
@@ -116,5 +173,10 @@ export function useDirector() {
     pauseSupported,
     pauseFailed,
     pause,
+    cancelling,
+    cancelFailed,
+    cancelNext,
+    restartFailed,
+    restart,
   };
 }

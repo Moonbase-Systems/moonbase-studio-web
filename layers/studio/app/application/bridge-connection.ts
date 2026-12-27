@@ -1,22 +1,23 @@
-import type {
-  BenchmarkStatePayload,
-  BridgeHello,
-  Device,
-  DirectorModule,
-  HealthResponse,
-  HotkeysStatePayload,
-  MediaFilm,
-  MonitorStatePayload,
-  RecordingStatePayload,
-  RtmpStatePayload,
-  RuntimeStats,
-  ServerFrame,
-  SessionStatePayload,
-  SourceError,
-  Version,
-  WindowInfo,
+import {
+  type BenchmarkStatePayload,
+  BRIDGE_CONTRACT,
+  type BridgeHello,
+  type Device,
+  type DirectorModule,
+  type DirectorPluginsStatePayload,
+  type HealthResponse,
+  type HotkeysStatePayload,
+  type MediaFilm,
+  type MonitorStatePayload,
+  type RecordingStatePayload,
+  type RtmpStatePayload,
+  type RuntimeStats,
+  type ServerFrame,
+  type SessionStatePayload,
+  type SourceError,
+  type Version,
+  type WindowInfo,
 } from '../models/bridge/contract.generated';
-import { BRIDGE_CONTRACT } from '../models/bridge/contract.generated';
 
 /**
  * Connection to the local Bridge process, seen from one Studio tab.
@@ -70,6 +71,11 @@ export type BridgeConnectionState =
        * without `director_modules` keeps `null`). A new handshake clears it.
        */
       modules: DirectorModule[] | null;
+      /**
+       * The director plugins of this computer, from the last `director.plugins.state` (contract 1.27).
+       * `null` until Bridge sent one. A new handshake clears it.
+       */
+      plugins: DirectorPluginsStatePayload | null;
       /**
        * The global hotkeys Bridge keeps, from the last `hotkeys.state` (contract 1.19). `null`
        * until Bridge sent one (it repeats the newest after the snapshot, so a Bridge without
@@ -209,6 +215,8 @@ const onFrame = (state: BridgeConnectionState, frame: ServerFrame): BridgeConnec
       return stay({ ...state, media: frame.payload.films });
     case 'director.modules.state':
       return stay({ ...state, modules: frame.payload.modules });
+    case 'director.plugins.state':
+      return stay({ ...state, plugins: frame.payload });
     case 'hotkeys.state':
       return stay({ ...state, hotkeys: frame.payload });
     case 'devices.changed':
@@ -289,6 +297,7 @@ export const reduceBridgeConnection = (
         benchmark: null,
         media: null,
         modules: null,
+        plugins: null,
         hotkeys: null,
       });
 
