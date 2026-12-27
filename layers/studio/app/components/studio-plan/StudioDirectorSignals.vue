@@ -39,7 +39,7 @@ const numberText = (signal: DirectorSignal) => decimalFormat(locale.value, 2).fo
       <span
         v-for="signal in person.signals"
         :key="signal.kind"
-        class="gap-xxx-sm flex items-center"
+        class="gap-xxx-sm flex shrink-0 items-center whitespace-nowrap"
       >
         <span :class="cn(planLabelClass, signal.worded && signal.on && 'text-accent')">{{ signal.label }}</span>
         <template v-if="!signal.worded">

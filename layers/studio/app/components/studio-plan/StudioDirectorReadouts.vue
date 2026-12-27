@@ -53,10 +53,7 @@ const cancel = () => {
         >
           {{ deckProgramCaption(t, bar) }}
         </span>
-        <p
-          class="text-body-sm text-on-surface line-clamp-2"
-          :title="deckReasonLine(t, locale, bar)"
-        >
+        <p class="text-body-sm text-on-surface break-words">
           {{ deckReasonLine(t, locale, bar) }}
         </p>
       </div>

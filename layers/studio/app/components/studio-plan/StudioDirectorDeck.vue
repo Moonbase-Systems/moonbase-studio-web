@@ -255,7 +255,7 @@ const doPause = () => {
             @pick="pickScene"
           />
           <StudioDirectorOrbit
-            class="min-w-0 flex-[1_1_22rem]"
+            class="min-w-0 flex-[1_1_27rem]"
             :satellites="deck.satellites"
             :can-pick="canPick"
             :picking="picking"
@@ -285,7 +285,7 @@ const doPause = () => {
       <div class="border-line pt-x-sm gap-x-xxxx-lg gap-y-md flex flex-wrap border-t">
         <StudioDirectorSignals
           v-if="deck.shown || bar.status === 'no-scenes'"
-          class="min-w-0 flex-[1_1_32rem]"
+          class="min-w-0 flex-[1_1_42rem]"
           :bar="bar"
         />
         <StudioDirectorLog class="min-w-0 flex-[1_1_32rem]" />
