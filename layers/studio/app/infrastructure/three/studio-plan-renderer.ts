@@ -14,6 +14,7 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 
 import { clampToRoom, floorPointFromRay, headingDeg, snapDeg, topViewFrustum } from '../../application/studio-geometry';
 import { sameStudioPlanRotation, type StudioPlanRotation } from '../../application/studio-plan-gizmo';
+import { declutterPlanLabels } from '../../application/studio-plan-labels';
 import type { StudioPlanModel } from '../../application/studio-plan-model';
 import type { StudioItemRef } from '../../models/editor.domain';
 import type { FloorPoint } from '../../models/studio.domain';
@@ -38,6 +39,8 @@ export type StudioPlanCallbacks = {
 /** Pointer travel (px) under which a press and release count as a click. */
 const CLICK_SLOP_PX = 3;
 const TOP_VIEW_MARGIN_M = 0.5;
+/** Who keeps their label where labels meet; 0 and 1 are the hovered and the selected item. */
+const LABEL_RANK: Record<StudioItemRef['kind'], number> = { camera: 2, person: 3, microphone: 4 };
 
 /**
  * The only place that owns a WebGL context. It draws on demand (no animation loop, no damping),
@@ -64,7 +67,13 @@ export function createStudioPlanRenderer(options: RendererOptions) {
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     host.appendChild(renderer.domElement);
-    Object.assign(labelRenderer.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+    // A stacking context of its own: the labels carry z-indexes and must stay under the buttons over the view.
+    Object.assign(labelRenderer.domElement.style, {
+      position: 'absolute',
+      inset: '0',
+      pointerEvents: 'none',
+      zIndex: '0',
+    });
     host.appendChild(labelRenderer.domElement);
     return buildStudioPlanRenderer(renderer, labelRenderer, options);
   } catch (error) {
@@ -211,8 +220,9 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
       return;
     }
     if (!current) {
-      const hover = pickAt(raycaster, activeCamera(), ndcOf(event), planScene.root);
-      canvas.style.cursor = hover ? 'grab' : '';
+      const under = pickAt(raycaster, activeCamera(), ndcOf(event), planScene.root);
+      canvas.style.cursor = under ? 'grab' : '';
+      hover(under?.kind === 'item' ? under.ref : null);
       return;
     }
     if (!current.hit || !current.original) {
@@ -270,6 +280,8 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     }
   };
 
+  const onPointerLeave = () => hover(null);
+  canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('pointerdown', onPointerDown, { capture: true });
   canvas.addEventListener('pointermove', onPointerMove, { capture: true });
   canvas.addEventListener('pointerup', onPointerUp, { capture: true });
@@ -291,6 +303,45 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     reported = rotation;
     callbacks.viewChange(rotation);
   };
+  /** The item under the pointer: its label wins over the others. */
+  let hovered: StudioItemRef | null = null;
+  const rankOf = (label: Object3D) => {
+    const ref = label.parent?.userData.studioRef as StudioItemRef | undefined;
+    if (!ref) {
+      return LABEL_RANK.microphone;
+    }
+    if (hovered?.kind === ref.kind && hovered.id === ref.id) {
+      return 0;
+    }
+    return itemOf(ref)?.selected ? 1 : LABEL_RANK[ref.kind];
+  };
+  /** Labels that would cover each other step up or hide; `visibility` and the margin are not the renderer's. */
+  const declutterLabels = () => {
+    const labels: CSS2DObject[] = [];
+    planScene.root.traverse((object) => {
+      // A label behind the camera is not displayed and takes no room.
+      if (object instanceof CSS2DObject && object.element.style.display !== 'none') {
+        object.element.style.marginTop = '';
+        labels.push(object);
+      }
+    });
+    const boxes = labels.map((label) => {
+      const { left, top, width, height } = label.element.getBoundingClientRect();
+      return { left, top, width, height, rank: rankOf(label) };
+    });
+    declutterPlanLabels(boxes).forEach((lift, index) => {
+      const { style } = labels[index]!.element;
+      style.visibility = lift === null ? 'hidden' : '';
+      style.marginTop = lift ? `-${lift}px` : '';
+    });
+  };
+  const hover = (ref: StudioItemRef | null) => {
+    if (hovered?.kind !== ref?.kind || hovered?.id !== ref?.id) {
+      hovered = ref;
+      requestRender();
+    }
+  };
+
   const render = () => {
     frame = 0;
     if (disposed) {
@@ -299,6 +350,7 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
     renderer.render(scene, activeCamera());
     labelRenderer.render(scene, activeCamera());
     reportView();
+    declutterLabels();
   };
   const requestRender = () => {
     if (frame === 0 && !disposed) {
@@ -405,6 +457,8 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
   };
 
   resize();
+  // The first measure of the labels may use the fallback font.
+  void document.fonts.ready.then(requestRender);
 
   const dispose = () => {
     if (disposed) {
@@ -415,6 +469,7 @@ function buildStudioPlanRenderer(renderer: WebGLRenderer, labelRenderer: CSS2DRe
       cancelAnimationFrame(frame);
     }
     window.removeEventListener('keydown', onKeyDown);
+    canvas.removeEventListener('pointerleave', onPointerLeave);
     canvas.removeEventListener('pointerdown', onPointerDown, { capture: true });
     canvas.removeEventListener('pointermove', onPointerMove, { capture: true });
     canvas.removeEventListener('pointerup', onPointerUp, { capture: true });
