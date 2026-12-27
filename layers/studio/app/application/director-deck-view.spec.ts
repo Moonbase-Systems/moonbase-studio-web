@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { DirectorDecision, DirectorStatePayload } from '../models/bridge/contract.generated';
 import type { SceneElement } from '../models/scene-element.domain';
 import type { StudioCamera, VirtualStudio } from '../models/studio.domain';
+import { directorPluginsState } from '../test-utils/director-demo';
 import { directorBarView } from './director-bar-view';
-import { DECK_FLOOR, DECK_THRESHOLD, deckSceneForKey, deckSceneOrder, directorDeckView } from './director-deck-view';
+import { DECK_FLOOR, DECK_TOP, deckSceneForKey, deckSceneOrder, directorDeckView } from './director-deck-view';
 
 const camera = (id: string, sourceId: string, shot: StudioCamera['shot']): StudioCamera => ({
   id,
@@ -47,7 +48,7 @@ const project = (withStudio = true) =>
       scene('s-mixed', ['src-1', 'src-3'], false),
     ],
     studio: withStudio ? studio : undefined,
-    settings: {},
+    settings: { director: { plugin: 'moonbase.podcast', values: {} } },
   }) as never;
 
 const NOW = Date.parse('2026-12-19T18:00:15.6Z');
@@ -80,7 +81,9 @@ const deck = (
   const bar = directorBarView({
     availability: extra.availability ?? 'ready',
     state: stateValue,
+    plugins: directorPluginsState(),
     project: project(),
+    locale: 'en',
     programSceneId: program,
     onAir: false,
     nowMs: NOW,
@@ -88,12 +91,17 @@ const deck = (
   return directorDeckView({
     bar,
     project: project(),
-    decision: stateValue.decision ?? null,
     nowMs: NOW,
     keepsAuto: extra.keepsAuto ?? true,
     canPick: extra.canPick ?? true,
   });
 };
+const next = (sceneId: string, inMs: number | null = 2500) => ({
+  id: 'n-1',
+  sceneId,
+  at: inMs === null ? null : new Date(NOW + inMs).toISOString(),
+  reason: { code: 'speaker' },
+});
 const lane = (result: ReturnType<typeof deck>, id: string) => result.lanes.find((item) => item.sceneId === id)!;
 
 describe('deckSceneOrder', () => {
@@ -144,149 +152,61 @@ describe('directorDeckView: rockets', () => {
     ]);
   });
 
-  it('places a rocket by the score it lacks to the threshold', () => {
-    // gap = 0.8 + 0.15 - 0.4 = 0.55
-    const result = deck(state());
-    expect(lane(result, 's-both').position).toBeCloseTo(DECK_THRESHOLD - 0.55 * DECK_THRESHOLD, 9);
-    expect(lane(result, 's-both').state).toBe('idle');
-  });
-
-  it('puts a rocket that leads by enough on the threshold, ready', () => {
-    const result = deck(state({ scores: [score('s-anna', 0.3), score('s-both', 0.7), score('s-wide', 0.1)] }));
-    expect(lane(result, 's-both')).toMatchObject({ position: DECK_THRESHOLD, state: 'ready' });
-  });
-
-  it('keeps a far rocket at the floor', () => {
-    const result = deck(state({ scores: [score('s-anna', 1), score('s-both', 0), score('s-wide', 0)] }));
-    expect(lane(result, 's-both').position).toBe(DECK_FLOOR);
-  });
-
-  it('counts a rocket exactly on the threshold as ready', () => {
-    // 0.5 + 0.15 - 0.65 is not exactly 0 in floating point.
-    const result = deck(state({ scores: [score('s-anna', 0.5), score('s-both', 0.65), score('s-wide', 0.1)] }));
-    expect(lane(result, 's-both')).toMatchObject({ position: DECK_THRESHOLD, state: 'ready' });
+  it('places a rocket by its score, between the floor and the top', () => {
+    const result = deck(state({ scores: [score('s-anna', 1), score('s-both', 0.5), score('s-wide', 0)] }));
+    expect(lane(result, 's-both').position).toBeCloseTo(0.5 * DECK_TOP, 9);
+    expect(lane(result, 's-wide').position).toBe(DECK_FLOOR);
+    expect(lane(deck(state({ scores: [score('s-both', 1)] })), 's-both').position).toBe(DECK_TOP);
   });
 
   it('parks a rocket without a score at the floor', () => {
-    const result = deck(state({ scores: [score('s-anna', 0.8), score('s-both', 0.4)] }));
+    const result = deck(state({ scores: [score('s-anna', 0.8)] }));
     expect(lane(result, 's-wide')).toMatchObject({ position: DECK_FLOOR, state: 'idle', score: null });
   });
 
-  it('places rockets by their own score when Program is on the orbit, and readies the best one', () => {
-    const result = deck(
-      state({ decision: decision('s-break'), scores: [score('s-anna', 0.3), score('s-both', 0.6)] }),
-      {
-        program: 's-break',
-      },
-    );
-    expect(lane(result, 's-both').position).toBeCloseTo(0.6 * DECK_THRESHOLD, 9);
-    expect(lane(result, 's-both').state).toBe('ready');
-    expect(lane(result, 's-anna').state).toBe('idle');
-    expect(result.next?.sceneId).toBe('s-both');
-    expect(result.note).toBe('ready');
-    expect(result.countdownMs).toBe(0);
-    expect(result.satellites.find((item) => item.sceneId === 's-break')?.onProgram).toBe(true);
+  it('marks the announced scene, not the best one', () => {
+    const result = deck(state({ next: next('s-wide') }));
+    expect(lane(result, 's-wide').state).toBe('next');
+    expect(lane(result, 's-both').state).toBe('idle');
   });
 
-  it('names the earlier scene of a tie as next', () => {
-    const result = deck(state({ scores: [score('s-anna', 0.8), score('s-both', 0.4), score('s-wide', 0.4)] }));
-    expect(result.next?.sceneId).toBe('s-both');
-  });
-
-  it('carries the contributions of a score', () => {
-    expect(lane(deck(state()), 's-both').contributions).toEqual([{ rule: 'speaker', value: 0.4 }]);
+  it('carries the contributions of a score with the names of the tools', () => {
+    expect(lane(deck(state()), 's-both').contributions).toEqual([{ rule: 'speaker', name: 'Who speaks', value: 0.4 }]);
   });
 });
 
 describe('directorDeckView: next, note, countdown', () => {
-  it('says a rocket is short of the threshold', () => {
+  it('has no next scene without an announcement', () => {
     const result = deck(state());
-    expect(result.next).toMatchObject({ sceneId: 's-both', shot: 'close' });
-    expect(result.note).toBe('short');
-    expect(result.gap).toBeCloseTo(0.55, 9);
-    expect(result.countdownMs).toBeNull();
+    expect(result).toMatchObject({ next: null, note: 'none', countdownMs: null, canCut: false, canCancel: false });
   });
 
-  it('has no next scene when the only director scene is on Program', () => {
-    const result = deck(state({ scores: [score('s-anna', 0.8)] }));
-    expect(result.next).toBeNull();
-    expect(result.note).toBe('none');
-    expect(result.canCut).toBe(false);
+  it('counts down to the announced time, never below zero', () => {
+    const result = deck(state({ next: next('s-both') }));
+    expect(result).toMatchObject({ note: 'announced', countdownMs: 2500, canCut: true, canCancel: true });
+    expect(result.next).toMatchObject({ id: 'n-1', sceneId: 's-both', shot: 'close' });
+    expect(deck(state({ next: next('s-both', -1000) })).countdownMs).toBe(0);
+    expect(deck(state({ next: next('s-both', null) })).countdownMs).toBeNull();
   });
 
-  it('counts down the shot lock for a ready scene', () => {
-    const ready = { scores: [score('s-anna', 0.3), score('s-both', 0.7)] };
-    const result = deck(state({ ...ready, decision: decision('s-anna', 1200) }));
-    expect(result.note).toBe('ready');
-    expect(result.lock).toEqual({ elapsedMs: 1200, remainingMs: 1800, lit: 4 });
-    expect(result.countdownMs).toBe(1800);
-  });
-
-  it('releases the lock after the minimum shot time', () => {
-    const ready = { scores: [score('s-anna', 0.3), score('s-both', 0.7)] };
-    const result = deck(state({ ...ready, decision: decision('s-anna', 5000) }));
-    expect(result.lock).toEqual({ elapsedMs: 5000, remainingMs: 0, lit: 10 });
-    expect(result.countdownMs).toBe(0);
-  });
-
-  it('treats a decision from the future as no time passed', () => {
-    const result = deck(state({ decision: decision('s-anna', -4000) }));
-    expect(result.lock).toEqual({ elapsedMs: 0, remainingMs: 3000, lit: 0 });
-  });
-
-  it('has no lock without a decision, and no countdown for a ready scene', () => {
-    const result = deck(state({ decision: null, scores: [score('s-anna', 0.3), score('s-both', 0.7)] }));
-    expect(result.lock).toBeNull();
-    expect(result.note).toBe('ready');
-    expect(result.countdownMs).toBeNull();
-  });
-
-  it('has no lock when the decision names another scene than Program', () => {
-    const result = deck(state({ decision: decision('s-both') }));
-    expect(result.lock).toBeNull();
-  });
-
-  it('waits while paused with Program on the orbit', () => {
-    const result = deck(
-      state({ paused: true, decision: decision('s-break'), scores: [score('s-anna', 0.3), score('s-both', 0.6)] }),
-      { program: 's-break' },
-    );
-    expect(result.note).toBe('pausedOutside');
-    expect(result.countdownMs).toBeNull();
-    expect(result.lock).toBeNull();
-    expect(result.lanes.every((item) => item.state !== 'ready')).toBe(true);
-    expect(result.satellites.find((item) => item.sceneId === 's-break')?.onProgram).toBe(true);
-  });
-
-  it('tells a paused lead from a paused shortfall', () => {
-    const lead = deck(state({ paused: true, scores: [score('s-anna', 0.3), score('s-both', 0.7)] }));
-    expect(lead.note).toBe('pausedReady');
-    expect(lead.gap).toBeNull();
-    const short = deck(state({ paused: true }));
-    expect(short.note).toBe('pausedShort');
-    expect(short.gap).toBeCloseTo(0.55, 9);
-    expect(short.countdownMs).toBeNull();
-    expect(short.lock).toBeNull();
-  });
-
-  it('says every analysis is off when no score has a contribution', () => {
-    const result = deck(
-      state({ scores: [score('s-anna', 0, false), score('s-both', 0, false), score('s-wide', 0, false)] }),
-    );
-    expect(result.note).toBe('noAnalyses');
-    expect(result.next).toBeNull();
+  it('does not count down while paused or in manual, but the announcement can be cancelled', () => {
+    for (const [patch, note] of [
+      [{ paused: true }, 'paused'],
+      [{ mode: 'manual' as const }, 'manual'],
+    ] as const) {
+      const result = deck(state({ ...patch, next: next('s-both') }));
+      expect(result).toMatchObject({ note, countdownMs: null, canCancel: true });
+    }
   });
 });
 
 describe('directorDeckView: modes and states', () => {
-  it('has no next scene in manual takeover but still places the rockets', () => {
+  it('still places the rockets in manual takeover', () => {
     const result = deck(state({ mode: 'manual' }));
     expect(result.shown).toBe(true);
     expect(result.note).toBe('manual');
-    expect(result.next).toBeNull();
-    expect(result.canCut).toBe(false);
     expect(result.lanes.map((item) => item.effect)).toEqual(['onProgram', 'plain', 'plain']);
-    expect(lane(result, 's-both').position).toBeCloseTo(DECK_THRESHOLD - 0.55 * DECK_THRESHOLD, 9);
+    expect(lane(result, 's-both').position).toBeCloseTo(0.4 * DECK_TOP, 9);
   });
 
   it('shows nothing for a failed director or without Bridge', () => {
@@ -307,7 +227,8 @@ describe('directorDeckView: modes and states', () => {
   });
 
   it('cannot cut when a pick cannot go out', () => {
-    expect(deck(state(), { canPick: false }).canCut).toBe(false);
-    expect(deck(state(), { canPick: true }).canCut).toBe(true);
+    const announced = state({ next: next('s-both') });
+    expect(deck(announced, { canPick: false }).canCut).toBe(false);
+    expect(deck(announced).canCut).toBe(true);
   });
 });

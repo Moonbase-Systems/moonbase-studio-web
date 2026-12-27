@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DirectorLogReason } from '../../application/director-log';
+import { pluginReasonLabel } from '../../application/director-reason';
 import { useDirector } from '../../composables/useDirector';
 import { useDirectorLog } from '../../composables/useDirectorLog';
 import { planCaptionClass, planLabelClass } from './studio-plan-classes';
@@ -24,19 +25,8 @@ const clock = (at: string) => {
   return Number.isNaN(time) ? '—' : clockFormat.value.format(time);
 };
 
-const reasonText = (reason: DirectorLogReason) => {
-  switch (reason.key) {
-    case 'speaker':
-      return reason.camera
-        ? t('studio.plan.log.reason.speakerCamera', { person: reason.person, camera: reason.camera })
-        : t('studio.plan.log.reason.speaker', { person: reason.person });
-    case 'cameraOccluded':
-    case 'faceMissing':
-      return t(`studio.plan.log.reason.${reason.key}`, { camera: reason.camera });
-    default:
-      return t(`studio.plan.log.reason.${reason.key}`);
-  }
-};
+const reasonText = (reason: DirectorLogReason) =>
+  reason.key === 'operator' ? t('studio.plan.log.operator') : pluginReasonLabel(reason, locale.value);
 </script>
 
 <template>

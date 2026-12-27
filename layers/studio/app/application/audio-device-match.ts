@@ -24,8 +24,8 @@ const NOT_DEVICES = new Set(['system', BROWSER_TAB_AUDIO_DEVICE_ID]);
 /** A Windows MMDevice endpoint id: `{0.0.1.00000000}.{guid}` (capture) or `{0.0.0.…}` (render). */
 const MMDEVICE_ID = /^\{0\.0\.[01]\.[0-9a-f]{8}\}\.\{[0-9a-f-]{36}\}$/i;
 
-/** A Bridge audio id. Never matched by name. */
-export const isBridgeAudioId = (id: string): boolean => MMDEVICE_ID.test(id);
+/** A Bridge audio id, real or of a simulated studio (`sim:…`). Never matched by name. */
+export const isBridgeAudioId = (id: string): boolean => MMDEVICE_ID.test(id) || id.startsWith('sim:');
 
 /** One match attempt per source and browser id. */
 export const audioMatchKey = (sourceId: SourceId, deviceId: string): string => `${sourceId}\u0000${deviceId}`;

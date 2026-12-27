@@ -5,6 +5,10 @@
  * `pnpm bridge:types --check` fails when `contract.generated.ts` does not match the
  * schema already committed under `layers/studio`. CI runs the check. It does not
  * need the Bridge repository.
+ *
+ * `BRIDGE_REPO_PATH` names another Bridge checkout, for example a worktree of a feature
+ * branch: `BRIDGE_REPO_PATH=/path/to/moonbase-bridge pnpm bridge:types`. The default is
+ * `../moonbase-bridge`, next to this repository.
  */
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { compile } from 'json-schema-to-typescript';
 
 const studioRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const bridgeRoot = resolve(studioRoot, '../moonbase-bridge');
+const bridgeRoot = resolve(studioRoot, process.env.BRIDGE_REPO_PATH ?? '../moonbase-bridge');
 const outDir = join(studioRoot, 'layers/studio/app/models/bridge');
 const schemaDir = join(outDir, 'schema');
 const examplesDir = join(schemaDir, 'examples');

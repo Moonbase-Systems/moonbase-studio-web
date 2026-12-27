@@ -1,6 +1,6 @@
 # Virtual studio and director desk
 
-The **Studio view** is the second workspace, next to the editor. The operator describes the room in it (cameras, people, microphones) and watches the automatic director work. Why it exists: [ADR-013](./decisions.md). Fields: [data-models.md](./data-models.md#virtualstudio). Frames on the wire: [bridge-contract.md](./bridge-contract.md). The rules that pick a scene run in Bridge: `moonbase-bridge/docs/stage-11-director.md`.
+The **Studio view** is the second workspace, next to the editor. The operator describes the room in it (cameras, people, microphones) and watches the automatic director work. Why it exists: [ADR-013](./decisions.md). Fields: [data-models.md](./data-models.md#virtualstudio). Frames on the wire: [bridge-contract.md](./bridge-contract.md). The rules that pick a scene run in a director plugin, a program Bridge starts: `moonbase-bridge/docs/director-plugins.md`. Bridge has none of its own.
 
 Paths below are relative to `layers/studio/app/`.
 
@@ -27,7 +27,7 @@ There are two layouts, "Na żywo" (`live`: monitors, desk, small plan) and "Ukł
 `studio-plan-model.ts` turns the document into items to draw, `studio-geometry.ts` holds all floor maths, and `infrastructure/three/` draws. `studio-plan-renderer.ts` is the only owner of the WebGL context.
 
 - **It draws on demand.** No animation loop and no damping, so there is nothing to slow down for `prefers-reduced-motion`.
-- **Look.** Solids in the surface colour with thin edges, no lights, no shadows. Labels are HTML (`CSS2DRenderer`).
+- **Look.** Solids in the surface colour with thin edges, no lights, no shadows. Labels are HTML (`CSS2DRenderer`). Labels that would cover each other step up or hide (`application/studio-plan-labels.ts`); the hovered and the selected item keep theirs, then cameras, people, microphones.
 - **Three.js is pinned** to an exact version (`0.187.0`). Only `infrastructure/three/` may import it (`three-import-boundary.spec.ts`).
 - **Angles.** 0° looks toward +x, 90° toward +z. In Three.js the sign is opposite: `yawFromRotationDeg`.
 - **A drag is one undo step.** Escape, a cancelled pointer or lost capture puts the old value back.
@@ -55,14 +55,14 @@ A studio camera points at a camera **source** (`sourceId`). There is no `deviceI
 
 ## The director desk
 
-Bridge decides. Studio shows and asks. `director.state` brings the mode, the signals, the scores and the last decision; `useDirector` sends the wishes. The mode on screen changes only when Bridge reports it.
+The plugin decides, Bridge carries it out, Studio shows and asks. `director.state` brings the mode, the signals, the scores, the last decision and the announced next scene; `useDirector` sends the wishes. The mode on screen changes only when Bridge reports it.
 
 The desk is computed in `director-deck-view.ts`, without Vue:
 
 - **Rockets** are the scenes the director evaluates: marked as available and drawing at least one studio camera (`evaluatedSceneIds`), in document order. **Orbit** is every other scene. Numbers 1 to 9 follow that order.
-- **Track position.** 1 is Program. The threshold line is at 0.86, the floor at 0.12. What a scene lacks is `gap = programScore + switchMargin - score`. The tolerance (1e-9) and the tie rule (the earlier scene wins) are the same as in Bridge's `decide.rs`.
-- **Next** is the best scored scene that is not on Program. There is none in manual mode.
-- **Countdown** is what is left of `minShotMs` since `decision.at`.
+- **Track position.** 1 is Program. Any other scene stands at its score between the floor (0.12) and the top (0.86). There is no threshold line: the rules belong to the plugin.
+- **Next** and the countdown are `director.state.next`, never a guess of Studio. "Cancel the change" sends `director.cancelNext { id }`.
+- **Words.** Contribution names come from the tools of the manifest, signal labels from `signals[kind]`, reason texts from `reasons[code]` (`director-reason.ts`). A code without a text is shown as written; `operator` is Studio's own.
 
 What a click on a scene does:
 
@@ -75,17 +75,17 @@ What a click on a scene does:
 
 The scene on Program is not a button: picking it again would restart its shot lock. Three other ways lead to the same command (`program.setScene` with `keepAuto`): a double click on a scene name, the PGM button and `mod`+Enter in the scene list.
 
-**Tuning** is in the Director tab, saved in `project.settings.director` with undo, and works without Bridge. A weight is 1 to 5; switching a rule off is a separate flag, so the weight is not lost. A rule missing in `analyses` uses the default from `DEFAULT_RULE_SETTINGS`, which must match Bridge.
+**The Director tab** (`StudioPlanDirectorTab`, `director-plugins-view.ts`) lists the plugins of `director.plugins.state` with their state, the folders with a bad manifest, the folder to unpack into (the button to open it only with `canOpenFolder`) and "none". The form is built from the manifest: general fields first, then one group per tool; a tool without fields is not drawn. The choice and the values are in `project.settings.director` with undo, one step per change, also for a drag of a slider. `director-plugin-values.ts` cleans a stored value as `bridge-director/src/values.rs` does, so the form shows what the plugin gets. The manifest comes only from Bridge: without one the tab can only take the director off the project.
 
 **The change log** (`director-log.ts`) is built in Studio because Bridge keeps only its last decision. It has three entries, one per change of the Program scene, with names as they were at that moment. It lives as long as the tab.
 
-Not built: gaze, gestures and picture quality. The analyses are speech, shot type, camera priority, covered lens and, with a package, face in frame. There is no longest shot time.
+What a director can judge depends on the plugin; the standard gives it the sound levels and pictures of the cameras.
 
 ## Monitors
 
 **Program** is `/program.mjpeg` from Bridge. **Next** is the scene preview (feature `scene_preview`, contract 1.20), for the scene the desk calls Next. `useScenePreview.ts` tells Bridge which one:
 
-- The wish must hold for 300 ms and there is at most one command a second (`scene-preview-schedule.ts`). Scores change several times a second, and every change would make Bridge open another scene.
+- A scene the director announced (`director.state.next`, with its change still coming) is sent at once: the plugin filtered quick changes of mind already, and the notice can be as short as 500 ms. Any other wish must hold for 300 ms. There is at most one command a second (`scene-preview-schedule.ts`), except that an announced scene does not wait after "no preview": Bridge still opens at most one scene a second.
 - `null` is sent when the monitor is hidden and when it unmounts. After a reconnect the wish is sent again.
 - The address has no scene in it. A new address would close and open the stream on every change.
 - Bridge sends no picture for the Program scene and does not clear the old one, so Studio hides it itself (`nextPreviewSource`).
@@ -109,9 +109,8 @@ An older Bridge gets a text in place of the picture.
 
 ## Known gaps
 
-- **The countdown can run long** after a resume from a scene outside the director, or after a project load: `decision.at` is then later than the real start of the lock. A forecast sent by Bridge would fix it; it does not exist.
-- **The director has not been tried in a real show with measured results.** Reaction time and wrong cuts are not measured, and the default thresholds come from the design.
+- **The director has not been tried in a real show with measured results.** Reaction time and wrong cuts are not measured, and the default values of the plugin come from the design.
 - **The cost of the scene preview on Windows is not measured.** Bridge has a switch, `--no-scene-preview`, if it slows Program down.
 - **Decimal comma** in the number fields of the plan: see the traps in the [project map](../README.md#traps).
 
-`/dev/studio-plan?director=demo&log=demo` shows the view without Bridge.
+`/dev/studio-plan?director=demo&log=demo` shows the view without Bridge. `director=failed`, `none`, `missing` and `empty` show those states, `&paused=1` the pause, `&decision=none` a director that has not decided yet. A failed plugin or a broken folder shows a sentence by the code of Bridge, with its log text under "Details" (`DirectorPluginProblem.vue`).

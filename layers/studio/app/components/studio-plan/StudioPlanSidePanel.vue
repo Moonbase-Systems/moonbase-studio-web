@@ -68,7 +68,7 @@ const panelClass =
         value="director"
         :class="panelClass"
       >
-        <StudioPlanDirectorTab @open-packages="tab = 'packages'" />
+        <StudioPlanDirectorTab />
       </TabsContent>
       <TabsContent
         value="packages"

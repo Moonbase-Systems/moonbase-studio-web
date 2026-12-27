@@ -30,11 +30,12 @@ import {
   addStudioCamera,
   addStudioMicrophone,
   addStudioPerson,
+  setDirectorPlugin,
+  setDirectorValue,
   setSceneDirectorEnabled,
   type StudioCameraDraft,
   type StudioMicrophoneDraft,
   type StudioPersonDraft,
-  updateDirectorSettings,
   updateStudioRoom,
 } from '../application/commands/studio-commands';
 import { addTransition, type TransitionDraft } from '../application/commands/transition-commands';
@@ -58,7 +59,7 @@ import type { ProjectFile } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
 import { createDefaultElementTransform } from '../models/scene-elements/scene-element-base.domain';
 import { createDefaultAnimationSourceFields } from '../models/source.domain';
-import type { DirectorSettings, StudioRoom } from '../models/studio.domain';
+import type { DirectorPluginSettings, StudioRoom } from '../models/studio.domain';
 import { toProjectFile } from './project-file';
 
 /** Stand-in digest for a fixture file: the name's character codes in hex, padded to 64 digits. */
@@ -208,8 +209,11 @@ class Builder {
     this.session = must(setSceneDirectorEnabled(this.session, sceneId, enabled, this.ctx), 'setSceneDirectorEnabled');
   }
 
-  director(changes: Partial<DirectorSettings>): void {
-    this.session = must(updateDirectorSettings(this.session, changes, this.ctx), 'updateDirectorSettings');
+  director(pluginId: string, values: DirectorPluginSettings): void {
+    this.session = must(setDirectorPlugin(this.session, pluginId, this.ctx), 'setDirectorPlugin');
+    for (const [key, value] of Object.entries(values)) {
+      this.session = must(setDirectorValue(this.session, pluginId, key, value, this.ctx), 'setDirectorValue');
+    }
   }
 
   id(): string {
@@ -589,9 +593,11 @@ const studioRoom = (): ProjectFile => {
   for (const scene of [wide, host, guest, hidden]) {
     b.sceneDirector(scene, true);
   }
-  b.director({
+  b.director('moonbase.podcast', {
     minShotMs: 4000,
-    analyses: { speaker: { enabled: true, weight: 1 }, occlusion: { enabled: false, weight: 0.5 } },
+    'speaker.weight': 1,
+    'occlusion.enabled': false,
+    'occlusion.weight': 0.5,
   });
   return b.file();
 };

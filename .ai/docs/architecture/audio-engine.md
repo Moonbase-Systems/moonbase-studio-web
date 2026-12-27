@@ -154,7 +154,7 @@ Each analyser reports RMS and peak in dB, floored at −60. Channel meters and t
 
 ## Migration
 
-This is the step from format 2 to 3; the file is at format 5 today. A v2 file is upgraded in memory. Scene strips for the same source become one channel when they agree. When they differ, the channel is written neutral (`monitoring: 'off'` included) and the session keeps a conflict report. Save stays blocked until that report is dismissed. The migration does not write the file.
+This is the step from format 2 to 3; the file is at format 6 today. A v2 file is upgraded in memory. Scene strips for the same source become one channel when they agree. When they differ, the channel is written neutral (`monitoring: 'off'` included) and the session keeps a conflict report. Save stays blocked until that report is dismissed. The migration does not write the file.
 
 ## Not in this graph
 

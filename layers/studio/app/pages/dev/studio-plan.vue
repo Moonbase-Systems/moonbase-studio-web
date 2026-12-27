@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { INITIAL_DIRECTOR_STATE } from '../../application/director-bar-view';
 import StudioPlanView from '../../components/studio-plan/StudioPlanView.vue';
-import { DIRECTOR_PREVIEW_KEY } from '../../composables/useDirector';
+import { DIRECTOR_PREVIEW_KEY, type DirectorPreview } from '../../composables/useDirector';
 import type { DirectorStatePayload, Signal } from '../../models/bridge/contract.generated';
 import { useStudioSessionStore } from '../../store/studio-session.store';
+import { directorPluginsState, everyFieldPlugin, listeningPlugin, podcastPlugin } from '../../test-utils/director-demo';
 
 definePageMeta({
   title: 'nav.studio',
@@ -13,10 +14,56 @@ const store = useStudioSessionStore();
 const ready = ref(false);
 const route = useRoute();
 
-/** ?director=demo shows the director bar without Bridge, for screenshots (the director needs a Bridge with the audio mix). With &paused=1 an operator pick outside the director's scenes pauses it. */
-const directorPreview = ref<DirectorStatePayload>(structuredClone(INITIAL_DIRECTOR_STATE));
-if (route.query.director === 'demo') {
+/**
+ * ?director=demo shows the director without Bridge, for screenshots; `next` is announced and carried out in a loop.
+ * With &paused=1 an operator pick outside the director's scenes pauses it, with &log=demo only the change log
+ * moves faster. ?director=demo2 is the same with a second made-up plugin that has every field type;
+ * ?director=failed, =none, =missing and =empty show those states. ?director=demo&decision=none: a scene is on
+ * Program and the director has not decided anything yet.
+ */
+const variant = String(route.query.director ?? '');
+/** A running director, announced changes included. */
+const isDemo = variant === 'demo' || variant === 'demo2';
+const directorPreview = ref<DirectorPreview>({
+  state: structuredClone(INITIAL_DIRECTOR_STATE),
+  plugins: directorPluginsState(),
+});
+if (['demo', 'demo2', 'failed', 'none', 'missing', 'empty'].includes(variant)) {
   provide(DIRECTOR_PREVIEW_KEY, directorPreview);
+}
+
+/** The id the project of the preview names. */
+const demoPluginId = (): string | null => {
+  if (variant === 'missing') {
+    return 'example.other';
+  }
+  if (variant === 'demo2') {
+    return everyFieldPlugin.id ?? null;
+  }
+  return variant === 'none' || variant === 'empty' ? null : (podcastPlugin.id ?? null);
+};
+
+function buildPluginsDemo() {
+  if (variant === 'empty') {
+    return directorPluginsState({ selected: null, plugins: [] });
+  }
+  if (variant === 'demo2') {
+    return directorPluginsState({
+      selected: { id: everyFieldPlugin.id!, installed: true },
+      plugins: [podcastPlugin, everyFieldPlugin],
+    });
+  }
+  if (variant === 'none') {
+    return directorPluginsState({ selected: null });
+  }
+  if (variant === 'missing') {
+    return directorPluginsState({ selected: { id: 'example.other', installed: false } });
+  }
+  const failed = { ...podcastPlugin, state: 'failed' as const, error: { code: 'exited', message: 'exit code 101' } };
+  if (variant === 'failed') {
+    return directorPluginsState({ plugins: [failed] });
+  }
+  return directorPluginsState({ plugins: [...directorPluginsState().plugins, listeningPlugin] });
 }
 
 function buildDirectorDemo(): DirectorStatePayload {
@@ -24,52 +71,35 @@ function buildDirectorDemo(): DirectorStatePayload {
   const studio = store.studio!;
   const at = new Date().toISOString();
   const sceneId = (name: string) => project.scenes.find((scene) => scene.name === name)!.id;
-  const signal = (personId: string, kind: string, value: number): Signal => ({
+  const signal = (type: 'person' | 'camera', id: string, kind: string, value: number): Signal => ({
     kind,
-    subject: { type: 'person', id: personId },
+    subject: { type, id },
     value,
     confidence: 1,
     at,
-    ttlMs: 500,
-    source: 'speaker',
-  });
-  const cameraSignal = (cameraId: string, value: number): Signal => ({
-    kind: 'occluded',
-    subject: { type: 'camera', id: cameraId },
-    value,
-    confidence: 1,
-    at,
-    ttlMs: 1500,
-    source: 'occlusion',
-  });
-  const faceSignal = (cameraId: string, value: number): Signal => ({
-    kind: 'face_visible',
-    subject: { type: 'camera', id: cameraId },
-    value,
-    confidence: 0.9,
-    at,
-    ttlMs: 1500,
-    source: 'face',
+    ttlMs: 5000,
+    source: podcastPlugin.id!,
   });
   const [anna, marek] = studio.people;
   return {
     mode: 'auto',
     failed: false,
+    plugin: demoPluginId(),
     decision: {
       sceneId: sceneId('Anna'),
       at: new Date(Date.now() - 12_000).toISOString(),
       reason: { code: 'speaker', personId: anna!.id, cameraId: studio.cameras[0]!.id },
     },
     signals: [
-      signal(anna!.id, 'speaking', 1),
-      signal(anna!.id, 'audio_level', 0.62),
-      signal(marek!.id, 'speaking', 0),
-      signal(marek!.id, 'audio_level', 0.1),
-      cameraSignal(studio.cameras[0]!.id, 0),
-      cameraSignal(studio.cameras[1]!.id, 1),
-      cameraSignal(studio.cameras[2]!.id, 0),
-      faceSignal(studio.cameras[0]!.id, 1),
-      faceSignal(studio.cameras[1]!.id, 0),
+      signal('person', anna!.id, 'speaking', 1),
+      signal('person', anna!.id, 'audio_level', 0.62),
+      signal('person', marek!.id, 'speaking', 0),
+      signal('person', marek!.id, 'audio_level', 0.1),
+      signal('camera', studio.cameras[0]!.id, 'occluded', 0),
+      signal('camera', studio.cameras[1]!.id, 'occluded', 1),
+      signal('camera', studio.cameras[2]!.id, 'occluded', 0),
+      signal('camera', studio.cameras[0]!.id, 'face_visible', 1),
+      signal('camera', studio.cameras[1]!.id, 'face_visible', 0),
     ],
     scores: [
       {
@@ -109,6 +139,18 @@ function buildDirectorDemo(): DirectorStatePayload {
       },
     ],
   };
+}
+
+/** Without a running director the mode is manual and nothing is scored; a failed one says so. */
+function demoStateOf(state: DirectorStatePayload): DirectorStatePayload {
+  if (isDemo) {
+    // The made-up second director declares no signals, so it reports none.
+    return variant === 'demo2' ? { ...state, signals: [] } : state;
+  }
+  const idle: DirectorStatePayload = { ...state, mode: 'manual', plugin: null, next: null, scores: [], signals: [] };
+  return variant === 'failed'
+    ? { ...idle, failed: true }
+    : { ...idle, decision: idle.decision ? { ...idle.decision, reason: { code: 'operator' } } : null };
 }
 
 /** A sample studio, built through the real commands. */
@@ -196,14 +238,28 @@ onMounted(() => {
   }
   store.createProject({ name: 'Studio plan preview' });
   buildMockupStudio();
-  if (route.query.director === 'demo') {
-    directorPreview.value = buildDirectorDemo();
+  const pluginId = demoPluginId();
+  if (pluginId !== null && variant !== '') {
+    store.setDirectorPlugin(pluginId ?? null);
+  }
+  if (variant !== '') {
+    directorPreview.value = { plugins: buildPluginsDemo(), state: demoStateOf(buildDirectorDemo()) };
+  }
+  const undecided = isDemo && route.query.decision === 'none';
+  if (undecided) {
+    directorPreview.value = {
+      ...directorPreview.value,
+      programSceneId: directorPreview.value.state.decision?.sceneId,
+      state: { ...directorPreview.value.state, decision: null },
+    };
+  }
+  if (isDemo) {
     if (route.query.paused === '1') {
       // "Przerwa" has no layers, so the director never evaluates it: a pick there pauses auto.
       const pause = store.project?.scenes.find((scene) => scene.name === 'Przerwa');
       if (pause) {
-        directorPreview.value = {
-          ...directorPreview.value,
+        directorPreview.value.state = {
+          ...directorPreview.value.state,
           mode: 'auto',
           paused: true,
           decision: { sceneId: pause.id, at: new Date().toISOString(), reason: { code: 'operator' } },
@@ -222,44 +278,8 @@ onMounted(() => {
   } else if (kind === 'microphone') {
     store.selectStudioItem({ kind: 'microphone', id: studio.microphones[0]!.id });
   }
-  // Part K2: ?director=demo&next=ready gives a next scene past the threshold and a running shot lock, for the countdown.
-  if (route.query.director === 'demo' && route.query.next === 'ready' && route.query.paused !== '1') {
-    const demo = directorPreview.value;
-    const sceneId = (name: string) => store.project!.scenes.find((item) => item.name === name)!.id;
-    directorPreview.value = {
-      ...demo,
-      decision: demo.decision ? { ...demo.decision, at: new Date(Date.now() - 1000).toISOString() } : demo.decision,
-      scores: demo.scores.map((entry) =>
-        entry.sceneId === sceneId('Anna')
-          ? { ...entry, score: 0.5 }
-          : entry.sceneId === sceneId('Oboje')
-            ? { ...entry, score: 0.8 }
-            : entry,
-      ),
-    };
-  }
-  // ?director=demo&log=demo changes the demo Program every 4 s, to fill the change log (part K4).
-  if (route.query.director === 'demo' && route.query.log === 'demo') {
-    const project = store.project!;
-    const studio = store.studio!;
-    const sceneId = (name: string) => project.scenes.find((scene) => scene.name === name)!.id;
-    const [anna, marek] = studio.people;
-    const [camera1, camera2] = studio.cameras;
-    const steps = [
-      { sceneId: sceneId('Marek'), reason: { code: 'speaker', personId: marek!.id, cameraId: camera2!.id } },
-      { sceneId: sceneId('Oboje'), reason: { code: 'speaker' } },
-      { sceneId: sceneId('Ogólne'), reason: { code: 'silence_wide' } },
-      { sceneId: sceneId('Anna'), reason: { code: 'speaker', personId: anna!.id, cameraId: camera1!.id } },
-    ];
-    let step = 0;
-    logDemoTimer = setInterval(() => {
-      const next = steps[step % steps.length]!;
-      step += 1;
-      directorPreview.value = {
-        ...directorPreview.value,
-        decision: { sceneId: next.sceneId, at: new Date().toISOString(), reason: next.reason },
-      };
-    }, 4000);
+  if (isDemo && !undecided && route.query.paused !== '1') {
+    startDemoLoop(route.query.log === 'demo' ? 4000 : 8000);
   }
   ready.value = true;
 
@@ -278,9 +298,46 @@ onMounted(() => {
   }
 });
 
-/** Timer of ?log=demo (part K4). */
-let logDemoTimer: ReturnType<typeof setInterval> | undefined;
-onBeforeUnmount(() => clearInterval(logDemoTimer));
+/** Announces the next scene 5 s ahead, cuts when its time comes, and starts over. */
+let demoTimer: ReturnType<typeof setInterval> | undefined;
+function startDemoLoop(periodMs: number) {
+  const project = store.project!;
+  const studio = store.studio!;
+  const sceneId = (name: string) => project.scenes.find((scene) => scene.name === name)!.id;
+  const [anna, marek] = studio.people;
+  const [camera1, camera2] = studio.cameras;
+  const steps = [
+    { sceneId: sceneId('Marek'), reason: { code: 'speaker', personId: marek!.id, cameraId: camera2!.id } },
+    { sceneId: sceneId('Oboje'), reason: { code: 'long_shot' } },
+    { sceneId: sceneId('Ogólne'), reason: { code: 'silence_wide' } },
+    { sceneId: sceneId('Anna'), reason: { code: 'speaker', personId: anna!.id, cameraId: camera1!.id } },
+  ];
+  let step = 0;
+  let startedAt = Date.now();
+  const announce = () => {
+    const next = steps[step % steps.length]!;
+    const at = new Date(Date.now() + 5000).toISOString();
+    directorPreview.value.state = { ...directorPreview.value.state, next: { id: `n-${step}`, at, ...next } };
+  };
+  announce();
+  demoTimer = setInterval(() => {
+    const { state } = directorPreview.value;
+    if (state.next?.at && Date.parse(state.next.at) <= Date.now() && state.mode === 'auto' && !state.paused) {
+      const { sceneId: id, reason } = state.next;
+      directorPreview.value.state = {
+        ...state,
+        next: null,
+        decision: { sceneId: id, at: new Date().toISOString(), reason },
+      };
+    }
+    if (Date.now() - startedAt >= periodMs) {
+      startedAt = Date.now();
+      step += 1;
+      announce();
+    }
+  }, 200);
+}
+onBeforeUnmount(() => clearInterval(demoTimer));
 </script>
 
 <template>

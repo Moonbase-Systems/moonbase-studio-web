@@ -1,7 +1,16 @@
-import type { DirectorMode, DirectorStatePayload } from '../models/bridge/contract.generated';
+import type {
+  DirectorMode,
+  DirectorPlugin,
+  DirectorPluginsStatePayload,
+  DirectorStatePayload,
+  Signal,
+} from '../models/bridge/contract.generated';
 import type { Project } from '../models/project.domain';
 import { type CameraShot, directorSettingsOf, sceneDrawnSourceIds } from '../models/studio.domain';
 import { type BridgeConnectionState, isBridgeSessionUsable } from './bridge-connection';
+import { pluginText } from './director-plugin-values';
+import { findPlugin } from './director-plugins-view';
+import { type DirectorReasonView, pluginReason } from './director-reason';
 import { directorSceneRows } from './studio-plan-view';
 
 export const INITIAL_DIRECTOR_STATE: DirectorStatePayload = {
@@ -9,66 +18,74 @@ export const INITIAL_DIRECTOR_STATE: DirectorStatePayload = {
   failed: false,
   paused: false,
   decision: null,
+  next: null,
+  plugin: null,
   signals: [],
   scores: [],
 };
 
-/** Rules Bridge scores with today, in the order the options list them. */
-export const DIRECTOR_RULES = ['speaker', 'shot', 'occlusion', 'face', 'priority'] as const;
-export type DirectorRuleId = (typeof DIRECTOR_RULES)[number];
-
 export type DirectorAvailability =
   | 'offline'
   | 'incompatible'
-  | 'no-director'
+  /** Bridge has no director plugins (before contract 1.27). */
+  | 'old-bridge'
   | 'not-loaded'
   | 'other-project'
   | 'ready';
 
-export type DirectorStatus = Exclude<DirectorAvailability, 'ready'> | 'failed' | 'no-scenes' | DirectorMode;
+export type DirectorStatus =
+  | Exclude<DirectorAvailability, 'ready'>
+  /** The project names no director. */
+  | 'no-plugin'
+  /** The project names a director Bridge did not find. */
+  | 'plugin-missing'
+  /** Its folder has no program for this computer. */
+  | 'plugin-unsupported'
+  /** Named and found, not running yet. */
+  | 'plugin-starting'
+  | 'failed'
+  | 'no-scenes'
+  | DirectorMode;
 
-export type DirectorReason =
-  | { key: 'speaker'; person: string; camera: string | null }
-  | { key: 'speakerMany' }
-  | { key: 'silenceWide' }
-  | { key: 'score' }
-  | { key: 'operator' }
-  /** The operator picked this scene while the director is in `auto`; it may change it later. */
-  | { key: 'operatorPick' }
-  /** The operator's scene is not one the director evaluates, so it waits. */
-  | { key: 'paused' }
-  /** Paused with a director scene on Program: the operator paused auto (part K6) or enabled the scene while paused. */
-  | { key: 'pausedHold' }
-  | { key: 'cameraOccluded'; camera: string }
-  | { key: 'faceMissing'; camera: string }
-  | { key: 'unknown' }
-  | { key: 'none' };
+export type DirectorSignal = {
+  kind: string;
+  /** The word for the value (`on`/`off` of the manifest), or the name of the kind. */
+  label: string;
+  value: number;
+  /** `value >= 0.5`. */
+  on: boolean;
+  /** The label is a word for the value, so no number is shown with it. */
+  worded: boolean;
+};
 
 export type DirectorPersonRow = {
   personId: string;
   name: string;
-  /** 'speaking' | 'silent' from `speaking`; 'no-microphone' without a plan microphone; 'no-signal' with a microphone but no signal. */
-  state: 'speaking' | 'silent' | 'no-microphone' | 'no-signal';
-  /** 0..10 lit segments from `audio_level`, `0` without it. */
-  lit: number;
+  /** Why the row is empty, `null` with signals. */
+  note: 'noMicrophone' | 'noSignal' | null;
+  signals: DirectorSignal[];
 };
 
-export type DirectorCameraRow = {
-  cameraId: string;
-  name: string;
-  /** From `occluded`; `null` without that signal (the lens check is off). */
-  state: 'occluded' | 'clear' | null;
-  /** From `face_visible`; `null` without that signal (no package, or not a close or medium camera). */
-  face: 'visible' | 'missing' | null;
-};
+export type DirectorCameraRow = { cameraId: string; name: string; signals: DirectorSignal[] };
+
+export type DirectorContribution = { rule: string; name: string; value: number };
 
 export type DirectorScoreRow = {
   sceneId: string;
   name: string;
   score: number;
-  lit: number;
   onProgram: boolean;
-  contributions: { rule: string; value: number }[];
+  contributions: DirectorContribution[];
+};
+
+export type DirectorNextView = {
+  id: string;
+  sceneId: string;
+  name: string;
+  shot: CameraShot | null;
+  /** Announced time of the cut in ms since the epoch, `null` without one. */
+  atMs: number | null;
+  reason: DirectorReasonView;
 };
 
 export type DirectorBarView = {
@@ -78,6 +95,8 @@ export type DirectorBarView = {
   paused: boolean;
   /** "Back to auto" has something to do. */
   canResume: boolean;
+  /** Id of the director of the project. */
+  pluginId: string | null;
   program: {
     sceneId: string;
     name: string | null;
@@ -85,16 +104,14 @@ export type DirectorBarView = {
     seconds: number | null;
     onAir: boolean;
   } | null;
-  reason: DirectorReason | null;
+  reason: DirectorReasonView | null;
+  next: DirectorNextView | null;
   people: DirectorPersonRow[];
   cameras: DirectorCameraRow[];
   scores: DirectorScoreRow[];
-  limits: { minShotMs: number; switchMargin: number };
 };
 
 type DirectorProject = Pick<Project, 'scenes' | 'studio' | 'settings'>;
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 export const directorAvailability = (bridge: BridgeConnectionState, projectId: string | null): DirectorAvailability => {
   if (bridge.status === 'incompatible') {
@@ -103,8 +120,8 @@ export const directorAvailability = (bridge: BridgeConnectionState, projectId: s
   if (bridge.status !== 'connected') {
     return 'offline';
   }
-  if (!bridge.hello.capabilities.features.includes('director')) {
-    return 'no-director';
+  if (!bridge.hello.capabilities.features.includes('director_plugins')) {
+    return 'old-bridge';
   }
   if (!isBridgeSessionUsable(bridge)) {
     return 'not-loaded';
@@ -129,124 +146,148 @@ export const evaluatedSceneIds = (project: Pick<Project, 'scenes' | 'studio'>): 
     .filter((row) => row.enabled && row.hasCameras)
     .map((row) => row.sceneId);
 
-const reasonOf = (state: DirectorStatePayload, project: DirectorProject): DirectorReason => {
+const reasonOf = (
+  state: DirectorStatePayload,
+  project: DirectorProject,
+  plugin: DirectorPlugin | null,
+  programSceneId: string | null,
+): DirectorReasonView => {
   const decision = state.decision;
   if (!decision) {
-    return { key: 'none' };
+    return { key: programSceneId === null ? 'none' : 'undecided' };
   }
-  const { code, personId, cameraId } = decision.reason;
-  const cameras = project.studio?.cameras ?? [];
-  const camera = cameras.find((item) => item.id === cameraId) ?? null;
-  switch (code) {
-    case 'speaker': {
-      const person = project.studio?.people.find((item) => item.id === personId);
-      return person ? { key: 'speaker', person: person.name, camera: camera?.name ?? null } : { key: 'speakerMany' };
-    }
-    case 'silence_wide':
-      return { key: 'silenceWide' };
-    case 'score':
-      return { key: 'score' };
-    case 'operator':
-      if (state.mode !== 'auto') {
-        return { key: 'operator' };
-      }
-      if (state.paused !== true) {
-        return { key: 'operatorPick' };
-      }
-      return { key: evaluatedSceneIds(project).includes(decision.sceneId) ? 'pausedHold' : 'paused' };
-    case 'camera_occluded':
-      return camera ? { key: 'cameraOccluded', camera: camera.name } : { key: 'unknown' };
-    case 'face_missing':
-      return camera ? { key: 'faceMissing', camera: camera.name } : { key: 'unknown' };
-    default:
-      return { key: 'unknown' };
+  if (decision.reason.code !== 'operator') {
+    return pluginReason(decision.reason, project.studio, plugin);
   }
+  if (state.mode !== 'auto') {
+    return { key: 'operator' };
+  }
+  if (state.paused !== true) {
+    return { key: 'operatorPick' };
+  }
+  return { key: evaluatedSceneIds(project).includes(decision.sceneId) ? 'pausedHold' : 'paused' };
 };
 
-const peopleOf = (state: DirectorStatePayload, project: DirectorProject): DirectorPersonRow[] => {
+const signalOf = (signal: Signal, plugin: DirectorPlugin | null, locale: string): DirectorSignal => {
+  const texts = plugin?.signals?.[signal.kind];
+  const on = signal.value >= 0.5;
+  const word = pluginText(on ? texts?.on : texts?.off, locale);
+  return {
+    kind: signal.kind,
+    label: word || pluginText(texts?.name, locale) || signal.kind,
+    value: signal.value,
+    on,
+    worded: word !== '',
+  };
+};
+
+const signalsOf = (
+  state: DirectorStatePayload,
+  type: 'person' | 'camera',
+  id: string,
+  plugin: DirectorPlugin | null,
+  locale: string,
+): DirectorSignal[] =>
+  state.signals
+    .filter((signal) => signal.subject.type === type && signal.subject.id === id)
+    .map((signal) => signalOf(signal, plugin, locale));
+
+const peopleOf = (
+  state: DirectorStatePayload,
+  project: DirectorProject,
+  plugin: DirectorPlugin | null,
+  locale: string,
+): DirectorPersonRow[] => {
   const studio = project.studio;
   if (!studio) {
     return [];
   }
   return studio.people.map((person) => {
-    const own = state.signals.filter((signal) => signal.subject.type === 'person' && signal.subject.id === person.id);
-    const speaking = own.find((signal) => signal.kind === 'speaking');
-    const level = own.find((signal) => signal.kind === 'audio_level');
+    const signals = signalsOf(state, 'person', person.id, plugin, locale);
     const hasMicrophone = studio.microphones.some((microphone) => microphone.personId === person.id);
-    let rowState: DirectorPersonRow['state'] = 'no-signal';
-    if (!hasMicrophone) {
-      rowState = 'no-microphone';
-    } else if (speaking) {
-      rowState = speaking.value >= 0.5 ? 'speaking' : 'silent';
+    let note: DirectorPersonRow['note'] = null;
+    if (signals.length === 0) {
+      note = hasMicrophone ? 'noSignal' : 'noMicrophone';
     }
-    return {
-      personId: person.id,
-      name: person.name,
-      state: rowState,
-      lit: level ? Math.round(clamp01(level.value) * 10) : 0,
-    };
+    return { personId: person.id, name: person.name, note, signals };
   });
 };
 
-/** Studio cameras with an `occluded` or a `face_visible` signal, in plan order. Cameras without one are not listed (manual mode, no frames). */
-const camerasOf = (state: DirectorStatePayload, project: DirectorProject): DirectorCameraRow[] =>
+/** Studio cameras with a signal, in plan order. */
+const camerasOf = (
+  state: DirectorStatePayload,
+  project: DirectorProject,
+  plugin: DirectorPlugin | null,
+  locale: string,
+): DirectorCameraRow[] =>
   (project.studio?.cameras ?? []).flatMap((camera) => {
-    const signalOf = (kind: string) =>
-      state.signals.find(
-        (item) => item.kind === kind && item.subject.type === 'camera' && item.subject.id === camera.id,
-      );
-    const occluded = signalOf('occluded');
-    const face = signalOf('face_visible');
-    return occluded || face
-      ? [
-          {
-            cameraId: camera.id,
-            name: camera.name,
-            state: occluded ? (occluded.value >= 0.5 ? ('occluded' as const) : ('clear' as const)) : null,
-            face: face ? (face.value >= 0.5 ? ('visible' as const) : ('missing' as const)) : null,
-          },
-        ]
-      : [];
+    const signals = signalsOf(state, 'camera', camera.id, plugin, locale);
+    return signals.length > 0 ? [{ cameraId: camera.id, name: camera.name, signals }] : [];
   });
 
-/** Ids of the cameras the director sees covered now. */
-export const occludedCameraIds = (state: DirectorStatePayload | null): Set<string> =>
-  new Set(
-    (state?.signals ?? [])
-      .filter((item) => item.kind === 'occluded' && item.subject.type === 'camera' && item.value >= 0.5)
-      .map((item) => item.subject.id),
-  );
+/** What the running director says about one camera now, in the words of its manifest. */
+export const cameraSignals = (
+  state: DirectorStatePayload | null,
+  plugin: DirectorPlugin | null,
+  cameraId: string,
+  locale: string,
+): DirectorSignal[] => (state ? signalsOf(state, 'camera', cameraId, plugin, locale) : []);
+
+const statusOf = (input: {
+  availability: DirectorAvailability;
+  state: DirectorStatePayload;
+  project: DirectorProject;
+  plugins: DirectorPluginsStatePayload | null;
+  pluginId: string | null;
+}): DirectorStatus => {
+  const { availability, state, project, plugins, pluginId } = input;
+  if (availability !== 'ready') {
+    return availability;
+  }
+  if (pluginId === null) {
+    return 'no-plugin';
+  }
+  const plugin = findPlugin(plugins, pluginId);
+  if (plugins && !plugin) {
+    return 'plugin-missing';
+  }
+  if (plugin?.state === 'unsupported') {
+    return 'plugin-unsupported';
+  }
+  if (state.failed === true || plugin?.state === 'failed') {
+    return 'failed';
+  }
+  if (plugin?.state !== 'running') {
+    return 'plugin-starting';
+  }
+  return evaluatedSceneIds(project).length === 0 ? 'no-scenes' : state.mode;
+};
+
+/** The statuses in which the plugin runs, so there is something to show. */
+const RUNNING: ReadonlySet<DirectorStatus> = new Set(['auto', 'manual', 'no-scenes']);
 
 export const directorBarView = (input: {
   availability: DirectorAvailability;
   state: DirectorStatePayload | null;
+  plugins: DirectorPluginsStatePayload | null;
   project: DirectorProject;
   programSceneId: string | null;
   onAir: boolean;
   nowMs: number;
+  locale: string;
 }): DirectorBarView => {
-  const { availability, project, programSceneId, onAir, nowMs } = input;
+  const { availability, project, plugins, programSceneId, onAir, nowMs, locale } = input;
   const state = input.state ?? INITIAL_DIRECTOR_STATE;
-  const settings = directorSettingsOf(project);
-  const limits = { minShotMs: settings.minShotMs, switchMargin: settings.switchMargin };
-
-  let status: DirectorStatus;
-  if (availability !== 'ready') {
-    status = availability;
-  } else if (state.failed === true) {
-    status = 'failed';
-  } else if (evaluatedSceneIds(project).length === 0) {
-    status = 'no-scenes';
-  } else {
-    status = state.mode;
-  }
+  const pluginId = directorSettingsOf(project).plugin;
+  const plugin = findPlugin(plugins, pluginId);
+  const status = statusOf({ availability, state, project, plugins, pluginId });
 
   const unavailable = availability !== 'ready';
+  const running = RUNNING.has(status);
   const canSetMode = {
     auto: status === 'manual',
-    manual: status === 'auto' || (status === 'no-scenes' && state.mode === 'auto'),
+    manual: !unavailable && status !== 'manual' && state.mode === 'auto',
   };
-
   const paused = status === 'auto' && state.paused === true;
 
   let program: DirectorBarView['program'] = null;
@@ -266,9 +307,12 @@ export const directorBarView = (input: {
     };
   }
 
-  const quiet = unavailable || status === 'failed';
+  /** A plugin that declares no signals and sends none gets no row that would wait for one. */
+  const hasSignals = running && (Object.keys(plugin?.signals ?? {}).length > 0 || state.signals.length > 0);
+
   const scenes = new Map(project.scenes.map((scene) => [scene.id, scene.name]));
-  const scores: DirectorScoreRow[] = quiet
+  const toolName = (rule: string) => pluginText(plugin?.tools?.find((tool) => tool.id === rule)?.name, locale) || rule;
+  const scores: DirectorScoreRow[] = !running
     ? []
     : state.scores
         .filter((entry) => scenes.has(entry.sceneId))
@@ -276,22 +320,40 @@ export const directorBarView = (input: {
           sceneId: entry.sceneId,
           name: scenes.get(entry.sceneId)!,
           score: entry.score,
-          lit: Math.round(clamp01(entry.score) * 10),
           onProgram: entry.sceneId === programSceneId,
-          contributions: entry.contributions.map((part) => ({ rule: part.rule, value: part.value })),
+          contributions: entry.contributions.map((part) => ({
+            rule: part.rule,
+            name: toolName(part.rule),
+            value: part.value,
+          })),
         }));
+
+  let next: DirectorNextView | null = null;
+  const announced = state.next;
+  if (running && announced && announced.sceneId !== programSceneId && scenes.has(announced.sceneId)) {
+    const at = announced.at ? Date.parse(announced.at) : Number.NaN;
+    next = {
+      id: announced.id,
+      sceneId: announced.sceneId,
+      name: scenes.get(announced.sceneId)!,
+      shot: sceneShot(project, announced.sceneId),
+      atMs: Number.isNaN(at) ? null : at,
+      reason: pluginReason(announced.reason, project.studio, plugin),
+    };
+  }
 
   return {
     status,
     canSetMode,
     paused,
     canResume: paused,
+    pluginId,
     program,
-    reason: quiet ? null : reasonOf(state, project),
-    people: quiet ? [] : peopleOf(state, project),
-    cameras: quiet ? [] : camerasOf(state, project),
+    reason: running ? reasonOf(state, project, plugin, programSceneId) : null,
+    next,
+    people: hasSignals ? peopleOf(state, project, plugin, locale) : [],
+    cameras: hasSignals ? camerasOf(state, project, plugin, locale) : [],
     scores,
-    limits,
   };
 };
 
@@ -300,6 +362,7 @@ export const previewWithMode = (state: DirectorStatePayload, mode: DirectorMode)
   ...state,
   mode,
   paused: false,
+  next: null,
   decision: mode === 'manual' && state.decision ? { ...state.decision, reason: { code: 'operator' } } : state.decision,
 });
 
@@ -315,6 +378,7 @@ export const previewWithPick = (
 ): DirectorStatePayload => ({
   ...state,
   paused: state.mode === 'auto' ? !evaluated : false,
+  next: null,
   decision: { sceneId, at, reason: { code: 'operator' } },
 });
 
@@ -328,6 +392,7 @@ export const previewWithPause = (state: DirectorStatePayload): DirectorStatePayl
     : {
         ...state,
         paused: true,
+        next: null,
         decision: state.decision ? { ...state.decision, reason: { code: 'operator' } } : state.decision,
       };
 

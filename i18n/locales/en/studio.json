@@ -383,7 +383,9 @@
         "auto": "Auto",
         "failed": "Failed",
         "manual": "Manual",
+        "missing": "Director missing",
         "paused": "Auto paused",
+        "pausedShort": "Paused",
         "pausedTitle": "Auto paused. Back to auto.",
         "title": "Director: {mode}"
       },
@@ -391,9 +393,11 @@
         "autoOn": "Turn auto on",
         "bar": {
           "in": "goes on in {seconds} s",
-          "short": "{gap} short",
           "waits": "waits for auto"
         },
+        "cancelFailed": "Bridge did not cancel the change. Try again.",
+        "cancelNext": "Cancel the change",
+        "cancelNextTitle": "The director does not make the announced change.",
         "countdown": "Until the change",
         "cutNow": "Cut now",
         "cutTo": "Cut now to: {scene}",
@@ -405,25 +409,16 @@
           "resumes": "Put on Program; auto comes back."
         },
         "lane": {
+          "next": "Next",
           "noScore": "no score",
-          "ready": "Ready",
           "score": "score {score}"
-        },
-        "lock": {
-          "free": "The shot can change",
-          "held": "Shot lock {seconds} s"
         },
         "next": "Next",
         "notSynced": "Bridge is loading the project changes. You can switch scenes in a moment.",
         "note": {
-          "manual": "Manual takeover: you change the scenes.",
-          "noAnalyses": "Every analysis is off, so auto does not change the scene.",
-          "none": "No other director scene has a score.",
-          "pausedOutside": "It goes on at once after “Back to auto”.",
-          "pausedReady": "It leads. It goes on after “Back to auto”.",
-          "pausedShort": "It is {gap} short in score, also after “Back to auto”.",
-          "ready": "It leads by enough. It goes on after the shot lock.",
-          "short": "It is {gap} short in score. No change until something else changes."
+          "manual": "Manual takeover: you change scenes.",
+          "none": "The director announces no change.",
+          "paused": "Auto waits for “Back to auto”."
         },
         "orbit": {
           "empty": "The director runs every scene.",
@@ -438,9 +433,8 @@
         "secondsUnit": "s",
         "show": "Show the desk",
         "track": {
-          "hint": "The rocket at the right edge is the scene on Program. The others chase it: one that passes the threshold goes on after the shot lock. Click a rocket to put its scene on Program; auto stays on.",
+          "hint": "The rocket at the right edge is the scene on Program. Further right means a higher score. “Next” is the scene the director announced. Click a rocket to put its scene on Program; auto stays on.",
           "program": "Program",
-          "threshold": "Switch threshold",
           "title": "Director scenes"
         }
       },
@@ -455,79 +449,56 @@
         "unavailable": "Unavailable"
       },
       "program": {
-        "minutes": "{m} min {s} s",
+        "minutes": "{m} min {s} s",
         "none": "No scene on Program",
         "onAir": "On air",
         "onProgram": "On Program",
-        "seconds": "{s} s",
+        "seconds": "{s} s",
         "unknownScene": "Scene from another project"
       },
       "reason": {
-        "cameraOccluded": "Reason: lens covered, camera: {camera}.",
-        "faceMissing": "Reason: camera {camera} sees no face.",
         "none": "The director waits for a scene on Program.",
-        "operator": "The operator picks the scene. The director keeps scoring.",
-        "operatorPick": "The operator chose this scene. The director may change it after {seconds} s.",
-        "paused": "A scene outside the director is on Program, so the director waits. Scores still update.",
-        "pausedHold": "Auto is paused. The shot stays; scores still update.",
-        "score": "Reason: no scene shows the speaker, the highest score won.",
-        "silenceWide": "Reason: nobody speaks, so a wide shot.",
-        "speaker": "Reason: {person} is speaking.",
-        "speakerCamera": "Reason: {person} is speaking, camera: {camera}.",
-        "speakerMany": "Reason: the scene shows the speakers.",
-        "unknown": "Reason: director score."
+        "operator": "The operator chooses the scene. The director keeps scoring.",
+        "operatorPick": "The operator picked this scene. Auto may change it later.",
+        "paused": "Program shows a scene the director does not use, so auto waits. Scores keep counting.",
+        "pausedHold": "Auto is paused. The shot stays, scores keep counting.",
+        "plugin": "Reason: {reason}.",
+        "undecided": "The director has not decided on a change yet."
       },
       "resume": "Back to auto",
       "resumeTitle": "The director picks the best scene at once.",
-      "ruleShort": {
-        "face": "face",
-        "occlusion": "lens",
-        "priority": "priority",
-        "shot": "shot",
-        "speaker": "speaker"
-      },
-      "rules": {
-        "face": "Face in frame",
-        "occlusion": "Lens covered",
-        "priority": "Camera priority",
-        "shot": "Shot type",
-        "speaker": "Speaker"
-      },
-      "scores": {
-        "limits": "Switches after {seconds} s on a shot and with a score higher by {margin}."
-      },
       "signals": {
-        "clear": "Clear",
-        "faceMissing": "No face",
-        "faceVisible": "Face visible",
         "noMicrophone": "No microphone",
-        "noPeople": "The plan has no people.",
         "noSignal": "No signal",
-        "occluded": "Covered",
-        "silent": "Silent",
-        "speaking": "Speaking",
+        "none": "The director reports no signals.",
         "title": "Signals"
       },
       "status": {
-        "failed": "The director stopped after an error. The operator picks the scene; the stream and the recording go on. Restart Bridge to turn auto back on.",
+        "failed": "The director stopped after an error. You choose the scene; the stream and the recording go on.",
         "incompatible": "Bridge {version} does not match this Studio. Update Bridge.",
         "modeFailed": "Bridge did not change the mode. Try again.",
-        "noDirector": "This Bridge has no director. It needs Bridge 0.2.0 or later, with the audio mix.",
-        "noScenes": "No scene with cameras is available to the director. Tick scenes under “Scenes for the director”.",
-        "notLoaded": "Bridge has no project yet. The director starts once Bridge loads this project.",
-        "offline": "Bridge is not connected. You can edit the plan; the director starts once Bridge connects.",
-        "otherProject": "Bridge has another project open. The director scores that project's scenes."
+        "noPlugin": "This project has no director. You change scenes yourself. Choose one in the “Director” tab.",
+        "noScenes": "No scene with cameras is available to the director. Turn scenes on in “Scenes for the director”.",
+        "notLoaded": "Bridge has no project yet. The director starts when Bridge loads this one.",
+        "offline": "Bridge is not connected. You can edit the plan; the director starts once it connects.",
+        "oldBridge": "Bridge {version} is too old for director plugins. Update Bridge.",
+        "otherProject": "Bridge has another project open. The director scores the scenes of that project.",
+        "pluginMissing": "The director “{id}” is not on this computer. See the “Director” tab.",
+        "pluginStarting": "The director is starting…",
+        "pluginUnsupported": "The director “{id}” has no program for this computer."
       },
       "title": "Director"
     },
     "document": {
       "cancel": "Cancel",
+      "closeNotice": "Close the message",
       "createFailed": "Could not create a project.",
       "discardConfirm": "Discard",
       "discardMessage": "The current project has unsaved changes.",
       "discardTitle": "Discard unsaved changes?",
       "emptyCatalog": "No saved projects.",
       "exportFile": "Export to file",
+      "importBlocked": "Not imported: the current project has unsaved changes. Save it and try again.",
       "importFile": "Import from file",
       "invalidFile": "This project file is invalid or uses an unsupported format.",
       "invalidProjectName": "Name must be between 1 and 128 characters.",
@@ -881,7 +852,7 @@
         "lost": "Dropped",
         "lostUnit": "%"
       },
-      "cameraCovered": "The director sees the lens of this camera covered.",
+      "cameraSignals": "Director: {signals}",
       "canvasLabel": "Studio plan: {cameras} cameras, {people} people, {microphones} microphones",
       "defaultName": {
         "camera": "Camera {n}",
@@ -941,28 +912,19 @@
       "log": {
         "empty": "No changes since the Studio view opened.",
         "label": "Change log",
-        "reason": {
-          "cameraOccluded": "lens covered: {camera}",
-          "faceMissing": "no face: {camera}",
-          "operator": "operator's pick",
-          "score": "highest score",
-          "silenceWide": "silence, wide shot",
-          "speaker": "{person} speaks",
-          "speakerCamera": "{person} speaks, camera: {camera}",
-          "speakerMany": "several people speak",
-          "unknown": "director's score"
-        },
+        "operator": "operator's pick",
         "unavailable": "The log records the director's changes from Bridge.",
         "unknownScene": "Scene not in this project"
       },
       "monitors": {
         "caption": {
-          "minutes": "{m} min {s} s",
+          "announced": "announced",
+          "manual": "manual takeover",
+          "minutes": "{m} min {s} s",
           "noNext": "No next scene",
           "noScene": "Program has no scene",
           "outsideDirector": "Outside the director",
-          "seconds": "{s} s",
-          "short": "{missing} score short",
+          "seconds": "{s} s",
           "switchIn": "on air in {seconds} s",
           "unknownScene": "Scene not in this project",
           "waitsForResume": "waits for Resume"
@@ -1005,39 +967,60 @@
       },
       "panel": {
         "director": {
-          "analyses": {
-            "download": "Download",
-            "downloadLabel": "Download the package for “{rule}” in the Packages tab",
-            "downloading": "Downloading the package {percent}%",
-            "group": "Analyses and weights",
-            "hint": "The weight says how much an analysis counts in a scene score. An analysis without a signal adds nothing. A covered lens lowers the score of a scene with that camera: weight 5 takes all of it, weight 1 a fifth. The director checks the camera pictures only in Auto. Face in shot lowers the score of a scene whose close or medium camera sees no face of the person it aims at (weight 3 by default). It works once the package is downloaded.",
-            "kind": {
-              "builtin": "Built in",
-              "package": "Package",
-              "rule": "Rule"
-            },
-            "needsPackage": "Needs the package",
-            "off": "Off",
-            "on": "On",
-            "openPackages": "Packages",
-            "openPackagesLabel": "Packages: state of the package for “{rule}”",
-            "packageLater": "Analysis is not running yet",
-            "toggle": "{rule}: on",
-            "weight": "{value} / 5",
-            "weightGroup": "{rule}: weight",
-            "weightSegment": "{rule}: weight {value} of 5"
+          "connection": {
+            "chosen": "This project uses the director “{id}”.",
+            "offline": "Bridge is not connected. Connect it to see the directors and their settings.",
+            "old-bridge": "Bridge {version} is too old for director plugins. Update Bridge.",
+            "waiting": "Bridge is looking for directors…"
           },
-          "intro": "The settings are saved in the project and work at once, also without Bridge.",
+          "details": "Details",
+          "empty": "There is no director yet. Download one, unpack it into the folder below and click “Rescan”.",
+          "errors": {
+            "apiUnsupported": "The plugin does not match this version of Bridge. Update Bridge and the plugin.",
+            "duplicateId": "This plugin is already in another folder. Keep one folder, delete the other and click “Rescan”.",
+            "exited": "The plugin closed by itself. Click “Restart”. If it keeps happening, update it or choose another one.",
+            "handshakeTimeout": "The plugin did not answer after it started. Click “Restart”; if that does not help, download it again.",
+            "manifestInvalid": "The description of the plugin (manifest.json) cannot be read. Download the plugin again, unpack all of it and click “Rescan”.",
+            "protocol": "Bridge does not understand what the plugin sends. Update the plugin and Bridge.",
+            "silent": "The plugin stopped answering. Click “Restart”.",
+            "spawnFailed": "The plugin could not be started. Unpack it again and check that your antivirus does not block it.",
+            "unknown": "The plugin does not work. Click “Rescan” or choose another one."
+          },
+          "folder": "Directors folder",
+          "form": {
+            "general": "General",
+            "reset": "Default",
+            "resetLabel": "{name}: back to the default"
+          },
+          "intro": "The choice and the settings are part of the project.",
+          "invalid": "Folders with errors",
+          "list": {
+            "clear": "Use no director",
+            "label": "Director of the project",
+            "none": "None",
+            "noneHint": "You change scenes yourself.",
+            "uses": {
+              "cameras": "Watches the cameras",
+              "microphones": "Listens to the microphones"
+            }
+          },
+          "missing": {
+            "fix": "Unpack it into the directors folder and click “Rescan”, or choose another one.",
+            "title": "The director “{id}” is not on this computer."
+          },
           "noProject": "Open a project to set up the director.",
-          "switching": {
-            "group": "Switching",
-            "hint": "Values out of range are clamped: shot 0.5–60 s, lead 0–1, hold 0–10 s, speech threshold −60 to 0 dB.",
-            "hold": "Speaker hold",
-            "margin": "Score lead",
-            "minShot": "Shortest shot",
-            "threshold": "Speech threshold"
+          "openFolder": "Open folder",
+          "refused": "Bridge did not accept the command.",
+          "rescan": "Rescan",
+          "restart": "Restart",
+          "state": {
+            "available": "Installed",
+            "failed": "Failed",
+            "running": "Running",
+            "starting": "Starting",
+            "unsupported": "Does not run on this computer"
           },
-          "title": "Director tuning"
+          "title": "Director"
         },
         "label": "Side panel",
         "packages": {
@@ -1056,12 +1039,9 @@
             "network": "cannot reach the download server",
             "unknown": "unknown error"
           },
-          "face": "Face detection",
-          "faceAbout": "Lowers the score of a close or medium shot whose camera sees no face of its person.",
-          "faceLicence": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence, about {size} MB together.",
-          "faceLicenceNoSize": "The ONNX Runtime library (Microsoft) and the UltraFace model, both MIT licence.",
           "failed": "Failed: {error}.",
           "intro": "Add-ons that are not in the Bridge package. Bridge downloads them, checks the checksum of every file and keeps them in its data folder. Download them before you go live.",
+          "none": "This Bridge has no packages to download now.",
           "progressLabel": "Downloading the {name} package",
           "refused": "Bridge refused the command.",
           "retry": "Try again",
@@ -1070,7 +1050,6 @@
             "missing": "Not downloaded",
             "offline": "Connect to Bridge to download the package.",
             "ready": "Installed",
-            "readyNoAnalysis": "Downloaded. The face analysis is loading, or this Bridge does not run it.",
             "unavailable": "This Bridge does not download packages.",
             "unpacking": "Unpacking…",
             "waiting": "Bridge checks the package…"
@@ -1704,6 +1683,7 @@
         "unknown": "The stream was interrupted."
       },
       "simulated": "{status} (simulated)",
+      "simulatedStudio": "Simulated studio: cameras and microphones from a recording",
       "statusConnecting": "Connecting…",
       "statusError": "RTMP error",
       "statusIdle": "Idle",

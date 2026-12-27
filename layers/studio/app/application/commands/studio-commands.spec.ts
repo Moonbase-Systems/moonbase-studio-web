@@ -17,8 +17,9 @@ import {
   removeStudioCamera,
   removeStudioMicrophone,
   removeStudioPerson,
+  setDirectorPlugin,
+  setDirectorValue,
   setSceneDirectorEnabled,
-  updateDirectorSettings,
   updateStudioCamera,
   updateStudioMicrophone,
   updateStudioPerson,
@@ -174,35 +175,41 @@ describe('studio commands', () => {
     });
   });
 
-  it('updates the director settings on top of the defaults, and rejects a bad value', () => {
+  it('chooses a director plugin and keeps the values of the others', () => {
     const { session, ctx } = setup();
-    const result = updateDirectorSettings(session, { minShotMs: 4000 }, ctx);
-    expect(result.ok && result.value.project!.settings.director).toEqual({
-      minShotMs: 4000,
-      switchMargin: 0.15,
-      speakerHoldMs: 1000,
-      speechThresholdDb: -40,
-      analyses: {},
+    expect(setDirectorPlugin(session, null, ctx)).toEqual({ ok: true, value: session });
+    const stored = setDirectorValue(session, 'a.director', 'minShotMs', 4000, ctx);
+    if (!stored.ok) {
+      throw new Error('value');
+    }
+    const chosen = setDirectorPlugin(stored.value, 'b.director', ctx);
+    expect(chosen.ok && chosen.value.project!.settings.director).toEqual({
+      plugin: 'b.director',
+      values: { 'a.director': { minShotMs: 4000 } },
     });
-    const bad = updateDirectorSettings(session, { minShotMs: 10 }, ctx);
-    expect(bad).toMatchObject({ ok: false, error: { kind: 'invalid-argument' } });
-    expect(session.project!.settings.director).toBeUndefined();
+    expect(chosen.ok && chosen.value.isDirty).toBe(true);
   });
 
-  it('accepts the extremes the options can write', () => {
+  it('stores a value per plugin, removes it with null and skips what changes nothing', () => {
     const { session, ctx } = setup();
-    for (const changes of [
-      { minShotMs: 500, switchMargin: 0, speakerHoldMs: 0, speechThresholdDb: -60 },
-      { minShotMs: 60000, switchMargin: 1, speakerHoldMs: 10000, speechThresholdDb: 0 },
-    ]) {
-      expect(updateDirectorSettings(session, changes, ctx).ok).toBe(true);
+    const first = setDirectorValue(session, 'a.director', 'face.enabled', false, ctx);
+    if (!first.ok) {
+      throw new Error('value');
     }
+    expect(first.value.project!.settings.director).toEqual({
+      plugin: null,
+      values: { 'a.director': { 'face.enabled': false } },
+    });
+    expect(setDirectorValue(first.value, 'a.director', 'face.enabled', false, ctx)).toEqual(first);
+    expect(setDirectorValue(first.value, 'a.director', 'gone', null, ctx)).toEqual(first);
+    const reset = setDirectorValue(first.value, 'a.director', 'face.enabled', null, ctx);
+    expect(reset.ok && reset.value.project!.settings.director?.values).toEqual({ 'a.director': {} });
   });
 
   it('survives a save and a load', () => {
     const { session, ctx, cameraSourceId } = setup();
     const added = addStudioCamera(session, cameraDraft(cameraSourceId), ctx);
-    const settings = added.ok ? updateDirectorSettings(added.value, { switchMargin: 0.3 }, ctx) : added;
+    const settings = added.ok ? setDirectorValue(added.value, 'a.director', 'switchMargin', 0.3, ctx) : added;
     if (!settings.ok) {
       throw new Error('fixture');
     }

@@ -85,6 +85,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   );
   /** The global hotkeys Bridge keeps, `null` before the first `hotkeys.state`. */
   const hotkeys = computed(() => connected.value?.hotkeys ?? null);
+  /** Bridge runs director plugins (`director_plugins`, contract 1.27). */
+  const hasDirectorPlugins = computed(
+    () => connected.value?.hello.capabilities.features.includes('director_plugins') ?? false,
+  );
+  /** The plugins Bridge found, `null` before the first `director.plugins.state`. */
+  const directorPlugins = computed(() => connected.value?.plugins ?? null);
   /** Bridge runs the automatic director (`director`, contract 1.15). */
   const hasDirector = computed(() => connected.value?.hello.capabilities.features.includes('director') ?? false);
   const sessionState = computed(() => connected.value?.session?.state ?? null);
@@ -253,6 +259,11 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     () => connected.value?.hello.capabilities.features.includes('simulated_output') ?? false,
   );
 
+  /** Bridge lists cameras and microphones played from a recording (`--simulate-studio`, `simulated_studio`). */
+  const isSimulatedStudio = computed(
+    () => connected.value?.hello.capabilities.features.includes('simulated_studio') ?? false,
+  );
+
   /** Starts the connection through `next`. A second call with the same client does nothing. */
   function connect(next: BridgeClient) {
     if (client === next) {
@@ -301,6 +312,25 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
   /** Replaces the global hotkeys in Bridge. The list comes back as `hotkeys.state`, never from the `ack`. */
   function setHotkeys(enabled: boolean, bindings: HotkeyBinding[]): Promise<PortResult<void, BridgeCommandError>> {
     return send('hotkeys.set', { enabled, bindings });
+  }
+
+  /** Reads the directors folder again. The result comes back as `director.plugins.state`. */
+  function rescanDirectorPlugins(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.plugins.rescan', {});
+  }
+
+  /** Starts the plugin of the loaded document again. */
+  function restartDirectorPlugin(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.plugins.restart', {});
+  }
+
+  function openDirectorFolder(): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.plugins.openFolder', {});
+  }
+
+  /** Cancels the announced cut `id`. The board changes with the next `director.state`, never from the `ack`. */
+  function cancelDirectorNext(id: string): Promise<PortResult<void, BridgeCommandError>> {
+    return send('director.cancelNext', { id });
   }
 
   /** Asks Bridge to download a package. The state comes back as `director.modules.state`, never from the `ack`. */
@@ -384,6 +414,7 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     programSceneId,
     canPublish,
     isSimulated,
+    isSimulatedStudio,
     sourceErrors,
     drawnEffects,
     canPreviewProgram,
@@ -422,6 +453,12 @@ export const useBridgeConnectionStore = defineStore(STORE_KEYS.BRIDGE_CONNECTION
     hasDirector,
     hasDirectorModules,
     directorModules,
+    hasDirectorPlugins,
+    directorPlugins,
+    rescanDirectorPlugins,
+    restartDirectorPlugin,
+    openDirectorFolder,
+    cancelDirectorNext,
     installDirectorModule,
     chooseDirectorModule,
     hasGlobalHotkeys,

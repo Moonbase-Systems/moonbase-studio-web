@@ -2,8 +2,8 @@ import type { MicrophoneId, PersonId, SceneId, StudioCameraId } from '../../mode
 import type { Project } from '../../models/project.domain';
 import {
   createEmptyStudio,
-  type DirectorSettings,
   directorSettingsOf,
+  type DirectorValue,
   type StudioCamera,
   type StudioMicrophone,
   type StudioPerson,
@@ -254,11 +254,37 @@ export const setSceneDirectorEnabled = (
     },
   );
 
-export const updateDirectorSettings = (
+/** Chooses the director plugin of the project, `null` for none. Stored values of every plugin stay. */
+export const setDirectorPlugin = (
   session: StudioSession,
-  changes: Partial<DirectorSettings>,
+  pluginId: string | null,
   ctx: CommandContext,
-): StudioResult<StudioSession> =>
-  run(session, ctx, [], (project) => {
-    project.settings.director = { ...directorSettingsOf(project), ...structuredClone(changes) };
+): StudioResult<StudioSession> => {
+  const opened = ready(session);
+  if (opened.ok && directorSettingsOf(opened.value).plugin === pluginId) {
+    return portOk(session);
+  }
+  return run(session, ctx, [], (project) => {
+    project.settings.director = { ...directorSettingsOf(project), plugin: pluginId };
   });
+};
+
+/** Stores one value of a director plugin. `null` removes it, so the plugin's default applies again. */
+export const setDirectorValue = (
+  session: StudioSession,
+  pluginId: string,
+  key: string,
+  value: DirectorValue | null,
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  const opened = ready(session);
+  if (opened.ok && (directorSettingsOf(opened.value).values[pluginId]?.[key] ?? null) === value) {
+    return portOk(session);
+  }
+  return run(session, ctx, [], (project) => {
+    const settings = directorSettingsOf(project);
+    const others = Object.entries(settings.values[pluginId] ?? {}).filter(([name]) => name !== key);
+    const own = Object.fromEntries(value === null ? others : [...others, [key, value]]);
+    project.settings.director = { ...settings, values: { ...settings.values, [pluginId]: own } };
+  });
+};

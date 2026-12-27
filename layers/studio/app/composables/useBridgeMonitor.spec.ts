@@ -22,6 +22,7 @@ const connected = (): BridgeConnectionState => ({
   benchmark: null,
   media: null,
   modules: null,
+  plugins: null,
   hotkeys: null,
   windows: null,
 });

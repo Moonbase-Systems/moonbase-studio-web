@@ -19,6 +19,8 @@
     "scores": [
       { "sceneId": "scene-anna", "score": 0.97, "contributions": [ { "rule": "speaker", "value": 0.56 }, { "rule": "shot", "value": 0.33 }, { "rule": "priority", "value": 0.08 } ] },
       { "sceneId": "scene-wide", "score": 0.61, "contributions": [ { "rule": "speaker", "value": 0.56 }, { "rule": "shot", "value": 0.0 }, { "rule": "priority", "value": 0.05 } ] }
-    ]
+    ],
+    "plugin": "moonbase.podcast",
+    "next": { "id": "n-17", "sceneId": "scene-wide", "at": "2026-12-19T18:00:08.0Z", "reason": { "code": "speaker", "personId": "person-marek", "cameraId": "camera-2" } }
   }
 }

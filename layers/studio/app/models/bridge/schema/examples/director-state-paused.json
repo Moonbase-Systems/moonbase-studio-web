@@ -12,6 +12,8 @@
     "signals": [],
     "scores": [
       { "sceneId": "scene-anna", "score": 0.97, "contributions": [ { "rule": "speaker", "value": 0.56 } ] }
-    ]
+    ],
+    "plugin": "moonbase.podcast",
+    "next": null
   }
 }

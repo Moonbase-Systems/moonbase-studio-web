@@ -103,6 +103,7 @@ describe('bridge connection', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -139,6 +140,7 @@ describe('bridge connection', () => {
       benchmark: null,
       media: null,
       modules: null,
+      plugins: null,
       hotkeys: null,
       windows: null,
     });
@@ -276,6 +278,7 @@ describe('runtime stats', () => {
     benchmark: null,
     media: null,
     modules: null,
+    plugins: null,
     hotkeys: null,
     windows: null,
   });
@@ -470,6 +473,7 @@ describe('runtime stats during a recording', () => {
     benchmark: null,
     media: null,
     modules: null,
+    plugins: null,
     hotkeys: null,
     windows: null,
   });
@@ -516,6 +520,7 @@ describe('source errors', () => {
     benchmark: null,
     media: null,
     modules: null,
+    plugins: null,
     hotkeys: null,
     windows: null,
   });

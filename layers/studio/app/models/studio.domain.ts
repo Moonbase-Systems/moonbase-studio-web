@@ -47,26 +47,21 @@ export type VirtualStudio = {
 /** `scene.settings.director`. Absent means the director may not choose the scene. */
 export type SceneDirectorSettings = { enabled: boolean };
 
-export type DirectorAnalysisSetting = { enabled: boolean; weight: number };
+export type DirectorValue = boolean | number | string;
 
+/** The values of one director plugin: a general field by its `id`, a tool's field as `toolId.fieldId`. */
+export type DirectorPluginSettings = Record<string, DirectorValue>;
+
+/**
+ * `project.settings.director` (format 6): the director plugin of this project and the stored values.
+ * `values` also keeps the settings of plugins that are not chosen now. A missing key takes the plugin's default.
+ */
 export type DirectorSettings = {
-  minShotMs: number;
-  switchMargin: number;
-  speakerHoldMs: number;
-  speechThresholdDb: number;
-  /** Keyed by analysis id. A missing key means that analysis's own default (Bridge). */
-  analyses: Record<string, DirectorAnalysisSetting>;
+  plugin: string | null;
+  values: Record<string, DirectorPluginSettings>;
 };
 
 export const DEFAULT_STUDIO_ROOM: StudioRoom = { width: 6, depth: 4 };
-export const DEFAULT_DIRECTOR_SETTINGS: DirectorSettings = {
-  minShotMs: 3000,
-  switchMargin: 0.15,
-  speakerHoldMs: 1000,
-  speechThresholdDb: -40,
-  analyses: {},
-};
-
 export const createEmptyStudio = (): VirtualStudio => ({
   room: { ...DEFAULT_STUDIO_ROOM },
   cameras: [],
@@ -75,7 +70,7 @@ export const createEmptyStudio = (): VirtualStudio => ({
 });
 
 export const directorSettingsOf = (project: { settings: { director?: DirectorSettings } }): DirectorSettings =>
-  project.settings.director ?? structuredClone(DEFAULT_DIRECTOR_SETTINGS);
+  project.settings.director ?? { plugin: null, values: {} };
 
 export const sceneDirectorEnabled = (scene: { settings: { director?: SceneDirectorSettings } }): boolean =>
   scene.settings.director?.enabled ?? false;

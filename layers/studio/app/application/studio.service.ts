@@ -19,7 +19,7 @@ import type {
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
-import type { DirectorSettings, StudioRoom } from '../models/studio.domain';
+import type { DirectorValue, StudioRoom } from '../models/studio.domain';
 import {
   addAsset,
   addAudioChannel,
@@ -96,6 +96,8 @@ import {
   setActiveScene,
   setAudioEffectEnabled,
   setBrowserPageAudio,
+  setDirectorPlugin,
+  setDirectorValue,
   setLayerLocked,
   setLayerVisibility,
   setMonitorDevice,
@@ -116,7 +118,6 @@ import {
   updateAudioMaster,
   updateBrowserSource,
   updateCaptureFrameRate,
-  updateDirectorSettings,
   updateLayer,
   updateOutputProfile,
   updateOutputProfileName,
@@ -599,8 +600,10 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
     setSceneDirectorEnabled: (sceneId: SceneId, enabled: boolean) =>
       run((session, context) => setSceneDirectorEnabled(session, sceneId, enabled, context)),
 
-    updateDirectorSettings: (changes: Partial<DirectorSettings>) =>
-      run((session, context) => updateDirectorSettings(session, changes, context)),
+    setDirectorPlugin: (pluginId: string | null) =>
+      run((session, context) => setDirectorPlugin(session, pluginId, context)),
+    setDirectorValue: (pluginId: string, key: string, value: DirectorValue | null) =>
+      run((session, context) => setDirectorValue(session, pluginId, key, value, context)),
   };
 };
 

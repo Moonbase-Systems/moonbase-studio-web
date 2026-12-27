@@ -14,6 +14,8 @@ just schema
 pnpm bridge:types
 ```
 
+The Bridge checkout is `../moonbase-bridge`; `BRIDGE_REPO_PATH` names another one (a worktree with a branch of the contract).
+
 `pnpm bridge:types --check` regenerates the TypeScript from the committed schema copy and fails if `contract.generated.ts` differs. CI runs that check before `pnpm typecheck`.
 
 The generated file holds the types and one constant, `BRIDGE_CONTRACT`. The generator reads it from the `hello` and `health` examples, which Bridge writes from `CONTRACT_VERSION`, and fails when the two disagree. Studio sends that version in `hello`. The file stays under `models/` so the domain layer can import it without a Vue, Pinia, or DOM dependency. Do not edit the generated file or re-export it from `models/index.ts`.
@@ -101,19 +103,27 @@ Bridge executes the document open in the tab. Studio sends it whole: `session.lo
 
 ## Director (contract 1.15)
 
-`director` in `capabilities.features` means Bridge runs the automatic director (it is advertised only with `audio_mix`). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
+`director` in `capabilities.features` means Bridge can run a director (it is advertised only with `audio_mix`). `director.setMode { mode: 'auto' | 'manual' }` answers `ack`, but the new mode arrives only as `director.state { mode, failed, decision, signals, scores, next, plugin }`: Studio never reads it from the `ack` and never changes it on its own. Bridge sends the state at once on a change of `mode`, `decision` or `failed`, otherwise up to 5 times a second, and repeats the newest one after each handshake.
 
 - `director.state` goes beside the connection state like `audio.levels`: `subscribeDirectorState` on the port, delivered only while `connected`, and the store keeps the last one in its own `shallowRef` `director` (cleared when the connection leaves `connected`). Through the reducer it would wake every Bridge computed 5 times a second.
-- `parseServerFrame` checks the parts of the payload the bar reads and drops the whole frame when they are malformed. `failed` and `decision` may be missing: read them as `false` and `null`.
-- The logic of the bar is in the pure functions of `director-bar-view.ts` (availability, status, reason, people, scores). The components only draw. `/dev/studio-plan?director=demo` shows the bar without Bridge. The bar is in the desk of the "Live" layout (`StudioDirectorDeck`).
-- The analysis `occlusion` sends the signal `occluded` for each studio camera (only in `auto`) and the rule `occlusion` lists a negative contribution when it lowers the score of a scene with a covered camera. The bar lists the cameras that have an `occluded` signal in the card "Signals" (`camerasOf`, `occludedCameraIds`); in manual mode there are none.
+- `parseServerFrame` checks the parts of the payload the desk reads and drops the whole frame when they are malformed. `failed`, `decision`, `next` and `plugin` may be missing: read them as `false` and `null`.
+- The logic of the desk is in the pure functions of `director-bar-view.ts` (availability, status, reason, people, scores). The components only draw. `/dev/studio-plan?director=demo` shows it without Bridge.
 - A scene picked by hand (`program.setScene` accepted by an older Bridge, 1.16) switches Bridge to `manual`; Studio shows that from the next `director.state`. From 1.17 see "Director pause" below.
+
+## Director plugins (contract 1.27)
+
+`director_plugins` in `capabilities.features` means the director is a plugin from a folder of the computer. Without it the Director tab says that Bridge is too old, and nothing else of this section is used. The standard is `moonbase-bridge/docs/director-plugins.md`.
+
+- `director.plugins.state { dir, canOpenFolder, plugins: [{ id, folder, state, name, version, description, fields, tools, signals, reasons, error }], selected }` goes through the reducer: `connected.plugins`, `null` until the first event and after each new handshake. A field type Studio does not know is skipped, a list of another shape drops the frame.
+- Which plugin runs comes from the document (`settings.director.plugin`), so there is no command to choose one. Its values travel the same way.
+- Commands: `director.plugins.rescan`, `director.plugins.restart` (a failed plugin), `director.plugins.openFolder` (only with `canOpenFolder`) and `director.cancelNext { id }` with the id of `director.state.next`.
+- Texts of a manifest are a string or a map of language to string: the language of the operator, else English, else any (`pluginText`).
 
 ## Director pause (contract 1.17)
 
 The scene list sends `program.setScene { sceneId, keepAuto: true }` always. With a Bridge 1.17 in `auto`, a scene the director evaluates becomes its new shot (reason `operator`, mode stays `auto`), and any other scene pauses the director: `director.state.paused` is `true` and the mode stays `auto`. The desk then says "Auto paused" with a "Back to auto" button, and the top bar shows the same button in both views. Resuming is `director.setMode { mode: "auto" }` (Bridge evaluates at once). "Manual takeover" ends the pause too. A Bridge 1.16 ignores `keepAuto` and turns to `manual`, as before; `pickKeepsAuto` (contract minor 17 or more) picks the hint under the mode buttons of the desk (`studio.director.mode.hint` or `hintKeepsAuto`) and the effect named on the rockets and satellites. `paused` may be missing: read it as `false`.
 
-The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeckBar`) computes Next, the score gap to the switch threshold, the rocket positions and the countdown in `director-deck-view.ts` from `scores`, `decision.at` and the document limits, with the same tie and tolerance as Bridge (`decide.rs`). Bridge sends no forecast; after a resume or a project load `decision.at` can be later than the start of the shot lock, so the countdown may run long. Rockets and satellites send `program.setScene { keepAuto: true }` through `useDirector().pickScene`. "Pause auto" sends `director.pause` (contract 1.18, `bridgePausesDirector`); with an older Bridge the button is inactive. After that pause "Back to auto" keeps the shot lock, so the countdown stays right; after a pause by a scene outside the director it may still run long.
+The desk of the Studio view (`StudioDirectorDeck`, collapsed `StudioDirectorDeckBar`) takes Next and the countdown from `director.state.next` and places the rockets from `scores` (`director-deck-view.ts`). Rockets and satellites send `program.setScene { keepAuto: true }` through `useDirector().pickScene`. "Pause auto" sends `director.pause` (contract 1.18, `bridgePausesDirector`); with an older Bridge the button is inactive.
 
 ## Global hotkeys (contract 1.19)
 
@@ -132,7 +142,7 @@ On Linux the system assigns the keys, not Bridge. A binding of `hotkeys.state` m
 
 - The state goes through the reducer like `media.state` (it is rare, at most twice a second while downloading): `connected.modules`, `null` until the first event and after each new handshake. The store has `hasDirectorModules`, `directorModules` and `installDirectorModule(id)`.
 - `parseServerFrame` checks the shape of `director.modules.state` (a list of entries with `id`, `state` and `signals`); a malformed frame is dropped.
-- The Packages tab of the Studio view (`StudioPlanPackagesTab`) reads `facePackageView` (`director-modules-view.ts`, pure). The analysis counts as running only when the package is `ready` and `signals` lists `face_visible` (`faceAnalysisReady`). Then the signal `face_visible` (1 or 0 per close or medium camera) reaches `director.state.signals`, the rule `face` (a penalty, default weight 3) appears in `scores[].contributions`, and the reason code `face_missing` in `decision.reason`; the bar shows the face state next to the lens state of a camera, and the row "Twarz w kadrze" of the Director tab turns into a weight row.
+- The Packages tab of the Studio view (`StudioPlanPackagesTab`) shows the package `browser` only. The package `face` is gone with contract 1.27: a director plugin brings its own files.
 - Bridge on Linux x64 also lists `browser` (contract 1.23), the engine of web pages (`browserPackageView`). It has no signals. `progress` stays at 1 while Bridge unpacks it, and the state then says so. See [browser-layer.md](./browser-layer.md#on-program).
 - `browser` may carry `versions` (contract 1.24): `chosen` (`null`: automatic updates), `offered` (newest first), `next` (the version Bridge downloads or waits with, while the package stays usable) and `notice` (`withdrawn`, `did_not_start`). `director.modules.choose { id, version | null }` picks one, also before the engine is downloaded: then it decides what the download brings. There is no feature flag: without `versions` (`browserVersionsView` gives `null`) Studio shows no choice and never sends the command. The select shows `chosen` as Bridge reports it, never the click. A `next.state` or a `notice.code` Studio does not know shows nothing; `versions` of another shape drops the frame like any malformed package.
 
@@ -167,6 +177,7 @@ Only the Commander layer (`layers/commander/`) uses these two, and only when `ca
 - The Program monitor of the Studio view is `ProgramMonitor` (`inset`, `/program.mjpeg` at 10 fps and 640 px) with `tally: false`; it plays only while visible (`useMonitorPlaying`). The "Next" monitor shows the scene preview, see below. The logic is in `studio-monitors-view.ts`.
 - The stream strip reads `runtime.stats` and `rtmp.state` through `broadcast-strip-view.ts` (loss over the last 10 samples, link word).
 - The change log is built in Studio from `director.state.decision` (Bridge keeps only the last decision): a new entry when the Program scene changes, three entries, in the memory of the tab (`director-log.ts`, `useDirectorLog.ts`).
+- The reason in the log and on the desk is worded by the manifest of the running plugin.
 - `/dev/studio-plan?director=demo&log=demo` fills the log without Bridge.
 
 The address is `runtimeConfig.public.bridgeUrl` (`PUBLIC_BRIDGE_URL`, default `http://127.0.0.1:9473`).

@@ -448,7 +448,7 @@
           ]
         },
         "code": {
-          "description": "Stable string, see [`director_reason`]. Studio builds the text.",
+          "description": "The plugin's code, whose text its manifest names, or [`director_reason::OPERATOR`].",
           "type": "string"
         },
         "personId": {
@@ -631,7 +631,7 @@
           "description": "Set when `failed`."
         },
         "id": {
-          "description": "Package id, for example `face`.",
+          "description": "Package id, for example `browser`.",
           "type": "string"
         },
         "progress": {
@@ -700,6 +700,191 @@
       ],
       "type": "object"
     },
+    "DirectorNext": {
+      "description": "The scene the plugin announced it will cut to. Added in 1.27.",
+      "properties": {
+        "at": {
+          "description": "RFC 3339: the announced time of the cut, `null` without one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The plugin's id of the announcement, for `director.cancelNext`.",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/DecisionReason",
+          "description": "Why."
+        },
+        "sceneId": {
+          "$ref": "#/$defs/SceneId",
+          "description": "The scene."
+        }
+      },
+      "required": [
+        "id",
+        "sceneId",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "DirectorPlugin": {
+      "description": "One plugin folder of `director.plugins.state`.",
+      "properties": {
+        "author": {
+          "description": "The manifest's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The manifest's."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when `failed` or `invalid`."
+        },
+        "fields": {
+          "description": "The manifest's general settings.",
+          "items": {
+            "$ref": "#/$defs/PluginField"
+          },
+          "type": "array"
+        },
+        "folder": {
+          "description": "Name of the sub-folder.",
+          "type": "string"
+        },
+        "homepage": {
+          "description": "The manifest's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Id of the manifest, `null` when the folder is `invalid`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginInputs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The manifest's, absent when `invalid`."
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The manifest's, absent when `invalid`."
+        },
+        "reasons": {
+          "additionalProperties": {
+            "$ref": "#/$defs/PluginText"
+          },
+          "description": "The manifest's reason texts.",
+          "type": "object"
+        },
+        "signals": {
+          "additionalProperties": {
+            "$ref": "#/$defs/PluginSignalText"
+          },
+          "description": "The manifest's signal texts.",
+          "type": "object"
+        },
+        "state": {
+          "$ref": "#/$defs/PluginState",
+          "description": "Where it is."
+        },
+        "tools": {
+          "description": "The manifest's tools.",
+          "items": {
+            "$ref": "#/$defs/PluginTool"
+          },
+          "type": "array"
+        },
+        "version": {
+          "description": "The manifest's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "folder",
+        "state"
+      ],
+      "type": "object"
+    },
+    "DirectorPluginsStatePayload": {
+      "description": "Body of `director.plugins.state`. Added in 1.27.",
+      "properties": {
+        "canOpenFolder": {
+          "default": false,
+          "description": "Whether `director.plugins.openFolder` works: Bridge can open a folder in the file manager.",
+          "type": "boolean"
+        },
+        "dir": {
+          "description": "The directors folder of this machine.",
+          "type": "string"
+        },
+        "plugins": {
+          "description": "Every sub-folder, ordered by folder name.",
+          "items": {
+            "$ref": "#/$defs/DirectorPlugin"
+          },
+          "type": "array"
+        },
+        "selected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SelectedPlugin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` when the document names no plugin or none is loaded."
+        }
+      },
+      "required": [
+        "dir",
+        "plugins"
+      ],
+      "type": "object"
+    },
     "DirectorStatePayload": {
       "description": "Body of `director.state`.",
       "properties": {
@@ -723,13 +908,33 @@
           "$ref": "#/$defs/DirectorMode",
           "description": "Who picks the Program scene."
         },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DirectorNext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The announced next scene. Added in 1.27."
+        },
         "paused": {
           "default": false,
           "description": "`auto`, but the director does not switch: the operator put a scene on Program that the\ndirector does not evaluate. `director.setMode { auto }` resumes it. `false` in `manual`.\nAdded in 1.17.",
           "type": "boolean"
         },
+        "plugin": {
+          "default": null,
+          "description": "Id of the running plugin. Added in 1.27.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "scores": {
-          "description": "Scenes the director evaluates, in document order, in both modes.",
+          "description": "Scores of the available scenes, in document order, in both modes.",
           "items": {
             "$ref": "#/$defs/SceneScore"
           },
@@ -1368,6 +1573,457 @@
       ],
       "type": "object"
     },
+    "PluginAudio": {
+      "anyOf": [
+        {
+          "description": "Only `false`: no sound.",
+          "type": "boolean"
+        },
+        {
+          "description": "Bridge serves the sound of the microphones.",
+          "properties": {
+            "sampleRate": {
+              "description": "16000 or 48000.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sampleRate"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "`inputs.audio` of a manifest: `false`, or the sample rate of the microphone sound."
+    },
+    "PluginError": {
+      "description": "Why a plugin is `failed` or `invalid`.",
+      "properties": {
+        "code": {
+          "description": "Stable string, see [`plugin_error`].",
+          "type": "string"
+        },
+        "message": {
+          "description": "Log text. It names the path of a manifest fault.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "PluginField": {
+      "description": "One setting of a plugin. Studio draws the form from these.",
+      "oneOf": [
+        {
+          "description": "A switch.",
+          "properties": {
+            "default": {
+              "description": "Value without a stored one.",
+              "type": "boolean"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PluginText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Longer text."
+            },
+            "id": {
+              "description": "Key of the value.",
+              "type": "string"
+            },
+            "name": {
+              "$ref": "#/$defs/PluginText",
+              "description": "Label."
+            },
+            "type": {
+              "const": "toggle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "name",
+            "default"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A number on the grid `min + k * step`.",
+          "properties": {
+            "default": {
+              "description": "Value without a stored one.",
+              "format": "double",
+              "type": "number"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PluginText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Longer text."
+            },
+            "id": {
+              "description": "Key of the value.",
+              "type": "string"
+            },
+            "max": {
+              "description": "Largest value.",
+              "format": "double",
+              "type": "number"
+            },
+            "min": {
+              "description": "Smallest value.",
+              "format": "double",
+              "type": "number"
+            },
+            "name": {
+              "$ref": "#/$defs/PluginText",
+              "description": "Label."
+            },
+            "step": {
+              "description": "Distance between two values.",
+              "format": "double",
+              "type": "number"
+            },
+            "type": {
+              "const": "slider",
+              "type": "string"
+            },
+            "unit": {
+              "description": "Shown after the number.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "name",
+            "min",
+            "max",
+            "step",
+            "default"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A number inside `min..max`.",
+          "properties": {
+            "default": {
+              "description": "Value without a stored one.",
+              "format": "double",
+              "type": "number"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PluginText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Longer text."
+            },
+            "id": {
+              "description": "Key of the value.",
+              "type": "string"
+            },
+            "max": {
+              "description": "Largest value.",
+              "format": "double",
+              "type": "number"
+            },
+            "min": {
+              "description": "Smallest value.",
+              "format": "double",
+              "type": "number"
+            },
+            "name": {
+              "$ref": "#/$defs/PluginText",
+              "description": "Label."
+            },
+            "step": {
+              "description": "A hint for the input, not enforced.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "number",
+              "type": "string"
+            },
+            "unit": {
+              "description": "Shown after the number.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "name",
+            "min",
+            "max",
+            "default"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "One of a few choices.",
+          "properties": {
+            "default": {
+              "description": "One of the `value`s.",
+              "type": "string"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PluginText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Longer text."
+            },
+            "id": {
+              "description": "Key of the value.",
+              "type": "string"
+            },
+            "name": {
+              "$ref": "#/$defs/PluginText",
+              "description": "Label."
+            },
+            "options": {
+              "description": "2 to 32 choices.",
+              "items": {
+                "$ref": "#/$defs/PluginSelectOption"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "select",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "name",
+            "options",
+            "default"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PluginFrames": {
+      "anyOf": [
+        {
+          "description": "Only `false`: no pictures.",
+          "type": "boolean"
+        },
+        {
+          "description": "Bridge keeps cameras open and serves their pictures.",
+          "properties": {
+            "width": {
+              "description": "Default width, 64 to 640.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "width"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "`inputs.frames` of a manifest: `false`, or the default width of the camera pictures."
+    },
+    "PluginInputs": {
+      "description": "What Bridge gives the plugin beside the studio and the settings.",
+      "properties": {
+        "audio": {
+          "$ref": "#/$defs/PluginAudio",
+          "default": false,
+          "description": "Bridge serves the sound of the microphones."
+        },
+        "frames": {
+          "$ref": "#/$defs/PluginFrames",
+          "default": false,
+          "description": "Bridge serves camera pictures."
+        },
+        "levels": {
+          "default": false,
+          "description": "Bridge sends `levels`.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "PluginSelectOption": {
+      "description": "One choice of a `select` field.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/PluginText",
+          "description": "What Studio shows."
+        },
+        "value": {
+          "description": "What the plugin gets.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "name"
+      ],
+      "type": "object"
+    },
+    "PluginSignalText": {
+      "description": "How Studio names the value of a signal kind.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/PluginText",
+          "description": "Name of the kind."
+        },
+        "off": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shown below 0.5."
+        },
+        "on": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shown when `value >= 0.5`."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "PluginState": {
+      "description": "Where a plugin is.",
+      "oneOf": [
+        {
+          "const": "available",
+          "description": "Valid, not running.",
+          "type": "string"
+        },
+        {
+          "const": "starting",
+          "description": "Started, not `ready` yet.",
+          "type": "string"
+        },
+        {
+          "const": "running",
+          "description": "Running.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "It stopped by a fault. `error` says why.",
+          "type": "string"
+        },
+        {
+          "const": "invalid",
+          "description": "Its folder or manifest is wrong. `error` says why. Only `folder` is certain.",
+          "type": "string"
+        },
+        {
+          "const": "unsupported",
+          "description": "No program for this machine.",
+          "type": "string"
+        }
+      ]
+    },
+    "PluginText": {
+      "anyOf": [
+        {
+          "description": "The same in every language.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Language code to string.",
+          "type": "object"
+        }
+      ],
+      "description": "A text of a manifest: one string, or one per language (`pl`, `en`). Studio shows the\noperator's language, then `en`, then any."
+    },
+    "PluginTool": {
+      "description": "A group of settings in the form.",
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Longer text."
+        },
+        "fields": {
+          "description": "The settings of the group. A tool with none is not drawn.",
+          "items": {
+            "$ref": "#/$defs/PluginField"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Also the `tool` of a score contribution.",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/PluginText",
+          "description": "Title of the group."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "fields"
+      ],
+      "type": "object"
+    },
     "PreviewStats": {
       "description": "Source previews in `runtime.stats`. Added in 1.5.",
       "properties": {
@@ -1747,11 +2403,11 @@
       "description": "Share of one rule in a score.",
       "properties": {
         "rule": {
-          "description": "`speaker`, `shot`, `priority`, `occlusion`, `face`.",
+          "description": "The `tool` of the plugin (1.27). Before that a rule of Bridge.",
           "type": "string"
         },
         "value": {
-          "description": "Weighted share of the score. The contributions of a scene add up to its score. Negative\nfor `occlusion` and `face`, which are listed only when they lower the score.",
+          "description": "Weighted share of the score, as the plugin reports it. May be negative.",
           "format": "double",
           "type": "number"
         }
@@ -2043,6 +2699,24 @@
       ],
       "type": "object"
     },
+    "SelectedPlugin": {
+      "description": "The plugin the loaded document names.",
+      "properties": {
+        "id": {
+          "description": "Id the document names.",
+          "type": "string"
+        },
+        "installed": {
+          "description": "Whether it is in the folder.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "installed"
+      ],
+      "type": "object"
+    },
     "SessionState": {
       "description": "Lifecycle of the loaded project inside Bridge.",
       "oneOf": [
@@ -2149,11 +2823,11 @@
           "type": "number"
         },
         "kind": {
-          "description": "`speaking`, `audio_level`, `occluded`, `face_visible`.",
+          "description": "The plugin's own string.",
           "type": "string"
         },
         "source": {
-          "description": "Id of the analysis that made it, for example `speaker`.",
+          "description": "Id of the plugin that made it (before 1.27 an analysis of Bridge).",
           "type": "string"
         },
         "subject": {
@@ -2469,9 +3143,9 @@
       "type": "object"
     }
   },
-  "$id": "bridge-contract://server-frame/1.26",
+  "$id": "bridge-contract://server-frame/1.27",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Frames Bridge sends to Studio. Contract 1.26.",
+  "description": "Frames Bridge sends to Studio. Contract 1.27.",
   "oneOf": [
     {
       "description": "The command was accepted. The effect arrives later as an event.",
@@ -2784,6 +3458,23 @@
         },
         "type": {
           "const": "director.modules.state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The director plugins of the machine. Sent with `director_plugins` only. Added in 1.27.",
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/DirectorPluginsStatePayload"
+        },
+        "type": {
+          "const": "director.plugins.state",
           "type": "string"
         }
       },

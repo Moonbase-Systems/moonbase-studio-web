@@ -295,6 +295,14 @@ export const devicesList = {
   }
 } as const satisfies ClientFrame;
 
+export const directorCancelNext = {
+  "type": "director.cancelNext",
+  "id": "c-24",
+  "payload": {
+    "id": "n-17"
+  }
+} as const satisfies ClientFrame;
+
 export const directorModulesChoose = {
   "type": "director.modules.choose",
   "id": "c-1",
@@ -308,7 +316,7 @@ export const directorModulesInstall = {
   "type": "director.modules.install",
   "id": "c-1",
   "payload": {
-    "id": "face"
+    "id": "browser"
   }
 } as const satisfies ClientFrame;
 
@@ -317,7 +325,7 @@ export const directorModulesStateFailed = {
   "payload": {
     "modules": [
       {
-        "id": "face",
+        "id": "browser",
         "version": "1.0.0",
         "state": "failed",
         "sizeBytes": 84000000,
@@ -375,7 +383,7 @@ export const directorModulesState = {
   "payload": {
     "modules": [
       {
-        "id": "face",
+        "id": "browser",
         "version": "1.0.0",
         "state": "downloading",
         "progress": 0.42,
@@ -399,6 +407,154 @@ export const directorPause = {
   "payload": {}
 } as const satisfies ClientFrame;
 
+export const directorPluginsOpenFolder = {
+  "type": "director.plugins.openFolder",
+  "id": "c-23",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const directorPluginsRescan = {
+  "type": "director.plugins.rescan",
+  "id": "c-21",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const directorPluginsRestart = {
+  "type": "director.plugins.restart",
+  "id": "c-22",
+  "payload": {}
+} as const satisfies ClientFrame;
+
+export const directorPluginsState = {
+  "type": "director.plugins.state",
+  "payload": {
+    "dir": "C:\\Users\\Ola\\AppData\\Local\\MoonBase\\Bridge\\directors",
+    "canOpenFolder": true,
+    "selected": {
+      "id": "moonbase.podcast",
+      "installed": true
+    },
+    "plugins": [
+      {
+        "id": null,
+        "folder": "broken",
+        "state": "invalid",
+        "error": {
+          "code": "manifest_invalid",
+          "message": "tools[0].fields[1].min: expected a number"
+        }
+      },
+      {
+        "id": "moonbase.podcast",
+        "folder": "moonbase-podcast",
+        "state": "running",
+        "name": {
+          "en": "Podcast director",
+          "pl": "Realizator podcastowy"
+        },
+        "description": {
+          "en": "Shows who speaks.",
+          "pl": "Pokazuje osobę, która mówi."
+        },
+        "version": "1.0.0",
+        "author": "MoonBase",
+        "homepage": "https://github.com/moonbase/moonbase-director-podcast",
+        "inputs": {
+          "levels": true,
+          "frames": {
+            "width": 320
+          },
+          "audio": {
+            "sampleRate": 16000
+          }
+        },
+        "fields": [
+          {
+            "type": "slider",
+            "id": "minShotMs",
+            "name": {
+              "en": "Shortest shot",
+              "pl": "Najkrótsze ujęcie"
+            },
+            "min": 500,
+            "max": 20000,
+            "step": 100,
+            "unit": "ms",
+            "default": 3000
+          },
+          {
+            "type": "number",
+            "id": "holdMs",
+            "name": "Hold",
+            "min": 0,
+            "max": 10000,
+            "default": 1000
+          },
+          {
+            "type": "select",
+            "id": "style",
+            "name": "Style",
+            "options": [
+              {
+                "value": "calm",
+                "name": "Calm"
+              },
+              {
+                "value": "lively",
+                "name": "Lively"
+              }
+            ],
+            "default": "calm"
+          }
+        ],
+        "tools": [
+          {
+            "id": "face",
+            "name": {
+              "en": "Face in the picture",
+              "pl": "Twarz w kadrze"
+            },
+            "description": "Leaves a close-up without a face.",
+            "fields": [
+              {
+                "type": "toggle",
+                "id": "enabled",
+                "name": "On",
+                "default": true
+              }
+            ]
+          }
+        ],
+        "reasons": {
+          "face_missing": {
+            "en": "no face",
+            "pl": "brak twarzy"
+          }
+        },
+        "signals": {
+          "face_visible": {
+            "name": "Face",
+            "on": "Face visible",
+            "off": "No face"
+          }
+        }
+      },
+      {
+        "id": "other.director",
+        "folder": "other",
+        "state": "unsupported",
+        "name": "Other",
+        "version": "2",
+        "inputs": {
+          "levels": false,
+          "frames": false,
+          "audio": false
+        }
+      }
+    ]
+  }
+} as const satisfies ServerFrame;
+
 export const directorSetMode = {
   "type": "director.setMode",
   "id": "c-12",
@@ -415,7 +571,9 @@ export const directorStateFailed = {
     "paused": false,
     "decision": null,
     "signals": [],
-    "scores": []
+    "scores": [],
+    "plugin": null,
+    "next": null
   }
 } as const satisfies ServerFrame;
 
@@ -444,7 +602,9 @@ export const directorStatePaused = {
           }
         ]
       }
-    ]
+    ],
+    "plugin": "moonbase.podcast",
+    "next": null
   }
 } as const satisfies ServerFrame;
 
@@ -562,7 +722,18 @@ export const directorState = {
           }
         ]
       }
-    ]
+    ],
+    "plugin": "moonbase.podcast",
+    "next": {
+      "id": "n-17",
+      "sceneId": "scene-wide",
+      "at": "2026-12-19T18:00:08.0Z",
+      "reason": {
+        "code": "speaker",
+        "personId": "person-marek",
+        "cameraId": "camera-2"
+      }
+    }
   }
 } as const satisfies ServerFrame;
 
@@ -623,7 +794,7 @@ export const errorStreamNotConfigured = {
 export const health = {
   "contract": {
     "major": 1,
-    "minor": 26
+    "minor": 27
   },
   "bridgeVersion": "0.1.0",
   "os": "linux",
@@ -636,7 +807,7 @@ export const hello = {
   "payload": {
     "contract": {
       "major": 1,
-      "minor": 26
+      "minor": 27
     },
     "client": {
       "name": "studio",

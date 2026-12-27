@@ -10,7 +10,10 @@ const showCones = defineModel<boolean>('showCones', { required: true });
 </script>
 
 <template>
-  <div class="gap-xxx-sm flex flex-wrap">
+  <div
+    class="gap-xxx-sm flex flex-wrap"
+    data-plan-overlay
+  >
     <div
       role="group"
       :aria-label="t('studio.plan.view.group')"
