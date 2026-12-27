@@ -50,7 +50,17 @@ export type DirectorChoice = {
   chosen: boolean;
   /** `false` for a plugin without a program for this computer, unless it is the chosen one. */
   selectable: boolean;
+  /** What the plugin reads beside the levels, in the order the card names it. */
+  uses: PluginUse[];
 };
+
+/** `microphones`: their sound (`inputs.audio`). `cameras`: their pictures (`inputs.frames`). */
+export type PluginUse = 'microphones' | 'cameras';
+
+const usesOf = ({ inputs }: DirectorPlugin): PluginUse[] => [
+  ...(inputs?.audio ? (['microphones'] as const) : []),
+  ...(inputs?.frames ? (['cameras'] as const) : []),
+];
 
 export type InvalidFolder = { folder: string; problem: PluginProblem };
 
@@ -116,6 +126,7 @@ export const directorTabView = (input: {
             problem: problemOf(plugin),
             chosen: plugin.id === chosenId,
             selectable: plugin.state !== 'unsupported' || plugin.id === chosenId,
+            uses: usesOf(plugin),
           },
         ],
   );

@@ -1573,6 +1573,30 @@
       ],
       "type": "object"
     },
+    "PluginAudio": {
+      "anyOf": [
+        {
+          "description": "Only `false`: no sound.",
+          "type": "boolean"
+        },
+        {
+          "description": "Bridge serves the sound of the microphones.",
+          "properties": {
+            "sampleRate": {
+              "description": "16000 or 48000.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sampleRate"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "`inputs.audio` of a manifest: `false`, or the sample rate of the microphone sound."
+    },
     "PluginError": {
       "description": "Why a plugin is `failed` or `invalid`.",
       "properties": {
@@ -1841,6 +1865,11 @@
     "PluginInputs": {
       "description": "What Bridge gives the plugin beside the studio and the settings.",
       "properties": {
+        "audio": {
+          "$ref": "#/$defs/PluginAudio",
+          "default": false,
+          "description": "Bridge serves the sound of the microphones."
+        },
         "frames": {
           "$ref": "#/$defs/PluginFrames",
           "default": false,

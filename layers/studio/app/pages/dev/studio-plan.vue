@@ -4,7 +4,7 @@ import StudioPlanView from '../../components/studio-plan/StudioPlanView.vue';
 import { DIRECTOR_PREVIEW_KEY, type DirectorPreview } from '../../composables/useDirector';
 import type { DirectorStatePayload, Signal } from '../../models/bridge/contract.generated';
 import { useStudioSessionStore } from '../../store/studio-session.store';
-import { directorPluginsState, everyFieldPlugin, podcastPlugin } from '../../test-utils/director-demo';
+import { directorPluginsState, everyFieldPlugin, listeningPlugin, podcastPlugin } from '../../test-utils/director-demo';
 
 definePageMeta({
   title: 'nav.studio',
@@ -60,7 +60,10 @@ function buildPluginsDemo() {
     return directorPluginsState({ selected: { id: 'example.other', installed: false } });
   }
   const failed = { ...podcastPlugin, state: 'failed' as const, error: { code: 'exited', message: 'exit code 101' } };
-  return variant === 'failed' ? directorPluginsState({ plugins: [failed] }) : directorPluginsState();
+  if (variant === 'failed') {
+    return directorPluginsState({ plugins: [failed] });
+  }
+  return directorPluginsState({ plugins: [...directorPluginsState().plugins, listeningPlugin] });
 }
 
 function buildDirectorDemo(): DirectorStatePayload {

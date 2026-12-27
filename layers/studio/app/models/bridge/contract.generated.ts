@@ -826,6 +826,18 @@ export type PluginField =
     };
 
 /**
+ * `inputs.audio` of a manifest: `false`, or the sample rate of the microphone sound.
+ */
+export type PluginAudio =
+  | boolean
+  | {
+      /**
+       * 16000 or 48000.
+       */
+      sampleRate: number;
+    };
+
+/**
  * `inputs.frames` of a manifest: `false`, or the default width of the camera pictures.
  */
 export type PluginFrames =
@@ -2059,6 +2071,7 @@ export interface PluginSelectOption {
  * What Bridge gives the plugin beside the studio and the settings.
  */
 export interface PluginInputs {
+  audio?: PluginAudio;
   frames?: PluginFrames;
   /**
    * Bridge sends `levels`.

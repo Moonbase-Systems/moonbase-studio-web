@@ -555,6 +555,22 @@ export const everyFieldPlugin: DirectorPlugin = {
   ],
 };
 
+/** A made-up director that switches by words: it reads the sound of the microphones. */
+export const listeningPlugin: DirectorPlugin = {
+  id: 'example.words',
+  folder: 'example-words',
+  state: 'available',
+  error: null,
+  name: { pl: 'Realizator na słowa', en: 'Director by words' },
+  description: {
+    pl: 'Zmyślony realizator do zrzutów: zmienia sceny po tym, co mówicie.',
+    en: 'A made-up director for screenshots: changes scenes by what you say.',
+  },
+  version: '1.0.0',
+  author: 'MoonBase',
+  inputs: { audio: { sampleRate: 16000 } },
+};
+
 export const directorPluginsState = (
   patch: Partial<DirectorPluginsStatePayload> = {},
 ): DirectorPluginsStatePayload => ({

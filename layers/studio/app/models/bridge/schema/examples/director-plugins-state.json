@@ -20,7 +20,7 @@
         "version": "1.0.0",
         "author": "MoonBase",
         "homepage": "https://github.com/moonbase/moonbase-director-podcast",
-        "inputs": { "levels": true, "frames": { "width": 320 } },
+        "inputs": { "levels": true, "frames": { "width": 320 }, "audio": { "sampleRate": 16000 } },
         "fields": [
           { "type": "slider", "id": "minShotMs", "name": { "en": "Shortest shot", "pl": "Najkrótsze ujęcie" }, "min": 500.0, "max": 20000.0, "step": 100.0, "unit": "ms", "default": 3000.0 },
           { "type": "number", "id": "holdMs", "name": "Hold", "min": 0.0, "max": 10000.0, "default": 1000.0 },
@@ -37,7 +37,7 @@
         "reasons": { "face_missing": { "en": "no face", "pl": "brak twarzy" } },
         "signals": { "face_visible": { "name": "Face", "on": "Face visible", "off": "No face" } }
       },
-      { "id": "other.director", "folder": "other", "state": "unsupported", "name": "Other", "version": "2", "inputs": { "levels": false, "frames": false } }
+      { "id": "other.director", "folder": "other", "state": "unsupported", "name": "Other", "version": "2", "inputs": { "levels": false, "frames": false, "audio": false } }
     ]
   }
 }

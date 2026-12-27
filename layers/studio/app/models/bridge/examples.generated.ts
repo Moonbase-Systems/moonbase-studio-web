@@ -463,6 +463,9 @@ export const directorPluginsState = {
           "levels": true,
           "frames": {
             "width": 320
+          },
+          "audio": {
+            "sampleRate": 16000
           }
         },
         "fields": [
@@ -544,7 +547,8 @@ export const directorPluginsState = {
         "version": "2",
         "inputs": {
           "levels": false,
-          "frames": false
+          "frames": false,
+          "audio": false
         }
       }
     ]

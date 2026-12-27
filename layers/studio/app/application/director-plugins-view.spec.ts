@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import en from '../../../../i18n/locales/en/studio.json';
 import pl from '../../../../i18n/locales/pl/studio.json';
-import { directorPluginsState, podcastPlugin } from '../test-utils/director-demo';
+import { directorPluginsState, listeningPlugin, podcastPlugin } from '../test-utils/director-demo';
 import { directorFormView, directorTabView, findPlugin } from './director-plugins-view';
 
 const tab = (patch: Partial<Parameters<typeof directorTabView>[0]> = {}) =>
@@ -73,6 +73,20 @@ describe('directorTabView', () => {
       { folder: 'my-director', problem: { key: 'manifestInvalid', message: expect.stringContaining('expected') } },
     ]);
     expect(view).toMatchObject({ missingId: null, empty: false, canRestart: false, canOpenFolder: true });
+  });
+
+  it('names the microphones and the cameras a plugin reads, and nothing for levels alone', () => {
+    const uses = (inputs: (typeof podcastPlugin)['inputs']) =>
+      tab({ plugins: directorPluginsState({ plugins: [{ ...podcastPlugin, inputs }] }) }).choices[0]!.uses;
+    expect(uses({ levels: true })).toEqual([]);
+    expect(uses({ levels: true, frames: false, audio: false })).toEqual([]);
+    expect(uses({ frames: { width: 320 } })).toEqual(['cameras']);
+    expect(uses(listeningPlugin.inputs)).toEqual(['microphones']);
+    expect(uses({ frames: { width: 320 }, audio: { sampleRate: 48000 } })).toEqual(['microphones', 'cameras']);
+    // Both languages have a line for each.
+    for (const texts of [pl, en]) {
+      expect(Object.keys(texts.studio.plan.panel.director.list.uses).sort()).toEqual(['cameras', 'microphones']);
+    }
   });
 
   it('says that the plugin of the project is not installed', () => {

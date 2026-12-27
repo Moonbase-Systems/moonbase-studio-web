@@ -998,7 +998,11 @@
             "clear": "Nie używaj realizatora",
             "label": "Realizator projektu",
             "none": "Brak",
-            "noneHint": "Sceny zmieniasz sam."
+            "noneHint": "Sceny zmieniasz sam.",
+            "uses": {
+              "cameras": "Ogląda kamery",
+              "microphones": "Słucha mikrofonów"
+            }
           },
           "missing": {
             "fix": "Rozpakuj go do folderu realizatorów i kliknij „Odśwież”, albo wybierz innego.",

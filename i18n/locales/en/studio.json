@@ -998,7 +998,11 @@
             "clear": "Use no director",
             "label": "Director of the project",
             "none": "None",
-            "noneHint": "You change scenes yourself."
+            "noneHint": "You change scenes yourself.",
+            "uses": {
+              "cameras": "Watches the cameras",
+              "microphones": "Listens to the microphones"
+            }
           },
           "missing": {
             "fix": "Unpack it into the directors folder and click “Rescan”, or choose another one.",

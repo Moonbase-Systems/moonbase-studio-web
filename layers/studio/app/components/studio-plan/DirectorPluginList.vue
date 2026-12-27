@@ -65,6 +65,13 @@ const rowClass = (chosen: boolean, selectable: boolean) =>
         >
           {{ choice.description }}
         </span>
+        <span
+          v-if="choice.uses.length > 0"
+          :class="planCaptionClass"
+          data-director-uses
+        >
+          {{ choice.uses.map((use) => t(`studio.plan.panel.director.list.uses.${use}`)).join(' · ') }}
+        </span>
         <BaseStatusBadge
           :state="badgeStates[choice.state]"
           :label="t(`studio.plan.panel.director.state.${choice.state}`)"
