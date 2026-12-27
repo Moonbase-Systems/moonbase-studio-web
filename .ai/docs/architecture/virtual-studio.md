@@ -85,7 +85,7 @@ What a director can judge depends on the plugin; the standard gives it the sound
 
 **Program** is `/program.mjpeg` from Bridge. **Next** is the scene preview (feature `scene_preview`, contract 1.20), for the scene the desk calls Next. `useScenePreview.ts` tells Bridge which one:
 
-- The wish must hold for 300 ms and there is at most one command a second (`scene-preview-schedule.ts`). Scores change several times a second, and every change would make Bridge open another scene.
+- A scene the director announced (`director.state.next`, with its change still coming) is sent at once: the plugin filtered quick changes of mind already, and the notice can be as short as 500 ms. Any other wish must hold for 300 ms. There is at most one command a second (`scene-preview-schedule.ts`), except that an announced scene does not wait after "no preview": Bridge still opens at most one scene a second.
 - `null` is sent when the monitor is hidden and when it unmounts. After a reconnect the wish is sent again.
 - The address has no scene in it. A new address would close and open the stream on every change.
 - Bridge sends no picture for the Program scene and does not clear the old one, so Studio hides it itself (`nextPreviewSource`).

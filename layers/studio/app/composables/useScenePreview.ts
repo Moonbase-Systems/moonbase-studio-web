@@ -15,6 +15,9 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
   const usable = computed(() => bridge.isOnline && bridge.canPreviewScene);
   const wanted = computed(() => (bridge.isSessionUsable && playing.value ? (next.value?.sceneId ?? null) : null));
 
+  // An announcement with its change still coming. Without one (manual, paused, nothing next) the settle wait stays.
+  const announced = () => wanted.value !== null && ['in', 'announced'].includes(next.value?.wait.kind ?? '');
+
   let sent: string | null | undefined;
   const told = shallowRef<string | null>(null);
   let sentAt: number | null = null;
@@ -41,7 +44,14 @@ export const useScenePreview = (next: Readonly<Ref<MonitorNext | null>>, playing
     if (!usable.value) {
       return;
     }
-    const step = scenePreviewStep({ wanted: wanted.value, sent, sentAt, changedAt, now: Date.now() });
+    const step = scenePreviewStep({
+      wanted: wanted.value,
+      announced: announced(),
+      sent,
+      sentAt,
+      changedAt,
+      now: Date.now(),
+    });
     if (step.kind === 'send') {
       send(wanted.value);
     } else if (step.kind === 'wait') {
