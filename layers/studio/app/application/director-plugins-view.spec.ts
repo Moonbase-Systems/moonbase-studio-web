@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import en from '../../../../i18n/locales/en/studio.json';
+import pl from '../../../../i18n/locales/pl/studio.json';
 import { directorPluginsState, podcastPlugin } from '../test-utils/director-demo';
 import { directorFormView, directorTabView, findPlugin } from './director-plugins-view';
 
@@ -18,6 +20,39 @@ describe('findPlugin', () => {
     expect(findPlugin(directorPluginsState(), 'gone')).toBeNull();
     expect(findPlugin(directorPluginsState(), null)).toBeNull();
     expect(findPlugin(null, 'moonbase.podcast')).toBeNull();
+  });
+});
+
+describe('the sentence of a plugin failure', () => {
+  // Every `PluginError.code` of the contract.
+  const codes = [
+    'manifest_invalid',
+    'api_unsupported',
+    'duplicate_id',
+    'spawn_failed',
+    'handshake_timeout',
+    'exited',
+    'silent',
+    'protocol',
+  ];
+  const problemKey = (code: string) =>
+    directorTabView({
+      availability: 'ready',
+      plugins: directorPluginsState({
+        plugins: [{ id: null, folder: 'broken', state: 'invalid', error: { code, message: 'log text' } }],
+      }),
+      chosenId: null,
+      locale: 'pl',
+    }).invalid[0]!.problem.key;
+
+  it('is chosen by the code, in both languages', () => {
+    const keys = codes.map(problemKey);
+    expect(new Set(keys).size).toBe(codes.length);
+    expect(keys).not.toContain('unknown');
+    expect(problemKey('something_new')).toBe('unknown');
+    for (const texts of [pl, en]) {
+      expect(Object.keys(texts.studio.plan.panel.director.errors).sort()).toEqual([...keys, 'unknown'].sort());
+    }
   });
 });
 

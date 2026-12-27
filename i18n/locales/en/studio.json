@@ -972,17 +972,18 @@
             "old-bridge": "Bridge {version} is too old for director plugins. Update Bridge.",
             "waiting": "Bridge is looking for directors…"
           },
+          "details": "Details",
           "empty": "There is no director yet. Download one, unpack it into the folder below and click “Rescan”.",
           "errors": {
-            "apiUnsupported": "The plugin is made for another version of Bridge.",
-            "duplicateId": "Another folder has a plugin with the same id.",
-            "exited": "The program ended by itself.",
-            "handshakeTimeout": "The program did not answer after it started.",
-            "manifestInvalid": "manifest.json is wrong.",
-            "protocol": "The program sends wrong data.",
-            "silent": "The program stopped answering.",
-            "spawnFailed": "The program could not be started.",
-            "unknown": "Unknown error."
+            "apiUnsupported": "The plugin does not match this version of Bridge. Update Bridge and the plugin.",
+            "duplicateId": "This plugin is already in another folder. Keep one folder, delete the other and click “Rescan”.",
+            "exited": "The plugin closed by itself. Click “Restart”. If it keeps happening, update it or choose another one.",
+            "handshakeTimeout": "The plugin did not answer after it started. Click “Restart”; if that does not help, download it again.",
+            "manifestInvalid": "The description of the plugin (manifest.json) cannot be read. Download the plugin again, unpack all of it and click “Rescan”.",
+            "protocol": "Bridge does not understand what the plugin sends. Update the plugin and Bridge.",
+            "silent": "The plugin stopped answering. Click “Restart”.",
+            "spawnFailed": "The plugin could not be started. Unpack it again and check that your antivirus does not block it.",
+            "unknown": "The plugin does not work. Click “Rescan” or choose another one."
           },
           "folder": "Directors folder",
           "form": {

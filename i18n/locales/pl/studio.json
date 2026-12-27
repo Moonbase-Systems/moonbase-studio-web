@@ -972,17 +972,18 @@
             "old-bridge": "Bridge {version} jest za stary na wtyczki realizatora. Zaktualizuj Bridge.",
             "waiting": "Bridge szuka realizatorów…"
           },
+          "details": "Szczegóły",
           "empty": "Nie ma jeszcze żadnego realizatora. Pobierz realizatora, rozpakuj go do folderu poniżej i kliknij „Odśwież”.",
           "errors": {
-            "apiUnsupported": "Wtyczka jest dla innej wersji Bridge.",
-            "duplicateId": "Inny folder ma wtyczkę o tym samym identyfikatorze.",
-            "exited": "Program sam się zakończył.",
-            "handshakeTimeout": "Program nie odpowiedział po uruchomieniu.",
-            "manifestInvalid": "Błąd w manifest.json.",
-            "protocol": "Program wysyła błędne dane.",
-            "silent": "Program przestał odpowiadać.",
-            "spawnFailed": "Nie udało się uruchomić programu.",
-            "unknown": "Nieznany błąd."
+            "apiUnsupported": "Wtyczka nie pasuje do tej wersji Bridge. Zaktualizuj Bridge i wtyczkę.",
+            "duplicateId": "Ta wtyczka jest już w innym folderze. Zostaw jeden folder, drugi usuń i kliknij „Odśwież”.",
+            "exited": "Wtyczka sama się wyłączyła. Kliknij „Uruchom ponownie”. Jeśli to się powtarza, zaktualizuj ją albo wybierz inną.",
+            "handshakeTimeout": "Wtyczka nie odpowiedziała po uruchomieniu. Kliknij „Uruchom ponownie”, a jeśli to nie pomoże, pobierz ją jeszcze raz.",
+            "manifestInvalid": "Nie można odczytać opisu wtyczki (manifest.json). Pobierz wtyczkę jeszcze raz, rozpakuj ją w całości i kliknij „Odśwież”.",
+            "protocol": "Bridge nie rozumie tego, co wysyła wtyczka. Zaktualizuj wtyczkę i Bridge.",
+            "silent": "Wtyczka przestała odpowiadać. Kliknij „Uruchom ponownie”.",
+            "spawnFailed": "Nie udało się uruchomić wtyczki. Rozpakuj ją jeszcze raz i sprawdź, czy antywirus jej nie blokuje.",
+            "unknown": "Wtyczka nie działa. Kliknij „Odśwież” albo wybierz inną."
           },
           "folder": "Folder realizatorów",
           "form": {

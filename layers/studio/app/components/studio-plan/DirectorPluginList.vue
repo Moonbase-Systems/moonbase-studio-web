@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { cn } from '~/utils/index';
 
-import type { DirectorChoice, PluginProblem } from '../../application/director-plugins-view';
+import type { DirectorChoice } from '../../application/director-plugins-view';
 import { inspectorFocusRingClass } from '../properties-inspector/inspector-control-classes';
+import DirectorPluginProblem from './DirectorPluginProblem.vue';
 import { planCaptionClass, planLabelClass } from './studio-plan-classes';
 
 const props = defineProps<{ choices: DirectorChoice[]; chosenId: string | null }>();
@@ -17,8 +18,6 @@ const badgeStates = {
   failed: 'error',
   unsupported: 'offline',
 } as const;
-
-const problemText = (problem: PluginProblem) => t(`studio.plan.panel.director.errors.${problem.key}`);
 
 const choose = (id: string | null, selectable = true) => {
   if (selectable && id !== props.chosenId) {
@@ -70,14 +69,13 @@ const rowClass = (chosen: boolean, selectable: boolean) =>
           :state="badgeStates[choice.state]"
           :label="t(`studio.plan.panel.director.state.${choice.state}`)"
         />
-        <span
-          v-if="choice.problem"
-          class="text-body-x-sm text-error break-words"
-        >
-          {{ problemText(choice.problem) }}
-          <span class="block font-mono">{{ choice.problem.message }}</span>
-        </span>
       </button>
+      <!-- Under the button, not in it: "Details" is a control of its own. -->
+      <DirectorPluginProblem
+        v-if="choice.problem"
+        :problem="choice.problem"
+        class="px-x-sm pt-tiny"
+      />
     </li>
     <li>
       <button

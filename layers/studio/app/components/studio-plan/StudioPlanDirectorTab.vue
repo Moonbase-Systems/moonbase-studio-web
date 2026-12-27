@@ -8,6 +8,7 @@ import { directorSettingsOf, type DirectorValue } from '../../models/studio.doma
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import DirectorPluginList from './DirectorPluginList.vue';
+import DirectorPluginProblem from './DirectorPluginProblem.vue';
 import DirectorPluginSettings from './DirectorPluginSettings.vue';
 import { planButtonClass, planCaptionClass } from './studio-plan-classes';
 
@@ -126,9 +127,8 @@ const command = async (run: () => Promise<{ ok: boolean }>) => {
             :key="entry.folder"
             class="text-body-x-sm break-words"
           >
-            <span class="text-on-surface">{{ entry.folder }}: </span>
-            <span class="text-error">{{ t(`studio.plan.panel.director.errors.${entry.problem.key}`) }}</span>
-            <span class="text-on-surface-dim block font-mono">{{ entry.problem.message }}</span>
+            <span class="text-on-surface">{{ entry.folder }}</span>
+            <DirectorPluginProblem :problem="entry.problem" />
           </li>
         </ul>
       </section>
