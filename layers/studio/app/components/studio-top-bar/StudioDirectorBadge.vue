@@ -43,8 +43,17 @@ const title = computed(() => t('studio.director.badge.title', { mode: badge.valu
       :label="badge.label"
       :title="title"
       :aria-description="title"
-      class="hidden xl:inline-flex"
+      :class="paused ? 'hidden min-[1800px]:inline-flex' : 'hidden xl:inline-flex'"
       live
+    />
+    <!-- Paused, the button beside it needs the room: one short word below the widest screens. -->
+    <BaseStatusBadge
+      v-if="paused"
+      :state="badge.state"
+      :label="t('studio.director.badge.pausedShort')"
+      :title="title"
+      :aria-description="title"
+      class="hidden xl:inline-flex min-[1800px]:hidden"
     />
     <BaseTextButton
       v-if="paused"

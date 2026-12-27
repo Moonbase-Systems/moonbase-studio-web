@@ -385,6 +385,7 @@
         "manual": "Manual",
         "missing": "Director missing",
         "paused": "Auto paused",
+        "pausedShort": "Paused",
         "pausedTitle": "Auto paused. Back to auto.",
         "title": "Director: {mode}"
       },
@@ -448,11 +449,11 @@
         "unavailable": "Unavailable"
       },
       "program": {
-        "minutes": "{m} min {s}\u00a0s",
+        "minutes": "{m} min {s} s",
         "none": "No scene on Program",
         "onAir": "On air",
         "onProgram": "On Program",
-        "seconds": "{s}\u00a0s",
+        "seconds": "{s} s",
         "unknownScene": "Scene from another project"
       },
       "reason": {
@@ -489,12 +490,14 @@
     },
     "document": {
       "cancel": "Cancel",
+      "closeNotice": "Close the message",
       "createFailed": "Could not create a project.",
       "discardConfirm": "Discard",
       "discardMessage": "The current project has unsaved changes.",
       "discardTitle": "Discard unsaved changes?",
       "emptyCatalog": "No saved projects.",
       "exportFile": "Export to file",
+      "importBlocked": "Not imported: the current project has unsaved changes. Save it and try again.",
       "importFile": "Import from file",
       "invalidFile": "This project file is invalid or uses an unsupported format.",
       "invalidProjectName": "Name must be between 1 and 128 characters.",
@@ -916,11 +919,11 @@
         "caption": {
           "announced": "announced",
           "manual": "manual takeover",
-          "minutes": "{m} min {s}\u00a0s",
+          "minutes": "{m} min {s} s",
           "noNext": "No next scene",
           "noScene": "Program has no scene",
           "outsideDirector": "Outside the director",
-          "seconds": "{s}\u00a0s",
+          "seconds": "{s} s",
           "switchIn": "on air in {seconds} s",
           "unknownScene": "Scene not in this project",
           "waitsForResume": "waits for Resume"

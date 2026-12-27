@@ -34,7 +34,8 @@ const title = computed(() => t('commander.status.title', { state: badge.value.wo
 <template>
   <button
     type="button"
-    class="focus-visible:ring-accent hidden outline-none focus-visible:ring-2 xl:inline-flex"
+    class="focus-visible:ring-accent hidden outline-none focus-visible:ring-2"
+    :class="badge.state === 'warning' ? 'xl:inline-flex' : 'min-[1800px]:inline-flex'"
     :title="title"
     :aria-label="title"
     :disabled="!studio.project"
