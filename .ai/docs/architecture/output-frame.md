@@ -1,6 +1,6 @@
 # Output Frame
 
-Jedna ramka projektu opisuje szerokość, wysokość i liczbę klatek. Edytor ją pokazuje. Lokalne nagranie bierze ten sam kadr. Transmisja RTMP nie jest zaimplementowana.
+Jedna ramka projektu opisuje szerokość, wysokość i liczbę klatek. Edytor ją pokazuje. Lokalne nagranie bierze ten sam kadr. Bridge rysuje w tych wymiarach Program, więc transmisja i nagranie Bridge też go używają. Ten dokument opisuje stronę przeglądarki.
 
 ## Stan wdrożenia
 
@@ -9,7 +9,7 @@ Wdrożone:
 - `OutputProfile` w `project.settings.outputProfile` jest jedynym źródłem szerokości, wysokości i klatek.
 - `OutputPreset` to cztery szablony w kodzie. Projekt zapisuje wartości profilu, nie definicję presetu.
 - `outputFrame(project)` czyta aktywny profil.
-- Plik projektu jest w `formatVersion: 4`. Migracja v3 nadaje `id` profilu jeden raz i zapisuje je w pliku.
+- Plik projektu jest w `formatVersion: 5`. Profil doszedł w formacie 4: migracja z v3 nadaje `id` profilu jeden raz i zapisuje je w pliku.
 - Ustawienia są w `StudioOptionsDialog`, sekcja Obraz, blok Format wyjścia.
 - Podgląd zostaje bitmapą viewportu. Kanwa wyjścia ma wymiary profilu i nie leży w layoucie edytora. Szczegóły: [output-capture.md](./output-capture.md).
 - Graf rysuje shape, text, image, screen, camera, video, animation, overlay, słupki audio, cut i fade. Browser jest jawną planszą. Blur i prosta maska alfa są nakładane. Reszta efektów jest w inspektorze oznaczona jako nieaktywna.
@@ -17,7 +17,7 @@ Wdrożone:
 
 Adaptacja scen przy ręcznej zmianie profilu: jeszcze nie (`preserve`, `scale-and-center`, `full-bleed`). Ręczna zmiana profilu nie przesuwa istniejących elementów. Skaluje je tylko `applyAutoSetup` (automatyczna konfiguracja): współczynnik to stosunek krótszych boków, elementy i grupy skalują się wokół kotwicy, członkowie grupy zostają, a promień blura rośnie razem z kadrem. Przycięcie, promień rogów i ustawienia tekstu zostają. Kod: `application/commands/scale-layout.ts`.
 
-Jeszcze nie: slide, zoom i dissolve nie mają odtwarzacza. Strona browser nie jest czytana.
+Jeszcze nie: slide, zoom i dissolve nie mają odtwarzacza, ani tu, ani w Bridge. Lokalne nagranie nie widzi strony z warstwy browser. Na Programie rysuje ją Bridge ([browser-layer.md](./browser-layer.md#on-program)).
 
 ## Pomiar RenderTexture
 
@@ -39,7 +39,7 @@ W tym środowisku pomiar nie został wykonany: brak działającego WebGL w teśc
 - **Output Canvas** — kanwa nagrania o wymiarach profilu, poza layoutem edytora. Wypełnia ją kopia `RenderTexture`.
 - **Output Capture** — `captureStream` tej kanwy plus klon `getProgramStream()`. Opis: [output-capture.md](./output-capture.md).
 
-`settings.output.profile` zostaje slotem transmisji. `colorSpace` zostaje w `settings.video`.
+`settings.output` trzyma cel transmisji, bitrate i koder (`models/stream-output.domain.ts`). Rozmiaru tam nie ma: strumień bierze go z `outputProfile`. `colorSpace` zostaje w `settings.video`.
 
 ## Model
 
@@ -86,4 +86,3 @@ Dźwięk nagrania to istniejące `getProgramStream()`, bez drugiego `AudioContex
 
 1. Adaptacja scen: `preserve`, `scale-and-center`, osobny świadomy `full-bleed`.
 2. Odtwarzacz slide i zoom, bez dodawania GSAP, jeśli ma zostać w produkcie.
-3. RTMP i streaming, poza tym dokumentem.

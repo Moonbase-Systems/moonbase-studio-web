@@ -3,6 +3,7 @@
   "type": "module",
   "private": true,
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "bridge:types": "node --experimental-strip-types scripts/bridge-contract.ts",
@@ -11,6 +12,7 @@
     "build": "nuxt build",
     "dev": "nuxt dev --port 3000",
     "dev:network": "nuxt dev --port 3000 --host 0.0.0.0 --qr",
+    "effects:check": "node --experimental-strip-types scripts/effect-check.ts",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "prepare:nuxt": "nuxt prepare",
@@ -32,6 +34,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@moonbase/commander-protocol": "github:Moonbase-Systems/moonbase-commander-protocol#v0.3.0&path:/ts",
     "@nuxt/fonts": "^0.13.0",
     "@nuxt/icon": "^2.2.1",
     "@nuxt/image": "^2.0.0",
@@ -46,6 +50,7 @@
     "@vueuse/nuxt": "^14.2.1",
     "change-case": "^5.4.4",
     "class-variance-authority": "^0.7.1",
+    "gifenc": "1.0.3",
     "http-status-codes": "^2.3.0",
     "nuxt": "^4.3.1",
     "nuxt-security": "2.4.0",
@@ -68,6 +73,7 @@
     "@nuxt/eslint": "^1.15.1",
     "@nuxt/eslint-config": "^1.15.1",
     "@types/three": "0.187.0",
+    "esbuild": "0.27.3",
     "eslint": "^9.39.3",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.5",

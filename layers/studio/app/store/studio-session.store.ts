@@ -306,6 +306,11 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       service.applyAudioChannelPreset(channelId, presetId),
     applyAudioEffectPreset: (location: AudioEffectLocation, effectId: EffectId, presetId: string) =>
       service.applyAudioEffectPreset(location, effectId, presetId),
+    saveElementEffectPreset: (sceneId: SceneId, elementId: ElementId, name: string) =>
+      service.saveElementEffectPreset(sceneId, elementId, name),
+    removeElementEffectPreset: (presetId: string) => service.removeElementEffectPreset(presetId),
+    applyElementEffectPreset: (sceneId: SceneId, elementId: ElementId, presetId: string) =>
+      service.applyElementEffectPreset(sceneId, elementId, presetId),
     addTransition: (draft: TransitionDraft) => service.addTransition(draft),
     updateTransition: (transitionId: TransitionId, changes: TransitionChanges) =>
       service.updateTransition(transitionId, changes),

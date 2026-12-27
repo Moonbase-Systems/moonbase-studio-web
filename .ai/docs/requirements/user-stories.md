@@ -4,6 +4,8 @@ Format: ID, title, story, acceptance (Given/When/Then), related models, priority
 
 Priorities: **Must** / **Should** / **Could**.
 
+These stories cover the document and the editor. The Studio view and the director have no stories here: see [virtual-studio.md](../architecture/virtual-studio.md) and FR-07 to FR-15 in [docs/requirements.md](../../../docs/requirements.md).
+
 ---
 
 ## Projects
@@ -500,7 +502,7 @@ Priorities: **Must** / **Should** / **Could**.
 
 - Given aktywny projekt (nawet z historią sesji)
 - When serializuję
-- Then powstaje `ProjectFile` z `formatVersion: 4` i projektem **bez** `history`
+- Then powstaje `ProjectFile` z `formatVersion: 5` i projektem **bez** `history`
 
 **Models:** `ProjectFile`, `Project`  
 **Priority:** Must  

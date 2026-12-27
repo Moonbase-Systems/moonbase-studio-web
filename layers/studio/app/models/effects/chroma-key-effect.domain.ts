@@ -1,10 +1,15 @@
 import type { ElementEffectBase } from './effect-base.domain';
 
+/** `chroma` compares the color without its brightness, `color` compares the whole color. */
+export type ChromaKeyMode = 'chroma' | 'color';
+
 export type ChromaKeyEffectParameters = {
   keyColor: string;
   similarity: number;
   smoothness: number;
   spill: number;
+  /** Absent means `chroma`. */
+  mode?: ChromaKeyMode;
 };
 
 export type ChromaKeyEffect = ElementEffectBase & {

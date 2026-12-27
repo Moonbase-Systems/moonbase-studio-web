@@ -9,6 +9,7 @@ import {
   health,
   overlayVoiceEnded,
   rtmpState,
+  screenPicked,
   sessionState,
 } from '../../models/bridge/examples.generated';
 import type { BridgeClient } from '../../ports/bridge-client';
@@ -421,5 +422,54 @@ describe('WebSocket Bridge client', () => {
     await flush();
     expect(late.client.getState()).toEqual({ status: 'stopped' });
     expect(late.sockets).toHaveLength(0);
+  });
+
+  describe('screen.pick', () => {
+    const connect = async () => {
+      const harness = createHarness();
+      harness.bridgeUp();
+      harness.client.start();
+      await flush();
+      await completeHandshake(harness);
+      return harness;
+    };
+    const answerTo = (commandId: string) => ({
+      ...screenPicked,
+      payload: { ...screenPicked.payload, commandId },
+    });
+
+    it('waits without a time limit for the answer to its own command', async () => {
+      const harness = await connect();
+      const result = harness.client.pickScreen('window');
+      const sent = harness.socket().last();
+      expect(sent).toMatchObject({ type: 'screen.pick', payload: { target: 'window' } });
+      // Ids count from one in every tab, so this one is not a plain `c-N`.
+      expect(sent.id).toMatch(/^pick-/);
+      harness.socket().push({ type: 'ack', id: sent.id, payload: {} });
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      harness.socket().push(answerTo('c-2'));
+      harness.socket().push(answerTo(sent.id));
+      await expect(result).resolves.toEqual({ ok: true, value: answerTo(sent.id).payload });
+    });
+
+    it('ends the wait when the connection is lost', async () => {
+      const harness = await connect();
+      const result = harness.client.pickScreen('display');
+      harness.socket().push({ type: 'ack', id: harness.socket().last().id, payload: {} });
+      await flush();
+      harness.socket().drop();
+      await expect(result).resolves.toEqual({ ok: false, error: { kind: 'not-connected' } });
+    });
+
+    it('returns a refusal of the command', async () => {
+      const harness = await connect();
+      const result = harness.client.pickScreen('display');
+      harness.socket().push({
+        type: 'error',
+        id: harness.socket().last().id,
+        payload: { code: 'not_supported', message: 'no portal' },
+      });
+      await expect(result).resolves.toMatchObject({ ok: false, error: { kind: 'rejected', code: 'not_supported' } });
+    });
   });
 });

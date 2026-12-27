@@ -256,7 +256,7 @@ const elementsAll = (): ProjectFile => {
     { type: 'screen', name: 'Screen', displayId: 'display-1' },
     { type: 'image', name: 'Logo', assetId: image },
     { type: 'video', name: 'Intro', assetId: video, loop: true },
-    { type: 'text', name: 'Title', content: 'MoonBase' },
+    { type: 'text', name: 'Title', content: 'Moonbase' },
     { type: 'shape', name: 'Box', shapeKind: 'rect' },
     {
       type: 'browser',

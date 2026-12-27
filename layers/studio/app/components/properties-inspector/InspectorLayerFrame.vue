@@ -8,7 +8,7 @@ import {
 } from '../../application/inspector-sections';
 import type { SceneId } from '../../models/ids.domain';
 import type { SceneElement } from '../../models/scene-element.domain';
-import InspectorCardEffects from './cards/InspectorCardEffects.vue';
+import InspectorCardAppearance from './cards/InspectorCardAppearance.vue';
 import InspectorCardTransformation from './cards/InspectorCardTransformation.vue';
 import { inspectorBodyTextClass } from './inspector-control-classes';
 import { inspectorRailIcon } from './inspector-rail-icon';
@@ -87,7 +87,11 @@ const iconRailItems = computed(() =>
           v-else-if="activeRailId === 'effects'"
           name="effects"
         >
-          <InspectorCardEffects :element="element" />
+          <InspectorCardAppearance
+            :key="element.id"
+            :scene-id="sceneId"
+            :element="element"
+          />
         </slot>
       </BasePropertyCard>
     </div>

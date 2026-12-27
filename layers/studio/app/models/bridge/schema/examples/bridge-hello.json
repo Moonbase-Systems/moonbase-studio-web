@@ -32,7 +32,21 @@
           { "name": "NVIDIA GeForce RTX 3060", "backend": "dx12", "software": false, "selected": true },
           { "name": "Intel(R) UHD Graphics 770", "backend": "dx12", "software": false, "selected": false }
         ]
-      }
+      },
+      "effects": [
+        "chroma-key",
+        "luma-key",
+        "color-correction",
+        "sharpen",
+        "pixelate",
+        "blur",
+        "vignette",
+        "feather",
+        "mask",
+        "shadow",
+        "glow",
+        "outline"
+      ]
     }
   }
 }

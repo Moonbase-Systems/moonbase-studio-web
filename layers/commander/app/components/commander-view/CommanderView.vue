@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { isEditableTarget } from '../../../../studio/app/composables/useDocumentShortcuts';
+import { useShortcutStore } from '../../../../studio/app/store/shortcut.store';
+import { provideCommanderEditor } from '../../composables/useCommanderEditor';
+import { useCommanderStore } from '../../store/commander.store';
+import { useCommanderProfileStore } from '../../store/commander-profile.store';
+import { useCommanderUpdateStore } from '../../store/commander-update.store';
+import { CommanderStart } from '../commander-start';
+import { CommanderUpdate } from '../commander-update';
+import { CommanderVersions } from '../commander-versions';
+import CommanderActionList from './CommanderActionList.vue';
+import CommanderConnect from './CommanderConnect.vue';
+import CommanderMissingTargets from './CommanderMissingTargets.vue';
+import CommanderReplica from './CommanderReplica.vue';
+import CommanderScreenEditor from './CommanderScreenEditor.vue';
+import CommanderSidePanel from './CommanderSidePanel.vue';
+import CommanderToolbar from './CommanderToolbar.vue';
+
+const commander = useCommanderStore();
+const profiles = useCommanderProfileStore();
+const update = useCommanderUpdateStore();
+const shortcuts = useShortcutStore();
+const editor = provideCommanderEditor();
+
+/** The keys of undo work on the profile here, and on the project in the other views. */
+function onKeyDown(event: KeyboardEvent) {
+  if (isEditableTarget(event.target)) {
+    return;
+  }
+  if (shortcuts.matchesKey(event, 'history.undo')) {
+    event.preventDefault();
+    profiles.undo();
+  } else if (shortcuts.matchesKey(event, 'history.redo')) {
+    event.preventDefault();
+    profiles.redo();
+  }
+}
+onMounted(() => window.addEventListener('keydown', onKeyDown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
+</script>
+
+<template>
+  <div
+    class="bg-surface text-on-surface flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+    data-commander-view
+  >
+    <CommanderUpdate v-if="update.open" />
+    <CommanderConnect v-else-if="!commander.isConnected" />
+    <CommanderVersions v-else-if="editor.page.value === 'versions'" />
+    <CommanderStart v-else-if="editor.page.value === 'start'" />
+    <template v-else>
+      <CommanderToolbar />
+      <div class="grid min-h-0 min-w-0 flex-1 grid-cols-[26rem_minmax(0,1fr)_30rem] overflow-hidden">
+        <CommanderActionList class="border-line border-r" />
+        <div class="flex min-h-0 min-w-0 flex-col">
+          <CommanderScreenEditor v-if="editor.area.value === 'screen'" />
+          <CommanderReplica v-else />
+          <CommanderMissingTargets />
+        </div>
+        <CommanderSidePanel class="border-line border-l" />
+      </div>
+    </template>
+  </div>
+</template>

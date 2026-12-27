@@ -2,6 +2,7 @@ import type { Asset } from './asset.domain';
 import type { AudioMixer } from './audio.domain';
 import { createDefaultAudioMixer } from './audio.domain';
 import { type CaptureSettings, DEFAULT_CAPTURE_FRAME_RATE } from './capture-rate.domain';
+import type { ElementEffectPreset } from './effects/effect-preset.domain';
 import type { ProjectHistory } from './history.domain';
 import { createEmptyHistory } from './history.domain';
 import type { ProjectId } from './ids.domain';
@@ -75,6 +76,8 @@ export type Project = {
   transitions: Transition[];
   /** Format 5. Absent until the operator adds the first studio item. */
   studio?: VirtualStudio;
+  /** Saved effect sets of layers. Absent until the operator saves one. Bridge does not read them. */
+  effectPresets?: ElementEffectPreset[];
   /** Session-only; omit from ProjectFile. */
   history: ProjectHistory;
   metadata: ProjectMetadata;

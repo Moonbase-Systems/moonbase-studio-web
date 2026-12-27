@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { resolveStreamSettings, streamSettingsIssue } from '../../application/stream-settings';
+import { resolveStreamSettings, streamKeyMissing, streamSettingsIssue } from '../../application/stream-settings';
 import {
   AUTO_ENCODER,
   STREAM_SERVICE_URL,
@@ -21,6 +21,7 @@ const output = computed(() => store.project?.settings.output);
 const settings = computed(() => resolveStreamSettings(output.value));
 const profile = computed(() => store.project?.settings.outputProfile ?? null);
 const issue = computed(() => streamSettingsIssue(output.value));
+const keyMissing = computed(() => streamKeyMissing(output.value));
 const running = computed(() => bridge.sessionState === 'running' || bridge.sessionState === 'stopping');
 
 const drafts = reactive({ url: '', streamKey: '', videoBitrate: '', audioBitrate: '', keyframe: '' });
@@ -199,6 +200,13 @@ const numberRows = [
     </div>
     <p class="text-body-x-sm text-on-surface-dim max-w-[56rem] font-sans">
       {{ t('studio.options.stream.keyHint') }}
+    </p>
+    <p
+      v-if="keyMissing"
+      class="text-body-x-sm text-warning font-sans"
+      role="status"
+    >
+      {{ t('studio.options.stream.keyMissing') }}
     </p>
     <p
       v-if="issue"

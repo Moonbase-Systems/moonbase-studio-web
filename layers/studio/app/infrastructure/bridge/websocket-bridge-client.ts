@@ -12,6 +12,7 @@ import {
   type DirectorStatePayload,
   type ErrorPayload,
   type OverlayVoiceEnded,
+  type ScreenPickedPayload,
 } from '../../models/bridge/contract.generated';
 import type { BridgeClient, BridgeCommandError } from '../../ports/bridge-client';
 import { portErr, portOk, type PortResult } from '../../ports/result';
@@ -68,6 +69,22 @@ export const socketUrl = (baseUrl: string): string => {
 
 export const healthUrl = (baseUrl: string): string => new URL('/health', baseUrl).toString();
 
+const commandError = (answer: Exclude<Answer, { kind: 'ack' }>): BridgeCommandError => {
+  switch (answer.kind) {
+    case 'error':
+      return {
+        kind: 'rejected',
+        code: answer.payload.code,
+        message: answer.payload.message,
+        ...(answer.payload.details ? { details: answer.payload.details } : {}),
+      };
+    case 'timeout':
+      return { kind: 'timeout' };
+    case 'lost':
+      return { kind: 'not-connected' };
+  }
+};
+
 export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOptions): BridgeClient => {
   const fetchHealth = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
   const createSocket = options.createSocket ?? ((url) => new WebSocket(url) as unknown as BridgeSocket);
@@ -84,6 +101,8 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
   const voiceEndedListeners = new Set<(ended: OverlayVoiceEnded) => void>();
   const directorListeners = new Set<(director: DirectorStatePayload) => void>();
   const pending = new Map<string, Pending>();
+  /** `screen.pick` commands waiting for `screen.picked`, by command id. `null`: the connection was lost. */
+  const picks = new Map<string, (payload: ScreenPickedPayload | null) => void>();
   let socket: BridgeSocket | null = null;
   let probeTimer: unknown = null;
   let handshakeTimer: unknown = null;
@@ -97,6 +116,10 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       pending.delete(id);
       entry.resolve(answer);
     }
+    for (const resolve of picks.values()) {
+      resolve(null);
+    }
+    picks.clear();
   };
 
   const clearHandshakeTimer = () => {
@@ -114,13 +137,16 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
     }
   };
 
-  const request = (frame: (id: string) => ClientFrame): Promise<Answer> => {
+  const nextCommandId = () => {
+    nextId += 1;
+    return `c-${nextId}`;
+  };
+
+  const request = (frame: (id: string) => ClientFrame, id = nextCommandId()): Promise<Answer> => {
     const current = socket;
     if (!current) {
       return Promise.resolve({ kind: 'lost' });
     }
-    nextId += 1;
-    const id = `c-${nextId}`;
     return new Promise<Answer>((resolve) => {
       const timer = timers.setTimeout(() => {
         pending.delete(id);
@@ -211,6 +237,12 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
       pending.delete(frame.id as string);
       timers.clearTimeout(entry.timer);
       entry.resolve(frame.type === 'ack' ? { kind: 'ack' } : { kind: 'error', payload: frame.payload });
+      return;
+    }
+    if (frame.type === 'screen.picked') {
+      // Sent to every connection: only the tab that asked has this id.
+      picks.get(frame.payload.commandId)?.(frame.payload);
+      picks.delete(frame.payload.commandId);
       return;
     }
     if (frame.type === 'audio.levels') {
@@ -353,26 +385,27 @@ export const createWebSocketBridgeClient = (options: WebSocketBridgeClientOption
         directorListeners.delete(listener);
       };
     },
+    async pickScreen(target) {
+      if (state.status !== 'connected' || !socket) {
+        return portErr({ kind: 'not-connected' });
+      }
+      // Every tab counts its commands from one, and `screen.picked` reaches them all.
+      const id = `pick-${Date.now().toString(36)}-${Math.floor(random() * 1e9).toString(36)}-${nextCommandId()}`;
+      const picked = new Promise<ScreenPickedPayload | null>((resolve) => picks.set(id, resolve));
+      const answer = await request(() => ({ type: 'screen.pick', id, payload: { target } }), id);
+      if (answer.kind !== 'ack') {
+        picks.delete(id);
+        return portErr(commandError(answer));
+      }
+      const payload = await picked;
+      return payload ? portOk(payload) : portErr({ kind: 'not-connected' });
+    },
     async send(type, payload): Promise<PortResult<void, BridgeCommandError>> {
       if (state.status !== 'connected' || !socket) {
         return portErr({ kind: 'not-connected' });
       }
       const answer = await request((id) => ({ type, id, payload }) as ClientFrame);
-      switch (answer.kind) {
-        case 'ack':
-          return portOk(undefined);
-        case 'error':
-          return portErr({
-            kind: 'rejected',
-            code: answer.payload.code,
-            message: answer.payload.message,
-            ...(answer.payload.details ? { details: answer.payload.details } : {}),
-          });
-        case 'timeout':
-          return portErr({ kind: 'timeout' });
-        case 'lost':
-          return portErr({ kind: 'not-connected' });
-      }
+      return answer.kind === 'ack' ? portOk(undefined) : portErr(commandError(answer));
     },
   };
 };

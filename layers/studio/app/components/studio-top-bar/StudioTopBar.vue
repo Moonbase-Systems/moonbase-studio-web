@@ -5,11 +5,10 @@ import { PUBLIC_SITE_URL } from '#layers/core/app/constants/public-site';
 
 import { bridgeNeedsUpdate as bridgeUpdateOffered } from '../../application/bridge-download';
 import { isBridgeOutdated } from '../../application/bridge-version';
-import { type PendingStreamCommand, streamControls } from '../../application/stream-controls';
 import { rtmpFailure } from '../../application/stream-errors';
-import { streamSettingsIssue } from '../../application/stream-settings';
 import { useBridgeRecording } from '../../composables/useBridgeRecording';
 import { useBridgeRelease } from '../../composables/useBridgeRelease';
+import { useBridgeStream } from '../../composables/useBridgeStream';
 import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -22,6 +21,9 @@ import StudioBridgeRecording from './StudioBridgeRecording.vue';
 import StudioDirectorBadge from './StudioDirectorBadge.vue';
 import StudioViewSwitch from './StudioViewSwitch.vue';
 
+/** `controller`: the workspace has a view of the Commander. */
+const { controller = false } = defineProps<{ controller?: boolean }>();
+
 const { t } = useI18n();
 const recording = useStudioRecording();
 const bridgeRecording = useBridgeRecording();
@@ -31,42 +33,8 @@ const bridge = useBridgeConnectionStore();
 const projectSync = useBridgeProjectSyncStore();
 const studio = useStudioSessionStore();
 
-/** Why the document cannot stream yet, by the same rule Bridge applies to `stream.start`. */
-const streamIssue = computed(() => streamSettingsIssue(studio.project?.settings.output));
-
-/** Stream command sent and not answered yet. The buttons wait; the state still comes from Bridge. */
-const pendingStream = ref<PendingStreamCommand>(null);
-
-const stream = computed(() =>
-  streamControls({
-    session: bridge.sessionState,
-    rtmp: bridge.rtmpState,
-    canPublish: bridge.canPublish,
-    inSync: projectSync.inSync,
-    configured: streamIssue.value === null,
-    pending: pendingStream.value,
-  }),
-);
+const { issue: streamIssue, stream, pending: pendingStream, since: streamSince, send: sendStream } = useBridgeStream();
 const streamDisabled = computed(() => !stream.value.canStart);
-
-const STREAM_COMMANDS = {
-  start: 'stream.start',
-  stop: 'stream.stop',
-  resume: 'stream.resume',
-} as const;
-
-async function sendStream(command: keyof typeof STREAM_COMMANDS) {
-  if (pendingStream.value) {
-    return;
-  }
-  pendingStream.value = command;
-  const type = STREAM_COMMANDS[command];
-  const result = await bridge.send(type, {});
-  pendingStream.value = null;
-  if (!result.ok) {
-    console.warn(`[bridge] ${type} failed`, result.error);
-  }
-}
 
 /** Seconds tick while the stream is up, for the time since RTMP went live. */
 const now = ref(Date.now());
@@ -92,12 +60,10 @@ onBeforeUnmount(() => {
 });
 
 const streamElapsed = computed(() => {
-  const state = bridge.state;
-  const since = state.status === 'connected' ? state.rtmp?.since : undefined;
-  if (!since || stream.value.status !== 'live') {
+  if (streamSince.value === null) {
     return '00:00:00';
   }
-  const seconds = Math.max(0, Math.floor((now.value - Date.parse(since)) / 1000));
+  const seconds = Math.max(0, Math.floor((now.value - streamSince.value) / 1000));
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
 });
@@ -380,7 +346,7 @@ async function leaveToPublicSite() {
 
     <ProjectDocumentActions>
       <template #leading>
-        <StudioViewSwitch />
+        <StudioViewSwitch :controller="controller" />
       </template>
       <template #trailing>
         <BaseTransportControl
@@ -416,11 +382,7 @@ async function leaveToPublicSite() {
             variant="update"
           />
           <StudioDirectorBadge />
-          <BaseStatusBadge
-            state="offline"
-            :label="t('studio.transport.controller')"
-            class="hidden xl:inline-flex"
-          />
+          <slot name="controller" />
         </div>
         <span
           class="bg-line h-xx-lg w-px shrink-0"

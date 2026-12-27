@@ -2,7 +2,10 @@
 import { cn } from '~/utils/index';
 
 import { browserSourceNote } from '../../../application/bridge-browser-source';
+import { BROWSER_PACKAGE_ID, browserPackageView, packageMegabytes } from '../../../application/director-modules-view';
+import { useBridgePackageCommands } from '../../../composables/useBridgePackageCommands';
 import { useStudioAudioDevices } from '../../../composables/useStudioAudioDevices';
+import { visualSoundChannel } from '../../../models/audio.domain';
 import type { BrowserElement } from '../../../models/scene-elements';
 import { BROWSER_TAB_AUDIO_DEVICE_ID } from '../../../models/source.domain';
 import { useBridgeConnectionStore } from '../../../store/bridge-connection.store';
@@ -14,12 +17,13 @@ import {
   inspectorRowClass,
   inspectorToggleClass,
 } from '../inspector-control-classes';
+import LayerSoundControls from '../LayerSoundControls.vue';
 
 const props = defineProps<{
   element: BrowserElement;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const devices = useStudioAudioDevices();
@@ -34,14 +38,29 @@ const source = computed(() => {
   return linked?.type === 'browser' ? linked : null;
 });
 
+/** The page's own channel, which Bridge puts on Program. */
+const channel = computed(() =>
+  source.value ? visualSoundChannel(store.project?.audioMixer.channels ?? [], source.value) : undefined,
+);
+const showsChannel = computed(() => bridge.playsBrowserAudio || channel.value !== undefined);
+/** The sound of this browser tab: the way without Bridge, and a project that already uses it. */
 const pageAudio = computed(() => source.value?.audio === true);
+const showsTabAudio = computed(() => pageAudio.value || !showsChannel.value);
+const engine = computed(() => browserPackageView(bridge.isOnline, bridge.hasDirectorModules, bridge.directorModules));
+const {
+  installing: engineInstalling,
+  refused: engineRefused,
+  install: installEngine,
+} = useBridgePackageCommands(BROWSER_PACKAGE_ID);
+const engineSize = computed(() => packageMegabytes(engine.value?.sizeBytes ?? 0, locale.value));
 const note = computed(() =>
   source.value
     ? browserSourceNote({
         sessionUsable: bridge.isSessionUsable,
         drawsBrowserSources: bridge.drawsBrowserSources,
         playsBrowserAudio: bridge.playsBrowserAudio,
-        pageAudio: pageAudio.value,
+        onLinux: bridge.hello?.os === 'linux',
+        engine: engine.value,
         error: bridge.sourceErrors[source.value.id],
       })
     : null,
@@ -212,7 +231,15 @@ function toggleClass(active: boolean) {
       </label>
     </div>
 
-    <div :class="rowClass">
+    <LayerSoundControls
+      v-if="showsChannel"
+      :source-id="source.id"
+      :channel="channel"
+    />
+    <div
+      v-if="showsTabAudio"
+      :class="rowClass"
+    >
       <button
         type="button"
         :class="toggleClass(pageAudio)"
@@ -220,7 +247,7 @@ function toggleClass(active: boolean) {
         :aria-describedby="pageAudio ? hintId : undefined"
         @click="togglePageAudio"
       >
-        {{ t('studio.properties.labels.browserAudio') }}
+        {{ t(showsChannel ? 'studio.properties.labels.browserTabAudio' : 'studio.properties.labels.browserAudio') }}
       </button>
       <button
         v-if="pageAudio && !devices.browserTabLive"
@@ -272,7 +299,33 @@ function toggleClass(active: boolean) {
       class="text-label text-on-surface-dim"
       role="status"
     >
-      {{ t(`studio.properties.browserNotes.${note}`) }}
+      {{ t(`studio.properties.browserNotes.${note}`, { percent: engine?.percent ?? 0, size: engineSize }) }}
     </p>
+    <p
+      v-if="engineRefused"
+      class="text-label text-error"
+      role="alert"
+    >
+      {{ t('studio.plan.panel.packages.refused') }}
+    </p>
+    <div
+      v-if="engine?.canInstall"
+      :class="rowClass"
+    >
+      <button
+        type="button"
+        :class="toggleClass(false)"
+        :disabled="engineInstalling"
+        @click="installEngine"
+      >
+        {{
+          t(
+            engine.status === 'failed'
+              ? 'studio.plan.panel.packages.retry'
+              : 'studio.properties.labels.browserEngineDownload',
+          )
+        }}
+      </button>
+    </div>
   </div>
 </template>

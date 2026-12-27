@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { animationSourceSettingsSchema } from './animation-source.schema';
 import { audioEffectSchema, audioUserPresetSchema } from './audio-effect.schema';
 import { storedBrowserPageUrlSchema } from './browser-source.schema';
+import { elementEffectPresetSchema } from './effects/element-effects.schema';
 import { outputProfileSchema } from './output-profile.schema';
 import { overlayBusFieldSchema } from './overlay-sound.schema';
 import { sceneAnimationSchema } from './scene-animation.schema';
@@ -326,6 +327,7 @@ const persistableProjectSchema = z.object({
   audioMixer: audioMixerSchema,
   transitions: z.array(transitionSchema),
   studio: virtualStudioSchema.optional(),
+  effectPresets: z.array(elementEffectPresetSchema).optional(),
   metadata: z.object({
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
@@ -541,6 +543,10 @@ export const projectFileSchema = z
     assertUniqueEffectIds(
       project.audioMixer.presets.map((preset) => preset.id),
       'audio-preset',
+    );
+    assertUniqueEffectIds(
+      (project.effectPresets ?? []).map((preset) => preset.id),
+      'effect-preset',
     );
 
     const overlay = project.audioMixer.overlay;

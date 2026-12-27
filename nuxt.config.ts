@@ -86,6 +86,7 @@ export default defineNuxtConfig({
     './layers/core',
     './layers/auth',
     './layers/studio',
+    './layers/commander',
   ],
 
   piniaPluginPersistedstate: {

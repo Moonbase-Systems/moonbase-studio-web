@@ -53,6 +53,7 @@ export function useBridgeSourcePreviews(options: { keepAlive: () => boolean }): 
       ...(bridge.canCaptureWindows ? (['window'] as const) : []),
       ...(bridge.canCaptureCameras ? (['camera'] as const) : []),
     ],
+    portal: bridge.canPickScreen,
   });
 
   const drop = (sourceId: SourceId): void => {

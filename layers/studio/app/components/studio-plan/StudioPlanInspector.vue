@@ -38,10 +38,7 @@ function remove() {
 </script>
 
 <template>
-  <aside
-    class="px-md py-md gap-md flex min-h-0 min-w-0 flex-col overflow-y-auto"
-    :aria-label="t('studio.plan.inspector')"
-  >
+  <div class="gap-md flex min-h-full min-w-0 flex-col">
     <header class="gap-tiny flex flex-col">
       <span :class="planLabelClass">{{ t(`studio.plan.kind.${selection?.kind ?? 'room'}`) }}</span>
       <h2 class="text-title text-on-surface truncate font-light">{{ title }}</h2>
@@ -73,5 +70,5 @@ function remove() {
     >
       {{ t('studio.plan.remove') }}
     </button>
-  </aside>
+  </div>
 </template>

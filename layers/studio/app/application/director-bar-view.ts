@@ -37,6 +37,8 @@ export type DirectorReason =
   | { key: 'operatorPick' }
   /** The operator's scene is not one the director evaluates, so it waits. */
   | { key: 'paused' }
+  /** Paused with a director scene on Program: the operator paused auto (part K6) or enabled the scene while paused. */
+  | { key: 'pausedHold' }
   | { key: 'cameraOccluded'; camera: string }
   | { key: 'faceMissing'; camera: string }
   | { key: 'unknown' }
@@ -148,7 +150,10 @@ const reasonOf = (state: DirectorStatePayload, project: DirectorProject): Direct
       if (state.mode !== 'auto') {
         return { key: 'operator' };
       }
-      return { key: state.paused === true ? 'paused' : 'operatorPick' };
+      if (state.paused !== true) {
+        return { key: 'operatorPick' };
+      }
+      return { key: evaluatedSceneIds(project).includes(decision.sceneId) ? 'pausedHold' : 'paused' };
     case 'camera_occluded':
       return camera ? { key: 'cameraOccluded', camera: camera.name } : { key: 'unknown' };
     case 'face_missing':
@@ -298,6 +303,38 @@ export const previewWithMode = (state: DirectorStatePayload, mode: DirectorMode)
   decision: mode === 'manual' && state.decision ? { ...state.decision, reason: { code: 'operator' } } : state.decision,
 });
 
+/**
+ * The preview after a scene pick (contract 1.17, plan J 5.2): the pick is the new decision. In `auto` a scene the
+ * director does not evaluate pauses it; in `manual` nothing pauses.
+ */
+export const previewWithPick = (
+  state: DirectorStatePayload,
+  sceneId: string,
+  evaluated: boolean,
+  at: string,
+): DirectorStatePayload => ({
+  ...state,
+  paused: state.mode === 'auto' ? !evaluated : false,
+  decision: { sceneId, at, reason: { code: 'operator' } },
+});
+
+/**
+ * The demo of `director.pause` (part K6): auto waits and the shot stays. Bridge keeps `decision.at` (contract 1.18).
+ * Only in `auto` without `failed`; otherwise the state is unchanged.
+ */
+export const previewWithPause = (state: DirectorStatePayload): DirectorStatePayload =>
+  state.mode !== 'auto' || state.failed === true
+    ? state
+    : {
+        ...state,
+        paused: true,
+        decision: state.decision ? { ...state.decision, reason: { code: 'operator' } } : state.decision,
+      };
+
 /** Bridge keeps the director in `auto` for a picked scene (contract 1.17 and later). */
 export const pickKeepsAuto = (bridge: BridgeConnectionState): boolean =>
   bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 17;
+
+/** Bridge pauses the director on `director.pause` (contract 1.18 and later). */
+export const bridgePausesDirector = (bridge: BridgeConnectionState): boolean =>
+  bridge.status === 'connected' && bridge.hello.contract.major === 1 && bridge.hello.contract.minor >= 18;

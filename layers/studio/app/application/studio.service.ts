@@ -35,6 +35,7 @@ import {
   applyAudioChannelPreset,
   applyAudioEffectPreset,
   applyAutoSetup,
+  applyElementEffectPreset,
   applyOutputPreset,
   assignAudioSource,
   assignCameraDevice,
@@ -65,6 +66,7 @@ import {
   removeAudioEffect,
   removeAudioPreset,
   removeAudioSource,
+  removeElementEffectPreset,
   removeElementsFromGroup,
   removeLayer,
   removeLayers,
@@ -86,6 +88,7 @@ import {
   restoreProject,
   saveAudioChannelPreset,
   saveAudioEffectPreset,
+  saveElementEffectPreset,
   selectGlobalChannel,
   selectLayer,
   selectOverlaySound,
@@ -547,6 +550,15 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     applyAudioEffectPreset: (location: AudioEffectLocation, effectId: EffectId, presetId: string) =>
       run((session, context) => applyAudioEffectPreset(session, location, effectId, presetId, context)),
+
+    saveElementEffectPreset: (sceneId: SceneId, elementId: ElementId, name: string) =>
+      run((session, context) => saveElementEffectPreset(session, sceneId, elementId, name, context)),
+
+    removeElementEffectPreset: (presetId: string) =>
+      run((session, context) => removeElementEffectPreset(session, presetId, context)),
+
+    applyElementEffectPreset: (sceneId: SceneId, elementId: ElementId, presetId: string) =>
+      run((session, context) => applyElementEffectPreset(session, sceneId, elementId, presetId, context)),
 
     addTransition: (draft: TransitionDraft) => run((session, context) => addTransition(session, draft, context)),
 

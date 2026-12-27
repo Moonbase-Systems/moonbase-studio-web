@@ -7,6 +7,12 @@ settings:
 importers:
   .:
     dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.17.0
+        version: 2.17.0
+      '@moonbase/commander-protocol':
+        specifier: github:Moonbase-Systems/moonbase-commander-protocol#v0.3.0&path:/ts
+        version: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/49ee54f592373a7b5230931d3ca2310e86e2a8ad#path:/ts
       '@nuxt/fonts':
         specifier: ^0.13.0
         version: 0.13.0(db0@0.3.4)(ioredis@5.9.3)(magicast@0.5.2)(vite@7.3.1(@types/node@25.3.2)(jiti@2.6.1)(lightningcss@1.31.1)(terser@5.46.0)(yaml@2.8.2))
@@ -49,6 +55,9 @@ importers:
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
+      gifenc:
+        specifier: 1.0.3
+        version: 1.0.3
       http-status-codes:
         specifier: ^2.3.0
         version: 2.3.0
@@ -110,6 +119,9 @@ importers:
       '@types/three':
         specifier: 0.187.0
         version: 0.187.0
+      esbuild:
+        specifier: 0.27.3
+        version: 0.27.3
       eslint:
         specifier: ^9.39.3
         version: 9.39.3(jiti@2.6.1)
@@ -342,6 +354,10 @@ packages:
         optional: true
       commander:
         optional: true
+
+  '@bufbuild/protobuf@2.17.0':
+    resolution:
+      { integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw== }
 
   '@cacheable/memory@2.0.7':
     resolution:
@@ -1389,6 +1405,14 @@ packages:
       { integrity: sha512-JjTIaXZp9WzhUHpElrqPnl1AzBi/rvRs065F71+aTmlqvTMVkdbjZ8vfFl4nRlgJy+TPBw69ZK4pwFdmOAt4aA== }
     peerDependencies:
       rollup: ^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0
+
+  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/49ee54f592373a7b5230931d3ca2310e86e2a8ad#path:/ts':
+    resolution:
+      {
+        path: /ts,
+        tarball: https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/49ee54f592373a7b5230931d3ca2310e86e2a8ad,
+      }
+    version: 0.3.0
 
   '@mswjs/interceptors@0.28.4':
     resolution:
@@ -4672,6 +4696,10 @@ packages:
   get-tsconfig@4.13.6:
     resolution:
       { integrity: sha512-shZT/QMiSHc/YBLxxOkMtgSid5HFoauqCE3/exfsEcwg1WkeqjG+V40yBbBrsD+jW2HDXcs28xOfcbm2jI8Ddw== }
+
+  gifenc@1.0.3:
+    resolution:
+      { integrity: sha512-xdr6AdrfGBcfzncONUOlXMBuc5wJDtOueE3c5rdG0oNgtINLD+f2iFZltrBRZYzACRbKr+mSVU/x98zv2u3jmw== }
 
   gifuct-js@2.1.2:
     resolution:
@@ -8135,6 +8163,8 @@ snapshots:
       cac: 6.7.14
       citty: 0.2.1
 
+  '@bufbuild/protobuf@2.17.0': {}
+
   '@cacheable/memory@2.0.7':
     dependencies:
       '@cacheable/utils': 2.3.4
@@ -8901,6 +8931,10 @@ snapshots:
       '@rollup/pluginutils': 5.3.0(rollup@4.59.0)
       json5: 2.2.3
       rollup: 4.59.0
+
+  '@moonbase/commander-protocol@https://codeload.github.com/Moonbase-Systems/moonbase-commander-protocol/tar.gz/49ee54f592373a7b5230931d3ca2310e86e2a8ad#path:/ts':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
 
   '@mswjs/interceptors@0.28.4':
     dependencies:
@@ -11847,6 +11881,8 @@ snapshots:
   get-tsconfig@4.13.6:
     dependencies:
       resolve-pkg-maps: 1.0.0
+
+  gifenc@1.0.3: {}
 
   gifuct-js@2.1.2:
     dependencies:

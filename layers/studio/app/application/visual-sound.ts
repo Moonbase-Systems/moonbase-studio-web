@@ -7,7 +7,7 @@ import {
 import type { ChannelId, SourceId } from '../models/ids.domain';
 import type { Project } from '../models/project.domain';
 import type { SceneElement } from '../models/scene-element.domain';
-import { isVisualSoundSource } from '../models/source.domain';
+import { hasOwnSoundChannel } from '../models/source.domain';
 
 /** The source a layer shows. Text overlays and sound layers have none of their own. */
 export const layerSourceId = (element: SceneElement): SourceId | undefined =>
@@ -31,7 +31,7 @@ const stripNameForSource = (project: Project, sourceId: SourceId): string => {
 
 /**
  * Gives the visual source a channel, heard in the headphones and on Program at 0 dB. Does nothing
- * when it has one, or is not an MP4 or WebM source.
+ * when it has one, or is neither an MP4 or WebM source nor a web page.
  */
 export const addVisualSoundChannel = (
   project: Project,
@@ -39,7 +39,7 @@ export const addVisualSoundChannel = (
   newChannelId: () => ChannelId,
 ): AudioChannel | undefined => {
   const source = project.sources.find((item) => item.id === sourceId);
-  if (!source || !isVisualSoundSource(source) || channelOwningSource(project.audioMixer.channels, sourceId)) {
+  if (!source || !hasOwnSoundChannel(source) || channelOwningSource(project.audioMixer.channels, sourceId)) {
     return undefined;
   }
   const channel: AudioChannel = {

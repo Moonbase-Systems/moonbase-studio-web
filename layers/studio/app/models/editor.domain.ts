@@ -24,7 +24,7 @@ export type EditorPanels = {
   propertiesOpen?: boolean;
 };
 
-export type WorkspaceView = 'editor' | 'studio';
+export type WorkspaceView = 'editor' | 'studio' | 'controller';
 export type StudioItemKind = 'camera' | 'person' | 'microphone';
 export type StudioItemRef =
   | { kind: 'camera'; id: StudioCameraId }
