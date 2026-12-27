@@ -211,8 +211,8 @@ const menuItemClass =
 </script>
 
 <template>
-  <!-- What does not fit one row (a recording and a paused automatic at 1280 px) goes to a second one, not off screen. -->
   <div class="gap-x-md 2xl:gap-x-xx-lg min-h-bar flex min-w-0 flex-1 flex-wrap items-center">
+    <!-- What does not fit one row (a recording and a paused automatic at 1280 px) goes to a second one, not off screen. -->
     <!-- One group that never gets narrower than its parts, so the right side wraps before they are lost. -->
     <div class="gap-x-md 2xl:gap-x-xx-lg flex flex-1 items-center">
       <div
