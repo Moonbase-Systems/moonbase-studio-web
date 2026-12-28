@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<SceneViewProps>(), {
   renameError: null,
   program: null,
   programAction: null,
+  active: false,
 });
 
 const emit = defineEmits<{
@@ -142,6 +143,7 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
               program && 'pl-xxx-sm',
             )
           "
+          :data-tour="active ? 'scene-row' : undefined"
         >
           <span
             v-if="program"
@@ -197,6 +199,7 @@ const expandCollapseLabel = computed(() => (props.open ? t('studio.scene.collaps
             :aria-label="t('studio.scene.toProgram', { name })"
             :title="programAction === 'ready' ? t('studio.scene.toProgramHint') : t('studio.scene.toProgramBlocked')"
             data-scene-to-program
+            :data-tour="active ? 'scene-to-program' : undefined"
             @click.stop="toProgram"
           >
             {{ t('studio.scene.pgm') }}

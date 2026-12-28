@@ -237,6 +237,7 @@ const menuItemClass =
           type="button"
           class="text-body-sm text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface gap-xxx-sm h-row flex max-w-[min(100%,22.4rem)] items-center text-left font-sans outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           data-project-menu-trigger
+          data-tour="project-menu"
           :title="store.project.name"
           :aria-expanded="menuOpen"
           aria-haspopup="menu"

@@ -67,6 +67,7 @@ const stateClass = (active: boolean) =>
     :aria-label="t('studio.workspaceView.label')"
     class="h-control flex shrink-0 items-stretch border"
     :class="hasProject ? 'border-line' : 'border-line cursor-not-allowed border-dashed'"
+    data-tour="view-switch"
   >
     <button
       type="button"

@@ -173,7 +173,10 @@ function handleKeyDown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <aside class="flex h-full min-h-0 w-full flex-col">
+  <aside
+    class="flex h-full min-h-0 w-full flex-col"
+    data-tour="scenes-panel"
+  >
     <div class="flex shrink-0 items-center justify-between">
       <h2 class="text-label text-on-surface-dim font-mono font-normal uppercase">
         {{ t('studio.sceneList.title') }}
@@ -181,6 +184,7 @@ function handleKeyDown(event: KeyboardEvent) {
       <BaseIconButton
         :label="t('studio.sceneList.add')"
         class="text-accent hover:text-accent-dim size-row"
+        data-tour="scene-add"
         @click="onAddScene"
       >
         <IconPlus />

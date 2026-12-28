@@ -130,6 +130,7 @@ function commitName() {
         <div
           v-else
           class="gap-xxx-sm flex w-full min-w-0 flex-col"
+          data-tour="channel-effects"
         >
           <InspectorAudioChain
             report-chain-error

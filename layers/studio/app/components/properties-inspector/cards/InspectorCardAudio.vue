@@ -151,7 +151,10 @@ function decorationClass(active: boolean) {
 </script>
 
 <template>
-  <div class="gap-xxx-sm flex w-full min-w-0 flex-col items-stretch">
+  <div
+    class="gap-xxx-sm flex w-full min-w-0 flex-col items-stretch"
+    data-tour="channel-settings"
+  >
     <InspectorAudioDevices
       :channel-id="channelId"
       :scene-id="sceneId"

@@ -141,7 +141,10 @@ const note = computed(() => {
 </script>
 
 <template>
-  <div class="gap-x-sm flex min-w-0 grow flex-col">
+  <div
+    class="gap-x-sm flex min-w-0 grow flex-col"
+    data-tour="mixer"
+  >
     <!-- The note shares the heading's line and takes no width of its own: a note that came or went
          must never resize the preview above. -->
     <div class="gap-x-sm flex items-baseline">
@@ -163,6 +166,7 @@ const note = computed(() => {
         v-for="channel in audioChannels"
         :key="channel.id"
         class="gap-xxx-sm flex flex-col items-center"
+        data-tour="mixer-channel"
       >
         <BaseLevelMeter
           :value="channel.value"
