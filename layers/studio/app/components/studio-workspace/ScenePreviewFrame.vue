@@ -351,6 +351,7 @@ onBeforeUnmount(() => {
           :items="layoutItems"
           class="flex-row"
           :aria-label="t('studio.preview.layout.label')"
+          data-tour="monitor-layout"
           @update:model-value="setLayout"
         />
       </div>
@@ -373,6 +374,7 @@ onBeforeUnmount(() => {
           corners="all"
           class="relative max-h-full max-w-full bg-transparent p-0"
           :style="frameStyle"
+          data-tour="preview"
         >
           <!-- The picture of the broadcast stands on black in both themes. The overlay below keeps the theme of the page: its outlines also run outside the picture. -->
           <div

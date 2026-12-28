@@ -40,7 +40,10 @@ const channel = computed(() => store.project?.audioMixer.channels.find((item) =>
       />
     </template>
     <template #effects>
-      <div class="gap-xxx-sm flex w-full min-w-0 flex-col">
+      <div
+        class="gap-xxx-sm flex w-full min-w-0 flex-col"
+        data-tour="channel-effects"
+      >
         <InspectorAudioChain
           v-if="channel"
           report-chain-error

@@ -77,6 +77,9 @@ const sceneHeaderSelected = computed(
   () => store.activeSceneId === props.scene.id && store.selectedLayerIds.length === 0,
 );
 
+/** Every scene has the same parts. The tours point at those of the scene open in the editor. */
+const isActiveScene = computed(() => store.activeSceneId === props.scene.id);
+
 const contextMenuListeners = {
   delete: () => interaction.deleteSelected(),
   group: () => interaction.groupSelected(),
@@ -191,6 +194,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
     :rename-error="renameError"
     :program="program"
     :program-action="programAction"
+    :active="isActiveScene"
     @update:open="emit('update:open', $event)"
     @select="emit('selectScene')"
     @deselect="emit('deselect')"
@@ -219,6 +223,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
             draggable="true"
             :data-element-id="root.element.id"
             :data-element-type="root.element.type"
+            :data-tour="isActiveScene ? 'element-row' : undefined"
             class="cursor-grab active:cursor-grabbing"
             @dragstart="interaction.onDragStartElement(root.element.id, $event)"
             @dragend="interaction.onDragEnd()"
@@ -305,6 +310,7 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
                 draggable="true"
                 :data-element-id="elementId"
                 :data-element-type="elementById(elementId)?.type"
+                :data-tour="isActiveScene ? 'element-row' : undefined"
                 class="cursor-grab active:cursor-grabbing"
                 @dragstart="interaction.onDragStartElement(elementId, $event)"
                 @dragend="interaction.onDragEnd()"
@@ -349,7 +355,10 @@ function groupMemberIconKinds(elementIds: ElementId[]): SceneElementType[] {
         @update:open="emit('update:addPanelOpen', $event)"
       >
         <template #trigger>
-          <BaseIconButton :label="t('studio.scene.addElement')">
+          <BaseIconButton
+            :label="t('studio.scene.addElement')"
+            :data-tour="isActiveScene ? 'scene-add-element' : undefined"
+          >
             <IconPlus />
           </BaseIconButton>
         </template>

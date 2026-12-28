@@ -15,6 +15,7 @@ import { provideStudioAudioDevices } from '../../composables/useStudioAudioDevic
 import { provideStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { provideStudioOverlayPlayback } from '../../composables/useStudioOverlayPlayback';
 import { provideStudioRecording } from '../../composables/useStudioRecording';
+import { useStudioTours } from '../../composables/useStudioTours';
 import { useWorkingCopyAutosave } from '../../composables/useWorkingCopy';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { AppBootScreen } from '../app-boot';
@@ -56,6 +57,7 @@ useMonitorOutput(audioEngine, audioDevices);
 const studioReveal = useState(STUDIO_BOOT_REVEAL_KEY, () => false);
 
 provideStudioOverlayPlayback(audioEngine);
+useStudioTours(recording);
 
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 560;
@@ -167,6 +169,7 @@ function onResizePointerUp(event: PointerEvent) {
         <aside
           class="relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden"
           data-properties-panel
+          data-tour="properties-panel"
           :style="{
             width: `${propertiesWidth}px`,
             minWidth: `${PROPERTIES_MIN}px`,

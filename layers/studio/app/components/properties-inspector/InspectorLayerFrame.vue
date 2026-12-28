@@ -69,6 +69,7 @@ const iconRailItems = computed(() =>
         v-model="activeRailId"
         :items="iconRailItems"
         class="flex-row self-start"
+        data-tour="properties-tabs"
       />
       <BasePropertyCard
         :title="t(cardTitle)"
