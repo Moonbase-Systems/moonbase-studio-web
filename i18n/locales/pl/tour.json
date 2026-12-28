@@ -6,7 +6,7 @@
         "title": "Dodaj dźwięk"
       },
       "channel": {
-        "body": "Kliknij kanał na liście. We Właściwościach pojawią się jego ustawienia: „Wzmocnienie”, „Głośność”, „Balans stereo”, „Wyciszenie”, „Solo” i „Odsłuch”.",
+        "body": "Kliknij kanał na liście. We Właściwościach pojawią się jego ustawienia: „Głośność”, „Wyciszenie”, „Solo” i „Odsłuch”, a pod „Zaawansowane” także „Wzmocnienie” i „Balans stereo”.",
         "title": "Ustawienia kanału"
       },
       "effects": {
@@ -34,14 +34,14 @@
         "title": "Odsłuch"
       },
       "sync": {
-        "body": "Gdy dźwięk wyprzedza obraz, „Przesunięcie” opóźnia kanał o podaną liczbę milisekund.",
+        "body": "Gdy dźwięk wyprzedza obraz, „Przesunięcie” pod „Zaawansowane” opóźnia kanał o podaną liczbę milisekund.",
         "title": "Synchronizacja"
       }
     },
     "back": "Wstecz",
     "basics": {
       "add-element": {
-        "body": "Kliknij + przy nazwie sceny i wybierz element. Na początek wystarczy „Tekst”.",
+        "body": "Kliknij + pod nazwą sceny i wybierz element. Na początek wystarczy „Tekst”.",
         "title": "Dodaj element"
       },
       "add-scene": {
@@ -77,7 +77,7 @@
         "title": "Sceny"
       },
       "to-program": {
-        "body": "Podgląd to jeszcze nie antena. Kliknij „Na program”, żeby ta scena stała się obrazem transmisji. To samo robi dwuklik na nazwie sceny i Ctrl+Enter.",
+        "body": "Podgląd to jeszcze nie antena. Kliknij „PGM” przy nazwie sceny, żeby ta scena stała się obrazem transmisji. To samo robi dwuklik na nazwie sceny i Ctrl+Enter.",
         "title": "Na program"
       },
       "views": {
@@ -147,7 +147,7 @@
         "title": "Obraz na żywo"
       },
       "monitors": {
-        "body": "Z Bridge obok podglądu widać Program. Układ zmienisz tutaj: sam podgląd, oba obok siebie albo obraz w obrazie.",
+        "body": "Z Bridge obok podglądu widać Program. Układ zmienisz tutaj: sam podgląd, sam Program, oba obok siebie albo obraz w obrazie.",
         "title": "Podgląd i Program"
       },
       "second-scene": {
@@ -159,7 +159,7 @@
         "title": "Źródło"
       },
       "transform": {
-        "body": "„Transformacja” ustawia położenie, rozmiar i obrót w liczbach. „Kadr” przycina obraz z każdej strony.",
+        "body": "„Transformacja” ustawia położenie, rozmiar i obrót w liczbach. Pola „Przycięcie” na tej samej zakładce przycinają obraz z każdej strony.",
         "title": "Transformacja i kadr"
       },
       "transition": {
