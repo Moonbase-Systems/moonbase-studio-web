@@ -1,0 +1,96 @@
+/** Side of the anchor the step card prefers. */
+export type TourPlacement = 'top' | 'right' | 'bottom' | 'left';
+
+/** One step of a tour. The engine knows other layers only by the names in `waitFor` and `requires`. */
+export type TourStep = {
+  id: string;
+  /** Value of the `data-tour` attribute of the element. Without it the card stands in the middle. */
+  anchor?: string;
+  titleKey: string;
+  bodyKey: string;
+  placement?: TourPlacement;
+  /** Name of a condition. The step waits until it holds. */
+  waitFor?: string;
+  /** Names of requirements. The tour passes over the step while one of them is not met. */
+  requires?: readonly string[];
+};
+
+export type Tour = {
+  id: string;
+  steps: readonly TourStep[];
+  /** `demo`: the tour runs on the demo project, and the project of the user comes back after it. */
+  project: 'current' | 'demo';
+};
+
+/**
+ * How the current step stands.
+ *
+ * - `info`: nothing to do, Next goes on.
+ * - `waiting`: the action is not done yet.
+ * - `done`: the action was already done when the step opened. Next goes on.
+ * - `just-done`: the action was done in this step. The tour goes on by itself after a moment.
+ */
+export type TourStepPhase = 'info' | 'waiting' | 'done' | 'just-done';
+
+/** A tour in progress, in the internal mode. */
+export type TourRun = {
+  tourId: string;
+  stepId: string;
+  phase: TourStepPhase;
+};
+
+/** A step shown for a tour that runs elsewhere, for example on the Commander. */
+export type ExternalTourStep = {
+  stepId: string;
+  /** Place in that tour, from 1. */
+  index: number;
+  total: number;
+  /** Text of the card that says which device runs the tour. Already translated. */
+  label: string;
+};
+
+export type TourMode = 'none' | 'internal' | 'external';
+
+/** One row of the list of steps. */
+export type TourStepStatus = {
+  step: TourStep;
+  /** Place in the tour, from 1. Steps that are not available count too. */
+  position: number;
+  current: boolean;
+  available: boolean;
+  /** Text key of the reason. `null` for an available step and for a requirement nobody registered. */
+  reasonKey: string | null;
+};
+
+/** What is on air now. A tour does not start during either, and a stream ends a tour that runs. */
+export type TourBroadcast = { streaming: boolean; recording: boolean };
+
+export type TourStartRefusal =
+  /** A stream or a recording is running. */
+  | 'on-air'
+  /** A tour of another device is shown. */
+  | 'external'
+  | 'unknown-tour'
+  /** The tour needs the demo project, which Studio cannot open yet. */
+  | 'no-demo-project'
+  /** No step can be done now. */
+  | 'no-step';
+
+export type TourStartResult = { ok: true } | { ok: false; reason: TourStartRefusal };
+
+export type TourProgressStatus = 'not-started' | 'in-progress' | 'completed';
+
+export type TourProgress = {
+  /** Step to come back to. `null` when the tour is not in progress. */
+  stepId: string | null;
+  /** The tour was finished at least once. Starting it again does not clear this. */
+  completed: boolean;
+};
+
+/** What is kept about the tours. */
+export type TourProgressRecord = {
+  tours: Readonly<Record<string, TourProgress>>;
+  /** "Turn off hints": Studio proposes no tour. Every tour still starts from the Help menu. */
+  hintsOff: boolean;
+  offerSkipped: boolean;
+};

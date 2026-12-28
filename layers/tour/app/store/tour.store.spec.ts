@@ -1,0 +1,298 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick, ref } from 'vue';
+
+import { TOUR_PROGRESS_STORAGE_KEY } from '../application/tour-progress';
+import type { Tour, TourStep } from '../models/tour.domain';
+import { DONE_PAUSE_MS, useTourStore } from './tour.store';
+import { useTourProgressStore } from './tour-progress.store';
+
+const step = (id: string, more: Partial<TourStep> = {}): TourStep => ({
+  id,
+  titleKey: `${id}.title`,
+  bodyKey: `${id}.body`,
+  ...more,
+});
+
+const TRIAL: Tour = {
+  id: 'trial',
+  project: 'current',
+  steps: [step('intro'), step('add', { waitFor: 'added' }), step('program', { requires: ['bridge'] }), step('end')],
+};
+
+const LIVE_SCENE = { stepId: 'live-scene', index: 8, total: 9, label: 'Controller · step 8 of 9' };
+
+describe('useTourStore', () => {
+  const stored = new Map<string, string>();
+  const added = ref(false);
+  const online = ref(true);
+  const onAir = ref({ streaming: false, recording: false });
+
+  const open = () => {
+    setActivePinia(createPinia());
+    const tours = useTourStore();
+    tours.registerTour(TRIAL);
+    tours.registerCondition('added', () => added.value);
+    tours.registerRequirement('bridge', { isMet: () => online.value, reasonKey: 'tour.requires.bridge' });
+    tours.registerBroadcast(() => onAir.value);
+    return tours;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    stored.clear();
+    added.value = false;
+    online.value = true;
+    onAir.value = { streaming: false, recording: false };
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('runs a tour to its end', () => {
+    const tours = open();
+    expect(tours.mode).toBe('none');
+    expect(tours.start('trial')).toEqual({ ok: true });
+    expect(tours.mode).toBe('internal');
+    expect(tours.step?.id).toBe('intro');
+    expect(tours.position).toEqual({ n: 1, total: 4 });
+    expect(tours.card).toEqual({ phase: 'info', canNext: true, canBack: false, last: false });
+
+    added.value = true;
+    tours.next();
+    expect(tours.card).toMatchObject({ phase: 'done', canNext: true, canBack: true });
+    tours.next();
+    tours.next();
+    expect(tours.card).toMatchObject({ last: true });
+    tours.next();
+    expect(tours.mode).toBe('none');
+    expect(useTourProgressStore().statusOf('trial')).toBe('completed');
+  });
+
+  it('waits for the action, says it is done, and goes on by itself', async () => {
+    const tours = open();
+    tours.start('trial');
+    tours.next();
+    expect(tours.card).toMatchObject({ phase: 'waiting', canNext: false });
+    tours.next();
+    expect(tours.step?.id).toBe('add');
+
+    added.value = true;
+    await nextTick();
+    expect(tours.card?.phase).toBe('just-done');
+    vi.advanceTimersByTime(DONE_PAUSE_MS - 1);
+    expect(tours.step?.id).toBe('add');
+    vi.advanceTimersByTime(1);
+    expect(tours.step?.id).toBe('program');
+  });
+
+  it('does not go on by itself after the user moved', async () => {
+    const tours = open();
+    tours.start('trial');
+    tours.next();
+    added.value = true;
+    await nextTick();
+    tours.back();
+    vi.advanceTimersByTime(DONE_PAUSE_MS * 2);
+    expect(tours.step?.id).toBe('intro');
+  });
+
+  it('passes over a step without Bridge and says why it is greyed', () => {
+    online.value = false;
+    added.value = true;
+    const tours = open();
+    tours.start('trial');
+    tours.next();
+    tours.next();
+    expect(tours.step?.id).toBe('end');
+    expect(tours.position).toEqual({ n: 4, total: 4 });
+    expect(tours.stepsOf('trial')[2]).toMatchObject({ available: false, reasonKey: 'tour.requires.bridge' });
+    tours.back();
+    expect(tours.step?.id).toBe('add');
+  });
+
+  it('greys a step whose requirement nobody registered, without a reason', () => {
+    const tours = open();
+    tours.registerTour({ ...TRIAL, id: 'other', steps: [step('deck', { requires: ['module:deck'] })] });
+    expect(tours.stepsOf('other')[0]).toMatchObject({ available: false, reasonKey: null });
+    expect(tours.start('other')).toEqual({ ok: false, reason: 'no-step' });
+  });
+
+  it('skips a waiting step, and keeps the place of a tour that was left', async () => {
+    const tours = open();
+    tours.start('trial');
+    tours.next();
+    tours.skipStep();
+    expect(tours.step?.id).toBe('program');
+    tours.leave();
+    expect(tours.mode).toBe('none');
+    expect(useTourProgressStore().statusOf('trial')).toBe('in-progress');
+    await nextTick();
+
+    const later = open();
+    expect(later.stepsOf('trial').find((row) => row.current)?.position).toBe(3);
+    expect(later.resume('trial')).toEqual({ ok: true });
+    expect(later.step?.id).toBe('program');
+    expect(later.start('trial')).toEqual({ ok: true });
+    expect(later.step?.id).toBe('intro');
+  });
+
+  it('refuses an unknown tour, and one on the demo project Studio does not have yet', () => {
+    const tours = open();
+    tours.registerTour({ ...TRIAL, id: 'output', project: 'demo' });
+    expect(tours.start('nothing')).toEqual({ ok: false, reason: 'unknown-tour' });
+    expect(tours.start('output')).toEqual({ ok: false, reason: 'no-demo-project' });
+  });
+
+  describe('a tour of another device', () => {
+    it('puts the tour of Studio aside and gives it back', () => {
+      const tours = open();
+      tours.start('trial');
+      tours.next();
+      tours.show(LIVE_SCENE);
+      expect(tours.mode).toBe('external');
+      expect(tours.card).toBeNull();
+      expect(tours.position).toEqual({ n: 8, total: 9 });
+      expect(useTourProgressStore().of('trial').stepId).toBe('add');
+      expect(tours.start('trial')).toEqual({ ok: false, reason: 'external' });
+      tours.next();
+      tours.leave();
+
+      tours.stop();
+      expect(tours.mode).toBe('internal');
+      expect(tours.step?.id).toBe('add');
+      expect(tours.card?.phase).toBe('waiting');
+    });
+
+    it('does not let the tour of Studio go on underneath', async () => {
+      const tours = open();
+      tours.start('trial');
+      tours.next();
+      added.value = true;
+      await nextTick();
+      tours.show(LIVE_SCENE);
+      vi.advanceTimersByTime(DONE_PAUSE_MS * 2);
+      tours.stop();
+      expect(tours.step?.id).toBe('add');
+      expect(tours.card?.phase).toBe('done');
+    });
+
+    it('changes nothing when the same step is shown again', () => {
+      const tours = open();
+      tours.show(LIVE_SCENE);
+      const shown = tours.external;
+      tours.show({ ...LIVE_SCENE });
+      expect(tours.external).toBe(shown);
+      tours.show({ ...LIVE_SCENE, stepId: 'live-mix', index: 9 });
+      expect(tours.position).toEqual({ n: 9, total: 9 });
+    });
+
+    it('shows a step nobody registered with its label only, and a registered one with its anchor', () => {
+      const tours = open();
+      tours.show(LIVE_SCENE);
+      expect(tours.step).toBeNull();
+      expect(tours.external?.label).toBe(LIVE_SCENE.label);
+      tours.registerExternalStep(step('live-scene', { anchor: 'scenes-panel' }));
+      expect(tours.step?.anchor).toBe('scenes-panel');
+      tours.stop();
+      expect(tours.mode).toBe('none');
+      tours.stop();
+      expect(tours.mode).toBe('none');
+    });
+  });
+
+  describe('on air', () => {
+    it.each([
+      { streaming: true, recording: false },
+      { streaming: false, recording: true },
+    ])('starts no tour: %o', (now) => {
+      onAir.value = now;
+      const tours = open();
+      expect(tours.blocked).toBe(true);
+      expect(tours.offered).toBe(false);
+      expect(tours.start('trial')).toEqual({ ok: false, reason: 'on-air' });
+      expect(tours.resume('trial')).toEqual({ ok: false, reason: 'on-air' });
+    });
+
+    it('ends a tour when a stream starts and keeps its place', async () => {
+      const tours = open();
+      tours.start('trial');
+      tours.next();
+      onAir.value = { streaming: true, recording: false };
+      await nextTick();
+      expect(tours.mode).toBe('none');
+      expect(useTourProgressStore().of('trial').stepId).toBe('add');
+    });
+
+    it('does not end a tour when a recording starts', async () => {
+      const tours = open();
+      tours.start('trial');
+      onAir.value = { streaming: false, recording: true };
+      await nextTick();
+      expect(tours.mode).toBe('internal');
+    });
+
+    it('does not give back a tour the stream ended under an external step', async () => {
+      const tours = open();
+      tours.start('trial');
+      tours.show(LIVE_SCENE);
+      onAir.value = { streaming: true, recording: false };
+      await nextTick();
+      expect(tours.mode).toBe('external');
+      tours.stop();
+      expect(tours.mode).toBe('none');
+    });
+  });
+
+  describe('progress in this browser', () => {
+    it('is written and read back', async () => {
+      const tours = open();
+      tours.start('trial');
+      tours.next();
+      useTourProgressStore().setHintsOff(true);
+      await nextTick();
+      expect(JSON.parse(stored.get(TOUR_PROGRESS_STORAGE_KEY) ?? '')).toEqual({
+        tours: { trial: { stepId: 'add', completed: false } },
+        hintsOff: true,
+        offerSkipped: false,
+      });
+      open();
+      expect(useTourProgressStore().of('trial').stepId).toBe('add');
+      expect(useTourProgressStore().hintsOff).toBe(true);
+    });
+
+    it('lasts for the page when the browser refuses to store', async () => {
+      vi.stubGlobal('localStorage', {
+        getItem: () => {
+          throw new Error('denied');
+        },
+        setItem: () => {
+          throw new Error('denied');
+        },
+      });
+      const tours = open();
+      tours.start('trial');
+      await nextTick();
+      expect(useTourProgressStore().statusOf('trial')).toBe('in-progress');
+    });
+  });
+
+  it('proposes the first tour until the user skips it, also on the next visit', async () => {
+    const tours = open();
+    expect(tours.offered).toBe(true);
+    tours.start('trial');
+    expect(tours.offered).toBe(false);
+    tours.leave();
+    expect(tours.offered).toBe(true);
+    useTourProgressStore().skipOffer();
+    expect(tours.offered).toBe(false);
+    await nextTick();
+    expect(open().offered).toBe(false);
+  });
+});

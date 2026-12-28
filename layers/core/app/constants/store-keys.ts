@@ -6,6 +6,8 @@ export const STORE_KEYS = {
   SHORTCUTS: 'shortcuts',
   BRIDGE_CONNECTION: 'bridgeConnection',
   BRIDGE_PROJECT_SYNC: 'bridgeProjectSync',
+  TOUR: 'tour',
+  TOUR_PROGRESS: 'tourProgress',
   COMMANDER: 'commander',
   COMMANDER_PROFILE: 'commanderProfile',
   COMMANDER_PICTURES: 'commanderPictures',

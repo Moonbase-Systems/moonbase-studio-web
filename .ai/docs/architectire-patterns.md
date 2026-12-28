@@ -10,6 +10,7 @@ moonbase-core  (external, shared UI primitives + design system)
 layers/core           (app-level infrastructure: $api plugin, proxy, store keys)
     ↓  used by
 layers/auth           (auth logic: store, middleware, services — no UI yet)
+layers/tour           (step by step tours: engine, progress, texts; knows no other feature)
 layers/studio         (studio domain, commands, studioSession store)
 layers/commander      (link with the Commander hardware and its view)
     ↓  used by

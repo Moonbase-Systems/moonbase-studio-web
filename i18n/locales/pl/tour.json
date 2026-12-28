@@ -1,0 +1,174 @@
+{
+  "tour": {
+    "audio": {
+      "add-sound": {
+        "body": "Kliknij + i wybierz „Mikrofony”, „Dźwięk systemu lub aplikacji” albo „Plik audio”.",
+        "title": "Dodaj dźwięk"
+      },
+      "channel": {
+        "body": "Kliknij kanał na liście. We Właściwościach pojawią się jego ustawienia: „Wzmocnienie”, „Głośność”, „Balans stereo”, „Wyciszenie”, „Solo” i „Odsłuch”.",
+        "title": "Ustawienia kanału"
+      },
+      "effects": {
+        "body": "Kliknij „Dodaj efekt”. Do głosu zwykle wystarczą „Górnoprzepustowy”, „Bramka” i „Kompresor”. „Presety” to gotowe punkty wyjścia.",
+        "title": "Efekty"
+      },
+      "finish": {
+        "body": "Następna trasa: Wyjście.",
+        "title": "Miks gotowy"
+      },
+      "global-sounds": {
+        "body": "Te kanały grają niezależnie od sceny: mikrofon, dźwięk systemu, muzyka z pliku.",
+        "title": "Dźwięki globalne"
+      },
+      "level": {
+        "body": "Mów do mikrofonu albo puść dźwięk i przeciągnij pole poziomu. Miernik ma zostawać poniżej czerwonych segmentów.",
+        "title": "Ustaw poziom"
+      },
+      "mixer": {
+        "body": "Każdy kanał ma miernik, poziom w dB i „Wyciszenie”. „Master” pokazuje sumę, która idzie na Program.",
+        "title": "Mikser"
+      },
+      "monitor": {
+        "body": "„Odsłuch” puszcza kanał na Twoje słuchawki. Wyjście odsłuchu wybierzesz w „Opcje” › „Dźwięk”.",
+        "title": "Odsłuch"
+      },
+      "sync": {
+        "body": "Gdy dźwięk wyprzedza obraz, „Przesunięcie” opóźnia kanał o podaną liczbę milisekund.",
+        "title": "Synchronizacja"
+      }
+    },
+    "back": "Wstecz",
+    "basics": {
+      "add-element": {
+        "body": "Kliknij + przy nazwie sceny i wybierz element. Na początek wystarczy „Tekst”.",
+        "title": "Dodaj element"
+      },
+      "add-scene": {
+        "body": "Kliknij +, żeby dodać scenę.",
+        "title": "Dodaj scenę"
+      },
+      "elements": {
+        "body": "Każdy element ma wiersz na liście. Oko pokazuje go albo ukrywa, kłódka chroni przed przypadkowym ruchem.",
+        "title": "Elementy sceny"
+      },
+      "help": {
+        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku, Wyjście, Praca z Commanderem.",
+        "title": "To już podstawy"
+      },
+      "intro": {
+        "body": "Krótka trasa: scena, element, podgląd, Program. Możesz ją przerwać w każdej chwili i wrócić z menu Pomoc.",
+        "title": "Podstawy edytora"
+      },
+      "preview": {
+        "body": "Tak wygląda edytowana scena. Przeciągnij element, żeby go przesunąć. Na jego ramce zmienisz rozmiar i obrót.",
+        "title": "Podgląd"
+      },
+      "project": {
+        "body": "Pod nazwą projektu są „Zapisz”, „Eksportuj do pliku”, „Importuj z pliku” i „Opcje”.",
+        "title": "Projekt"
+      },
+      "properties": {
+        "body": "Tu są ustawienia zaznaczonego elementu: położenie, rozmiar, wygląd i źródło.",
+        "title": "Właściwości"
+      },
+      "scenes": {
+        "body": "Scena to jeden gotowy obraz transmisji, na przykład kamera z podpisem albo ekran z grą. W czasie transmisji przełączasz się między scenami.",
+        "title": "Sceny"
+      },
+      "to-program": {
+        "body": "Podgląd to jeszcze nie antena. Kliknij „Na program”, żeby ta scena stała się obrazem transmisji. To samo robi dwuklik na nazwie sceny i Ctrl+Enter.",
+        "title": "Na program"
+      },
+      "views": {
+        "body": "„Edytor” układa sceny. „Studio” to plan studia z automatycznym realizatorem. „Kontroler” ustawia Commandera.",
+        "title": "Widoki"
+      }
+    },
+    "blocked": {
+      "onAir": "Trwa transmisja albo nagranie. Trasę uruchomisz po zakończeniu."
+    },
+    "done": "Gotowe",
+    "finish": "Zakończ",
+    "help": {
+      "button": "Pomoc",
+      "completed": "Ukończona",
+      "hints": "Podpowiedzi",
+      "inProgress": "W toku · krok {n} z {total}",
+      "needsDemo": "Otwiera projekt demo. Twój projekt wróci po trasie.",
+      "restart": "Od początku",
+      "resume": "Wznów",
+      "start": "Uruchom",
+      "tours": "Trasy"
+    },
+    "hintsOff": "Wyłącz podpowiedzi",
+    "names": {
+      "audio": "Miks dźwięku",
+      "basics": "Podstawy edytora",
+      "basicsShort": "Podstawy",
+      "commander": "Praca z Commanderem",
+      "output": "Wyjście: transmisja i nagranie",
+      "scenes": "Sceny i źródła"
+    },
+    "next": "Dalej",
+    "offer": {
+      "body": "Trasa „Podstawy” pokaże edytor krok po kroku: scena, element, podgląd, Program.",
+      "skip": "Pomiń",
+      "start": "Zacznij",
+      "title": "Pierwszy raz w Studio?"
+    },
+    "progress": "Krok {n} z {total}",
+    "requires": {
+      "bridge": "Ten krok wymaga Bridge.",
+      "bridgeProject": "Bridge wczytuje projekt. Krok ruszy za chwilę.",
+      "camera": "Nie widać kamery ani ekranu do przechwycenia.",
+      "commander": "Commander nie jest połączony. Podłącz go albo użyj wirtualnego zestawu.",
+      "module": "Tego modułu nie ma w zestawie."
+    },
+    "scenes": {
+      "finish": {
+        "body": "Następna trasa: Miks dźwięku.",
+        "title": "Sceny gotowe"
+      },
+      "groups": {
+        "body": "Zaznacz kilka elementów i wybierz „Grupuj elementy” z menu pod prawym przyciskiem. Grupę zwiniesz i rozwiniesz na liście.",
+        "title": "Grupy"
+      },
+      "kinds": {
+        "body": "„Kamera” i „Źródło ekranu” to obraz na żywo. „Obraz”, „Tekst”, „Kształt” i „Animacja” to grafika. „Przeglądarka” pokazuje stronę internetową, „Źródło audio” dodaje dźwięk.",
+        "title": "Rodzaje elementów"
+      },
+      "layer-order": {
+        "body": "Element wyżej na liście jest na wierzchu obrazu. Przeciągnij wiersz, żeby zmienić kolejność. W menu pod prawym przyciskiem są też „Na górę” i „Na dół”.",
+        "title": "Kolejność warstw"
+      },
+      "live-picture": {
+        "body": "Wybierz „Kamera” albo „Źródło ekranu”.",
+        "title": "Obraz na żywo"
+      },
+      "monitors": {
+        "body": "Z Bridge obok podglądu widać Program. Układ zmienisz tutaj: sam podgląd, oba obok siebie albo obraz w obrazie.",
+        "title": "Podgląd i Program"
+      },
+      "second-scene": {
+        "body": "Dodaj drugą scenę, żeby mieć między czym przełączać.",
+        "title": "Druga scena"
+      },
+      "source": {
+        "body": "W zakładce „Źródło” wskazujesz kamerę, ekran albo okno.",
+        "title": "Źródło"
+      },
+      "transform": {
+        "body": "„Transformacja” ustawia położenie, rozmiar i obrót w liczbach. „Kadr” przycina obraz z każdej strony.",
+        "title": "Transformacja i kadr"
+      },
+      "transition": {
+        "body": "Menu pod prawym przyciskiem na scenie ma „Przejście”: „Cięcie” albo przenikanie. Tak scena wchodzi na Program.",
+        "title": "Przejście"
+      }
+    },
+    "skip": "Pomiń",
+    "srStep": "Samouczek, krok {n} z {total}: {title}",
+    "waiting": "Zrób to, żeby przejść dalej"
+  }
+}
