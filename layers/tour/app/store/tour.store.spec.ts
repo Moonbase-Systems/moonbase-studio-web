@@ -17,7 +17,7 @@ const step = (id: string, more: Partial<TourStep> = {}): TourStep => ({
 const TRIAL: Tour = {
   id: 'trial',
   project: 'current',
-  steps: [step('intro'), step('add', { waitFor: 'added' }), step('program', { requires: ['bridge'] }), step('end')],
+  steps: [step('intro'), step('add', { waitFor: 'added' }), step('program', { requires: ['online'] }), step('end')],
 };
 
 const LIVE_SCENE = { stepId: 'live-scene', index: 8, total: 9, label: 'Controller · step 8 of 9' };
@@ -32,8 +32,9 @@ describe('useTourStore', () => {
     setActivePinia(createPinia());
     const tours = useTourStore();
     tours.registerTour(TRIAL);
+    tours.registerOffer(TRIAL.id);
     tours.registerCondition('added', () => added.value);
-    tours.registerRequirement('bridge', { isMet: () => online.value, reasonKey: 'tour.requires.bridge' });
+    tours.registerRequirement('online', { isMet: () => online.value, reasonKey: 'why.online' });
     tours.registerBroadcast(() => onAir.value);
     return tours;
   };
@@ -112,14 +113,14 @@ describe('useTourStore', () => {
     tours.next();
     expect(tours.step?.id).toBe('end');
     expect(tours.position).toEqual({ n: 4, total: 4 });
-    expect(tours.stepsOf('trial')[2]).toMatchObject({ available: false, reasonKey: 'tour.requires.bridge' });
+    expect(tours.stepsOf('trial')[2]).toMatchObject({ available: false, reasonKey: 'why.online' });
     tours.back();
     expect(tours.step?.id).toBe('add');
   });
 
   it('greys a step whose requirement nobody registered, without a reason', () => {
     const tours = open();
-    tours.registerTour({ ...TRIAL, id: 'other', steps: [step('deck', { requires: ['module:deck'] })] });
+    tours.registerTour({ ...TRIAL, id: 'other', steps: [step('deck', { requires: ['unknown'] })] });
     expect(tours.stepsOf('other')[0]).toMatchObject({ available: false, reasonKey: null });
     expect(tours.start('other')).toEqual({ ok: false, reason: 'no-step' });
   });
@@ -198,8 +199,8 @@ describe('useTourStore', () => {
       tours.show(LIVE_SCENE);
       expect(tours.step).toBeNull();
       expect(tours.external?.label).toBe(LIVE_SCENE.label);
-      tours.registerExternalStep(step('live-scene', { anchor: 'scenes-panel' }));
-      expect(tours.step?.anchor).toBe('scenes-panel');
+      tours.registerExternalStep(step('live-scene', { anchor: 'list' }));
+      expect(tours.step?.anchor).toBe('list');
       tours.stop();
       expect(tours.mode).toBe('none');
       tours.stop();
@@ -281,6 +282,92 @@ describe('useTourStore', () => {
       await nextTick();
       expect(useTourProgressStore().statusOf('trial')).toBe('in-progress');
     });
+  });
+
+  describe('preparation of the view', () => {
+    const LONG: Tour = {
+      ...TRIAL,
+      id: 'long',
+      steps: [
+        step('intro'),
+        step('list', { prepare: 'open-list', waitFor: 'added' }),
+        step('panel', { prepare: 'open-panel' }),
+      ],
+    };
+
+    const openLong = () => {
+      const tours = open();
+      const calls: string[] = [];
+      tours.registerTour(LONG);
+      tours.registerPreparation('open-list', () => calls.push('list'));
+      tours.registerPreparation('open-panel', () => calls.push('panel'));
+      return { tours, calls };
+    };
+
+    it('runs each time a step opens, in both directions', () => {
+      const { tours, calls } = openLong();
+      tours.start('long');
+      expect(calls).toEqual([]);
+      tours.next();
+      tours.skipStep();
+      tours.back();
+      expect(calls).toEqual(['list', 'panel', 'list']);
+    });
+
+    it('runs once for a step, not again when its action is done', async () => {
+      const { tours, calls } = openLong();
+      tours.start('long');
+      tours.next();
+      added.value = true;
+      await nextTick();
+      expect(tours.card?.phase).toBe('just-done');
+      expect(calls).toEqual(['list']);
+      vi.advanceTimersByTime(DONE_PAUSE_MS);
+      expect(calls).toEqual(['list', 'panel']);
+    });
+
+    it('runs when a tour is resumed, and when it comes back after another device', () => {
+      const { tours, calls } = openLong();
+      tours.start('long');
+      tours.next();
+      tours.leave();
+      tours.resume('long');
+      expect(calls).toEqual(['list', 'list']);
+      tours.show(LIVE_SCENE);
+      tours.stop();
+      expect(calls).toEqual(['list', 'list', 'list']);
+    });
+
+    it('runs for a step of another device, once for the same step', () => {
+      const { tours, calls } = openLong();
+      tours.registerExternalStep(step('live-scene', { prepare: 'open-panel' }));
+      tours.show(LIVE_SCENE);
+      tours.show({ ...LIVE_SCENE });
+      expect(calls).toEqual(['panel']);
+    });
+
+    it('does not hold a step whose preparation nobody registered', () => {
+      const tours = open();
+      tours.registerTour(LONG);
+      expect(tours.start('long')).toEqual({ ok: true });
+      tours.next();
+      expect(tours.step?.id).toBe('list');
+      tours.skipStep();
+      expect(tours.step?.id).toBe('panel');
+    });
+  });
+
+  it('proposes nothing until a layer names a tour it registered', () => {
+    setActivePinia(createPinia());
+    const tours = useTourStore();
+    expect(tours.offered).toBe(false);
+    tours.registerOffer('trial');
+    expect(tours.offeredTourId).toBeNull();
+    const remove = tours.registerTour(TRIAL);
+    expect(tours.offeredTourId).toBe('trial');
+    expect(tours.offered).toBe(true);
+    remove();
+    expect(tours.offered).toBe(false);
   });
 
   it('proposes the first tour until the user skips it, also on the next visit', async () => {

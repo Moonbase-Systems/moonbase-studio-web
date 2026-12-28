@@ -56,7 +56,7 @@ describe('following an anchor', () => {
   it('gives the element at once', () => {
     const first = { name: 'first', rect: rect(1) };
     const onChange = vi.fn();
-    followTourAnchor('mixer', fakePage({ mixer: [first] }).page, onChange);
+    followTourAnchor('list', fakePage({ list: [first] }).page, onChange);
     expect(onChange.mock.calls).toEqual([[{ element: first, rect: rect(1) }]]);
   });
 
@@ -64,16 +64,16 @@ describe('following an anchor', () => {
     const elements: Record<string, FakeElement[]> = {};
     const fake = fakePage(elements);
     const onChange = vi.fn();
-    followTourAnchor('mixer', fake.page, onChange);
+    followTourAnchor('list', fake.page, onChange);
     expect(onChange).toHaveBeenLastCalledWith(null);
 
     const late = { name: 'late', rect: rect(1) };
-    elements.mixer = [late];
+    elements.list = [late];
     fake.changePage();
     fake.paint();
     expect(onChange).toHaveBeenLastCalledWith({ element: late, rect: rect(1) });
 
-    elements.mixer = [];
+    elements.list = [];
     fake.changePage();
     fake.paint();
     expect(onChange).toHaveBeenLastCalledWith(null);

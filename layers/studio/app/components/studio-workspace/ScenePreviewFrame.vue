@@ -16,6 +16,7 @@ import { noteEditorCanvasShown } from '../../composables/useBridgeSourcePreviews
 import { cameraMatchIssues } from '../../composables/useCameraDeviceMatching';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
+import { useTourPreparation } from '../../composables/useTourPreparation';
 import { assetSessionRevision } from '../../infrastructure/assets/asset-session';
 import { bridgePreviewRevision } from '../../infrastructure/bridge/bridge-preview-feed';
 import { outputFrame } from '../../models/output-profile.domain';
@@ -194,6 +195,12 @@ function setLayout(value: string) {
     layout.value = value;
   }
 }
+
+useTourPreparation('preview-shown', () => {
+  if (!showsPane('preview')) {
+    layout.value = 'pip';
+  }
+});
 
 /** Place and size of the small window; the large panes lay themselves out. */
 function paneStyle(pane: MonitorPane) {

@@ -30,8 +30,8 @@ export const useTourProgressStore = defineStore(STORE_KEYS.TOUR_PROGRESS, () => 
   });
 
   const hintsOff = computed(() => record.value.hintsOff);
-  /** Studio may propose the first tour, as far as the user is concerned. */
-  const mayOffer = computed(() => shouldOfferTour(record.value, offerDismissed.value));
+  /** Studio may propose this tour, as far as the user is concerned. */
+  const mayOffer = (tourId: string): boolean => shouldOfferTour(record.value, tourId, offerDismissed.value);
 
   const of = (tourId: string): TourProgress => progressOf(record.value, tourId);
   const statusOf = (tourId: string): TourProgressStatus => progressStatus(of(tourId));

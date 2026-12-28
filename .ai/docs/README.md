@@ -61,9 +61,10 @@ Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-bo
 
 **The tour layer.** `layers/tour/app/` runs the tours through the interface. It imports neither `layers/studio/` nor `layers/commander/`; they import it and register what its steps need.
 
-- A tour is data (`tours/`, `models/tour.domain.ts`). A step names its element by an anchor, the value of the attribute `data-tour`, and its texts by keys of `i18n/locales/*/tour.json`.
+- A tour is data (`models/tour.domain.ts`) and belongs to the layer that registers it. Those of Studio are in `layers/studio/app/tours/`. The tour layer knows no tour and no anchor by name. A step names its element by an anchor, the value of the attribute `data-tour`, and its texts by keys of `i18n/locales/*/tour.json`.
 - `application/tour-engine.ts` holds the rules of the steps, `store/tour.store.ts` the running tour, `store/tour-progress.store.ts` how far the user got.
-- `waitFor` and `requires` are names. `layers/studio/app/composables/useStudioTours.ts` registers those of Studio, and what is on air: no tour starts during a stream or a recording, and a stream ends a tour.
+- `prepare`, `waitFor` and `requires` are names. `layers/studio/app/composables/useStudioTours.ts` registers the conditions and requirements of Studio, and what is on air: no tour starts during a stream or a recording, and a stream ends a tour.
+- A preparation (`prepare`) brings the anchor on screen when a step opens. The component that holds that part of the view registers it with `useTourPreparation`. It changes only the view, never the document or anything in Bridge, and may run many times.
 - Two modes: a tour of Studio (`start`, `next`, `back`), and a step another device shows (`show`, `stop`). The second one wins, and the first comes back after it.
 - `composables/useTourAnchor.ts` follows the element of an anchor. In lists of scenes only the scene open in the editor has anchors.
 - Nothing draws the tours yet.

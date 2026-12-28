@@ -9,8 +9,18 @@ export const STUDIO_TOUR_REQUIREMENTS = ['bridge', 'bridge-project', 'camera'] a
 /** Names the steps of the tours use in `waitFor`. */
 export const STUDIO_TOUR_CONDITIONS = ['scene-added', 'element-added', 'scene-on-program'] as const;
 
+/**
+ * Names the steps of the tours use in `prepare`. Each one shows the Editor first.
+ *
+ * - `editor`: nothing more.
+ * - `scene-open`: the edited scene is unfolded in the list.
+ * - `preview-shown`: the monitor layout has the preview, not Program alone.
+ */
+export const STUDIO_TOUR_PREPARATIONS = ['editor', 'scene-open', 'preview-shown'] as const;
+
 export type StudioTourRequirement = (typeof STUDIO_TOUR_REQUIREMENTS)[number];
 export type StudioTourCondition = (typeof STUDIO_TOUR_CONDITIONS)[number];
+export type StudioTourPreparation = (typeof STUDIO_TOUR_PREPARATIONS)[number];
 
 /** States of the browser recorder that write a file, or are about to. */
 const LOCAL_RECORDING = ['preparing', 'recording', 'paused', 'finalizing'];

@@ -16,7 +16,6 @@ import {
   stepStatuses,
   type TourFacts,
 } from '../application/tour-engine';
-import { OFFERED_TOUR_ID } from '../application/tour-progress';
 import { createTourRegistry } from '../application/tour-registry';
 import type {
   ExternalTourStep,
@@ -29,7 +28,6 @@ import type {
   TourStep,
   TourStepStatus,
 } from '../models/tour.domain';
-import { BASICS_TOUR } from '../tours/basics.tour';
 import { useTourProgressStore } from './tour-progress.store';
 
 /** How long "Done" stays before the tour goes on by itself. */
@@ -46,10 +44,17 @@ export type TourRequirement = {
 export type TourCondition = () => boolean;
 
 /**
+ * Brings the anchor of a step on screen. It changes only the view: never the document, never anything in
+ * Bridge. It runs each time the step opens, so it must change nothing when the view is already right.
+ */
+export type TourPreparation = () => void;
+
+/**
  * The tours: which one runs, on which step, and in which mode.
  *
- * The layer knows no other layer. They register what their steps need (`registerRequirement`,
- * `registerCondition`), what is on air (`registerBroadcast`) and their own tours and steps.
+ * The layer knows no other layer and no tour. They register their tours and steps, what the steps need
+ * (`registerRequirement`, `registerCondition`, `registerPreparation`), and what is on air
+ * (`registerBroadcast`).
  * Two modes exclude each other: a tour of Studio (`start`, `next`, `back`), and a step that another
  * device shows (`show`, `stop`), which wins and puts the tour of Studio aside.
  */
@@ -58,10 +63,11 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
 
   const requirements = createTourRegistry<TourRequirement>();
   const conditions = createTourRegistry<TourCondition>();
+  const preparations = createTourRegistry<TourPreparation>();
   const tours = createTourRegistry<Tour>();
+  const offers = createTourRegistry<{ tourId: string }>();
   const externalSteps = createTourRegistry<TourStep>();
   const broadcasts = createTourRegistry<() => TourBroadcast>();
-  tours.register(BASICS_TOUR.id, BASICS_TOUR);
 
   const run = shallowRef<TourRun | null>(null);
   const external = shallowRef<ExternalTourStep | null>(null);
@@ -119,8 +125,16 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     };
   });
 
-  /** The proposal of the first tour may be shown. */
-  const offered = computed(() => progress.mayOffer && !blocked.value && mode.value === 'none');
+  /** The tour to propose on the first entry. `null` until its layer registers it. */
+  const offeredTourId = computed(() => {
+    const tourId = offers.get('first')?.tourId;
+    return tourId !== undefined && tours.get(tourId) ? tourId : null;
+  });
+  /** The proposal may be shown. */
+  const offered = computed(
+    () =>
+      offeredTourId.value !== null && progress.mayOffer(offeredTourId.value) && !blocked.value && mode.value === 'none',
+  );
 
   let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -133,6 +147,19 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     if (next) {
       progress.saveStep(next.tourId, next.stepId);
     }
+  }
+
+  function prepareStep(): void {
+    const name = step.value?.prepare;
+    if (name !== undefined) {
+      preparations.get(name)?.();
+    }
+  }
+
+  /** Opens a step, also one the tour comes back to. */
+  function enter(next: TourRun): void {
+    setRun(next);
+    prepareStep();
   }
 
   function refusal(target: Tour | undefined): TourStartRefusal | null {
@@ -150,17 +177,17 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     return target.project === 'demo' ? 'no-demo-project' : null;
   }
 
-  function open(tourId: string, enter: (target: Tour) => TourRun | null): TourStartResult {
+  function open(tourId: string, find: (target: Tour) => TourRun | null): TourStartResult {
     const target = tours.get(tourId);
     const reason = refusal(target);
     if (reason || !target) {
       return { ok: false, reason: reason ?? 'unknown-tour' };
     }
-    const next = enter(target);
+    const next = find(target);
     if (!next) {
       return { ok: false, reason: 'no-step' };
     }
-    setRun(next);
+    enter(next);
     return { ok: true };
   }
 
@@ -191,7 +218,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
     const next = forward(tour.value, run.value, facts);
     if (next) {
-      setRun(next);
+      enter(next);
     } else {
       finish();
     }
@@ -206,7 +233,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
 
   function back(): void {
     if (mode.value === 'internal' && tour.value && run.value && card.value?.canBack) {
-      setRun(backward(tour.value, run.value, facts));
+      enter(backward(tour.value, run.value, facts));
     }
   }
 
@@ -227,6 +254,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
       setRun(run.value);
     }
     external.value = { stepId: next.stepId, index: next.index, total: next.total, label: next.label };
+    prepareStep();
   }
 
   /** The tour of the other device ended. A tour of Studio that was put aside comes back on its step. */
@@ -235,8 +263,14 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
       return;
     }
     external.value = null;
-    if (run.value) {
-      setRun(tour.value ? resumeRun(tour.value, run.value.stepId, facts) : null);
+    if (!run.value) {
+      return;
+    }
+    const back = tour.value ? resumeRun(tour.value, run.value.stepId, facts) : null;
+    if (back) {
+      enter(back);
+    } else {
+      setRun(null);
     }
   }
 
@@ -280,7 +314,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     external,
     blocked,
     offered,
-    offeredTourId: OFFERED_TOUR_ID,
+    offeredTourId,
     stepsOf,
     start,
     resume,
@@ -292,10 +326,13 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     show,
     stop,
     registerTour: (value: Tour) => tours.register(value.id, value),
+    /** Names the one tour Studio proposes on the first entry. The others wait in the Help menu. */
+    registerOffer: (tourId: string) => offers.register('first', { tourId }),
     /** Texts and anchors of the steps `show` names. */
     registerExternalStep: (value: TourStep) => externalSteps.register(value.id, value),
     registerRequirement: requirements.register,
     registerCondition: conditions.register,
+    registerPreparation: preparations.register,
     /** Says whether Studio streams or records. The one who knows is the studio layer. */
     registerBroadcast: (read: () => TourBroadcast) => broadcasts.register('studio', read),
   };
