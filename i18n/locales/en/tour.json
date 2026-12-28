@@ -6,7 +6,7 @@
         "title": "Add a sound"
       },
       "channel": {
-        "body": "Click a channel in the list. Properties shows its settings: “Gain”, “Volume”, “Stereo balance”, “Mute”, “Solo” and “Monitor”.",
+        "body": "Click a channel in the list. Properties shows its settings: “Volume”, “Mute”, “Solo” and “Monitor”, and under “Advanced” also “Gain” and “Stereo balance”.",
         "title": "Channel settings"
       },
       "effects": {
@@ -34,14 +34,14 @@
         "title": "Monitor"
       },
       "sync": {
-        "body": "When sound runs ahead of the picture, “Offset” delays the channel by the given number of milliseconds.",
+        "body": "When sound runs ahead of the picture, “Offset” under “Advanced” delays the channel by the given number of milliseconds.",
         "title": "Sync"
       }
     },
     "back": "Back",
     "basics": {
       "add-element": {
-        "body": "Click + next to the scene name and choose an element. “Text” is enough to start.",
+        "body": "Click + below the scene name and choose an element. “Text” is enough to start.",
         "title": "Add an element"
       },
       "add-scene": {
@@ -77,7 +77,7 @@
         "title": "Scenes"
       },
       "to-program": {
-        "body": "The preview is not on air yet. Click “To Program” to make this scene the broadcast picture. A double-click on the scene name or Ctrl+Enter does the same.",
+        "body": "The preview is not on air yet. Click “PGM” next to the scene name to make this scene the broadcast picture. A double-click on the scene name or Ctrl+Enter does the same.",
         "title": "To Program"
       },
       "views": {
@@ -147,7 +147,7 @@
         "title": "A live picture"
       },
       "monitors": {
-        "body": "With Bridge you see Program next to the preview. Change the layout here: preview only, side by side or picture in picture.",
+        "body": "With Bridge you see Program next to the preview. Change the layout here: preview only, Program only, side by side or picture in picture.",
         "title": "Preview and Program"
       },
       "second-scene": {
@@ -159,7 +159,7 @@
         "title": "Source"
       },
       "transform": {
-        "body": "“Transform” sets position, size and rotation in numbers. The crop tab trims the picture on each side.",
+        "body": "“Transform” sets position, size and rotation in numbers. The “Crop” fields on the same tab trim the picture on each side.",
         "title": "Transform and crop"
       },
       "transition": {
