@@ -1,0 +1,60 @@
+import { defineStore } from 'pinia';
+import { computed, ref, shallowRef, watch } from 'vue';
+
+import { STORE_KEYS } from '../../../core/app/constants/store-keys';
+import {
+  emptyTourProgress,
+  progressOf,
+  progressStatus,
+  shouldOfferTour,
+  withCompleted,
+  withStep,
+} from '../application/tour-progress';
+import { createTourProgressSync } from '../infrastructure/account-tour-progress';
+import { createBrowserTourProgress } from '../infrastructure/browser-tour-progress';
+import type { TourProgress, TourProgressRecord, TourProgressStatus } from '../models/tour.domain';
+
+/** How far the user got in each tour, and whether Studio may propose one. */
+export const useTourProgressStore = defineStore(STORE_KEYS.TOUR_PROGRESS, () => {
+  const storage = createBrowserTourProgress();
+  const account = createTourProgressSync();
+
+  /** Not returned, so no server state can hydrate over what this browser holds. */
+  const record = shallowRef<TourProgressRecord>(import.meta.server ? emptyTourProgress() : storage.read());
+  /** The proposal was closed on this visit. */
+  const offerDismissed = ref(false);
+
+  watch(record, (value) => {
+    storage.write(value);
+    void account.push(value);
+  });
+
+  const hintsOff = computed(() => record.value.hintsOff);
+  /** Studio may propose the first tour, as far as the user is concerned. */
+  const mayOffer = computed(() => shouldOfferTour(record.value, offerDismissed.value));
+
+  const of = (tourId: string): TourProgress => progressOf(record.value, tourId);
+  const statusOf = (tourId: string): TourProgressStatus => progressStatus(of(tourId));
+
+  function saveStep(tourId: string, stepId: string): void {
+    if (of(tourId).stepId !== stepId) {
+      record.value = withStep(record.value, tourId, stepId);
+    }
+  }
+
+  function complete(tourId: string): void {
+    record.value = withCompleted(record.value, tourId);
+  }
+
+  function setHintsOff(value: boolean): void {
+    record.value = { ...record.value, hintsOff: value };
+  }
+
+  /** "Skip" on the proposal. */
+  function skipOffer(): void {
+    offerDismissed.value = true;
+    record.value = { ...record.value, offerSkipped: true };
+  }
+
+  return { hintsOff, mayOffer, of, statusOf, saveStep, complete, setHintsOff, skipOffer };
+});

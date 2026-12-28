@@ -21,6 +21,7 @@ config/              constants.ts (core layer path, IS_DEV), security.ts (CSP an
 i18n/locales/{pl,en} all texts; almost everything is in studio.json
 layers/core/         $api, store keys, the /api proxy (server/api/[...path].ts)
 layers/auth/         login logic, no pages yet
+layers/tour/         the engine of the step by step tours, see below
 layers/studio/       the product, see below
 layers/commander/    the link with the Commander and its view, see below
 scripts/             Bridge types, audio golden files
@@ -57,6 +58,15 @@ Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-bo
 - Two transports: `web-serial-transport.ts` for the device and `virtual-transport.ts` for a Commander without hardware. A Web Lock lets one tab own the device.
 - The security headers allow `serial` only for Studio itself (`config/security.ts`).
 - `assets/modules/` has the renders of the modules from above, all in one scale.
+
+**The tour layer.** `layers/tour/app/` runs the tours through the interface. It imports neither `layers/studio/` nor `layers/commander/`; they import it and register what its steps need.
+
+- A tour is data (`tours/`, `models/tour.domain.ts`). A step names its element by an anchor, the value of the attribute `data-tour`, and its texts by keys of `i18n/locales/*/tour.json`.
+- `application/tour-engine.ts` holds the rules of the steps, `store/tour.store.ts` the running tour, `store/tour-progress.store.ts` how far the user got.
+- `waitFor` and `requires` are names. `layers/studio/app/composables/useStudioTours.ts` registers those of Studio, and what is on air: no tour starts during a stream or a recording, and a stream ends a tour.
+- Two modes: a tour of Studio (`start`, `next`, `back`), and a step another device shows (`show`, `stop`). The second one wins, and the first comes back after it.
+- `composables/useTourAnchor.ts` follows the element of an anchor. In lists of scenes only the scene open in the editor has anchors.
+- Nothing draws the tours yet.
 
 **Names of the modules.** Every screen and text uses these names, from `commander.module` in `i18n/`:
 

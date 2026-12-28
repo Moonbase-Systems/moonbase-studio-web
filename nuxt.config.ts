@@ -85,6 +85,7 @@ export default defineNuxtConfig({
     ],
     './layers/core',
     './layers/auth',
+    './layers/tour',
     './layers/studio',
     './layers/commander',
   ],
