@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { sceneEntryTransition } from '../../application/commands/scene-commands';
 import { programView, sceneProgramAction } from '../../application/program-view';
+import { useTourPreparation } from '../../composables/useTourPreparation';
 import type { SceneId } from '../../models/ids.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -75,6 +76,12 @@ watch(
   },
   { immediate: true },
 );
+
+useTourPreparation('scene-open', () => {
+  if (store.activeSceneId) {
+    openBySceneId[store.activeSceneId] = true;
+  }
+});
 
 function onSelect(sceneId: SceneId) {
   store.setActiveScene(sceneId);

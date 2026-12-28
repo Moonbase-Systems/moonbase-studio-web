@@ -12,9 +12,11 @@ import { listBrowserCameras } from '../infrastructure/camera/browser-cameras';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
+import { BASICS_TOUR } from '../tours/basics.tour';
 import type { StudioRecordingHandle } from './useStudioRecording';
+import { useTourPreparation } from './useTourPreparation';
 
-/** Tells the tours what their steps ask about Studio: requirements, done actions, and what is on air. */
+/** Registers the tours of Studio and what their steps ask: requirements, done actions, and what is on air. */
 export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>): void {
   const tours = useTourStore();
   const store = useStudioSessionStore();
@@ -61,7 +63,11 @@ export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>):
     }),
   );
 
+  useTourPreparation('editor');
+
   const unregister = [
+    tours.registerTour(BASICS_TOUR),
+    tours.registerOffer(BASICS_TOUR.id),
     ...Object.entries(requirements).map(([name, requirement]) => tours.registerRequirement(name, requirement)),
     ...STUDIO_TOUR_CONDITIONS.map((name) => tours.registerCondition(name, () => conditions.value[name])),
     tours.registerBroadcast(() =>

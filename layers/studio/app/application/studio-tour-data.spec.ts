@@ -3,8 +3,8 @@ import { join, relative, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { BASICS_TOUR } from '../../../tour/app/tours/basics.tour';
-import { STUDIO_TOUR_CONDITIONS, STUDIO_TOUR_REQUIREMENTS } from './studio-tours';
+import { BASICS_TOUR } from '../tours/basics.tour';
+import { STUDIO_TOUR_CONDITIONS, STUDIO_TOUR_PREPARATIONS, STUDIO_TOUR_REQUIREMENTS } from './studio-tours';
 
 const root = resolve(__dirname, '../../../..');
 
@@ -73,6 +73,9 @@ describe('tours', () => {
 
   it('asks in Basics only for what the studio layer registers', () => {
     for (const step of BASICS_TOUR.steps) {
+      if (step.prepare) {
+        expect(STUDIO_TOUR_PREPARATIONS).toContain(step.prepare);
+      }
       if (step.waitFor) {
         expect(STUDIO_TOUR_CONDITIONS).toContain(step.waitFor);
       }
@@ -80,6 +83,14 @@ describe('tours', () => {
         expect(STUDIO_TOUR_REQUIREMENTS).toContain(name);
       }
     }
+  });
+
+  it('has a component for every preparation', () => {
+    const registered = filesOf(join(root, 'layers/studio/app'))
+      .filter((file) => /\.(?:ts|vue)$/.test(file) && !file.endsWith('.spec.ts'))
+      .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\buseTourPreparation\('([a-z-]+)'/g)])
+      .map((match) => match[1]);
+    expect(registered.sort()).toEqual([...STUDIO_TOUR_PREPARATIONS].sort());
   });
 
   it('finds its anchors in the components of Studio', () => {
@@ -93,6 +104,14 @@ describe('tours', () => {
     const offenders = filesOf(join(root, 'layers/tour'))
       .filter((file) => /\.(?:ts|vue)$/.test(file))
       .filter((file) => above.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(root, file));
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps the layer free of any tour and any anchor of Studio', () => {
+    const names = [BASICS_TOUR.id, ...PLACED, 'help-menu'].map((name) => `'${name}'`);
+    const offenders = filesOf(join(root, 'layers/tour'))
+      .filter((file) => names.some((name) => readFileSync(file, 'utf8').includes(name)))
       .map((file) => relative(root, file));
     expect(offenders).toEqual([]);
   });

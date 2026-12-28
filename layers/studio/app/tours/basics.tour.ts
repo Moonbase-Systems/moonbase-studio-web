@@ -1,6 +1,6 @@
-import type { Tour } from '../models/tour.domain';
+import type { Tour } from '../../../tour/app/models/tour.domain';
 
-/** Editor basics: the only tour Studio proposes. The studio layer registers its conditions and requirements. */
+/** Editor basics: the only tour Studio proposes. */
 export const BASICS_TOUR: Tour = {
   id: 'basics',
   project: 'current',
@@ -10,6 +10,7 @@ export const BASICS_TOUR: Tour = {
       id: 'scenes',
       anchor: 'scenes-panel',
       placement: 'right',
+      prepare: 'editor',
       titleKey: 'tour.basics.scenes.title',
       bodyKey: 'tour.basics.scenes.body',
     },
@@ -17,6 +18,7 @@ export const BASICS_TOUR: Tour = {
       id: 'add-scene',
       anchor: 'scene-add',
       placement: 'right',
+      prepare: 'editor',
       waitFor: 'scene-added',
       titleKey: 'tour.basics.add-scene.title',
       bodyKey: 'tour.basics.add-scene.body',
@@ -25,6 +27,7 @@ export const BASICS_TOUR: Tour = {
       id: 'add-element',
       anchor: 'scene-add-element',
       placement: 'right',
+      prepare: 'scene-open',
       waitFor: 'element-added',
       titleKey: 'tour.basics.add-element.title',
       bodyKey: 'tour.basics.add-element.body',
@@ -32,6 +35,7 @@ export const BASICS_TOUR: Tour = {
     {
       id: 'preview',
       anchor: 'preview',
+      prepare: 'preview-shown',
       titleKey: 'tour.basics.preview.title',
       bodyKey: 'tour.basics.preview.body',
     },
@@ -39,6 +43,7 @@ export const BASICS_TOUR: Tour = {
       id: 'elements',
       anchor: 'element-row',
       placement: 'right',
+      prepare: 'scene-open',
       titleKey: 'tour.basics.elements.title',
       bodyKey: 'tour.basics.elements.body',
     },
@@ -46,6 +51,7 @@ export const BASICS_TOUR: Tour = {
       id: 'properties',
       anchor: 'properties-panel',
       placement: 'left',
+      prepare: 'editor',
       titleKey: 'tour.basics.properties.title',
       bodyKey: 'tour.basics.properties.body',
     },
@@ -53,6 +59,7 @@ export const BASICS_TOUR: Tour = {
       id: 'to-program',
       anchor: 'scene-to-program',
       placement: 'right',
+      prepare: 'editor',
       waitFor: 'scene-on-program',
       requires: ['bridge', 'bridge-project'],
       titleKey: 'tour.basics.to-program.title',

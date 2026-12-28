@@ -7,9 +7,9 @@ describe('tour registry', () => {
   it('tells a reader about an entry that came later, and about its state', () => {
     const registry = createTourRegistry<() => boolean>();
     const online = ref(false);
-    const met = computed(() => registry.get('bridge')?.() ?? false);
+    const met = computed(() => registry.get('online')?.() ?? false);
     expect(met.value).toBe(false);
-    const remove = registry.register('bridge', () => online.value);
+    const remove = registry.register('online', () => online.value);
     expect(met.value).toBe(false);
     online.value = true;
     expect(met.value).toBe(true);
@@ -19,9 +19,9 @@ describe('tour registry', () => {
 
   it('keeps a newer entry when the older one is taken back', () => {
     const registry = createTourRegistry<() => string>();
-    const removeOld = registry.register('camera', () => 'old');
-    registry.register('camera', () => 'new');
+    const removeOld = registry.register('device', () => 'old');
+    registry.register('device', () => 'new');
     removeOld();
-    expect(registry.get('camera')?.()).toBe('new');
+    expect(registry.get('device')?.()).toBe('new');
   });
 });

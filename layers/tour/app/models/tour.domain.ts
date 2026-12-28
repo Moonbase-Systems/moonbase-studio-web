@@ -1,7 +1,7 @@
 /** Side of the anchor the step card prefers. */
 export type TourPlacement = 'top' | 'right' | 'bottom' | 'left';
 
-/** One step of a tour. The engine knows other layers only by the names in `waitFor` and `requires`. */
+/** One step of a tour. The engine knows other layers only by the names in `prepare`, `waitFor` and `requires`. */
 export type TourStep = {
   id: string;
   /** Value of the `data-tour` attribute of the element. Without it the card stands in the middle. */
@@ -9,6 +9,11 @@ export type TourStep = {
   titleKey: string;
   bodyKey: string;
   placement?: TourPlacement;
+  /**
+   * Name of a preparation. It brings the anchor on screen when the step opens, for example unfolds a list.
+   * A step whose preparation nobody registered opens as it is.
+   */
+  prepare?: string;
   /** Name of a condition. The step waits until it holds. */
   waitFor?: string;
   /** Names of requirements. The tour passes over the step while one of them is not met. */
