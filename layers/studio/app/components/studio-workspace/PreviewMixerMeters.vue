@@ -161,7 +161,8 @@ const note = computed(() => {
         {{ note }}
       </p>
     </div>
-    <div class="gap-md flex items-start">
+    <!-- More channels than fit scroll sideways. The padding leaves room for the focus rings. -->
+    <div class="gap-md -m-tiny p-tiny flex items-start overflow-x-auto">
       <div
         v-for="channel in audioChannels"
         :key="channel.id"

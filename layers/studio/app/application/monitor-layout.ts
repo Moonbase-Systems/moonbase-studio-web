@@ -36,6 +36,13 @@ export const monitorSlots = (layout: MonitorLayout, programAvailable: boolean, s
   }
 };
 
+/** The longer side of the smallest picture one can still work on, in rem: 320 px, a sixth of Full HD. */
+export const PICTURE_MIN_SIDE = 32;
+
+/** The height, in rem, below which the panel of the picture does not shrink: `aspect` is width over height. */
+export const pictureMinHeight = (aspect: number): number =>
+  aspect > 1 && Number.isFinite(aspect) ? PICTURE_MIN_SIDE / aspect : PICTURE_MIN_SIDE;
+
 /**
  * The small window of the picture in picture, as fractions of the panel: `x` and `y` of its top
  * left corner, `w` its width. Its height follows the Program frame.

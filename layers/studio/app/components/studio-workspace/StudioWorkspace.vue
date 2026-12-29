@@ -68,8 +68,11 @@ const { height: topBarHeight } = useElementSize(topBarRef, undefined, { box: 'bo
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 560;
 const SIDEBAR_DEFAULT = 256;
-/** The preview gives way first on narrow windows; the inspector never drops below PROPERTIES_MIN. */
-const PREVIEW_MIN = 240;
+/**
+ * On narrow windows the inspector gives way first, down to PROPERTIES_MIN, and then the preview.
+ * PREVIEW_MIN is a picture 320 px wide and the padding around it.
+ */
+const PREVIEW_MIN = 368;
 const PROPERTIES_MIN = 400;
 const PROPERTIES_MAX = 760;
 const PROPERTIES_DEFAULT = 460;
