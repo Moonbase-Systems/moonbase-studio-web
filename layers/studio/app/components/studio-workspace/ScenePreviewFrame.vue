@@ -9,6 +9,7 @@ import {
   monitorSlots,
   moveInset,
   parseInsetBox,
+  pictureMinHeight,
   resizeInset,
 } from '../../application/monitor-layout';
 import { programView } from '../../application/program-view';
@@ -246,6 +247,14 @@ const frameStyle = computed(() => ({
   width: `min(100cqw, calc(100cqh * ${aspectValue.value}))`,
 }));
 
+/** The mixer and the readouts below give way first; the picture keeps a size one can work on. */
+const panelStyle = computed(() => ({ minHeight: `${pictureMinHeight(aspectValue.value)}rem` }));
+
+/** Four readouts in one row; where they do not fit at their full width they get narrower, then two in a row. */
+const readoutsClass =
+  'gap-x-sm ml-auto flex flex-wrap [@container(max-width:57.9rem)]:grid [@container(max-width:57.9rem)]:w-full [@container(max-width:49.9rem)]:grid-cols-2 [@container(min-width:50rem)_and_(max-width:57.9rem)]:grid-cols-4';
+const readoutClass = '[@container(max-width:57.9rem)]:px-x-sm [@container(max-width:57.9rem)]:min-w-0';
+
 const resolutionLabel = computed(() =>
   t('studio.preview.heading', {
     width: frame.value.width,
@@ -322,7 +331,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="p-xx-lg gap-xx-lg focus-visible:ring-accent relative flex h-full min-h-0 flex-col overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    class="p-xx-lg gap-xx-lg focus-visible:ring-accent relative flex h-full min-h-0 flex-col overflow-y-auto overflow-x-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset"
     data-scene-preview
     tabindex="0"
     @pointerdown="onPreviewPointerDown"
@@ -366,7 +375,8 @@ onBeforeUnmount(() => {
 
     <div
       ref="panel"
-      class="gap-md relative flex min-h-0 w-full flex-1"
+      class="gap-md relative flex w-full flex-1"
+      :style="panelStyle"
       data-monitor-layout
       :data-layout="programAvailable ? layout : 'preview'"
     >
@@ -453,29 +463,39 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <section class="border-line gap-xxxx-lg pt-md flex shrink-0 flex-wrap items-end border-t">
-      <PreviewMixerMeters />
+    <!-- In a short window this part scrolls. When not even its least height fits, the whole panel does. -->
+    <section class="border-line min-h-key flex flex-col border-t">
+      <!-- The side padding leaves room for the focus rings, which a scrolled box would cut off. -->
+      <div
+        class="gap-xxxx-lg pt-md -mx-tiny px-tiny flex min-h-0 flex-wrap items-end overflow-y-auto [container-type:inline-size]"
+      >
+        <PreviewMixerMeters />
 
-      <div class="gap-x-sm ml-auto flex flex-wrap">
-        <BaseMetric
-          :label="t('studio.preview.metrics.fps')"
-          :unit="t('studio.preview.metrics.fpsUnit')"
-          :value="null"
-        />
-        <BaseMetric
-          :label="t('studio.preview.metrics.bitrate')"
-          :unit="t('studio.preview.metrics.bitrateUnit')"
-          :value="null"
-        />
-        <BaseMetric
-          :label="t('studio.preview.metrics.latency')"
-          :unit="t('studio.preview.metrics.latencyUnit')"
-          :value="null"
-        />
-        <BaseMetric
-          :label="t('studio.preview.metrics.link')"
-          :value="null"
-        />
+        <div :class="readoutsClass">
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.fps')"
+            :unit="t('studio.preview.metrics.fpsUnit')"
+            :value="null"
+          />
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.bitrate')"
+            :unit="t('studio.preview.metrics.bitrateUnit')"
+            :value="null"
+          />
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.latency')"
+            :unit="t('studio.preview.metrics.latencyUnit')"
+            :value="null"
+          />
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.link')"
+            :value="null"
+          />
+        </div>
       </div>
     </section>
   </div>
