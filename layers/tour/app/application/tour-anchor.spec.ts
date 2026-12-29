@@ -56,7 +56,7 @@ describe('following an anchor', () => {
   it('gives the element at once', () => {
     const first = { name: 'first', rect: rect(1) };
     const onChange = vi.fn();
-    followTourAnchor('list', fakePage({ list: [first] }).page, onChange);
+    followTourAnchor(['list'], fakePage({ list: [first] }).page, onChange);
     expect(onChange.mock.calls).toEqual([[{ element: first, rect: rect(1) }]]);
   });
 
@@ -64,7 +64,7 @@ describe('following an anchor', () => {
     const elements: Record<string, FakeElement[]> = {};
     const fake = fakePage(elements);
     const onChange = vi.fn();
-    followTourAnchor('list', fake.page, onChange);
+    followTourAnchor(['list'], fake.page, onChange);
     expect(onChange).toHaveBeenLastCalledWith(null);
 
     const late = { name: 'late', rect: rect(1) };
@@ -80,12 +80,31 @@ describe('following an anchor', () => {
     expect(onChange).toHaveBeenCalledTimes(3);
   });
 
+  it('stands on the second anchor only while the first cannot be seen', () => {
+    const button = { name: 'button', rect: rect(1) };
+    const list = { name: 'list', rect: null as TourRect | null };
+    const fake = fakePage({ button: [button], list: [list] });
+    const onChange = vi.fn();
+    followTourAnchor(['list', 'button'], fake.page, onChange);
+    expect(onChange).toHaveBeenLastCalledWith({ element: button, rect: rect(1) });
+
+    list.rect = rect(7);
+    fake.changeSize();
+    fake.paint();
+    expect(onChange).toHaveBeenLastCalledWith({ element: list, rect: rect(7) });
+
+    list.rect = null;
+    fake.changeSize();
+    fake.paint();
+    expect(onChange).toHaveBeenLastCalledWith({ element: button, rect: rect(1) });
+  });
+
   it('takes the first element that can be seen', () => {
     const hidden = { name: 'hidden', rect: null as TourRect | null };
     const seen = { name: 'seen', rect: rect(5) };
     const fake = fakePage({ row: [hidden, seen] });
     const onChange = vi.fn();
-    followTourAnchor('row', fake.page, onChange);
+    followTourAnchor(['row'], fake.page, onChange);
     expect(onChange).toHaveBeenLastCalledWith({ element: seen, rect: rect(5) });
     expect(fake.observed()).toEqual(['hidden', 'seen']);
 
@@ -100,7 +119,7 @@ describe('following an anchor', () => {
     const panel = { name: 'panel', rect: rect(0, 100) };
     const fake = fakePage({ panel: [panel] });
     const onChange = vi.fn();
-    followTourAnchor('panel', fake.page, onChange);
+    followTourAnchor(['panel'], fake.page, onChange);
 
     fake.changePage();
     fake.paint();
@@ -114,7 +133,7 @@ describe('following an anchor', () => {
 
   it('searches once for many changes in a frame', () => {
     const fake = fakePage({});
-    followTourAnchor('panel', fake.page, () => {});
+    followTourAnchor(['panel'], fake.page, () => {});
     fake.changePage();
     fake.changePage();
     fake.changePage();
@@ -127,7 +146,7 @@ describe('following an anchor', () => {
   it('observes nothing after the stop', () => {
     const fake = fakePage({ panel: [{ name: 'panel', rect: rect(0) }] });
     const onChange = vi.fn();
-    const stop = followTourAnchor('panel', fake.page, onChange);
+    const stop = followTourAnchor(['panel'], fake.page, onChange);
     fake.changePage();
     stop();
     expect(fake.active()).toBe(false);

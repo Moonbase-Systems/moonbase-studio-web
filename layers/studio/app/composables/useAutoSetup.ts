@@ -1,5 +1,6 @@
 import { computed, nextTick, reactive, readonly, ref, shallowRef, watch } from 'vue';
 
+import { useTourStore } from '../../../tour/app/store/tour.store';
 import {
   AUTO_SETUP_MARKER_KEY,
   AUTO_SETUP_MARKER_SEEN,
@@ -90,6 +91,7 @@ export function useAutoSetup() {
   const store = useStudioSessionStore();
   const bridge = useBridgeConnectionStore();
   const recording = useStudioRecording();
+  const tours = useTourStore();
 
   const availability = computed(() =>
     autoSetupAvailability({
@@ -161,8 +163,13 @@ export function useAutoSetup() {
   );
 
   const canContinue = computed(() => uploadAnswered(answers));
-  /** The offer card: once, with a project open and nothing live or recording. */
-  const offerVisible = computed(() => !seen.value && !dialogOpen.value && availability.value.canApply);
+  /**
+   * The offer card: once, with a project open and nothing live or recording. The proposal of a tour comes
+   * first in the same place.
+   */
+  const offerVisible = computed(
+    () => !seen.value && !dialogOpen.value && availability.value.canApply && !tours.proposalPending,
+  );
 
   /** Ends a run this tab started. Others' runs are left alone. */
   function cancelOwnRun(): void {

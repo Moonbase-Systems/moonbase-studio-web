@@ -67,7 +67,6 @@ export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>):
 
   const unregister = [
     tours.registerTour(BASICS_TOUR),
-    tours.registerOffer(BASICS_TOUR.id),
     ...Object.entries(requirements).map(([name, requirement]) => tours.registerRequirement(name, requirement)),
     ...STUDIO_TOUR_CONDITIONS.map((name) => tours.registerCondition(name, () => conditions.value[name])),
     tours.registerBroadcast(() =>

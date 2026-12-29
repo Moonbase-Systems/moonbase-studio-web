@@ -23,6 +23,8 @@ export const useTourProgressStore = defineStore(STORE_KEYS.TOUR_PROGRESS, () => 
   const record = shallowRef<TourProgressRecord>(import.meta.server ? emptyTourProgress() : storage.read());
   /** The proposal was closed on this visit. */
   const offerDismissed = ref(false);
+  /** The user has just turned the hints off on the proposal and has not answered the information yet. */
+  const hintsOffNotice = ref(false);
 
   watch(record, (value) => {
     storage.write(value);
@@ -46,8 +48,26 @@ export const useTourProgressStore = defineStore(STORE_KEYS.TOUR_PROGRESS, () => 
     record.value = withCompleted(record.value, tourId);
   }
 
+  /** The switch in the Help menu. It says by itself how it stands, so no information follows. */
   function setHintsOff(value: boolean): void {
+    hintsOffNotice.value = false;
     record.value = { ...record.value, hintsOff: value };
+  }
+
+  /** "Turn off hints" on the proposal. The information with "Undo" and "OK" takes its place. */
+  function turnHintsOff(): void {
+    setHintsOff(true);
+    hintsOffNotice.value = true;
+  }
+
+  /** "Undo": the hints are on again, and the proposal comes back. */
+  function undoHintsOff(): void {
+    setHintsOff(false);
+  }
+
+  /** "OK". */
+  function closeHintsOffNotice(): void {
+    hintsOffNotice.value = false;
   }
 
   /** "Skip" on the proposal. */
@@ -56,5 +76,18 @@ export const useTourProgressStore = defineStore(STORE_KEYS.TOUR_PROGRESS, () => 
     record.value = { ...record.value, offerSkipped: true };
   }
 
-  return { hintsOff, mayOffer, of, statusOf, saveStep, complete, setHintsOff, skipOffer };
+  return {
+    hintsOff,
+    hintsOffNotice: computed(() => hintsOffNotice.value),
+    mayOffer,
+    of,
+    statusOf,
+    saveStep,
+    complete,
+    setHintsOff,
+    turnHintsOff,
+    undoHintsOff,
+    closeHintsOffNotice,
+    skipOffer,
+  };
 });

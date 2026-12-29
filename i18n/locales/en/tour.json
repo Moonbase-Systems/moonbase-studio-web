@@ -2,7 +2,7 @@
   "tour": {
     "audio": {
       "add-sound": {
-        "body": "Click + and choose “Microphones”, “System or app audio” or “Audio file”.",
+        "body": "Click + and choose “Microphones” or “System or app audio”.",
         "title": "Add a sound"
       },
       "channel": {
@@ -18,7 +18,7 @@
         "title": "The mix is ready"
       },
       "global-sounds": {
-        "body": "These channels play whatever the scene: a microphone, system audio, music from a file.",
+        "body": "These sounds play whatever the scene: a microphone, system audio, music from a file.",
         "title": "Global sounds"
       },
       "level": {
@@ -102,6 +102,13 @@
       "tours": "Tours"
     },
     "hintsOff": "Turn off hints",
+    "hintsOffDone": {
+      "body": "Neither now nor for later tours. The Help menu switches them on again.",
+      "label": "Hints are off",
+      "ok": "OK",
+      "title": "No more hints",
+      "undo": "Undo"
+    },
     "names": {
       "audio": "Audio mix",
       "basics": "Editor basics",
@@ -167,7 +174,7 @@
         "title": "Transition"
       }
     },
-    "skip": "Skip",
+    "skip": "Skip the tour",
     "srStep": "Tutorial, step {n} of {total}: {title}",
     "waiting": "Do this to continue"
   }

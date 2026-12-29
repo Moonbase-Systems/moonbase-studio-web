@@ -125,11 +125,12 @@ describe('useTourStore', () => {
     expect(tours.start('other')).toEqual({ ok: false, reason: 'no-step' });
   });
 
-  it('skips a waiting step, and keeps the place of a tour that was left', async () => {
+  it('keeps the place of a tour that was left', async () => {
+    added.value = true;
     const tours = open();
     tours.start('trial');
     tours.next();
-    tours.skipStep();
+    tours.next();
     expect(tours.step?.id).toBe('program');
     tours.leave();
     expect(tours.mode).toBe('none');
@@ -216,7 +217,8 @@ describe('useTourStore', () => {
       onAir.value = now;
       const tours = open();
       expect(tours.blocked).toBe(true);
-      expect(tours.offered).toBe(false);
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(true);
       expect(tours.start('trial')).toEqual({ ok: false, reason: 'on-air' });
       expect(tours.resume('trial')).toEqual({ ok: false, reason: 'on-air' });
     });
@@ -299,8 +301,14 @@ describe('useTourStore', () => {
       const tours = open();
       const calls: string[] = [];
       tours.registerTour(LONG);
-      tours.registerPreparation('open-list', () => calls.push('list'));
-      tours.registerPreparation('open-panel', () => calls.push('panel'));
+      tours.registerPreparation('open-list', () => {
+        calls.push('list');
+        return undefined;
+      });
+      tours.registerPreparation('open-panel', () => {
+        calls.push('panel');
+        return undefined;
+      });
       return { tours, calls };
     };
 
@@ -308,8 +316,9 @@ describe('useTourStore', () => {
       const { tours, calls } = openLong();
       tours.start('long');
       expect(calls).toEqual([]);
+      added.value = true;
       tours.next();
-      tours.skipStep();
+      tours.next();
       tours.back();
       expect(calls).toEqual(['list', 'panel', 'list']);
     });
@@ -352,34 +361,185 @@ describe('useTourStore', () => {
       expect(tours.start('long')).toEqual({ ok: true });
       tours.next();
       expect(tours.step?.id).toBe('list');
-      tours.skipStep();
-      expect(tours.step?.id).toBe('panel');
+    });
+
+    it('takes back what it left open, whichever way the step closes', () => {
+      const tours = open();
+      const calls: string[] = [];
+      tours.registerTour(LONG);
+      tours.registerPreparation('open-list', () => {
+        calls.push('open');
+        return () => calls.push('close');
+      });
+      const ways = [() => tours.back(), () => tours.leave(), () => tours.show(LIVE_SCENE)];
+      for (const way of ways) {
+        tours.start('long');
+        tours.next();
+        calls.length = 0;
+        way();
+        expect(calls).toEqual(['close']);
+      }
+      calls.length = 0;
+      tours.stop();
+      expect(calls).toEqual(['open']);
+    });
+
+    it('takes back when a stream ends the tour', async () => {
+      const tours = open();
+      const close = vi.fn();
+      tours.registerTour(LONG);
+      tours.registerPreparation('open-list', () => close);
+      tours.start('long');
+      tours.next();
+      onAir.value = { streaming: true, recording: false };
+      await nextTick();
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens a step as done when the preparation showed the action was done', () => {
+      const tours = open();
+      tours.registerTour(LONG);
+      tours.registerPreparation('open-list', () => {
+        added.value = true;
+        return undefined;
+      });
+      tours.start('long');
+      tours.next();
+      expect(tours.card?.phase).toBe('done');
+    });
+  });
+
+  describe('a step the project may not need', () => {
+    const ASKS: Tour = {
+      ...TRIAL,
+      id: 'asks',
+      steps: [step('first', { waitFor: 'added', omitIfDone: true }), step('list'), step('end')],
+    };
+
+    it('does not count when its action is done, and keeps its number in the run that asked', async () => {
+      const tours = open();
+      tours.registerTour(ASKS);
+      tours.start('asks');
+      expect(tours.position).toEqual({ n: 1, total: 3 });
+      added.value = true;
+      await nextTick();
+      tours.next();
+      expect(tours.position).toEqual({ n: 2, total: 3 });
+      expect(tours.stepsOf('asks')).toHaveLength(3);
+      tours.show(LIVE_SCENE);
+      tours.stop();
+      expect(tours.position).toEqual({ n: 2, total: 3 });
+      tours.leave();
+      expect(tours.stepsOf('asks')).toHaveLength(2);
+      tours.resume('asks');
+      expect(tours.position).toEqual({ n: 1, total: 2 });
     });
   });
 
   it('proposes nothing until a layer names a tour it registered', () => {
     setActivePinia(createPinia());
     const tours = useTourStore();
-    expect(tours.offered).toBe(false);
+    expect(tours.proposal).toBeNull();
     tours.registerOffer('trial');
     expect(tours.offeredTourId).toBeNull();
+    expect(tours.proposalPending).toBe(false);
     const remove = tours.registerTour(TRIAL);
     expect(tours.offeredTourId).toBe('trial');
-    expect(tours.offered).toBe(true);
+    expect(tours.proposal).toBe('tour');
     remove();
-    expect(tours.offered).toBe(false);
+    expect(tours.proposal).toBeNull();
   });
 
-  it('proposes the first tour until the user skips it, also on the next visit', async () => {
-    const tours = open();
-    expect(tours.offered).toBe(true);
-    tours.start('trial');
-    expect(tours.offered).toBe(false);
-    tours.leave();
-    expect(tours.offered).toBe(true);
-    useTourProgressStore().skipOffer();
-    expect(tours.offered).toBe(false);
-    await nextTick();
-    expect(open().offered).toBe(false);
+  describe('the proposal', () => {
+    it('stands until the user skips it, also on the next visit', async () => {
+      const tours = open();
+      expect(tours.proposal).toBe('tour');
+      useTourProgressStore().skipOffer();
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(false);
+      await nextTick();
+      expect(open().proposal).toBeNull();
+    });
+
+    it('keeps its place while its tour runs, and gives it up when the tour is finished', () => {
+      added.value = true;
+      const tours = open();
+      tours.start('trial');
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(true);
+      while (tours.mode === 'internal') {
+        tours.next();
+      }
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(false);
+    });
+
+    it('is skipped together with its tour, which can still be resumed', () => {
+      const tours = open();
+      tours.start('trial');
+      tours.leave();
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(false);
+      expect(tours.resume('trial')).toEqual({ ok: true });
+    });
+
+    it('stays after another tour was skipped, and after a stream ended its own', async () => {
+      const tours = open();
+      tours.registerTour({ ...TRIAL, id: 'other' });
+      tours.start('other');
+      tours.leave();
+      expect(tours.proposal).toBe('tour');
+      tours.start('trial');
+      onAir.value = { streaming: true, recording: false };
+      await nextTick();
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(true);
+      onAir.value = { streaming: false, recording: false };
+      expect(tours.proposal).toBe('tour');
+    });
+
+    it('gives its place to the information about the hints, and Undo brings it back', () => {
+      const tours = open();
+      const progress = useTourProgressStore();
+      progress.turnHintsOff();
+      expect(progress.hintsOff).toBe(true);
+      expect(tours.proposal).toBe('hints-off');
+      expect(tours.proposalPending).toBe(true);
+      progress.undoHintsOff();
+      expect(progress.hintsOff).toBe(false);
+      expect(tours.proposal).toBe('tour');
+    });
+
+    it('is over after OK, and the information does not come on the next visit', async () => {
+      const tours = open();
+      const progress = useTourProgressStore();
+      progress.turnHintsOff();
+      await nextTick();
+      progress.closeHintsOffNotice();
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(false);
+      const later = open();
+      expect(useTourProgressStore().hintsOff).toBe(true);
+      expect(later.proposalPending).toBe(false);
+    });
+
+    it('is not followed by the information when the switch in the menu turns the hints off', () => {
+      const tours = open();
+      useTourProgressStore().setHintsOff(true);
+      expect(tours.proposal).toBeNull();
+      expect(tours.proposalPending).toBe(false);
+    });
+
+    it('closes the information when the switch or a tour from the menu answers instead', () => {
+      const tours = open();
+      const progress = useTourProgressStore();
+      progress.turnHintsOff();
+      progress.setHintsOff(false);
+      expect(tours.proposal).toBe('tour');
+      progress.turnHintsOff();
+      tours.start('trial');
+      tours.leave();
+      expect(tours.proposal).toBeNull();
+    });
   });
 });

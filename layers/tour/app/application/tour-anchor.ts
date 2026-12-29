@@ -31,12 +31,12 @@ const sameElements = <E>(one: readonly E[], other: readonly E[]): boolean =>
   one.length === other.length && one.every((element, index) => element === other[index]);
 
 /**
- * Follows the element of an anchor: the first one the user can see. Calls `onChange` at once and then
+ * Follows the element of the anchors, given from the most wanted one: the first one the user can see. Calls `onChange` at once and then
  * only when the element or its rectangle is another one. `null`: there is no such element now, and it
  * may still come. Returns the way to stop.
  */
 export const followTourAnchor = <E>(
-  anchor: string,
+  anchors: readonly string[],
   page: TourAnchorPage<E>,
   onChange: (target: TourAnchorTarget<E> | null) => void,
 ): (() => void) => {
@@ -46,7 +46,7 @@ export const followTourAnchor = <E>(
   let cancelFrame: (() => void) | null = null;
 
   const locate = (): TourAnchorTarget<E> | null => {
-    const elements = page.find(anchor);
+    const elements = anchors.flatMap((anchor) => page.find(anchor));
     // The hidden ones are observed too: getting a size is how they appear.
     if (!sameElements(elements, observed)) {
       stopSizes?.();
