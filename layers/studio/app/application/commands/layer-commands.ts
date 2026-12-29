@@ -9,6 +9,7 @@ import {
   type OverlayContent,
   type SceneElement,
 } from '../../models/scene-element.domain';
+import type { TextElementSettings } from '../../models/scene-elements/text-element.domain';
 import { centreAnchor } from '../../playback/scene-element-gesture';
 import { portErr, portOk } from '../../ports/result';
 import { displayNameSchema } from '../../schemas/display-name.schema';
@@ -548,10 +549,13 @@ export const updateLayer = (
   return commitProjectChange(session, project, ctx);
 };
 
-/** Measures the frames of dynamic text again. The session stays as it is when none of them changes. */
+/**
+ * Measures again the frames of dynamic text, in every scene, where `canMeasure` has the typeface at hand.
+ * Frames sized by hand stay. The session stays as it is when no frame changes.
+ */
 export const remeasureText = (
   session: StudioSession,
-  layerIds: readonly ElementId[],
+  canMeasure: (settings: TextElementSettings) => boolean,
   ctx: CommandContext,
 ): StudioResult<StudioSession> => {
   if (!session.project) {
@@ -560,7 +564,7 @@ export const remeasureText = (
   const project = structuredClone(session.project);
   let changed = false;
   for (const element of project.scenes.flatMap((scene) => scene.elements)) {
-    if (!layerIds.includes(element.id)) {
+    if (element.type !== 'text' || !canMeasure(element.settings)) {
       continue;
     }
     const { width, height } = element.transform;
