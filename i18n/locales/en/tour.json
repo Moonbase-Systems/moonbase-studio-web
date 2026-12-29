@@ -14,7 +14,7 @@
         "title": "Effects"
       },
       "finish": {
-        "body": "Next tour: Output.",
+        "body": "You can run every tour again from the Help menu.",
         "title": "The mix is ready"
       },
       "global-sounds": {
@@ -53,7 +53,7 @@
         "title": "Scene elements"
       },
       "help": {
-        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix, Output, Working with the Commander.",
+        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix.",
         "title": "Those are the basics"
       },
       "intro": {
