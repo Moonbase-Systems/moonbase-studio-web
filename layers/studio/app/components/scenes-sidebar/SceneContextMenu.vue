@@ -91,6 +91,7 @@ const itemClass =
     <ContextMenuPortal>
       <ContextMenuContent
         data-scene-context-menu
+        data-tour="scene-menu"
         :class="cn('border-line bg-surface-container p-tiny z-50 min-w-[20.8rem] border outline-none')"
       >
         <ContextMenuItem

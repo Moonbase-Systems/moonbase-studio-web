@@ -3,6 +3,7 @@ import type { Tour } from '../../../tour/app/models/tour.domain';
 /** Editor basics: the only tour Studio will propose. The strip that proposes it registers it as the offer. */
 export const BASICS_TOUR: Tour = {
   id: 'basics',
+  nameKey: 'tour.names.basics',
   project: 'current',
   steps: [
     { id: 'intro', titleKey: 'tour.basics.intro.title', bodyKey: 'tour.basics.intro.body' },

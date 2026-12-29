@@ -3,6 +3,7 @@ import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigg
 
 import { PUBLIC_SITE_URL } from '#layers/core/app/constants/public-site';
 
+import TourHelpMenu from '../../../../tour/app/components/TourHelpMenu.vue';
 import { bridgeNeedsUpdate as bridgeUpdateOffered } from '../../application/bridge-download';
 import { isBridgeOutdated } from '../../application/bridge-version';
 import { rtmpFailure } from '../../application/stream-errors';
@@ -393,6 +394,7 @@ async function leaveToPublicSite() {
           class="bg-line h-xx-lg w-px shrink-0"
           aria-hidden="true"
         />
+        <TourHelpMenu />
       </template>
     </ProjectDocumentActions>
   </header>

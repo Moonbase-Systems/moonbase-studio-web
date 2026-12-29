@@ -157,6 +157,9 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     return blocked.value ? null : 'tour';
   });
 
+  /** The tours of the Help menu, in the order they were registered. */
+  const available = computed(() => tours.all());
+
   let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
   function setRun(next: TourRun | null): void {
@@ -366,6 +369,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     proposal,
     proposalPending,
     offeredTourId,
+    available,
     stepsOf,
     start,
     resume,

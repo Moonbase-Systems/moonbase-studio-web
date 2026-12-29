@@ -175,7 +175,7 @@
       }
     },
     "skip": "Skip the tour",
-    "srStep": "Tutorial, step {n} of {total}: {title}",
+    "srStep": "Tour, step {n} of {total}: {title}",
     "waiting": "Do this to continue"
   }
 }

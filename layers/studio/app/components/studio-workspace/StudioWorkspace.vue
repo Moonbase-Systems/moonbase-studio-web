@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TourHost from '../../../../tour/app/components/TourHost.vue';
 import { useAudioDeviceMatching } from '../../composables/useAudioDeviceMatching';
 import { useBridgeAssetUpload } from '../../composables/useBridgeAssetUpload';
 import { useBridgeConnection } from '../../composables/useBridgeConnection';
@@ -24,6 +25,7 @@ import { PropertiesInspector } from '../properties-inspector';
 import { ScenesSidebar } from '../scenes-sidebar';
 import { AutoSetupOffer } from '../studio-auto-setup';
 import { StudioTopBar } from '../studio-top-bar';
+import { TourProposalStrip } from '../studio-tours';
 import AudioMigrationReport from './AudioMigrationReport.vue';
 import ScenePreviewFrame from './ScenePreviewFrame.vue';
 
@@ -58,6 +60,10 @@ const studioReveal = useState(STUDIO_BOOT_REVEAL_KEY, () => false);
 
 provideStudioOverlayPlayback(audioEngine);
 useStudioTours(recording);
+
+const topBarRef = useTemplateRef<InstanceType<typeof StudioTopBar>>('topBarRef');
+/** One row, or two in a narrow window. */
+const { height: topBarHeight } = useElementSize(topBarRef, undefined, { box: 'border-box' });
 
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 560;
@@ -118,7 +124,10 @@ function onResizePointerUp(event: PointerEvent) {
       class="studio-workspace-shell bg-surface text-on-surface flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden font-sans"
       :class="{ 'studio-workspace-shell-reveal': studioReveal }"
     >
-      <StudioTopBar :controller="Boolean($slots.controller)">
+      <StudioTopBar
+        ref="topBarRef"
+        :controller="Boolean($slots.controller)"
+      >
         <template #controller>
           <slot name="controller-status" />
         </template>
@@ -160,6 +169,7 @@ function onResizePointerUp(event: PointerEvent) {
           data-editor-column
         >
           <AudioMigrationReport />
+          <TourProposalStrip />
           <AutoSetupOffer />
           <div class="min-h-0 flex-1">
             <ScenePreviewFrame />
@@ -214,6 +224,7 @@ function onResizePointerUp(event: PointerEvent) {
       <!-- Parts of other layers that work in every view, for example the link with the Commander. -->
       <slot name="background" />
     </div>
+    <TourHost :top-inset="topBarHeight" />
   </div>
 </template>
 

@@ -33,6 +33,7 @@ describe('useInspectorTourPreparations', () => {
     const prepare = (name: StudioTourPreparation) => {
       tours.registerTour({
         id: name,
+        nameKey: 'name',
         project: 'current',
         steps: [{ id: 'one', prepare: name, titleKey: 'title', bodyKey: 'body' }],
       });

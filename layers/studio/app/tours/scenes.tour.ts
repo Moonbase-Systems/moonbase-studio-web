@@ -3,6 +3,7 @@ import type { Tour } from '../../../tour/app/models/tour.domain';
 /** Scenes and sources. A project without a scene gets one more step first: the one of Basics that adds it. */
 export const SCENES_TOUR: Tour = {
   id: 'scenes',
+  nameKey: 'tour.names.scenes',
   project: 'current',
   steps: [
     {
@@ -83,7 +84,8 @@ export const SCENES_TOUR: Tour = {
     },
     {
       id: 'transition',
-      anchor: 'scene-row',
+      anchor: 'scene-menu',
+      fallbackAnchor: 'scene-row',
       placement: 'right',
       prepare: 'scene-menu',
       titleKey: 'tour.scenes.transition.title',

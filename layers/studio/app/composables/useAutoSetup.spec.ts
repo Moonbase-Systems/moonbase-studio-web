@@ -355,7 +355,12 @@ describe('useAutoSetup, the offer', () => {
     }
   });
 
-  const TRIAL: Tour = { id: 'trial', project: 'current', steps: [{ id: 'one', titleKey: 'title', bodyKey: 'body' }] };
+  const TRIAL: Tour = {
+    id: 'trial',
+    nameKey: 'name',
+    project: 'current',
+    steps: [{ id: 'one', titleKey: 'title', bodyKey: 'body' }],
+  };
 
   const visible = () => {
     const { wizard, emit } = setup();

@@ -1,0 +1,24 @@
+import type { TourStepPhase, TourStepStatus } from '../models/tour.domain';
+
+export type TourCardState = 'info' | 'waiting' | 'done' | 'unavailable';
+
+/** What the card says about the step. The phase wins over a requirement that is gone once the action is done. */
+export const tourCardState = (phase: TourStepPhase, available: boolean): TourCardState => {
+  if (phase === 'done' || phase === 'just-done') {
+    return 'done';
+  }
+  return available ? phase : 'unavailable';
+};
+
+/**
+ * Whether the page around the card lets the user in. A step with an action leaves its element open until the
+ * next step, also after the action: who still types there must not lose the focus.
+ */
+export const tourSpotlightMode = (phase: TourStepPhase): 'block' | 'interact' =>
+  phase === 'info' ? 'block' : 'interact';
+
+/** Where a tour was left, for "step n of N". A step the tour no longer has: it opens from the start. */
+export const tourPlace = (steps: readonly TourStepStatus[]): { n: number; total: number } => ({
+  n: steps.find((step) => step.current)?.position ?? 1,
+  total: steps.length,
+});
