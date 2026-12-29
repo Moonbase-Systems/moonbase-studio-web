@@ -1,4 +1,5 @@
 import type { Transform2D } from '../models/common.domain';
+import type { ElementId } from '../models/ids.domain';
 import type { Project } from '../models/project.domain';
 import { elementTypeForSource, type SceneElement } from '../models/scene-element.domain';
 import { createDefaultTextElementSettings } from '../models/scene-elements/text-element.domain';
@@ -49,6 +50,17 @@ export const creationFrame = (project: Project, source: Source): Partial<Transfo
   }
 
   return {};
+};
+
+const textElements = (project: Project) =>
+  project.scenes.flatMap((scene) => scene.elements).filter((element) => element.type === 'text');
+
+/** Text that was added or changed since `before`. Every change of its settings measured its frame. */
+export const editedTextIds = (before: Project, now: Project): ElementId[] => {
+  const settings = new Map(textElements(before).map((element) => [element.id, JSON.stringify(element.settings)]));
+  return textElements(now)
+    .filter((element) => settings.get(element.id) !== JSON.stringify(element.settings))
+    .map((element) => element.id);
 };
 
 type FrameChanges = {

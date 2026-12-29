@@ -47,6 +47,7 @@ import type {
 import { portErr, portOk, type PortResult } from '../../ports/result';
 import { peekAssetBlob } from '../assets/asset-session';
 import type { BridgePreviewFeed, BridgePreviewFrame, BridgePreviewStatus } from '../bridge/bridge-preview-feed';
+import { programFonts } from '../fonts/program-fonts';
 import { sizeOutputCanvas } from '../output/output-surface';
 import {
   alignTextBlock,
@@ -544,7 +545,7 @@ const textShadow = (element: TextElement): Partial<TextDropShadow> | false => {
   };
 };
 
-const drawText = (holder: ContentHolder, element: TextElement): void => {
+const drawText = (holder: ContentHolder, element: TextElement, fontReady: boolean): void => {
   const { settings } = element;
   const box = { width: element.transform.width, height: element.transform.height };
   const lineHeight = settings.fontSize * settings.lineHeight;
@@ -558,7 +559,8 @@ const drawText = (holder: ContentHolder, element: TextElement): void => {
   }
 
   const style = new TextStyle({
-    fontFamily: settings.fontFamily,
+    // Pixi keeps measurements by the text and its style, so the stand-in typeface needs a style of its own.
+    fontFamily: fontReady ? settings.fontFamily : [settings.fontFamily, 'sans-serif'],
     fontSize: settings.fontSize,
     fontWeight: toFontWeight(settings.fontWeight),
     fontStyle: settings.fontStyle,
@@ -1755,6 +1757,9 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
   };
 
   const mediaToken = (element: SceneElement): string | null => {
+    if (element.type === 'text') {
+      return programFonts.isReady(element.settings) ? 'own-font' : 'stand-in-font';
+    }
     if (element.type === 'image') {
       return resolveImageUrl(element);
     }
@@ -2146,7 +2151,7 @@ export const createPixiCompositionEngine = (options: PixiCompositionEngineOption
         return finish();
       case 'text':
         if (element.type === 'text') {
-          drawText(node, element);
+          drawText(node, element, programFonts.isReady(element.settings));
         }
         return finish();
       case 'image':

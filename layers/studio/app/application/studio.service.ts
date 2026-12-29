@@ -61,6 +61,7 @@ import {
   openProject,
   pushHistoryEntry,
   redo,
+  remeasureText,
   removeAsset,
   removeAudioChannel,
   removeAudioEffect,
@@ -385,6 +386,10 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     updateLayer: (sceneId: SceneId, layerId: ElementId, changes: LayerUpdateChanges) =>
       run((session, context) => updateLayer(session, sceneId, layerId, changes, context)),
+
+    /** Not a step to undo: it only corrects frames the operator's own changes measured. */
+    remeasureText: (layerIds: readonly ElementId[]) =>
+      run((session, context) => remeasureText(session, layerIds, context), { recordHistory: false }),
 
     moveLayer: (sceneId: SceneId, layerId: ElementId, targetIndex: number) =>
       run((session, context) => moveLayer(session, sceneId, layerId, targetIndex, context)),

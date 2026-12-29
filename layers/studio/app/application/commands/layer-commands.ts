@@ -10,7 +10,7 @@ import {
   type SceneElement,
 } from '../../models/scene-element.domain';
 import { centreAnchor } from '../../playback/scene-element-gesture';
-import { portErr } from '../../ports/result';
+import { portErr, portOk } from '../../ports/result';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import {
   appearanceSchema,
@@ -546,6 +546,28 @@ export const updateLayer = (
   applyElementFrameRules(project, element, changes);
 
   return commitProjectChange(session, project, ctx);
+};
+
+/** Measures the frames of dynamic text again. The session stays as it is when none of them changes. */
+export const remeasureText = (
+  session: StudioSession,
+  layerIds: readonly ElementId[],
+  ctx: CommandContext,
+): StudioResult<StudioSession> => {
+  if (!session.project) {
+    return portErr({ kind: 'no-project' });
+  }
+  const project = structuredClone(session.project);
+  let changed = false;
+  for (const element of project.scenes.flatMap((scene) => scene.elements)) {
+    if (!layerIds.includes(element.id)) {
+      continue;
+    }
+    const { width, height } = element.transform;
+    applyElementFrameRules(project, element, { settings: {} });
+    changed ||= element.transform.width !== width || element.transform.height !== height;
+  }
+  return changed ? commitProjectChange(session, project, ctx) : portOk(session);
 };
 
 /**
