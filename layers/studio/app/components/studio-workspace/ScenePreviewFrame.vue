@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
           {{ activeScene?.name ?? '—' }}
         </h1>
       </div>
-      <div class="gap-md flex items-center">
+      <div class="gap-x-md gap-y-xxx-sm flex flex-wrap items-center">
         <BaseStatusBadge
           :state="programBadge.state"
           :label="programBadge.label"
