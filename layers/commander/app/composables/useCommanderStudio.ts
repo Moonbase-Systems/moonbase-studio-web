@@ -8,6 +8,7 @@ import { useBridgeStream } from '../../../studio/app/composables/useBridgeStream
 import { useDirectorDeck } from '../../../studio/app/composables/useDirectorDeck';
 import { useFilmControl } from '../../../studio/app/composables/useFilmControl';
 import { useStudioOverlayPlayback } from '../../../studio/app/composables/useStudioOverlayPlayback';
+import { useStudioRecording } from '../../../studio/app/composables/useStudioRecording';
 import type { Project } from '../../../studio/app/models/project.domain';
 import { filmTransport } from '../../../studio/app/playback/film-transport';
 import { useBridgeConnectionStore } from '../../../studio/app/store/bridge-connection.store';
@@ -16,6 +17,7 @@ import { useStudioSessionStore } from '../../../studio/app/store/studio-session.
 import { findEffect } from '../application/commander-actions';
 import { type CommanderHolds, holdValue, NO_HOLDS, projectWithHolds } from '../application/commander-holds';
 import { createMixerSender } from '../application/commander-mixer';
+import { shownRecording } from '../application/commander-recording';
 import type {
   CommanderCommand,
   CommanderFacts,
@@ -47,6 +49,7 @@ export function useCommanderStudio(): CommanderStudio {
   const director = useDirectorDeck();
   const stream = useBridgeStream();
   const recording = useBridgeRecording();
+  const browserRecording = useStudioRecording();
   const sounds = useStudioOverlayPlayback();
   const films = useFilmControl();
   const { theme } = useTheme();
@@ -96,12 +99,15 @@ export function useCommanderStudio(): CommanderStudio {
   const recordingOutput = computed<CommanderOutput>(() => {
     const { canStart, canStop } = recording.controls.value;
     const state = recording.state.value?.state;
-    return {
-      state: state === 'recording' ? 'live' : (state ?? 'idle'),
-      canStart,
-      canStop,
-      since: recording.recordingSince.value,
-    };
+    return shownRecording(
+      {
+        state: state === 'recording' ? 'live' : (state ?? 'idle'),
+        canStart,
+        canStop,
+        since: recording.recordingSince.value,
+      },
+      browserRecording.state.value,
+    );
   });
 
   const directorFacts = computed<CommanderFacts['director']>(() => {
