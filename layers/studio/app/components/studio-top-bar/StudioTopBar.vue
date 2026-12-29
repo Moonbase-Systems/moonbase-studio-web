@@ -14,6 +14,7 @@ import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
+import { useOutputRehearsalStore } from '../../store/output-rehearsal.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
@@ -33,6 +34,7 @@ const open = ref(false);
 const bridge = useBridgeConnectionStore();
 const projectSync = useBridgeProjectSyncStore();
 const studio = useStudioSessionStore();
+const rehearsal = useOutputRehearsalStore();
 
 const { issue: streamIssue, stream, pending: pendingStream, since: streamSince, send: sendStream } = useBridgeStream();
 const streamDisabled = computed(() => !stream.value.canStart);
@@ -239,6 +241,9 @@ const streamStatus = computed(() => {
 });
 
 const transportStatus = computed(() => {
+  if (rehearsal.streaming) {
+    return t('studio.transport.rehearsal');
+  }
   if (stream.value.active) {
     return bridge.isSimulated ? t('studio.transport.simulated', { status: streamStatus.value }) : streamStatus.value;
   }
@@ -259,7 +264,9 @@ const transportStatus = computed(() => {
  * says so, and the tooltip tells the rest.
  */
 const recordsProgram = bridgeRecording.recordsProgram;
-const recordHint = computed(() => (recordsProgram.value ? t('studio.bridgeRecording.hint') : undefined));
+const recordHint = computed(() =>
+  recordsProgram.value && !rehearsal.active ? t('studio.bridgeRecording.hint') : undefined,
+);
 const recordDisabled = bridgeRecording.recordDisabled;
 
 const transportLabels = computed(() => ({

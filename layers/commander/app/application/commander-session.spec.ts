@@ -11,6 +11,7 @@ import {
   PROTOCOL_VERSION,
   Role,
   type StartSound,
+  TourTopic,
 } from '@moonbase/commander-protocol';
 import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -107,6 +108,21 @@ describe('commander session', () => {
     virtual.attach(strip);
     await settle();
     expect(deviceOf(session).modules).toHaveLength(9);
+  });
+
+  it('knows when the tutorial of the device runs', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).touring).toBe(false);
+
+    virtual.demo.showTour(TourTopic.FADER, 5, 9);
+    await settle();
+    expect(deviceOf(session).touring).toBe(true);
+
+    virtual.demo.endTour();
+    await settle();
+    expect(deviceOf(session).touring).toBe(false);
   });
 
   it('keeps the reason of a fault while the module and the edge have it', async () => {

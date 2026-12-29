@@ -162,6 +162,8 @@ export type CommanderDevice = {
   log: CommanderLog | null;
   /** The charge of the cell in percent, by the UID of the deck. */
   batteries: Record<string, number>;
+  /** The tutorial of the device runs. No stream and no recording may start from its controls then. */
+  touring: boolean;
 };
 
 /** Something on the desk needs a hand. */

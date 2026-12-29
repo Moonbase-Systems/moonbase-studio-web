@@ -11,6 +11,8 @@ export type CommanderFacts = {
   canSetProgram: boolean;
   stream: CommanderOutput & { canResume: boolean };
   recording: CommanderOutput;
+  /** The two above are the rehearsal of a tour. The device must not take them for a real output. */
+  rehearsal: boolean;
   director: {
     available: boolean;
     mode: 'auto' | 'manual';

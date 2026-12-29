@@ -124,6 +124,23 @@ describe('commander live', () => {
     expect(told.at(-1)).toMatchObject({ value: { stream: { state: OutputState.LIVE, elapsedS: 6 } } });
   });
 
+  it('keeps a rehearsal from the session of the device, and shows it on the key', () => {
+    live.setProfile({ ...profile, id: 2, mappings: [map(key(CORE, 0), 'press', action('stream-toggle'))] });
+    facts = commanderFacts({
+      rehearsal: true,
+      stream: { state: 'live', canStart: false, canStop: true, canResume: false, since: 4000 },
+    });
+    told.length = 0;
+    live.refresh();
+    const update = told.find((body) => body.case === 'stateUpdate');
+    expect(update?.value).toMatchObject({ controls: [{ value: { value: { state: KeyUiState.ACTIVE } } }] });
+    expect(told.filter((body) => body.case === 'sessionState')).not.toContainEqual(
+      expect.objectContaining({ value: expect.objectContaining({ stream: { state: OutputState.LIVE, elapsedS: 6 } }) }),
+    );
+    live.handle({ type: 'key', control: key(CORE, 0), page: 0, phase: 'down' });
+    expect(commands).toEqual([{ type: 'stream', command: 'stop' }]);
+  });
+
   it('does the press and the hold of one key', () => {
     live.handle({ type: 'key', control: key(CORE, 0), page: 0, phase: 'down' });
     live.handle({ type: 'key', control: key(CORE, 0), page: 0, phase: 'held' });

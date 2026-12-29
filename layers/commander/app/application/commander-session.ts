@@ -11,6 +11,7 @@ import {
   RequestKind,
   ResultCode,
   Role,
+  TourTopic,
   type TransferContent,
   updateTransfer,
 } from '@moonbase/commander-protocol';
@@ -220,6 +221,7 @@ export const createCommanderSession = (): CommanderSession => {
                 versions: null,
                 log: null,
                 batteries: {},
+                touring: false,
               },
             }
           : {
@@ -324,6 +326,9 @@ export const createCommanderSession = (): CommanderSession => {
         patchDevice({
           batteries: { ...state.device.batteries, [uidText(body.value.moduleUid)]: body.value.percent },
         });
+        break;
+      case 'tourState':
+        patchDevice({ touring: body.value.topic !== TourTopic.UNSPECIFIED });
         break;
       case 'ping':
         // The request goes after the ping, so its answer cannot come first.

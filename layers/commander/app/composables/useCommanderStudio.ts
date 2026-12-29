@@ -13,6 +13,7 @@ import type { Project } from '../../../studio/app/models/project.domain';
 import { filmTransport } from '../../../studio/app/playback/film-transport';
 import { useBridgeConnectionStore } from '../../../studio/app/store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../../studio/app/store/bridge-project-sync.store';
+import { useOutputRehearsalStore } from '../../../studio/app/store/output-rehearsal.store';
 import { useStudioSessionStore } from '../../../studio/app/store/studio-session.store';
 import { findEffect } from '../application/commander-actions';
 import { type CommanderHolds, holdValue, NO_HOLDS, projectWithHolds } from '../application/commander-holds';
@@ -50,6 +51,7 @@ export function useCommanderStudio(): CommanderStudio {
   const stream = useBridgeStream();
   const recording = useBridgeRecording();
   const browserRecording = useStudioRecording();
+  const rehearsal = useOutputRehearsalStore();
   const sounds = useStudioOverlayPlayback();
   const films = useFilmControl();
   const { theme } = useTheme();
@@ -84,7 +86,7 @@ export function useCommanderStudio(): CommanderStudio {
         ? 'stopping'
         : pending !== null
           ? 'starting'
-          : bridge.rtmpState === 'error'
+          : bridge.rtmpState === 'error' && !rehearsal.active
             ? 'error'
             : !active
               ? 'idle'
@@ -98,7 +100,7 @@ export function useCommanderStudio(): CommanderStudio {
 
   const recordingOutput = computed<CommanderOutput>(() => {
     const { canStart, canStop } = recording.controls.value;
-    const state = recording.state.value?.state;
+    const state = rehearsal.recording ? 'recording' : recording.state.value?.state;
     return shownRecording(
       {
         state: state === 'recording' ? 'live' : (state ?? 'idle'),
@@ -132,6 +134,7 @@ export function useCommanderStudio(): CommanderStudio {
       canSetProgram: director.canPick.value,
       stream: streamOutput.value,
       recording: recordingOutput.value,
+      rehearsal: rehearsal.active,
       director: directorFacts.value,
       playingSoundIds: new Set(sounds.instances.value.map(({ soundId }) => soundId)),
       playingFilmIds: new Set(
