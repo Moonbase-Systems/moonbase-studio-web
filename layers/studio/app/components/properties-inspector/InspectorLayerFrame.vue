@@ -18,6 +18,8 @@ import InspectorCardHeader from './InspectorCardHeader.vue';
 const props = defineProps<{
   sceneId: SceneId;
   element: SceneElement;
+  /** What the preview stands on. Without it, the page itself. */
+  previewGround?: 'dark' | 'light';
 }>();
 
 const { t } = useI18n();
@@ -45,6 +47,8 @@ useInspectorReveal(({ rail }) => {
   }
 });
 
+const GROUND_CLASS = { dark: 'theme-dark bg-surface', light: 'theme-light bg-surface' };
+
 const cardTitle = computed(() => inspectorCardTitleForRail(activeRailId.value, props.element.type));
 
 const iconRailItems = computed(() =>
@@ -63,7 +67,11 @@ const iconRailItems = computed(() =>
       :element="element"
     />
 
-    <div class="border-line py-md px-x-sm flex min-w-0 items-center justify-center border">
+    <div
+      class="border-line py-md px-x-sm flex min-w-0 items-center justify-center border"
+      :class="previewGround && GROUND_CLASS[previewGround]"
+      data-inspector-preview
+    >
       <slot name="preview">
         <p :class="cn(inspectorBodyTextClass, 'text-on-surface truncate')">
           {{ element.name }}
