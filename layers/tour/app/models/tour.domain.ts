@@ -78,7 +78,7 @@ export type TourStepStatus = {
 /** What stands in the place of the proposal: the proposal itself, or the answer to "Turn off hints". */
 export type TourProposal = 'tour' | 'hints-off';
 
-/** What is on air now. A tour does not start during either, and a stream ends a tour that runs. */
+/** What is on air now. No tour starts during either, and either ends the tour that runs. */
 export type TourBroadcast = { streaming: boolean; recording: boolean };
 
 export type TourStartRefusal =
@@ -93,6 +93,12 @@ export type TourStartRefusal =
   | 'no-step';
 
 export type TourStartResult = { ok: true } | { ok: false; reason: TourStartRefusal };
+
+/** Whether Studio shows the step of the other device. It does not during a stream or a recording. */
+export type TourShowResult = { ok: true } | { ok: false; reason: 'on-air' };
+
+/** Why Studio itself ended the tour of the other device: a stream or a recording started, or the user skipped it. */
+export type ExternalTourEnd = 'on-air' | 'skipped';
 
 export type TourProgressStatus = 'not-started' | 'in-progress' | 'completed';
 
