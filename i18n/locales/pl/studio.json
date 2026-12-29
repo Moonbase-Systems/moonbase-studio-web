@@ -1159,7 +1159,7 @@
       "programNotLoaded": "Bridge bez projektu",
       "renderFailed": "Nie udało się narysować sceny.",
       "resize": "Zmień wysokość podglądu",
-      "resting": "Cisza",
+      "resting": "Bez Bridge",
       "source": {
         "busy": "Za dużo podglądów, ponawiam",
         "loading": "Czekam na podgląd z Bridge",
@@ -1686,7 +1686,7 @@
       "simulatedStudio": "Symulowane studio: kamery i mikrofony z nagrania",
       "statusConnecting": "Łączenie…",
       "statusError": "Błąd RTMP",
-      "statusIdle": "Cisza",
+      "statusIdle": "Nieaktywna",
       "statusLive": "Na żywo",
       "statusPaused": "Pauza",
       "statusStopping": "Zatrzymywanie…",
