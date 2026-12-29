@@ -14,7 +14,7 @@
         "title": "Efekty"
       },
       "finish": {
-        "body": "Następna trasa: Wyjście.",
+        "body": "Wszystkie trasy uruchomisz ponownie z menu Pomoc.",
         "title": "Miks gotowy"
       },
       "global-sounds": {
@@ -53,7 +53,7 @@
         "title": "Elementy sceny"
       },
       "help": {
-        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku, Wyjście, Praca z Commanderem.",
+        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku.",
         "title": "To już podstawy"
       },
       "intro": {
