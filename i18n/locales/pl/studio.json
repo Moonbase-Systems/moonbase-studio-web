@@ -346,6 +346,7 @@
         "error": "Błąd nagrania",
         "idle": "Bez nagrania",
         "recording": "Nagrywanie",
+        "rehearsal": "Próba",
         "starting": "Start nagrania…",
         "stopping": "Kończenie pliku…"
       },
@@ -353,6 +354,7 @@
         "error": "Błąd",
         "idle": "Bez nagrania",
         "recording": "REC",
+        "rehearsal": "Próba",
         "starting": "Start…",
         "stopping": "Koniec…"
       },
@@ -1670,6 +1672,7 @@
       "notConfigured": "Ustaw adres RTMP, żeby nadawać.",
       "pause": "Pauza",
       "record": "Nagrywanie",
+      "rehearsal": "Próba",
       "resume": "Wznów",
       "rtmpError": {
         "auth_failed": "Serwer nie przyjął klucza transmisji.",

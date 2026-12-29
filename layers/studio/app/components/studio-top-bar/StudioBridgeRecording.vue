@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { gigabytes } from '../../application/recording-errors';
 import { useBridgeRecording } from '../../composables/useBridgeRecording';
+import { useOutputRehearsalStore } from '../../store/output-rehearsal.store';
 
 const { t, n } = useI18n();
 const recording = useBridgeRecording();
 const { controls, notice } = recording;
+const rehearsal = useOutputRehearsalStore();
 
 /** Seconds tick while the file is being written. */
 const now = ref(Date.now());
@@ -42,6 +44,9 @@ const clock = computed(() => {
  * stream status beside it already takes one. The long word is in the tooltip.
  */
 const word = computed(() => {
+  if (rehearsal.recording) {
+    return 'rehearsal' as const;
+  }
   if (controls.value.active) {
     return controls.value.status;
   }
@@ -50,6 +55,7 @@ const word = computed(() => {
 const wordClass = computed(() => {
   switch (word.value) {
     case 'recording':
+    case 'rehearsal':
       return 'text-accent';
     case 'error':
       return 'text-error';
@@ -154,7 +160,7 @@ const stopClass = `${buttonClass} hover:border-error hover:text-error`;
       type="button"
       :class="goClass"
       :disabled="!controls.canStart"
-      :title="t('studio.bridgeRecording.hint')"
+      :title="rehearsal.active ? undefined : t('studio.bridgeRecording.hint')"
       data-bridge-recording-start
       @click="recording.start()"
     >

@@ -75,6 +75,8 @@ const outputMessage = ({ state, since }: CommanderOutput, now: number) => ({
   elapsedS: since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000)),
 });
 
+const NO_OUTPUT: CommanderOutput = { state: 'idle', canStart: false, canStop: false, since: null };
+
 /** What the 7 inch screen shows of the session. `channelIds` are the slots of the levels. */
 export const sessionState = (facts: CommanderFacts, channelIds: readonly string[], now: number): MessageBody => {
   const { project, director } = facts;
@@ -86,8 +88,8 @@ export const sessionState = (facts: CommanderFacts, channelIds: readonly string[
     value: {
       activeScene: sceneName(facts.programSceneId),
       nextScene: sceneName(auto ? director.nextSceneId : facts.previewSceneId),
-      stream: outputMessage(facts.stream, now),
-      recording: outputMessage(facts.recording, now),
+      stream: outputMessage(facts.rehearsal ? NO_OUTPUT : facts.stream, now),
+      recording: outputMessage(facts.rehearsal ? NO_OUTPUT : facts.recording, now),
       director: {
         mode: !director.available ? DirectorMode.UNAVAILABLE : auto ? DirectorMode.AUTO : DirectorMode.MANUAL,
         paused: director.paused,
