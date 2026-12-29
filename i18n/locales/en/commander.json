@@ -273,7 +273,6 @@
         "core": "Core",
         "deck": "Deck",
         "encoder-deck": "Encoder deck",
-        "print": "Printed part",
         "strip": "Master and channel strips"
       },
       "title": "Licences"

@@ -1,5 +1,5 @@
-/** Where a part of others works. `strip`: both kinds of strips. `print`: a printed piece of the enclosure. */
-export type CommanderLicencePlace = 'core' | 'deck' | 'strip' | 'encoder-deck' | 'bay' | 'print';
+/** Where a part of others works. `strip`: both kinds of strips. */
+export type CommanderLicencePlace = 'core' | 'deck' | 'strip' | 'encoder-deck' | 'bay';
 
 /** Something made by others that is in the Commander. */
 export type CommanderLicencePart = {

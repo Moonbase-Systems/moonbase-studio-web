@@ -14,10 +14,4 @@ describe('commander licences', () => {
       expect(Object.keys(pl.commander.licences.place), name).toEqual(expect.arrayContaining(modules));
     }
   });
-
-  it('names the author of the printed part, as its licence asks', async () => {
-    const printed = (await loadLicences()).filter(({ modules }) => modules.includes('print'));
-    expect(printed.map(({ licence }) => licence)).toEqual(['CC-BY-4.0']);
-    expect(printed[0]?.text).toContain('omriharel');
-  });
 });
