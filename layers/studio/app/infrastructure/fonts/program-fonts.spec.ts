@@ -71,8 +71,10 @@ describe('program fonts', () => {
     const { source, fonts, done } = setup();
     await vi.advanceTimersByTimeAsync(4999);
     expect(done).not.toHaveBeenCalled();
+    expect(fonts.settled.value).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalledOnce();
+    expect(fonts.settled.value).toBe(true);
     expect(fonts.isReady(text('Inter', 400))).toBe(false);
 
     const before = fonts.revision.value;

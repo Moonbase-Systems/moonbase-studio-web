@@ -9,7 +9,7 @@ import { createSessionWithProject } from '../test-utils/studio-session-fixtures'
 import { addAsset } from './commands/asset-commands';
 import { addLayer, remeasureText, updateLayer } from './commands/layer-commands';
 import { addSource } from './commands/source-commands';
-import { editedTextIds, SHAPE_FRAME_SIZE } from './element-frame';
+import { SHAPE_FRAME_SIZE } from './element-frame';
 
 const openStudio = () =>
   createSessionWithProject([
@@ -245,17 +245,9 @@ describe('element creation frames', () => {
   });
 });
 
-describe('text measured before its font file arrived', () => {
-  it('is measured again only where the text was edited since the project opened', () => {
-    const { session, ctx } = createSessionWithProject([
-      'project',
-      'scene',
-      'scene-2',
-      'source',
-      'saved',
-      'edited',
-      'hand',
-    ]);
+describe('remeasureText', () => {
+  it('leaves text whose typeface is not at hand, and returns the same session when nothing changes', () => {
+    const { session, ctx } = createSessionWithProject(['project', 'scene', 'scene-2', 'source', 'ready', 'waiting']);
     const sceneId = session.project!.scenes[0]!.id;
     const take = <T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T => {
       if (!result.ok) {
@@ -265,31 +257,20 @@ describe('text measured before its font file arrived', () => {
     };
     let now = take(addSource(session, { type: 'text', name: 'Title', content: 'Hello' }, ctx));
     const sourceId = now.project!.sources[0]!.id;
-    for (let index = 0; index < 3; index += 1) {
-      now = take(addLayer(now, sceneId, sourceId, undefined, ctx));
-    }
-    const [saved, edited, hand] = now.project!.scenes[0]!.elements.map((element) => element.id);
+    now = take(addLayer(now, sceneId, sourceId, undefined, ctx));
+    now = take(addLayer(now, sceneId, sourceId, undefined, ctx));
+    const waiting = now.project!.scenes[0]!.elements[1]!.id;
+    now = take(updateLayer(now, sceneId, waiting, { settings: { fontWeight: 700 } }, ctx));
     now = structuredClone(now);
     now.project!.scenes[0]!.elements.forEach((element) => (element.transform.width = 7));
-    const opened = now.project!;
 
-    now = take(updateLayer(now, sceneId, edited!, { settings: { text: 'Hello there' } }, ctx));
-    now = take(updateLayer(now, sceneId, hand!, { settings: { text: 'By hand' } }, ctx));
-    now = take(updateLayer(now, sceneId, hand!, { transform: { width: 320 } }, ctx));
-    now = structuredClone(now);
-    now.project!.scenes[0]!.elements[1]!.transform.width = 9;
-
-    const ids = editedTextIds(opened, now.project!);
-    expect(ids).toEqual([edited, hand]);
-
-    const after = take(remeasureText(now, ids, ctx));
+    const canMeasure = (settings: TextElement['settings']) => settings.fontWeight !== 700;
+    const after = take(remeasureText(now, canMeasure, ctx));
     const texts = after.project!.scenes[0]!.elements as TextElement[];
-    expect(texts.map((element) => [element.id, element.transform.width])).toEqual([
-      [saved, 7],
-      [edited, measureDynamicTextFrame(texts[1]!.settings).width],
-      [hand, 320],
+    expect(texts.map((element) => element.transform.width)).toEqual([
+      measureDynamicTextFrame(texts[0]!.settings).width,
+      7,
     ]);
-    // Nothing left to correct: the same session comes back, so the project is not marked as changed.
-    expect(take(remeasureText(after, ids, ctx))).toBe(after);
+    expect(take(remeasureText(after, canMeasure, ctx))).toBe(after);
   });
 });

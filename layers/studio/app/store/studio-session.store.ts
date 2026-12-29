@@ -64,6 +64,7 @@ import type {
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
+import type { TextElementSettings } from '../models/scene-elements/text-element.domain';
 import type { DirectorValue, StudioRoom } from '../models/studio.domain';
 import type { AudioMigrationConflict } from '../serialization/audio-migration';
 
@@ -214,7 +215,7 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
     duplicateLayer: (sceneId: SceneId, layerId: ElementId) => service.duplicateLayer(sceneId, layerId),
     updateLayer: (sceneId: SceneId, layerId: ElementId, changes: LayerUpdateChanges) =>
       service.updateLayer(sceneId, layerId, changes),
-    remeasureText: (layerIds: readonly ElementId[]) => service.remeasureText(layerIds),
+    remeasureText: (canMeasure: (settings: TextElementSettings) => boolean) => service.remeasureText(canMeasure),
     moveLayer: (sceneId: SceneId, layerId: ElementId, targetIndex: number) =>
       service.moveLayer(sceneId, layerId, targetIndex),
     moveElementBlock: (

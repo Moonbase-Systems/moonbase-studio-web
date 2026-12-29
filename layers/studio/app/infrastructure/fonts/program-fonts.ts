@@ -29,6 +29,8 @@ export const createProgramFonts = (source: () => FontSource) => {
   const loaded = new Set<string>();
   /** Grows with every file that arrives, so the canvas draws the text again with it. */
   const revision = ref(0);
+  /** The wait of `load` is over: every file has settled or the time is up. */
+  const settled = ref(false);
   let waiting: Promise<void> | null = null;
 
   const loadFace = async (face: string): Promise<void> => {
@@ -45,14 +47,19 @@ export const createProgramFonts = (source: () => FontSource) => {
 
   return {
     revision,
+    settled,
 
     /** Asks for every file once. Resolves when all have settled or the time is up; late files still count. */
     load: (timeoutMs = PROGRAM_FONTS_TIMEOUT_MS): Promise<void> => {
       waiting ??= new Promise((resolve) => {
-        const timer = setTimeout(resolve, timeoutMs);
+        const settle = () => {
+          settled.value = true;
+          resolve();
+        };
+        const timer = setTimeout(settle, timeoutMs);
         void Promise.all(FACES.map(loadFace)).then(() => {
           clearTimeout(timer);
-          resolve();
+          settle();
         });
       });
       return waiting;
