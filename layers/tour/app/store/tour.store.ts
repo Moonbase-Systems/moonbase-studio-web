@@ -25,6 +25,7 @@ import type {
   ExternalTourStep,
   Tour,
   TourBroadcast,
+  TourDevice,
   TourMode,
   TourProposal,
   TourRun,
@@ -77,6 +78,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const offers = createTourRegistry<{ tourId: string }>();
   const externalSteps = createTourRegistry<TourStep>();
   const broadcasts = createTourRegistry<() => TourBroadcast>();
+  const devices = createTourRegistry<() => TourDevice>();
   const externalEnds = createTourRegistry<(reason: ExternalTourEnd) => void>();
 
   const run = shallowRef<TourRun | null>(null);
@@ -101,10 +103,27 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
 
   const mode = computed<TourMode>(() => (external.value ? 'external' : run.value ? 'internal' : 'none'));
 
+  const device = computed<TourDevice>(() => devices.get('device')?.() ?? { touring: false, rehearsal: false });
+  /**
+   * No real stream or recording starts from this tab: a tour runs, here or on the other device. Never while a
+   * real one runs, whatever the device says: nothing may hold back its stop.
+   */
+  const outputHeld = computed(() => !blocked.value && (mode.value !== 'none' || device.value.touring));
+
   /** The tour of Studio, also while an external step covers it. */
   const tour = computed<Tour | null>(() => {
     const target = run.value ? tours.get(run.value.tourId) : undefined;
     return target && run.value ? withoutOmitted(target, run.value.omitted) : null;
+  });
+
+  /**
+   * Start and stop of the output are a rehearsal now: the tour of Studio on screen teaches them, or the step of
+   * the other device does. A tour of Studio put aside under an external step does not count. True only while
+   * `outputHeld` is.
+   */
+  const rehearsal = computed(() => {
+    const here = mode.value === 'internal' && tour.value?.rehearsal === true;
+    return outputHeld.value && (here || (device.value.touring && device.value.rehearsal));
   });
 
   /** The step on screen. `null` in the external mode for a step no layer registered: the card has only its label. */
@@ -383,6 +402,8 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     card,
     external,
     blocked,
+    outputHeld,
+    rehearsal,
     proposal,
     proposalPending,
     offeredTourId,
@@ -407,8 +428,13 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     registerRequirement: requirements.register,
     registerCondition: conditions.register,
     registerPreparation: preparations.register,
-    /** Says whether Studio streams or records. The one who knows is the studio layer. */
+    /**
+     * Says whether Studio streams or records. The one who knows is the studio layer. Only a real output counts:
+     * a rehearsal must never come here, or it would end the tour that teaches it.
+     */
     registerBroadcast: (read: () => TourBroadcast) => broadcasts.register('studio', read),
+    /** Says whether the other device is in its tour, and what its step teaches. The one who calls `show` registers it. */
+    registerDevice: (read: () => TourDevice) => devices.register('device', read),
     /**
      * Hears that Studio ended the tour of the other device: the user skipped it, or something went on air. The
      * one who calls `show` registers it, and tells the device. It does not hear `stop`, which the device itself

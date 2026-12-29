@@ -31,6 +31,11 @@ export type Tour = {
   steps: readonly TourStep[];
   /** `demo`: the tour runs on the demo project, and the project of the user comes back after it. */
   project: 'current' | 'demo';
+  /**
+   * The tour teaches the output: while it runs, start and stop of the stream and the recording are a rehearsal.
+   * In every other tour these controls do nothing.
+   */
+  rehearsal?: boolean;
 };
 
 /**
@@ -80,6 +85,14 @@ export type TourProposal = 'tour' | 'hints-off';
 
 /** What is on air now. No tour starts during either, and either ends the tour that runs. */
 export type TourBroadcast = { streaming: boolean; recording: boolean };
+
+/** What the other device says about its own tour. */
+export type TourDevice = {
+  /** It is in its tour, also when Studio shows no step of it. */
+  touring: boolean;
+  /** Its step now teaches the output. Counts only while `touring`. */
+  rehearsal: boolean;
+};
 
 export type TourStartRefusal =
   /** A stream or a recording is running. */

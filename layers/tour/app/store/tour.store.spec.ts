@@ -251,6 +251,105 @@ describe('useTourStore', () => {
     });
   });
 
+  describe('the output during a tour', () => {
+    const OUTPUT: Tour = { ...TRIAL, id: 'output-trial', rehearsal: true };
+    const QUIET = { touring: false, rehearsal: false };
+    const TOURING = { touring: true, rehearsal: false };
+    const TEACHING = { touring: true, rehearsal: true };
+    const device = ref(QUIET);
+
+    const openWithDevice = () => {
+      device.value = QUIET;
+      const tours = open();
+      tours.registerTour(OUTPUT);
+      const remove = tours.registerDevice(() => device.value);
+      const output = () => ({ held: tours.outputHeld, rehearsal: tours.rehearsal });
+      return { tours, output, remove };
+    };
+    const FREE = { held: false, rehearsal: false };
+    const HELD = { held: true, rehearsal: false };
+    const REHEARSAL = { held: true, rehearsal: true };
+
+    it('is free without a tour, also when no device is registered', () => {
+      const { output, remove } = openWithDevice();
+      expect(output()).toEqual(FREE);
+      device.value = TEACHING;
+      expect(output()).toEqual(REHEARSAL);
+      remove();
+      expect(output()).toEqual(FREE);
+    });
+
+    it('is held in a tour of Studio, and a rehearsal only in one that teaches it', () => {
+      const { tours, output } = openWithDevice();
+      tours.start('trial');
+      expect(output()).toEqual(HELD);
+      tours.leave();
+      expect(output()).toEqual(FREE);
+      tours.start('output-trial');
+      expect(output()).toEqual(REHEARSAL);
+      tours.finish();
+      expect(output()).toEqual(FREE);
+    });
+
+    it('follows the device while it is in its tour, with or without a step in Studio', () => {
+      const { tours, output } = openWithDevice();
+      device.value = TOURING;
+      expect(output()).toEqual(HELD);
+      tours.show(LIVE_SCENE);
+      expect(output()).toEqual(HELD);
+      device.value = TEACHING;
+      expect(output()).toEqual(REHEARSAL);
+
+      tours.leave();
+      expect(tours.mode).toBe('none');
+      expect(output()).toEqual(REHEARSAL);
+      device.value = TOURING;
+      expect(output()).toEqual(HELD);
+      device.value = QUIET;
+      expect(output()).toEqual(FREE);
+    });
+
+    it('takes no rehearsal from a device that is not in its tour', () => {
+      const { tours, output } = openWithDevice();
+      device.value = { touring: false, rehearsal: true };
+      expect(output()).toEqual(FREE);
+      tours.start('trial');
+      expect(output()).toEqual(HELD);
+    });
+
+    it('is held by an external step alone, and asks the device, not the tour put aside', () => {
+      const { tours, output } = openWithDevice();
+      tours.start('output-trial');
+      tours.show(LIVE_SCENE);
+      expect(output()).toEqual(HELD);
+      device.value = TEACHING;
+      expect(output()).toEqual(REHEARSAL);
+      device.value = QUIET;
+      tours.stop();
+      expect(tours.mode).toBe('internal');
+      expect(output()).toEqual(REHEARSAL);
+    });
+
+    it.each(OUTPUTS)('is never held while something real runs, whatever the device says: %o', async (now) => {
+      const { tours, output } = openWithDevice();
+      device.value = TEACHING;
+      tours.start('output-trial');
+      tours.show(LIVE_SCENE);
+      onAir.value = now;
+      // At once, before the store has ended the tours.
+      expect(tours.mode).toBe('external');
+      expect(output()).toEqual(FREE);
+      await nextTick();
+      expect(tours.mode).toBe('none');
+      expect(output()).toEqual(FREE);
+
+      onAir.value = { streaming: false, recording: false };
+      expect(output()).toEqual(REHEARSAL);
+      device.value = QUIET;
+      expect(output()).toEqual(FREE);
+    });
+  });
+
   describe('on air', () => {
     it.each(OUTPUTS)('starts no tour: %o', (now) => {
       onAir.value = now;
