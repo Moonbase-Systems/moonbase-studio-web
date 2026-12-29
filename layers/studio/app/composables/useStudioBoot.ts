@@ -5,6 +5,7 @@ import {
   STUDIO_BOOT_REVEAL_KEY,
   type StudioBootExitPhase,
 } from '../components/app-boot/studio-boot-chrome';
+import { programFonts } from '../infrastructure/fonts/program-fonts';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useStudioCompositionEngine } from './useCompositionEngine';
 import { restoreWorkingCopy } from './useWorkingCopy';
@@ -30,6 +31,8 @@ export function useStudioBoot(hooks?: StudioBootStepHooks) {
   async function initializeEngine(): Promise<{ ok: boolean }> {
     // Boot starts in AppBootScreen's onMounted; the preview host is a later sibling.
     await nextTick();
+    // Text drawn or measured without its font file gets a wrong picture and a wrong frame.
+    await programFonts.load();
     const started = await compositionEngine.initialize();
     if (!started.ok) {
       return started;
@@ -71,6 +74,8 @@ export function useStudioBoot(hooks?: StudioBootStepHooks) {
 
     studioReveal.value = false;
     overlayMounted.value = true;
+    // The files load while the first steps run.
+    void programFonts.load();
 
     let result: { ok: boolean };
     try {

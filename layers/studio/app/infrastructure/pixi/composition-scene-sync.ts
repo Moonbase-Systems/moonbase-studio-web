@@ -116,29 +116,31 @@ export const planSceneSync = (scene: Scene, rendered: RenderedSceneIds): SceneSy
 /**
  * Changes when the drawn content must be rebuilt (Graphics path, Text style, texture frame).
  * Position, scale, rotation, opacity, visibility and blend mode are applied in place and stay out of the key.
+ * Text adds whether its own typeface is loaded: drawn before that, it has to be drawn again.
  * Images and screens leave the box size and crop out too: the engine re-fits loaded media to them in place.
  * Screen `showCursor` is applied with `applyConstraints` on the live track, so it stays out of the key —
  * rebuilding would tear down the video element and show a black frame after a minimised window returns.
  */
-export const elementContentKey = (element: SceneElement, resolvedImageUrl: string | null = null): string => {
+export const elementContentKey = (element: SceneElement, contentToken: string | null = null): string => {
   const size = [element.transform.width, element.transform.height];
   switch (element.type) {
     case 'shape':
-    case 'text':
       return JSON.stringify([element.type, size, element.settings]);
+    case 'text':
+      return JSON.stringify([element.type, size, element.settings, contentToken]);
     case 'image':
-      return JSON.stringify([element.type, element.settings, resolvedImageUrl]);
+      return JSON.stringify([element.type, element.settings, contentToken]);
     case 'screen': {
       const { showCursor: _showCursor, ...drawnSettings } = element.settings;
-      return JSON.stringify([element.type, drawnSettings, resolvedImageUrl]);
+      return JSON.stringify([element.type, drawnSettings, contentToken]);
     }
     case 'browser':
       return JSON.stringify([element.type, size, BROWSER_PLATE_CAPTION]);
     case 'camera':
     case 'video':
-      return JSON.stringify([element.type, element.settings, resolvedImageUrl]);
+      return JSON.stringify([element.type, element.settings, contentToken]);
     case 'animation':
-      return JSON.stringify([element.type, resolvedImageUrl]);
+      return JSON.stringify([element.type, contentToken]);
     case 'overlay':
       return JSON.stringify([element.type, size, element.overlayKind, element.content]);
     case 'audioVisual':

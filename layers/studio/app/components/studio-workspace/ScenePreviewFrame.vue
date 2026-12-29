@@ -20,6 +20,7 @@ import { useFrameClocks } from '../../composables/useFrameClocks';
 import { useTourPreparation } from '../../composables/useTourPreparation';
 import { assetSessionRevision } from '../../infrastructure/assets/asset-session';
 import { bridgePreviewRevision } from '../../infrastructure/bridge/bridge-preview-feed';
+import { programFonts } from '../../infrastructure/fonts/program-fonts';
 import { outputFrame } from '../../models/output-profile.domain';
 import { sourcePreviewFrameRate } from '../../models/project-frame-rates';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -289,6 +290,8 @@ watch(
     bridgePreviewRevision,
     // A file picked for an animation, video or image arrives after the element is in the document.
     assetSessionRevision,
+    // A font file can arrive after the first picture.
+    programFonts.revision,
     // A camera error, a lost camera or a failed name match changes the camera's caption.
     () => bridge.sourceErrors,
     () => bridge.devices,
@@ -305,21 +308,12 @@ watch(
   },
 );
 
-/** The first paint can run before Inter and Roboto finish loading. Measure again once they have. */
 onMounted(() => {
   const readPace = (): void => {
     creatorPace.value = compositionEngine.readCreatorPace();
   };
   readPace();
   paceTimer = setInterval(readPace, 500);
-  void document.fonts.load('400 16px Inter');
-  void document.fonts.load('400 16px Roboto');
-  void document.fonts.ready.then(() => {
-    const scene = store.activeScene;
-    if (scene && isReady.value) {
-      void compositionEngine.render(scene);
-    }
-  });
 });
 
 onBeforeUnmount(() => {
