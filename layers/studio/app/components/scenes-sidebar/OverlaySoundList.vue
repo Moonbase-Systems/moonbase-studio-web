@@ -305,6 +305,7 @@ function removeGlobalChannel(channelId: ChannelId) {
       <div
         v-if="adding"
         class="gap-xxx-sm py-xxx-sm flex w-full min-w-0 flex-col"
+        data-tour="global-sound-choices"
       >
         <button
           type="button"

@@ -6,6 +6,7 @@ import {
   type InspectorRailId,
   inspectorRailsForElementType,
 } from '../../application/inspector-sections';
+import { useInspectorReveal } from '../../composables/useInspectorReveal';
 import type { SceneId } from '../../models/ids.domain';
 import type { SceneElement } from '../../models/scene-element.domain';
 import InspectorCardAppearance from './cards/InspectorCardAppearance.vue';
@@ -35,6 +36,12 @@ watch(
 watch(rails, (next) => {
   if (!next.some((rail) => rail.id === activeRailId.value)) {
     activeRailId.value = next[0]?.id ?? 'source';
+  }
+});
+
+useInspectorReveal(({ rail }) => {
+  if (rails.value.some((item) => item.id === rail)) {
+    activeRailId.value = rail;
   }
 });
 

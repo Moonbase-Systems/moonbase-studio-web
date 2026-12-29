@@ -1,22 +1,55 @@
 import type { TourBroadcast } from '../../../tour/app/models/tour.domain';
+import type { AudioChannel } from '../models/audio.domain';
 import type { RecordingStatePayload, SessionState } from '../models/bridge/contract.generated';
+import type { ElementId, SceneId } from '../models/ids.domain';
 import type { Project } from '../models/project.domain';
+import type { Scene } from '../models/scene.domain';
+import type { SceneElement } from '../models/scene-element.domain';
+import { audibleChannels } from './audio-meters';
 import { isRecordingBusy } from './bridge-connection';
 import type { BridgeProjectSyncState } from './bridge-project-sync';
 
 /** Names the steps of the tours use in `requires`. */
 export const STUDIO_TOUR_REQUIREMENTS = ['bridge', 'bridge-project', 'camera'] as const;
 /** Names the steps of the tours use in `waitFor`. */
-export const STUDIO_TOUR_CONDITIONS = ['scene-added', 'element-added', 'scene-on-program'] as const;
+export const STUDIO_TOUR_CONDITIONS = [
+  'scene-added',
+  'second-scene-added',
+  'element-added',
+  'live-picture-added',
+  'scene-on-program',
+  'channel-added',
+  'level-set',
+  'channel-selected',
+  'effect-added',
+] as const;
 
 /**
  * Names the steps of the tours use in `prepare`. Each one shows the Editor first.
  *
  * - `editor`: nothing more.
  * - `scene-open`: the edited scene is unfolded in the list.
+ * - `elements-shown`: the same, for a scene that has elements. Opens one when the edited scene is empty.
+ * - `add-panel`: the list of elements to add is open at the edited scene.
+ * - `scene-menu`: the menu of the edited scene is open.
  * - `preview-shown`: the monitor layout has the preview, not Program alone.
+ * - `live-source`, `element-transform`: Properties shows that tab of a camera or screen, or of any element with a
+ *   place in the picture.
+ * - `channel-settings`, `channel-advanced`, `channel-effects`: Properties shows that part of a sound channel.
  */
-export const STUDIO_TOUR_PREPARATIONS = ['editor', 'scene-open', 'preview-shown'] as const;
+export const STUDIO_TOUR_PREPARATIONS = [
+  'editor',
+  'scene-open',
+  'elements-shown',
+  'add-panel',
+  'scene-menu',
+  'preview-shown',
+  'live-source',
+  'element-transform',
+  'channel-settings',
+  'channel-advanced',
+  'channel-effects',
+] as const;
 
 export type StudioTourRequirement = (typeof STUDIO_TOUR_REQUIREMENTS)[number];
 export type StudioTourCondition = (typeof STUDIO_TOUR_CONDITIONS)[number];
@@ -55,16 +88,89 @@ export const bridgeHasProject = (sync: BridgeProjectSyncState): boolean =>
   sync.refused === null &&
   (sync.bridgeSession === 'ready' || sync.bridgeSession === 'running');
 
-/** The conditions of the steps, from the document and the scene Bridge reports on Program. */
-export const studioTourConditions = (input: {
-  project: Pick<Project, 'scenes'> | null;
+type TourDocument = Pick<Project, 'scenes' | 'sources' | 'audioMixer'>;
+
+/** The document and what is open in the editor, as far as the tours look at it. */
+export type StudioTourView = {
+  project: TourDocument | null;
   activeSceneId: string | null;
-  programSceneId: string | null;
-}): Record<StudioTourCondition, boolean> => {
-  const active = input.project?.scenes.find((scene) => scene.id === input.activeSceneId);
+  selectedElementIds: readonly string[];
+  selectedGlobalChannelId: string | null;
+};
+
+const activeSceneOf = ({ project, activeSceneId }: StudioTourView): Scene | undefined =>
+  project?.scenes.find((scene) => scene.id === activeSceneId);
+
+const selectedElementOf = (view: StudioTourView): SceneElement | undefined =>
+  view.selectedElementIds.length === 1
+    ? activeSceneOf(view)?.elements.find((element) => element.id === view.selectedElementIds[0])
+    : undefined;
+
+export const isLivePicture = (element: SceneElement): boolean => element.type === 'camera' || element.type === 'screen';
+
+/** The element has a place in the picture, so Properties has the tab "Transform". */
+export const hasTransform = (element: SceneElement): boolean => element.type !== 'audioVisual';
+
+/**
+ * The element a step shows: the selected one when it fits, else the top one that fits, in the edited
+ * scene before the others.
+ */
+export const tourElement = (
+  view: StudioTourView,
+  fits: (element: SceneElement) => boolean,
+): { sceneId: SceneId; elementId: ElementId } | null => {
+  const active = activeSceneOf(view);
+  const selected = selectedElementOf(view);
+  if (active && selected && fits(selected)) {
+    return { sceneId: active.id, elementId: selected.id };
+  }
+  const others = view.project?.scenes.filter((scene) => scene !== active) ?? [];
+  for (const scene of active ? [active, ...others] : others) {
+    const element = scene.elements.findLast(fits);
+    if (element) {
+      return { sceneId: scene.id, elementId: element.id };
+    }
+  }
+  return null;
+};
+
+/** The sound channel Properties shows: a selected global one, or the one of a selected sound element. */
+export const tourChannel = (view: StudioTourView): AudioChannel | null => {
+  const selected = selectedElementOf(view);
+  const channelId = selected?.type === 'audioVisual' ? selected.channelId : view.selectedGlobalChannelId;
+  return view.project?.audioMixer.channels.find((channel) => channel.id === channelId) ?? null;
+};
+
+/** Channels in the mixer with their level. A step waits until this stands still, so not in the middle of a drag. */
+export const tourLevels = ({ project, activeSceneId }: StudioTourView): string =>
+  project
+    ? audibleChannels(project, activeSceneId)
+        .map(({ id, faderDb }) => `${id}:${faderDb}`)
+        .join(' ')
+    : '';
+
+/**
+ * The conditions of the steps. A new channel stands at 0 dB, so any other level was set by the user.
+ * `settledLevels`: the last `tourLevels` that stood still.
+ */
+export const studioTourConditions = (
+  view: StudioTourView & { programSceneId: string | null; settledLevels: string },
+): Record<StudioTourCondition, boolean> => {
+  const { project } = view;
+  const active = activeSceneOf(view);
+  const scenes = project?.scenes.length ?? 0;
   return {
-    'scene-added': (input.project?.scenes.length ?? 0) > 0,
+    'scene-added': scenes > 0,
+    'second-scene-added': scenes > 1,
     'element-added': (active?.elements.length ?? 0) > 0,
-    'scene-on-program': active !== undefined && input.programSceneId === active.id,
+    'live-picture-added': active?.elements.some(isLivePicture) ?? false,
+    'scene-on-program': active !== undefined && view.programSceneId === active.id,
+    'channel-added': project?.audioMixer.channels.some((channel) => channel.global) ?? false,
+    'level-set':
+      project !== null &&
+      audibleChannels(project, view.activeSceneId).some((channel) => channel.faderDb !== 0) &&
+      tourLevels(view) === view.settledLevels,
+    'channel-selected': tourChannel(view) !== null,
+    'effect-added': (tourChannel(view)?.effects.length ?? 0) > 0,
   };
 };

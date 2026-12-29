@@ -6,6 +6,7 @@ import {
   type InspectorRailId,
   inspectorRailsForElementType,
 } from '../../application/inspector-sections';
+import { useInspectorReveal } from '../../composables/useInspectorReveal';
 import type { AudioChannel } from '../../models/audio.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { useStudioSessionStore } from '../../store/studio-session.store';
@@ -26,6 +27,11 @@ const { t } = useI18n();
 
 const rails = inspectorRailsForElementType('audioVisual');
 const activeRailId = ref<InspectorRailId>('source');
+useInspectorReveal(({ rail }) => {
+  if (rails.some((item) => item.id === rail)) {
+    activeRailId.value = rail;
+  }
+});
 const cardTitle = computed(() => inspectorCardTitleForRail(activeRailId.value, 'audioVisual'));
 const iconRailItems = computed(() =>
   rails.map((rail) => ({
