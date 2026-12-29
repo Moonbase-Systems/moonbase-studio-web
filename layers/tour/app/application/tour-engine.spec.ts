@@ -10,9 +10,12 @@ import {
   isLastStep,
   resumeRun,
   sameExternalStep,
+  settle,
   startRun,
   stepStatuses,
   type TourFacts,
+  tourNow,
+  withoutOmitted,
 } from './tour-engine';
 
 const step = (id: string, more: Partial<TourStep> = {}): TourStep => ({
@@ -42,7 +45,12 @@ const facts = (met: string[], done: string[] = [], known = ['added']): TourFacts
 });
 
 const all = facts(['bridge', 'camera']);
-const at = (stepId: string, phase: 'info' | 'waiting' | 'done' = 'info') => ({ tourId: 'trial', stepId, phase });
+const at = (stepId: string, phase: 'info' | 'waiting' | 'done' = 'info') => ({
+  tourId: 'trial',
+  stepId,
+  phase,
+  omitted: [] as string[],
+});
 
 describe('tour engine', () => {
   it('goes through the steps and ends after the last one', () => {
@@ -125,5 +133,41 @@ describe('tour engine', () => {
     expect(sameExternalStep(shown, { ...shown, total: 8 })).toBe(false);
     expect(sameExternalStep(null, shown)).toBe(false);
     expect(sameExternalStep(null, null)).toBe(true);
+  });
+
+  describe('a step the tour goes without when its action is already done', () => {
+    const asks: Tour = {
+      ...tour,
+      steps: [step('first', { waitFor: 'added', omitIfDone: true }), step('list'), step('end')],
+    };
+
+    it('is left out when the tour opens after the action', () => {
+      const run = startRun(asks, facts([], ['added']));
+      expect(run).toMatchObject({ stepId: 'list', omitted: ['first'] });
+      expect(tourNow(asks, facts([], ['added'])).steps.map(({ id }) => id)).toEqual(['list', 'end']);
+    });
+
+    it('stays in the run that asked for it, also when that run comes back', () => {
+      const run = startRun(asks, facts([]));
+      expect(run).toMatchObject({ stepId: 'first', phase: 'waiting', omitted: [] });
+      if (!run) {
+        return;
+      }
+      const list = forward(asks, run, facts([], ['added']));
+      expect(list).toMatchObject({ stepId: 'list', omitted: [] });
+      expect(withoutOmitted(asks, []).steps).toHaveLength(3);
+      expect(resumeRun(asks, 'list', facts([], ['added']), [])).toMatchObject({ omitted: [] });
+    });
+
+    it('starts the tour over when it was left on such a step and the action is done since', () => {
+      expect(resumeRun(asks, 'first', facts([], ['added']))).toMatchObject({ stepId: 'list' });
+    });
+  });
+
+  it('takes a step as done when only its preparation showed that', () => {
+    expect(settle(tour, at('add', 'waiting'), facts([], ['added']))).toEqual(at('add', 'done'));
+    expect(settle(tour, at('add', 'waiting'), facts([]))).toEqual(at('add', 'waiting'));
+    const intro = at('intro');
+    expect(settle(tour, intro, facts([], ['added']))).toBe(intro);
   });
 });

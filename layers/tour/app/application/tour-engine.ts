@@ -21,51 +21,82 @@ const availableFrom = (tour: Tour, from: number, direction: 1 | -1, facts: TourF
   return null;
 };
 
-const enter = (tour: Tour, step: TourStep, facts: TourFacts): TourRun => {
+const enter = (tour: Tour, step: TourStep, omitted: readonly string[], facts: TourFacts): TourRun => {
   const fulfilled = step.waitFor === undefined ? null : facts.fulfilled(step);
   return {
     tourId: tour.id,
     stepId: step.id,
     phase: fulfilled === null ? 'info' : fulfilled ? 'done' : 'waiting',
+    omitted,
   };
 };
+
+/** Steps a run that opens now goes without. */
+const omittedNow = (tour: Tour, facts: TourFacts): string[] =>
+  tour.steps
+    .filter((step) => step.omitIfDone && step.waitFor !== undefined && facts.fulfilled(step) === true)
+    .map((step) => step.id);
+
+/** The tour without the steps a run goes without. Every function that takes a run takes this tour. */
+export const withoutOmitted = (tour: Tour, omitted: readonly string[]): Tour =>
+  omitted.length === 0 ? tour : { ...tour, steps: tour.steps.filter((step) => !omitted.includes(step.id)) };
+
+/** The tour as it would open now. */
+export const tourNow = (tour: Tour, facts: TourFacts): Tour => withoutOmitted(tour, omittedNow(tour, facts));
 
 export const currentStep = (tour: Tour, run: TourRun): TourStep | null =>
   tour.steps.find((step) => step.id === run.stepId) ?? null;
 
 /** Opens the tour on its first available step. `null` when there is none. */
-export const startRun = (tour: Tour, facts: TourFacts): TourRun | null => {
-  const step = availableFrom(tour, 0, 1, facts);
-  return step ? enter(tour, step, facts) : null;
+export const startRun = (
+  tour: Tour,
+  facts: TourFacts,
+  omitted: readonly string[] = omittedNow(tour, facts),
+): TourRun | null => {
+  const step = availableFrom(withoutOmitted(tour, omitted), 0, 1, facts);
+  return step ? enter(tour, step, omitted, facts) : null;
 };
 
 /**
  * Opens the tour on a remembered step. When that step is not available now, on the next one that
  * is, and past the end on the nearest one before. A step the tour no longer has starts it over.
+ * `omitted`: what the run went without, for a run that was only put aside.
  */
-export const resumeRun = (tour: Tour, stepId: string, facts: TourFacts): TourRun | null => {
-  const index = indexOfStep(tour, stepId);
+export const resumeRun = (
+  tour: Tour,
+  stepId: string,
+  facts: TourFacts,
+  omitted: readonly string[] = omittedNow(tour, facts),
+): TourRun | null => {
+  const shown = withoutOmitted(tour, omitted);
+  const index = indexOfStep(shown, stepId);
   if (index < 0) {
-    return startRun(tour, facts);
+    return startRun(tour, facts, omitted);
   }
-  const step = availableFrom(tour, index, 1, facts) ?? availableFrom(tour, index, -1, facts);
-  return step ? enter(tour, step, facts) : null;
+  const step = availableFrom(shown, index, 1, facts) ?? availableFrom(shown, index, -1, facts);
+  return step ? enter(tour, step, omitted, facts) : null;
 };
 
 /** The step after the current one, whatever its phase. `null`: the tour is over. */
 export const forward = (tour: Tour, run: TourRun, facts: TourFacts): TourRun | null => {
   const step = availableFrom(tour, indexOfStep(tour, run.stepId) + 1, 1, facts);
-  return step ? enter(tour, step, facts) : null;
+  return step ? enter(tour, step, run.omitted, facts) : null;
 };
 
 /** The step before the current one. On the first one the run stays as it is. */
 export const backward = (tour: Tour, run: TourRun, facts: TourFacts): TourRun => {
   const step = availableFrom(tour, indexOfStep(tour, run.stepId) - 1, -1, facts);
-  return step ? enter(tour, step, facts) : run;
+  return step ? enter(tour, step, run.omitted, facts) : run;
 };
 
 /** The action of the step was done. Undoing it later does not take the step back. */
 export const fulfil = (run: TourRun): TourRun => (run.phase === 'waiting' ? { ...run, phase: 'just-done' } : run);
+
+/** The preparation of a step can find its action already done, for example by selecting a channel with an effect. */
+export const settle = (tour: Tour, run: TourRun, facts: TourFacts): TourRun => {
+  const step = currentStep(tour, run);
+  return step && run.phase === 'waiting' ? enter(tour, step, run.omitted, facts) : run;
+};
 
 /**
  * Next works unless the step waits for its action. A step that lost its requirement meanwhile (Bridge

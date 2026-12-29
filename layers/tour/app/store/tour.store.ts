@@ -12,9 +12,12 @@ import {
   isLastStep,
   resumeRun,
   sameExternalStep,
+  settle,
   startRun,
   stepStatuses,
   type TourFacts,
+  tourNow,
+  withoutOmitted,
 } from '../application/tour-engine';
 import { createTourRegistry } from '../application/tour-registry';
 import type {
@@ -22,6 +25,7 @@ import type {
   Tour,
   TourBroadcast,
   TourMode,
+  TourProposal,
   TourRun,
   TourStartRefusal,
   TourStartResult,
@@ -46,8 +50,10 @@ export type TourCondition = () => boolean;
 /**
  * Brings the anchor of a step on screen. It changes only the view: never the document, never anything in
  * Bridge. It runs each time the step opens, so it must change nothing when the view is already right.
+ * It may return the way back, for something that covers the page, such as an open menu. That runs when the
+ * step closes.
  */
-export type TourPreparation = () => void;
+export type TourPreparation = () => (() => void) | undefined;
 
 /**
  * The tours: which one runs, on which step, and in which mode.
@@ -92,7 +98,10 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const mode = computed<TourMode>(() => (external.value ? 'external' : run.value ? 'internal' : 'none'));
 
   /** The tour of Studio, also while an external step covers it. */
-  const tour = computed(() => (run.value ? (tours.get(run.value.tourId) ?? null) : null));
+  const tour = computed<Tour | null>(() => {
+    const target = run.value ? tours.get(run.value.tourId) : undefined;
+    return target && run.value ? withoutOmitted(target, run.value.omitted) : null;
+  });
 
   /** The step on screen. `null` in the external mode for a step no layer registered: the card has only its label. */
   const step = computed<TourStep | null>(() => {
@@ -130,11 +139,23 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     const tourId = offers.get('first')?.tourId;
     return tourId !== undefined && tours.get(tourId) ? tourId : null;
   });
-  /** The proposal may be shown. */
-  const offered = computed(
-    () =>
-      offeredTourId.value !== null && progress.mayOffer(offeredTourId.value) && !blocked.value && mode.value === 'none',
+  /**
+   * The tour to propose waits for the user: they have not finished it, skipped it, or turned the hints
+   * off. Another proposal in the same place waits until this is over (TOUR-10), also while the tour runs.
+   */
+  const proposalPending = computed(
+    () => offeredTourId.value !== null && (progress.hintsOffNotice || progress.mayOffer(offeredTourId.value)),
   );
+  /** What to show in the place of the proposal now. */
+  const proposal = computed<TourProposal | null>(() => {
+    if (!proposalPending.value || mode.value !== 'none') {
+      return null;
+    }
+    if (progress.hintsOffNotice) {
+      return 'hints-off';
+    }
+    return blocked.value ? null : 'tour';
+  });
 
   let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -149,17 +170,34 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
   }
 
+  let tidy: (() => void) | null = null;
+
+  /** Takes back what the preparation of the step that closes left open. */
+  function tidyStep(): void {
+    const undo = tidy;
+    tidy = null;
+    undo?.();
+  }
+
   function prepareStep(): void {
     const name = step.value?.prepare;
-    if (name !== undefined) {
-      preparations.get(name)?.();
-    }
+    tidy = (name === undefined ? undefined : preparations.get(name)?.()) ?? null;
   }
 
   /** Opens a step, also one the tour comes back to. */
   function enter(next: TourRun): void {
+    tidyStep();
     setRun(next);
     prepareStep();
+    if (tour.value && run.value) {
+      run.value = settle(tour.value, run.value, facts);
+    }
+  }
+
+  /** Takes the tour off the screen. Its progress stays. */
+  function close(): void {
+    tidyStep();
+    setRun(null);
   }
 
   function refusal(target: Tour | undefined): TourStartRefusal | null {
@@ -187,6 +225,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     if (!next) {
       return { ok: false, reason: 'no-step' };
     }
+    progress.closeHintsOffNotice();
     enter(next);
     return { ok: true };
   }
@@ -207,27 +246,20 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
       return;
     }
     const { tourId } = run.value;
-    setRun(null);
+    close();
     progress.complete(tourId);
   }
 
-  /** Goes on whatever the step waits for. After the last step the tour is completed. */
-  function skipStep(): void {
-    if (mode.value !== 'internal' || !tour.value || !run.value) {
+  /** Next. Does nothing while the step waits for its action. After the last step the tour is completed. */
+  function next(): void {
+    if (!card.value?.canNext || !tour.value || !run.value) {
       return;
     }
-    const next = forward(tour.value, run.value, facts);
-    if (next) {
-      enter(next);
+    const following = forward(tour.value, run.value, facts);
+    if (following) {
+      enter(following);
     } else {
       finish();
-    }
-  }
-
-  /** Next. Does nothing while the step waits for its action. */
-  function next(): void {
-    if (card.value?.canNext) {
-      skipStep();
     }
   }
 
@@ -237,10 +269,18 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
   }
 
-  /** Breaks the tour off. It stays in progress on this step, for `resume`. */
+  /**
+   * "Skip tutorial": breaks the tour off. It stays in progress on this step, for `resume`. The tour that
+   * was proposed is skipped with it, so the proposal does not come back at once.
+   */
   function leave(): void {
-    if (mode.value === 'internal') {
-      setRun(null);
+    if (mode.value !== 'internal' || !run.value) {
+      return;
+    }
+    const { tourId } = run.value;
+    close();
+    if (tourId === offeredTourId.value) {
+      progress.skipOffer();
     }
   }
 
@@ -253,6 +293,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
       // Stops the pause after "Done": the tour must not go on under the external step.
       setRun(run.value);
     }
+    tidyStep();
     external.value = { stepId: next.stepId, index: next.index, total: next.total, label: next.label };
     prepareStep();
   }
@@ -262,15 +303,16 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     if (!external.value) {
       return;
     }
+    tidyStep();
     external.value = null;
     if (!run.value) {
       return;
     }
-    const back = tour.value ? resumeRun(tour.value, run.value.stepId, facts) : null;
+    const back = tour.value ? resumeRun(tour.value, run.value.stepId, facts, run.value.omitted) : null;
     if (back) {
       enter(back);
     } else {
-      setRun(null);
+      close();
     }
   }
 
@@ -292,17 +334,25 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   watch(
     () => onAir.value.streaming,
     (streaming) => {
-      if (streaming && run.value) {
+      if (!streaming || !run.value) {
+        return;
+      }
+      if (external.value) {
+        // The view belongs to the external step now.
         setRun(null);
+      } else {
+        close();
       }
     },
   );
 
   /** Steps of a tour with their state now, for the list with the greyed ones. */
   function stepsOf(tourId: string): TourStepStatus[] {
+    if (tour.value && run.value?.tourId === tourId) {
+      return stepStatuses(tour.value, run.value.stepId, facts);
+    }
     const target = tours.get(tourId);
-    const stepId = run.value?.tourId === tourId ? run.value.stepId : progress.of(tourId).stepId;
-    return target ? stepStatuses(target, stepId, facts) : [];
+    return target ? stepStatuses(tourNow(target, facts), progress.of(tourId).stepId, facts) : [];
   }
 
   return {
@@ -313,20 +363,23 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     card,
     external,
     blocked,
-    offered,
+    proposal,
+    proposalPending,
     offeredTourId,
     stepsOf,
     start,
     resume,
     next,
     back,
-    skipStep,
     leave,
     finish,
     show,
     stop,
     registerTour: (value: Tour) => tours.register(value.id, value),
-    /** Names the one tour Studio proposes on the first entry. The others wait in the Help menu. */
+    /**
+     * Names the one tour Studio proposes on the first entry. The others wait in the Help menu. The one who
+     * shows `proposal` registers it: without that nobody could answer, and `proposalPending` would not end.
+     */
     registerOffer: (tourId: string) => offers.register('first', { tourId }),
     /** Texts and anchors of the steps `show` names. */
     registerExternalStep: (value: TourStep) => externalSteps.register(value.id, value),

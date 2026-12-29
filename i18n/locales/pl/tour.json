@@ -2,7 +2,7 @@
   "tour": {
     "audio": {
       "add-sound": {
-        "body": "Kliknij + i wybierz „Mikrofony”, „Dźwięk systemu lub aplikacji” albo „Plik audio”.",
+        "body": "Kliknij + i wybierz „Mikrofony” albo „Dźwięk systemu lub aplikacji”.",
         "title": "Dodaj dźwięk"
       },
       "channel": {
@@ -18,7 +18,7 @@
         "title": "Miks gotowy"
       },
       "global-sounds": {
-        "body": "Te kanały grają niezależnie od sceny: mikrofon, dźwięk systemu, muzyka z pliku.",
+        "body": "Te dźwięki grają niezależnie od sceny: mikrofon, dźwięk systemu, muzyka z pliku.",
         "title": "Dźwięki globalne"
       },
       "level": {
@@ -102,6 +102,13 @@
       "tours": "Trasy"
     },
     "hintsOff": "Wyłącz podpowiedzi",
+    "hintsOffDone": {
+      "body": "Ani teraz, ani przy kolejnych trasach. Włączysz je w menu Pomoc.",
+      "label": "Podpowiedzi wyłączone",
+      "ok": "OK",
+      "title": "Nie będę już podpowiadać",
+      "undo": "Cofnij"
+    },
     "names": {
       "audio": "Miks dźwięku",
       "basics": "Podstawy edytora",
@@ -167,7 +174,7 @@
         "title": "Przejście"
       }
     },
-    "skip": "Pomiń",
+    "skip": "Pomiń samouczek",
     "srStep": "Samouczek, krok {n} z {total}: {title}",
     "waiting": "Zrób to, żeby przejść dalej"
   }

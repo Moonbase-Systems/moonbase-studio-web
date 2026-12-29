@@ -2,10 +2,7 @@ import type { TourProgress, TourProgressRecord, TourProgressStatus } from '../mo
 
 export const TOUR_PROGRESS_STORAGE_KEY = 'moonbase.tour.progress.v1';
 
-/**
- * A skipped proposal does not come back by itself. With `false` it comes back on the next visit.
- * Working assumption of TOUR-2: this flag is the only place to change it.
- */
+/** A skipped proposal does not come back by itself (TOUR-2). With `false` it comes back on the next visit. */
 export const SKIPPED_OFFER_IS_FINAL = true;
 
 export const emptyTourProgress = (): TourProgressRecord => ({ tours: {}, hintsOff: false, offerSkipped: false });

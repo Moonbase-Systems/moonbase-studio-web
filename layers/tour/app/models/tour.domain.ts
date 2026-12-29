@@ -6,6 +6,8 @@ export type TourStep = {
   id: string;
   /** Value of the `data-tour` attribute of the element. Without it the card stands in the middle. */
   anchor?: string;
+  /** Stands in while no element of `anchor` can be seen, for example the button that opens its list. */
+  fallbackAnchor?: string;
   titleKey: string;
   bodyKey: string;
   placement?: TourPlacement;
@@ -16,6 +18,8 @@ export type TourStep = {
   prepare?: string;
   /** Name of a condition. The step waits until it holds. */
   waitFor?: string;
+  /** The tour goes without this step when its action is already done as the tour opens. Needs `waitFor`. */
+  omitIfDone?: boolean;
   /** Names of requirements. The tour passes over the step while one of them is not met. */
   requires?: readonly string[];
 };
@@ -42,6 +46,8 @@ export type TourRun = {
   tourId: string;
   stepId: string;
   phase: TourStepPhase;
+  /** Steps this run goes without (`omitIfDone`). Fixed when it opens, so the numbers do not jump. */
+  omitted: readonly string[];
 };
 
 /** A step shown for a tour that runs elsewhere, for example on the Commander. */
@@ -66,6 +72,9 @@ export type TourStepStatus = {
   /** Text key of the reason. `null` for an available step and for a requirement nobody registered. */
   reasonKey: string | null;
 };
+
+/** What stands in the place of the proposal: the proposal itself, or the answer to "Turn off hints". */
+export type TourProposal = 'tour' | 'hints-off';
 
 /** What is on air now. A tour does not start during either, and a stream ends a tour that runs. */
 export type TourBroadcast = { streaming: boolean; recording: boolean };
