@@ -2,7 +2,7 @@
 const IS_DEV = process.env.ENVIRONMENT === 'development';
 
 // Core layer constants. The full commit SHA, so every build of one Studio commit gets the same layer.
-const CORE_LAYER_COMMIT = '8ea8cd89b6a5ecf6da62e22919105f8faf12832a';
+const CORE_LAYER_COMMIT = 'c06445c4b830190bdd7a0ce00baeeb02ec42b23c';
 const CORE_LAYER_REPO = `github:Moonbase-Systems/moonbase-core#${CORE_LAYER_COMMIT}`;
 const CORE_LAYER_DEV_PATH = process.env.CORE_LAYER_PATH ?? '../moonbase-core';
 const CORE_LAYER_PATH = IS_DEV ? CORE_LAYER_DEV_PATH : CORE_LAYER_REPO;
