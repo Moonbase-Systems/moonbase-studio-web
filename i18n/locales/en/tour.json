@@ -86,6 +86,7 @@
       }
     },
     "blocked": {
+      "external": "The controller's tour is running. Start the tour when it ends.",
       "onAir": "A stream or recording is running. Start the tour when it ends."
     },
     "done": "Done",

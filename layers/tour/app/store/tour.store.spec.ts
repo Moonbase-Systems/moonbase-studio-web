@@ -23,6 +23,11 @@ const TRIAL: Tour = {
 
 const LIVE_SCENE = { stepId: 'live-scene', index: 8, total: 9, label: 'Controller · step 8 of 9' };
 
+const OUTPUTS = [
+  { streaming: true, recording: false },
+  { streaming: false, recording: true },
+];
+
 describe('useTourStore', () => {
   const stored = new Map<string, string>();
   const added = ref(false);
@@ -165,7 +170,6 @@ describe('useTourStore', () => {
       expect(useTourProgressStore().of('trial').stepId).toBe('add');
       expect(tours.start('trial')).toEqual({ ok: false, reason: 'external' });
       tours.next();
-      tours.leave();
 
       tours.stop();
       expect(tours.mode).toBe('internal');
@@ -208,13 +212,47 @@ describe('useTourStore', () => {
       tours.stop();
       expect(tours.mode).toBe('none');
     });
+
+    it('is skipped by the user, and its layer hears it when the tour of Studio is back', () => {
+      const tours = open();
+      const heard = vi.fn(() => ({ mode: tours.mode, stepId: tours.step?.id }));
+      tours.registerExternalEnd(heard);
+      tours.start('trial');
+      tours.next();
+      tours.show(LIVE_SCENE);
+      tours.leave();
+      expect(tours.external).toBeNull();
+      expect(tours.card?.phase).toBe('waiting');
+      expect(heard.mock.calls).toEqual([['skipped']]);
+      expect(heard).toHaveReturnedWith({ mode: 'internal', stepId: 'add' });
+
+      tours.stop();
+      expect(tours.mode).toBe('internal');
+      tours.leave();
+      expect(tours.mode).toBe('none');
+      expect(heard).toHaveBeenCalledTimes(1);
+    });
+
+    it('is skipped without a tour of Studio, and does not answer its proposal', () => {
+      const tours = open();
+      const heard = vi.fn(() => tours.mode);
+      const remove = tours.registerExternalEnd(heard);
+      tours.show(LIVE_SCENE);
+      tours.leave();
+      expect(heard).toHaveReturnedWith('none');
+      expect(tours.proposal).toBe('tour');
+
+      expect(tours.show(LIVE_SCENE)).toEqual({ ok: true });
+      expect(tours.mode).toBe('external');
+      remove();
+      tours.leave();
+      expect(tours.mode).toBe('none');
+      expect(heard).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('on air', () => {
-    it.each([
-      { streaming: true, recording: false },
-      { streaming: false, recording: true },
-    ])('starts no tour: %o', (now) => {
+    it.each(OUTPUTS)('starts no tour: %o', (now) => {
       onAir.value = now;
       const tours = open();
       expect(tours.blocked).toBe(true);
@@ -224,33 +262,76 @@ describe('useTourStore', () => {
       expect(tours.resume('trial')).toEqual({ ok: false, reason: 'on-air' });
     });
 
-    it('ends a tour when a stream starts and keeps its place', async () => {
+    it.each(OUTPUTS)('ends a tour of Studio and keeps its place: %o', async (now) => {
       const tours = open();
       tours.start('trial');
       tours.next();
-      onAir.value = { streaming: true, recording: false };
+      onAir.value = now;
       await nextTick();
       expect(tours.mode).toBe('none');
       expect(useTourProgressStore().of('trial').stepId).toBe('add');
     });
 
-    it('does not end a tour when a recording starts', async () => {
+    it.each(OUTPUTS)('shows no step of another device and says why: %o', async (now) => {
       const tours = open();
-      tours.start('trial');
-      onAir.value = { streaming: false, recording: true };
+      const heard = vi.fn();
+      tours.registerExternalEnd(heard);
+      onAir.value = now;
+      expect(tours.show(LIVE_SCENE)).toEqual({ ok: false, reason: 'on-air' });
       await nextTick();
-      expect(tours.mode).toBe('internal');
+      expect(tours.mode).toBe('none');
+      expect(heard).not.toHaveBeenCalled();
+
+      onAir.value = { streaming: false, recording: false };
+      expect(tours.show(LIVE_SCENE)).toEqual({ ok: true });
+      expect(tours.show({ ...LIVE_SCENE })).toEqual({ ok: true });
+      expect(tours.mode).toBe('external');
     });
 
-    it('does not give back a tour the stream ended under an external step', async () => {
+    it.each(OUTPUTS)('ends the tour of another device, and its layer hears it once: %o', async (now) => {
       const tours = open();
-      tours.start('trial');
+      const modes: string[] = [];
+      const heard = vi.fn(() => modes.push(tours.mode));
+      tours.registerExternalEnd(heard);
       tours.show(LIVE_SCENE);
+      onAir.value = now;
+      await nextTick();
+      expect(tours.mode).toBe('none');
+      expect(heard.mock.calls).toEqual([['on-air']]);
+      expect(modes).toEqual(['none']);
+
+      onAir.value = { streaming: true, recording: true };
+      await nextTick();
+      tours.stop();
+      expect(heard).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not tell the layer of the device about its own stop, or about a tour of Studio', async () => {
+      const tours = open();
+      const heard = vi.fn();
+      tours.registerExternalEnd(heard);
+      tours.show(LIVE_SCENE);
+      tours.stop();
+      tours.start('trial');
       onAir.value = { streaming: true, recording: false };
       await nextTick();
-      expect(tours.mode).toBe('external');
+      expect(tours.mode).toBe('none');
+      expect(heard).not.toHaveBeenCalled();
+    });
+
+    it.each(OUTPUTS)('does not give back a tour put aside under the external step: %o', async (now) => {
+      const tours = open();
+      tours.start('trial');
+      tours.next();
+      tours.show(LIVE_SCENE);
+      onAir.value = now;
+      await nextTick();
+      expect(tours.mode).toBe('none');
+      onAir.value = { streaming: false, recording: false };
+      await nextTick();
       tours.stop();
       expect(tours.mode).toBe('none');
+      expect(useTourProgressStore().of('trial').stepId).toBe('add');
     });
   });
 
@@ -354,6 +435,19 @@ describe('useTourStore', () => {
       tours.show(LIVE_SCENE);
       tours.show({ ...LIVE_SCENE });
       expect(calls).toEqual(['panel']);
+    });
+
+    it('takes back what a step of another device opened when the user skips it', () => {
+      const tours = open();
+      const calls: string[] = [];
+      tours.registerPreparation('open-panel', () => {
+        calls.push('open');
+        return () => calls.push('close');
+      });
+      tours.registerExternalStep(step('live-scene', { prepare: 'open-panel' }));
+      tours.show(LIVE_SCENE);
+      tours.leave();
+      expect(calls).toEqual(['open', 'close']);
     });
 
     it('does not hold a step whose preparation nobody registered', () => {

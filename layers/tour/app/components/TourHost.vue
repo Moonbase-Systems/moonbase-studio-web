@@ -55,33 +55,33 @@ const internal = computed<BaseTourCardProps | null>(() => {
   };
 });
 
-/** A step another device shows: no buttons here. Without its element on screen only the label stays. */
+/** A step another device shows: that device changes it, here the tour can only be skipped. */
 const external = computed<BaseTourCardProps | null>(() => {
   const { external: shown, step, position } = tours;
   if (!shown || !position) {
     return null;
   }
+  // Without its element on screen the card has only the label, and stands at the bottom of the window.
   const anchored = target.value ? step : null;
+  const title = anchored ? t(anchored.titleKey) : undefined;
   return {
     stepId: `external/${shown.stepId}`,
     external: true,
     label: shown.label,
-    title: anchored ? t(anchored.titleKey) : undefined,
+    title,
     body: anchored ? t(anchored.bodyKey) : undefined,
     progress: position,
+    dismissLabel: t('tour.skip'),
+    announcement: [shown.label, title].filter(Boolean).join('. '),
     side: anchored?.placement,
     topInset,
+    class: anchored ? undefined : '!top-auto !bottom-xx-lg',
   };
 });
 
 const card = computed(() => external.value ?? internal.value);
 
-const mode = computed<BaseSpotlightMode>(() => {
-  if (tours.external) {
-    return target.value ? 'block' : 'off';
-  }
-  return tourSpotlightMode(tours.card?.phase ?? 'info');
-});
+const mode = computed<BaseSpotlightMode>(() => tourSpotlightMode(tours.card?.phase ?? null));
 </script>
 
 <template>

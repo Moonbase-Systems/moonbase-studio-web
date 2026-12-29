@@ -86,6 +86,7 @@
       }
     },
     "blocked": {
+      "external": "Trwa samouczek kontrolera. Trasę uruchomisz po zakończeniu.",
       "onAir": "Trwa transmisja albo nagranie. Trasę uruchomisz po zakończeniu."
     },
     "done": "Gotowe",

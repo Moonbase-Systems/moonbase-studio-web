@@ -63,7 +63,7 @@ const LOCAL_RECORDING = ['preparing', 'recording', 'paused', 'finalizing'];
  *
  * Only what Bridge reports and the browser recorder count. The demo project will keep its pretended
  * stream and recording to itself and send nothing to Bridge, so it does not belong here: a pretended
- * stream must not end the tour that teaches it.
+ * output must not end the tour that teaches it.
  */
 export const tourBroadcast = (input: {
   session: SessionState | null;

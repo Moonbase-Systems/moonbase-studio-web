@@ -21,12 +21,14 @@ import {
 } from '../application/tour-engine';
 import { createTourRegistry } from '../application/tour-registry';
 import type {
+  ExternalTourEnd,
   ExternalTourStep,
   Tour,
   TourBroadcast,
   TourMode,
   TourProposal,
   TourRun,
+  TourShowResult,
   TourStartRefusal,
   TourStartResult,
   TourStep,
@@ -63,6 +65,7 @@ export type TourPreparation = () => (() => void) | undefined;
  * (`registerBroadcast`).
  * Two modes exclude each other: a tour of Studio (`start`, `next`, `back`), and a step that another
  * device shows (`show`, `stop`), which wins and puts the tour of Studio aside.
+ * A stream or a recording ends both. The layer of the other device hears about it (`registerExternalEnd`).
  */
 export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const progress = useTourProgressStore();
@@ -74,6 +77,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const offers = createTourRegistry<{ tourId: string }>();
   const externalSteps = createTourRegistry<TourStep>();
   const broadcasts = createTourRegistry<() => TourBroadcast>();
+  const externalEnds = createTourRegistry<(reason: ExternalTourEnd) => void>();
 
   const run = shallowRef<TourRun | null>(null);
   const external = shallowRef<ExternalTourStep | null>(null);
@@ -92,7 +96,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   };
 
   const onAir = computed<TourBroadcast>(() => broadcasts.get('studio')?.() ?? { streaming: false, recording: false });
-  /** Tours do not start now (TOUR-3). */
+  /** No tour runs now, of Studio or of another device (TOUR-3). */
   const blocked = computed(() => onAir.value.streaming || onAir.value.recording);
 
   const mode = computed<TourMode>(() => (external.value ? 'external' : run.value ? 'internal' : 'none'));
@@ -273,10 +277,18 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   }
 
   /**
-   * "Skip tutorial": breaks the tour off. It stays in progress on this step, for `resume`. The tour that
+   * "Skip the tour": breaks the tour off. It stays in progress on this step, for `resume`. The tour that
    * was proposed is skipped with it, so the proposal does not come back at once.
+   *
+   * On a step of another device it ends the tour of that device: a tour of Studio put aside comes back, as
+   * after `stop`, and then the layer of the device hears `skipped`.
    */
   function leave(): void {
+    if (external.value) {
+      stop();
+      externalEnds.get('device')?.('skipped');
+      return;
+    }
     if (mode.value !== 'internal' || !run.value) {
       return;
     }
@@ -287,10 +299,16 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
   }
 
-  /** Shows a step of a tour that runs on another device. Showing the same step again changes nothing. */
-  function show(next: ExternalTourStep): void {
+  /**
+   * Shows a step of a tour that runs on another device. Showing the same step again changes nothing.
+   * During a stream or a recording it shows nothing and says so: the caller tells the device.
+   */
+  function show(next: ExternalTourStep): TourShowResult {
+    if (blocked.value) {
+      return { ok: false, reason: 'on-air' };
+    }
     if (sameExternalStep(external.value, next)) {
-      return;
+      return { ok: true };
     }
     if (run.value && !external.value) {
       // Stops the pause after "Done": the tour must not go on under the external step.
@@ -299,6 +317,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     tidyStep();
     external.value = { stepId: next.stepId, index: next.index, total: next.total, label: next.label };
     prepareStep();
+    return { ok: true };
   }
 
   /** The tour of the other device ended. A tour of Studio that was put aside comes back on its step. */
@@ -333,21 +352,19 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     },
   );
 
-  // Only a stream ends a tour. An external step stays: its device decides about its own tour.
-  watch(
-    () => onAir.value.streaming,
-    (streaming) => {
-      if (!streaming || !run.value) {
-        return;
-      }
-      if (external.value) {
-        // The view belongs to the external step now.
-        setRun(null);
-      } else {
-        close();
-      }
-    },
-  );
+  // A stream or a recording ends every tour, also the one put aside under an external step. The device does
+  // not know about it, so its layer hears last, when the store is already without the tour.
+  watch(blocked, (now) => {
+    if (!now) {
+      return;
+    }
+    const shown = external.value !== null;
+    close();
+    external.value = null;
+    if (shown) {
+      externalEnds.get('device')?.('on-air');
+    }
+  });
 
   /** Steps of a tour with their state now, for the list with the greyed ones. */
   function stepsOf(tourId: string): TourStepStatus[] {
@@ -392,5 +409,11 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     registerPreparation: preparations.register,
     /** Says whether Studio streams or records. The one who knows is the studio layer. */
     registerBroadcast: (read: () => TourBroadcast) => broadcasts.register('studio', read),
+    /**
+     * Hears that Studio ended the tour of the other device: the user skipped it, or something went on air. The
+     * one who calls `show` registers it, and tells the device. It does not hear `stop`, which the device itself
+     * caused, nor a refusal, which `show` returns.
+     */
+    registerExternalEnd: (hear: (reason: ExternalTourEnd) => void) => externalEnds.register('device', hear),
   };
 });

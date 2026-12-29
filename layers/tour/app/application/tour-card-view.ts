@@ -12,10 +12,11 @@ export const tourCardState = (phase: TourStepPhase, available: boolean): TourCar
 
 /**
  * Whether the page around the card lets the user in. A step with an action leaves its element open until the
- * next step, also after the action: who still types there must not lose the focus.
+ * next step, also after the action: who still types there must not lose the focus. `null` is a step another
+ * device shows: its action is done on that device, so the page stays blocked.
  */
-export const tourSpotlightMode = (phase: TourStepPhase): 'block' | 'interact' =>
-  phase === 'info' ? 'block' : 'interact';
+export const tourSpotlightMode = (phase: TourStepPhase | null): 'block' | 'interact' =>
+  phase === null || phase === 'info' ? 'block' : 'interact';
 
 /** Where a tour was left, for "step n of N". A step the tour no longer has: it opens from the start. */
 export const tourPlace = (steps: readonly TourStepStatus[]): { n: number; total: number } => ({

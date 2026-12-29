@@ -33,6 +33,10 @@ describe('tourSpotlightMode', () => {
     expect(tourSpotlightMode('just-done')).toBe('interact');
     expect(tourSpotlightMode('done')).toBe('interact');
   });
+
+  it('blocks the page in a step of another device', () => {
+    expect(tourSpotlightMode(null)).toBe('block');
+  });
 });
 
 describe('tourPlace', () => {

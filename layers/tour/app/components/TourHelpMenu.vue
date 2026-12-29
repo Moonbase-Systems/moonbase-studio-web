@@ -12,6 +12,13 @@ const progress = useTourProgressStore();
 const open = ref(false);
 /** Another device leads a tour, or something is on air. */
 const startable = computed(() => tours.mode === 'none' && !tours.blocked);
+/** Why no tour starts now. */
+const notice = computed(() => {
+  if (tours.mode === 'external') {
+    return t('tour.blocked.external');
+  }
+  return tours.blocked ? t('tour.blocked.onAir') : null;
+});
 
 const rows = computed(() =>
   tours.available.map((tour) => ({
@@ -80,14 +87,14 @@ const secondaryClass = 'text-on-surface hover:text-accent';
           </h2>
           <div role="status">
             <p
-              v-if="tours.blocked"
+              v-if="notice"
               class="border-warning gap-xxx-sm px-x-sm py-xxx-sm mt-x-sm text-body-sm text-on-surface flex items-start border font-sans"
             >
               <span
                 class="bg-warning size-xxx-sm mt-xxxx-sm shrink-0 rounded-full"
                 aria-hidden="true"
               />
-              {{ t('tour.blocked.onAir') }}
+              {{ notice }}
             </p>
           </div>
           <ul class="mt-tiny flex flex-col">
