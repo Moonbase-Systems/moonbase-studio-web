@@ -69,7 +69,8 @@ Two tests guard the borders: `pixi-import-boundary.spec.ts` and `three-import-bo
 - `proposal` says what stands above the preview: the tour to propose, or the information after "Turn off hints". The strip that draws it calls `registerOffer`. While `proposalPending`, the offer of the automatic setup waits, also during the proposed tour.
 - "Skip tutorial" on the card is `leave`: it ends the whole tour, which can be resumed. No step that waits for an action can be passed over.
 - `composables/useTourAnchor.ts` follows the element of an anchor. In lists of scenes only the scene open in the editor has anchors.
-- Nothing draws the tours yet.
+- `components/TourHost.vue` draws the running step with `BaseSpotlight` and `BaseTourCard` of `moonbase-core`. `application/tour-card-view.ts` says what state the card shows and whether the page around it is blocked. A key pressed on the card stays on the card: no shortcut of Studio hears it.
+- `components/TourHelpMenu.vue` is the Help button of the top bar with the list of the tours, in the order they were registered, by their `nameKey`. `layers/studio/app/components/studio-tours/TourProposalStrip.vue` shows `proposal`.
 
 **Names of the modules.** Every screen and text uses these names, from `commander.module` in `i18n/`:
 

@@ -9,6 +9,7 @@ import { useTourPreparation } from './useTourPreparation';
 
 const TRIAL: Tour = {
   id: 'trial',
+  nameKey: 'name',
   project: 'current',
   steps: [{ id: 'scene', prepare: 'scene-open', titleKey: 'title', bodyKey: 'body' }],
 };

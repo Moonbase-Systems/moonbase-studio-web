@@ -4,6 +4,8 @@ export type TourRegistry<T> = {
   /** Adds the entry, or replaces the one of that name. Returns the way to take it back. */
   register: (name: string, entry: T) => () => void;
   get: (name: string) => T | undefined;
+  /** Every entry, from the one registered first. */
+  all: () => T[];
 };
 
 /** Named entries other layers add. Reading one is reactive, so an entry may come later than its reader. */
@@ -20,5 +22,6 @@ export const createTourRegistry = <T extends object>(): TourRegistry<T> => {
       };
     },
     get: (name) => entries.get(name),
+    all: () => [...entries.values()],
   };
 };

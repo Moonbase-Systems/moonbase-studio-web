@@ -24,15 +24,16 @@ const textsOf = (language: string): Map<string, string> => {
   return new Map(walk(JSON.parse(readFileSync(join(root, 'i18n/locales', language, 'tour.json'), 'utf8')), ''));
 };
 
-/** Every `data-tour` value written in the components of Studio, also in a bound one. */
+/** Every `data-tour` value written in the components of Studio and of the tours, also in a bound one. */
 const anchors = new Set(
-  filesOf(join(root, 'layers/studio/app/components'))
+  ['layers/studio/app/components', 'layers/tour/app/components']
+    .flatMap((dir) => filesOf(join(root, dir)))
     .filter((file) => file.endsWith('.vue'))
     .flatMap((file) => readFileSync(file, 'utf8').match(/:?data-tour="[^"]+"/g) ?? [])
     .map((attribute) => /'([a-z-]+)'/.exec(attribute)?.[1] ?? /"([a-z-]+)"/.exec(attribute)?.[1]),
 );
 
-/** Anchors of the tours Basics, Scenes and sources, Audio mix. The Help button (`help-menu`) comes with its menu. */
+/** Anchors of the tours Basics, Scenes and sources, Audio mix. */
 const PLACED = [
   'add-element-panel',
   'channel-effects',
@@ -41,6 +42,7 @@ const PLACED = [
   'global-sound-add',
   'global-sound-choices',
   'global-sounds',
+  'help-menu',
   'mixer',
   'mixer-channel',
   'monitor-layout',
@@ -50,6 +52,7 @@ const PLACED = [
   'properties-tabs',
   'scene-add',
   'scene-add-element',
+  'scene-menu',
   'scene-row',
   'scene-to-program',
   'scenes-panel',
@@ -112,12 +115,12 @@ describe('tours', () => {
     expect(registered.sort()).toEqual([...STUDIO_TOUR_PREPARATIONS].sort());
   });
 
-  it('finds its anchors in the components of Studio', () => {
+  it('finds its anchors in the components', () => {
     expect([...anchors].sort()).toEqual(PLACED);
     const missing = TOURS.flatMap(({ steps }) => steps.flatMap((step) => [step.anchor, step.fallbackAnchor])).filter(
       (anchor) => anchor !== undefined && !anchors.has(anchor),
     );
-    expect(new Set(missing)).toEqual(new Set(['help-menu']));
+    expect(missing).toEqual([]);
   });
 
   it('keeps the layer free of the layers above it', () => {

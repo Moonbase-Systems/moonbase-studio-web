@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import type { BaseSpotlightMode } from '#layers/moonbase-core/app/components/base/base-spotlight';
+import type { BaseTourCardProps } from '#layers/moonbase-core/app/components/base/base-tour-card';
+
+import { tourCardState, tourSpotlightMode } from '../application/tour-card-view';
+import { useTourAnchor } from '../composables/useTourAnchor';
+import { useTourStore } from '../store/tour.store';
+
+/** `topInset`: height in pixels of the bar at the top of the window. */
+const { topInset = 0 } = defineProps<{ topInset?: number }>();
+
+const { t } = useI18n();
+const tours = useTourStore();
+const target = useTourAnchor(() => tours.step);
+
+const steps = computed(() => (tours.mode === 'internal' && tours.tour ? tours.stepsOf(tours.tour.id) : []));
+const current = computed(() => steps.value.find((step) => step.current) ?? null);
+
+/** A tour of Studio: the step, its state and the buttons. */
+const internal = computed<BaseTourCardProps | null>(() => {
+  const { card, step, position, tour } = tours;
+  if (!card || !step || !position || !tour) {
+    return null;
+  }
+  const title = t(step.titleKey);
+  const state = tourCardState(card.phase, current.value?.available ?? true);
+  const reasonKey = current.value?.reasonKey;
+  const statusTexts = {
+    info: undefined,
+    waiting: t('tour.waiting'),
+    done: t('tour.done'),
+    unavailable: reasonKey ? t(reasonKey) : undefined,
+  };
+  return {
+    stepId: `${tour.id}/${step.id}`,
+    label: t('tour.progress', position),
+    title,
+    body: t(step.bodyKey),
+    state,
+    statusText: statusTexts[state],
+    progress: position,
+    steps: steps.value.map((row) => ({
+      id: row.step.id,
+      title: t(row.step.titleKey),
+      available: row.available,
+      reason: row.reasonKey ? t(row.reasonKey) : undefined,
+    })),
+    primaryLabel: t(card.last ? 'tour.finish' : 'tour.next'),
+    secondaryLabel: t('tour.back'),
+    secondaryDisabled: !card.canBack,
+    dismissLabel: card.last ? undefined : t('tour.skip'),
+    announcement: t('tour.srStep', { ...position, title }),
+    side: step.placement,
+    topInset,
+  };
+});
+
+/** A step another device shows: no buttons here. Without its element on screen only the label stays. */
+const external = computed<BaseTourCardProps | null>(() => {
+  const { external: shown, step, position } = tours;
+  if (!shown || !position) {
+    return null;
+  }
+  const anchored = target.value ? step : null;
+  return {
+    stepId: `external/${shown.stepId}`,
+    external: true,
+    label: shown.label,
+    title: anchored ? t(anchored.titleKey) : undefined,
+    body: anchored ? t(anchored.bodyKey) : undefined,
+    progress: position,
+    side: anchored?.placement,
+    topInset,
+  };
+});
+
+const card = computed(() => external.value ?? internal.value);
+
+const mode = computed<BaseSpotlightMode>(() => {
+  if (tours.external) {
+    return target.value ? 'block' : 'off';
+  }
+  return tourSpotlightMode(tours.card?.phase ?? 'info');
+});
+</script>
+
+<template>
+  <BaseSpotlight
+    v-if="card"
+    :target="target?.element ?? null"
+    :mode="mode"
+  >
+    <!-- A key pressed on the card is for the card: undo and the other shortcuts must not reach the project. -->
+    <div
+      class="contents"
+      @keydown.stop
+    >
+      <BaseTourCard
+        v-bind="card"
+        @primary="tours.next()"
+        @secondary="tours.back()"
+        @dismiss="tours.leave()"
+      />
+    </div>
+  </BaseSpotlight>
+</template>

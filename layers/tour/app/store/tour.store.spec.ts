@@ -16,6 +16,7 @@ const step = (id: string, more: Partial<TourStep> = {}): TourStep => ({
 
 const TRIAL: Tour = {
   id: 'trial',
+  nameKey: 'name',
   project: 'current',
   steps: [step('intro'), step('add', { waitFor: 'added' }), step('program', { requires: ['online'] }), step('end')],
 };

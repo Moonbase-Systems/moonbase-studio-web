@@ -26,6 +26,8 @@ export type TourStep = {
 
 export type Tour = {
   id: string;
+  /** Text key of the name in the Help menu. */
+  nameKey: string;
   steps: readonly TourStep[];
   /** `demo`: the tour runs on the demo project, and the project of the user comes back after it. */
   project: 'current' | 'demo';

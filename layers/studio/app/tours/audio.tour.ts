@@ -3,6 +3,7 @@ import type { Tour } from '../../../tour/app/models/tour.domain';
 /** Audio mix. */
 export const AUDIO_TOUR: Tour = {
   id: 'audio',
+  nameKey: 'tour.names.audio',
   project: 'current',
   steps: [
     {

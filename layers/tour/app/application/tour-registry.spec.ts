@@ -24,4 +24,13 @@ describe('tour registry', () => {
     removeOld();
     expect(registry.get('device')?.()).toBe('new');
   });
+
+  it('lists the entries in the order they came', () => {
+    const registry = createTourRegistry<{ id: string }>();
+    registry.register('one', { id: 'one' });
+    const removeTwo = registry.register('two', { id: 'two' });
+    registry.register('three', { id: 'three' });
+    removeTwo();
+    expect(registry.all().map((entry) => entry.id)).toEqual(['one', 'three']);
+  });
 });
