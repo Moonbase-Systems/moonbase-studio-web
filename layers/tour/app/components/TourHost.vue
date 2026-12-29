@@ -75,7 +75,7 @@ const external = computed<BaseTourCardProps | null>(() => {
     announcement: [shown.label, title].filter(Boolean).join('. '),
     side: anchored?.placement,
     topInset,
-    class: anchored ? undefined : '!top-auto !bottom-xx-lg',
+    foot: true,
   };
 });
 
