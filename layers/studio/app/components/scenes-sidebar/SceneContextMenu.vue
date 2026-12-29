@@ -18,6 +18,7 @@ import { cn } from '~/utils/index';
 
 import type { SceneEntryTransition, sceneEntryTransition } from '../../application/commands/scene-commands';
 import { sceneTransitionChoices } from '../../application/scene-transition-choices';
+import { SceneContextMenuControl, type SceneContextMenuControlHandle } from './scene-context-menu-control';
 
 const props = defineProps<{
   canDelete: boolean;
@@ -52,12 +53,38 @@ function choiceLabel(choice: SceneEntryTransition): string {
     : t('studio.contextMenu.transitionFade', { ms: choice.durationMs });
 }
 
+const control = ref<SceneContextMenuControlHandle | null>(null);
+/** The menu was opened by `show`, so the rest of the page has to stay usable beside it. */
+const besidePage = ref(false);
+
+async function show(at: { x: number; y: number }) {
+  besidePage.value = true;
+  await nextTick();
+  control.value?.open(at);
+}
+
+function hide() {
+  control.value?.close();
+}
+
+function onUpdateOpen(open: boolean) {
+  if (!open) {
+    besidePage.value = false;
+  }
+}
+
+defineExpose({ show, hide });
+
 const itemClass =
   'flex h-control cursor-pointer items-center px-x-sm font-sans text-body-sm text-on-surface outline-none data-[highlighted]:bg-surface-container-high data-[disabled]:pointer-events-none data-[disabled]:text-on-surface-dim';
 </script>
 
 <template>
-  <ContextMenuRoot>
+  <ContextMenuRoot
+    :modal="!besidePage"
+    @update:open="onUpdateOpen"
+  >
+    <SceneContextMenuControl ref="control" />
     <ContextMenuTrigger as-child>
       <slot />
     </ContextMenuTrigger>

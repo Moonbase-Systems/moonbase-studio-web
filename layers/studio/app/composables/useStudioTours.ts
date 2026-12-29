@@ -1,3 +1,4 @@
+import { refDebounced } from '@vueuse/core';
 import { computed, onMounted, onScopeDispose, ref } from 'vue';
 
 import { useTourStore } from '../../../tour/app/store/tour.store';
@@ -6,15 +7,23 @@ import {
   STUDIO_TOUR_CONDITIONS,
   studioTourConditions,
   type StudioTourRequirement,
+  type StudioTourView,
   tourBroadcast,
+  tourLevels,
 } from '../application/studio-tours';
 import { listBrowserCameras } from '../infrastructure/camera/browser-cameras';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
+import { AUDIO_TOUR } from '../tours/audio.tour';
 import { BASICS_TOUR } from '../tours/basics.tour';
+import { SCENES_TOUR } from '../tours/scenes.tour';
+import { useInspectorTourPreparations } from './useInspectorTourPreparations';
 import type { StudioRecordingHandle } from './useStudioRecording';
 import { useTourPreparation } from './useTourPreparation';
+
+/** How long the levels stand still before a step takes them as set. */
+const LEVEL_SETTLE_MS = 400;
 
 /** Registers the tours of Studio and what their steps ask: requirements, done actions, and what is on air. */
 export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>): void {
@@ -55,18 +64,29 @@ export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>):
     },
   };
 
+  const view = computed<StudioTourView>(() => ({
+    project: store.project,
+    activeSceneId: store.activeSceneId,
+    selectedElementIds: store.selectedLayerIds,
+    selectedGlobalChannelId: store.selectedGlobalChannelId,
+  }));
+  const settledLevels = refDebounced(
+    computed(() => tourLevels(view.value)),
+    LEVEL_SETTLE_MS,
+  );
   const conditions = computed(() =>
     studioTourConditions({
-      project: store.project,
-      activeSceneId: store.activeSceneId,
+      ...view.value,
       programSceneId: bridge.programSceneId,
+      settledLevels: settledLevels.value,
     }),
   );
 
   useTourPreparation('editor');
+  useInspectorTourPreparations(() => view.value);
 
   const unregister = [
-    tours.registerTour(BASICS_TOUR),
+    ...[BASICS_TOUR, SCENES_TOUR, AUDIO_TOUR].map((tour) => tours.registerTour(tour)),
     ...Object.entries(requirements).map(([name, requirement]) => tours.registerRequirement(name, requirement)),
     ...STUDIO_TOUR_CONDITIONS.map((name) => tours.registerCondition(name, () => conditions.value[name])),
     tours.registerBroadcast(() =>

@@ -3,7 +3,9 @@ import { join, relative, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { AUDIO_TOUR } from '../tours/audio.tour';
 import { BASICS_TOUR } from '../tours/basics.tour';
+import { SCENES_TOUR } from '../tours/scenes.tour';
 import { STUDIO_TOUR_CONDITIONS, STUDIO_TOUR_PREPARATIONS, STUDIO_TOUR_REQUIREMENTS } from './studio-tours';
 
 const root = resolve(__dirname, '../../../..');
@@ -37,6 +39,7 @@ const PLACED = [
   'channel-settings',
   'element-row',
   'global-sound-add',
+  'global-sound-choices',
   'global-sounds',
   'mixer',
   'mixer-channel',
@@ -53,26 +56,42 @@ const PLACED = [
   'view-switch',
 ];
 
+const TOURS = [BASICS_TOUR, SCENES_TOUR, AUDIO_TOUR];
+
 describe('tours', () => {
   it('has the same texts in Polish and English', () => {
     expect([...textsOf('pl').keys()].sort()).toEqual([...textsOf('en').keys()].sort());
   });
 
-  it('has the eleven steps of Basics, each with its texts', () => {
-    expect(BASICS_TOUR.steps).toHaveLength(11);
-    expect(new Set(BASICS_TOUR.steps.map((step) => step.id)).size).toBe(11);
+  it('counts the steps as agreed, without the scene only an empty project needs', () => {
+    const counts = TOURS.map(({ id, steps }) => [id, steps.filter((step) => !step.omitIfDone).length]);
+    expect(counts).toEqual([
+      ['basics', 11],
+      ['scenes', 10],
+      ['audio', 9],
+    ]);
+  });
+
+  it.each(TOURS)('has the texts of $id', ({ id, steps }) => {
+    expect(new Set(steps.map((step) => step.id)).size).toBe(steps.length);
     for (const language of ['pl', 'en']) {
       const texts = textsOf(language);
-      expect(texts.has(`tour.names.${BASICS_TOUR.id}`)).toBe(true);
-      for (const step of BASICS_TOUR.steps) {
+      expect(texts.has(`tour.names.${id}`)).toBe(true);
+      for (const step of steps) {
         expect(texts.get(step.titleKey), `${language} ${step.titleKey}`).toBeTruthy();
         expect(texts.get(step.bodyKey), `${language} ${step.bodyKey}`).toBeTruthy();
       }
     }
   });
 
-  it('asks in Basics only for what the studio layer registers', () => {
-    for (const step of BASICS_TOUR.steps) {
+  it('uses every text of a step', () => {
+    const used = new Set(TOURS.flatMap(({ steps }) => steps.flatMap((step) => [step.titleKey, step.bodyKey])));
+    const written = [...textsOf('pl').keys()].filter((key) => TOURS.some(({ id }) => key.startsWith(`tour.${id}.`)));
+    expect([...used].sort()).toEqual(written.sort());
+  });
+
+  it.each(TOURS)('asks in $id only for what the studio layer registers', ({ steps }) => {
+    for (const step of steps) {
       if (step.prepare) {
         expect(STUDIO_TOUR_PREPARATIONS).toContain(step.prepare);
       }
@@ -95,8 +114,10 @@ describe('tours', () => {
 
   it('finds its anchors in the components of Studio', () => {
     expect([...anchors].sort()).toEqual(PLACED);
-    const missing = BASICS_TOUR.steps.flatMap(({ anchor }) => (anchor && !anchors.has(anchor) ? [anchor] : []));
-    expect(missing).toEqual(['help-menu']);
+    const missing = TOURS.flatMap(({ steps }) => steps.flatMap((step) => [step.anchor, step.fallbackAnchor])).filter(
+      (anchor) => anchor !== undefined && !anchors.has(anchor),
+    );
+    expect(new Set(missing)).toEqual(new Set(['help-menu']));
   });
 
   it('keeps the layer free of the layers above it', () => {
@@ -109,7 +130,7 @@ describe('tours', () => {
   });
 
   it('keeps the layer free of any tour and any anchor of Studio', () => {
-    const names = [BASICS_TOUR.id, ...PLACED, 'help-menu'].map((name) => `'${name}'`);
+    const names = [...TOURS.map(({ id }) => id), ...PLACED, 'help-menu'].map((name) => `'${name}'`);
     const offenders = filesOf(join(root, 'layers/tour'))
       .filter((file) => names.some((name) => readFileSync(file, 'utf8').includes(name)))
       .map((file) => relative(root, file));

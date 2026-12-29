@@ -1,6 +1,6 @@
 import type { Tour } from '../../../tour/app/models/tour.domain';
 
-/** Editor basics: the only tour Studio proposes. */
+/** Editor basics: the only tour Studio will propose. The strip that proposes it registers it as the offer. */
 export const BASICS_TOUR: Tour = {
   id: 'basics',
   project: 'current',
@@ -25,7 +25,8 @@ export const BASICS_TOUR: Tour = {
     },
     {
       id: 'add-element',
-      anchor: 'scene-add-element',
+      anchor: 'add-element-panel',
+      fallbackAnchor: 'scene-add-element',
       placement: 'right',
       prepare: 'scene-open',
       waitFor: 'element-added',
