@@ -115,7 +115,9 @@ A separate Nuxt layer (external repo: `github:Moonbase-Systems/moonbase-core`) t
 - **Global CSS**: `base.css` (fade transitions), `tailwind.css`, `tokens.css`
 - **Utilities**: `cn()` (clsx + tailwind-merge with custom font-size groups), `getSemanticIconName()`
 
-In development, resolved from the local path (`../moonbase-core` or `CORE_LAYER_PATH` env), next to this repository, not inside it. In production, pulled directly from GitHub with `NUXT_LAYER_GITHUB_TOKEN`. So a change in Core must be pushed there before a Studio release that needs it.
+In development, resolved from the local path (`../moonbase-core` or `CORE_LAYER_PATH` env), next to this repository, not inside it. In production and in CI, pulled from GitHub (`NUXT_LAYER_GITHUB_TOKEN`) at the commit named in `config/constants.ts`.
+
+To take a newer Core: set `CORE_LAYER_COMMIT` in `config/constants.ts` to the full SHA of a commit on `main` of `moonbase-core`, in a separate pull request.
 
 ---
 
