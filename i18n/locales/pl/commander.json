@@ -480,6 +480,8 @@
         "recovery": "Kod odzyskiwania",
         "service": "Kod serwisowy"
       },
+      "lockCloses": "Commander ma ustawioną blokadę, która zamknie się po wgraniu programu.",
+      "lockSet": "Najpierw wyłącz blokadę na ekranie Commandera albo sparuj to Studio.",
       "modules": "Wersje pozostałych modułów",
       "needsFile": "Najpierw wybierz plik aktualizacji.",
       "noFile": "wybierz plik",

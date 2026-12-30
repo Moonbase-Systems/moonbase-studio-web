@@ -1,3 +1,4 @@
+import { LockKind } from '@moonbase/commander-protocol';
 import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,6 +53,26 @@ describe('commander repair store', () => {
     expect(reset).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(repair.phase).toBe('done'), { timeout: 120_000, interval: 500 });
     expect(reset).toHaveBeenCalledWith({ settings: true, profiles: true, pairings: true });
+  });
+
+  it('wants the lock off first, also an open one: the restart would close it', async () => {
+    update.choose(createVirtualFirmware(update.modules));
+    device.setLock(LockKind.PIN);
+    await vi.waitFor(() => expect(repair.barred).toBe(true));
+    expect(repair.canStart).toBe(false);
+    device.setLock(LockKind.UNSPECIFIED);
+    await vi.waitFor(() => expect(repair.canStart).toBe(true));
+  });
+
+  it('a paired Studio erases the settings after the restart has closed the lock', async () => {
+    const access = useCommanderAccessStore();
+    expect((await access.pair('Test')).ok).toBe(true);
+    device.setLock(LockKind.PIN);
+    await vi.waitFor(() => expect(access.lock?.trusted).toBe(true));
+    update.choose(createVirtualFirmware(update.modules));
+    expect(repair.canStart).toBe(true);
+    void repair.start();
+    await vi.waitFor(() => expect(repair.phase).toBe('done'), { timeout: 120_000, interval: 500 });
   });
 
   it('erases nothing when the program is not taken', async () => {

@@ -480,6 +480,8 @@
         "recovery": "Recovery code",
         "service": "Service code"
       },
+      "lockCloses": "The Commander has a lock set, and it closes after the program is written.",
+      "lockSet": "First turn the lock off on the Commander's screen, or pair this Studio.",
       "modules": "Versions of the other modules",
       "needsFile": "First choose an update file.",
       "noFile": "choose a file",

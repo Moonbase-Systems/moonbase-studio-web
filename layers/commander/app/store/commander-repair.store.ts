@@ -10,6 +10,8 @@ import { useCommanderUpdateStore } from './commander-update.store';
 
 /** The device is away for a few seconds after its new program has started. */
 const RETURN_MS = 60_000;
+/** A paired Studio proves itself again right after the connection. */
+const TRUST_MS = 10_000;
 const BUSY_RETRY_MS = 2000;
 const BUSY_RETRIES = 7;
 
@@ -35,8 +37,13 @@ export const useCommanderRepairStore = defineStore(STORE_KEYS.COMMANDER_REPAIR, 
   );
   /** The program from the chosen file. */
   const program = computed(() => update.firmwares.find(({ type }) => type === 'core') ?? null);
+  /**
+   * The restart after the program closes the lock, also one that is open now. Only a paired Studio could still erase the
+   * settings then, so for any other one the lock has to go first.
+   */
+  const barred = computed(() => access.closed || (Boolean(access.lock?.kind) && !access.paired));
   const canStart = computed(
-    () => core.value !== null && program.value !== null && !access.closed && !running.value && !update.running,
+    () => core.value !== null && program.value !== null && !barred.value && !running.value && !update.running,
   );
 
   function fail(at: 'program' | 'reset', reason: CommanderRefusal) {
@@ -59,6 +66,7 @@ export const useCommanderRepairStore = defineStore(STORE_KEYS.COMMANDER_REPAIR, 
     if (!canStart.value || !target) {
       return;
     }
+    const hasLock = Boolean(access.lock?.kind);
     failure.value = null;
     phase.value = 'program';
     update.reset();
@@ -72,6 +80,9 @@ export const useCommanderRepairStore = defineStore(STORE_KEYS.COMMANDER_REPAIR, 
     }
     phase.value = 'reset';
     await until(() => commander.device?.uid === target.uid).toBe(true, { timeout: RETURN_MS });
+    if (hasLock) {
+      await until(() => access.lock?.trusted ?? false).toBe(true, { timeout: TRUST_MS });
+    }
     // Another set on the cable must keep its settings.
     const refused = commander.device?.uid === target.uid ? await wipe() : 'no-connection';
     if (refused) {
@@ -89,5 +100,5 @@ export const useCommanderRepairStore = defineStore(STORE_KEYS.COMMANDER_REPAIR, 
     open.value = true;
   }
 
-  return { open, phase, failure, running, core, program, canStart, start, show };
+  return { open, phase, failure, running, core, program, barred, canStart, start, show };
 });

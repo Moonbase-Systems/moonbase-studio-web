@@ -96,8 +96,8 @@ const blocker = computed(() => {
   if (onAir.value) {
     return t('commander.repair.onAir');
   }
-  if (access.closed) {
-    return t('commander.repair.first');
+  if (repair.barred) {
+    return t(access.closed ? 'commander.repair.first' : 'commander.repair.lockSet');
   }
   return repair.program ? null : t('commander.repair.needsFile');
 });
@@ -244,7 +244,7 @@ const failure = computed(() => {
           :class="planCaptionClass"
           class="pt-x-sm"
         >
-          {{ t('commander.repair.notNeeded') }}
+          {{ t(repair.barred ? 'commander.repair.lockCloses' : 'commander.repair.notNeeded') }}
         </p>
         <p
           v-if="outcome"
