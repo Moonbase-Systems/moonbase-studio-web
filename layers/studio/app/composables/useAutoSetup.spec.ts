@@ -373,6 +373,14 @@ describe('useAutoSetup, the offer', () => {
     expect(visible().value).toBe(true);
   });
 
+  it('is not there while a demo has its project open', () => {
+    const offer = visible();
+    const session = useStudioSessionStore();
+    session.lendProject({ ...session.project!, id: 'lent' });
+    expect(session.lent).toBe(true);
+    expect(offer.value).toBe(false);
+  });
+
   it('waits for the proposed tour to be finished', () => {
     const tours = useTourStore();
     tours.registerTour(TRIAL);
