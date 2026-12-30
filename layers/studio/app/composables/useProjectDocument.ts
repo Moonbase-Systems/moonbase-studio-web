@@ -89,12 +89,16 @@ export function useProjectDocument() {
     if (projectId === store.project?.id) {
       return;
     }
+    if (store.lent) {
+      statusMessage.value = t('studio.document.lentProject');
+      return;
+    }
     if (store.isDirty) {
       pendingAction.value = { kind: 'switch', projectId };
       confirmOpen.value = true;
       return;
     }
-    void openProject(projectId);
+    void work(() => openProject(projectId));
   }
 
   function confirmDiscard() {
@@ -102,13 +106,27 @@ export function useProjectDocument() {
     confirmOpen.value = false;
     pendingAction.value = null;
     if (action?.kind === 'switch') {
-      void openProject(action.projectId);
+      void work(() => openProject(action.projectId));
     }
   }
 
   function cancelDiscard() {
     confirmOpen.value = false;
     pendingAction.value = null;
+  }
+
+  /** Saves and loads work on the project of the user, so they wait until a lent one is gone. */
+  async function work(run: () => Promise<void>): Promise<void> {
+    if (store.lent) {
+      statusMessage.value = t('studio.document.lentProject');
+      return;
+    }
+    store.documentWork += 1;
+    try {
+      await run();
+    } finally {
+      store.documentWork -= 1;
+    }
   }
 
   function saveBlocked(): boolean {
@@ -301,10 +319,10 @@ export function useProjectDocument() {
     requestSwitchProject,
     confirmDiscard,
     cancelDiscard,
-    saveProject,
-    saveProjectAs,
-    exportProjectFile,
-    importProjectFile,
-    deleteProject,
+    saveProject: () => work(saveProject),
+    saveProjectAs: () => work(saveProjectAs),
+    exportProjectFile: () => work(exportProjectFile),
+    importProjectFile: (file: File) => work(() => importProjectFile(file)),
+    deleteProject: (id: ProjectId) => work(() => deleteProject(id)),
   };
 }

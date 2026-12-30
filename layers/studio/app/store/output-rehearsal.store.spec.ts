@@ -4,7 +4,9 @@ import { ref } from 'vue';
 
 import type { Tour } from '../../../tour/app/models/tour.domain';
 import { useTourStore } from '../../../tour/app/store/tour.store';
+import { createEmptyProject } from '../models/project.domain';
 import { useOutputRehearsalStore } from './output-rehearsal.store';
+import { useStudioSessionStore } from './studio-session.store';
 
 const tour = (id: string, rehearsal?: boolean): Tour => ({
   id,
@@ -43,6 +45,19 @@ describe('output rehearsal store', () => {
     tours.start('basics');
     startAll();
     expect([store.active, store.held, store.streaming, store.recording]).toEqual([false, true, false, false]);
+  });
+
+  it('holds the output while a lent project is open, but never the stop of a real one', () => {
+    const session = useStudioSessionStore();
+    session.initialize();
+    session.createProject({ name: 'Mine' });
+    session.lendProject(createEmptyProject({ id: 'demo', name: 'Demo', type: 'general' }));
+    expect([store.held, store.active]).toEqual([true, false]);
+    onAir.value = true;
+    expect(store.held).toBe(false);
+    onAir.value = false;
+    session.returnProject();
+    expect(store.held).toBe(false);
   });
 
   it('remembers that the stream was stopped', () => {
