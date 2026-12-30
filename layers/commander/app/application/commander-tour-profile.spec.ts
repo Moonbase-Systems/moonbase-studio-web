@@ -3,15 +3,18 @@ import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { buildDemoProject } from '../../../studio/app/application/demo-project';
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
 import { newAction, newProfile, withMapping } from './commander-profile-edits';
+import { profileFits } from './commander-profile-messages';
 import {
   type CommanderTourProfileState,
   type CommanderTourTrace,
   createCommanderTourProfile,
-  hasNewAction,
+  mappingOfTourStep,
+  tourProfile,
 } from './commander-tour-profile';
 
 const owner = { claim: () => Promise.resolve(true), release: () => {} };
@@ -148,12 +151,39 @@ describe('profile of the tour of Studio', () => {
     expect(state.kind).toBe('none');
   });
 
-  it('knows a new action from what the tour made', () => {
-    const made = newProfile([], NAME)!;
-    const place = { control: { moduleUid: 'a', kind: 'key', index: 3 }, page: 0, gesture: 'press' } as const;
-    const now = withMapping(made, place, { action: newAction('scene-to-program', 'scene'), label: '' });
-    expect(hasNewAction(made, made)).toBe(false);
-    expect(hasNewAction(made, now)).toBe(true);
-    expect(hasNewAction(made, { ...now, id: 7 })).toBe(false);
+  it('leaves the first scene for the person, and shows a level on the first knob', () => {
+    const { project } = buildDemoProject({
+      kind: 'demo',
+      hasFader: false,
+      texts: {
+        name: 'Demo',
+        scenes: { talk: 'Talk', presentation: 'Presentation', guest: 'Guest', pause: 'Break' },
+        tracks: { microphone: 'Microphone', music: 'Music', guest: 'Guest' },
+        jingle: 'Jingle',
+        effect: 'Tone',
+        slide: { title: 'Title', points: 'Points' },
+        backSoon: 'Back soon',
+      },
+      ctx: { generateId: () => crypto.randomUUID(), now: () => new Date().toISOString() },
+    });
+    const made = tourProfile(project, commander.device!.modules, { id: 2, name: NAME }, (name) => name);
+    expect(made).toMatchObject({ id: 2, name: NAME });
+    expect(profileFits(made)).toBe(true);
+    const keys = made.mappings.filter(({ action }) => action.kind === 'scene-to-program');
+    expect(keys.map(({ action }) => action.targetId)).toEqual(project.scenes.slice(1).map(({ id }) => id));
+
+    const scene = newAction('scene-to-program', project.scenes[0]!.id);
+    const own = withMapping(
+      made,
+      { control: { ...keys[0]!.control, index: 7 }, page: 0, gesture: 'press' },
+      { action: scene },
+    );
+    expect(mappingOfTourStep(own, 'commander-scene-switched')?.action).toEqual(scene);
+    expect(mappingOfTourStep(made, 'commander-level-changed')?.control.kind).toBe('fader');
+    expect(mappingOfTourStep(made, 'commander-parameter-changed')).toMatchObject({
+      control: { kind: 'encoder', index: 0 },
+      action: { kind: 'channel-volume', targetId: project.audioMixer.channels[1]!.id },
+    });
+    expect(mappingOfTourStep(made, undefined)).toBeNull();
   });
 });

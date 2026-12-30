@@ -3,9 +3,15 @@ import { fitText, LIMITS } from '@moonbase/commander-protocol';
 import type { DemoProjectParts } from '../../../studio/app/application/demo-project';
 import type { Project } from '../../../studio/app/models/project.domain';
 import type { CommanderModule } from '../models/commander-device.domain';
-import type { CommanderMapping, CommanderProfile, CommanderResult } from '../models/commander-profile.domain';
+import type {
+  CommanderActionKind,
+  CommanderGesture,
+  CommanderMapping,
+  CommanderProfile,
+  CommanderResult,
+} from '../models/commander-profile.domain';
 import { demoProfile } from './commander-demo-profile';
-import { newProfile } from './commander-profile-edits';
+import { newAction, newProfile, withMapping } from './commander-profile-edits';
 
 /** The profile the tour of Studio made on a device, and what to go back to. Outlives the tab. */
 export type CommanderTourTrace = { device: string; id: number; name: string; previous: number };
@@ -20,8 +26,7 @@ export type CommanderTourTraces = {
 export type CommanderTourProfileState =
   | { kind: 'none' }
   | { kind: 'making' }
-  /** `made`: the profile as the tour wrote it, before the person changed anything. */
-  | { kind: 'ready'; made: CommanderProfile }
+  | { kind: 'ready'; id: number }
   | { kind: 'refused'; reason: 'no-space' | 'closed' | 'failed' };
 
 /** What the profile points at, read from the open demo project. */
@@ -32,7 +37,10 @@ const partsOf = ({ scenes, audioMixer }: Project): DemoProjectParts => ({
   soundId: audioMixer.overlay.sounds[0]?.id ?? null,
 });
 
-/** The profile of the demo session, with the key of the last scene left free: the person assigns that one. */
+/**
+ * The profile of the demo session, with two differences. The first scene is on no key: Studio offers it first, so the
+ * person puts it on a free one. The first knob of the encoder deck moves a level, which can be seen in the mixer.
+ */
 export function tourProfile(
   project: Project,
   modules: readonly CommanderModule[],
@@ -40,21 +48,37 @@ export function tourProfile(
   parameterName: (parameter: string) => string,
 ): CommanderProfile {
   const parts = partsOf(project);
-  const profile = demoProfile({ project, parts }, modules, 'demo', parameterName);
-  const free = parts.scenes.at(-1)?.id;
-  return {
-    ...profile,
+  const demo = demoProfile({ project, parts }, modules, 'demo', parameterName);
+  const first = parts.scenes[0]?.id;
+  const profile: CommanderProfile = {
+    ...demo,
     ...as,
-    mappings: profile.mappings.filter(({ action }) => action.kind !== 'scene-to-program' || action.targetId !== free),
+    mappings: demo.mappings.filter(({ action }) => action.kind !== 'scene-to-program' || action.targetId !== first),
   };
+  const knob = profile.mappings.find(({ action, gesture }) => gesture === 'turn' && action.kind === 'effect-parameter');
+  const track = parts.channels[1] ?? parts.channels[0];
+  return knob && track
+    ? withMapping(profile, knob, { action: newAction('channel-volume', track.id), label: track.name })
+    : profile;
 }
 
-const sameMapping = (one: CommanderMapping, other: CommanderMapping): boolean =>
-  JSON.stringify(one) === JSON.stringify(other);
+const DONE_WITH: Readonly<Record<string, { gesture: CommanderGesture; action: CommanderActionKind }>> = {
+  'commander-scene-switched': { gesture: 'press', action: 'scene-to-program' },
+  'commander-level-changed': { gesture: 'move', action: 'channel-volume' },
+  'commander-parameter-changed': { gesture: 'turn', action: 'channel-volume' },
+};
 
-/** Whether the person has put an action on a control since the tour made the profile. */
-export const hasNewAction = (made: CommanderProfile, now: CommanderProfile | null): boolean =>
-  now?.id === made.id && now.mappings.some((mapping) => !made.mappings.some((before) => sameMapping(before, mapping)));
+/** The mapping that does what a step waits for. The one the person made comes first, as the last of the profile. */
+export const mappingOfTourStep = (
+  profile: CommanderProfile | null,
+  waitFor: string | undefined,
+): CommanderMapping | null => {
+  const wanted = DONE_WITH[waitFor ?? ''];
+  return (
+    profile?.mappings.findLast(({ gesture, action }) => gesture === wanted?.gesture && action.kind === wanted.action) ??
+    null
+  );
+};
 
 /** Gives the tour of Studio a real profile on the device, so "Save" can be taught, and takes it away afterwards. */
 export const createCommanderTourProfile = (deps: {
@@ -125,7 +149,7 @@ export const createCommanderTourProfile = (deps: {
     const trace = left();
     if (trace && made?.id === trace.id && device.activeProfileId === trace.id) {
       // The cable was out for a moment, and the tour still runs.
-      deps.onState({ kind: 'ready', made });
+      deps.onState({ kind: 'ready', id: made.id });
       return;
     }
     await clean();
@@ -154,7 +178,7 @@ export const createCommanderTourProfile = (deps: {
     }
     made = profile;
     if (wanted) {
-      deps.onState({ kind: 'ready', made: profile });
+      deps.onState({ kind: 'ready', id: profile.id });
     }
   };
 
