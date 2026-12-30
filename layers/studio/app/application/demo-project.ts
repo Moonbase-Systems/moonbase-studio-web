@@ -2,11 +2,11 @@
  * The project Studio opens for the demo session and for the tutorial of the Commander. Its pictures and sounds are
  * files of Studio, so it asks for no camera and no microphone. It has no stream destination and is never saved.
  */
+import type { Transform2D } from '../models/common.domain';
 import { createEmptyEditorState } from '../models/editor.domain';
 import type { AssetId, ChannelId, EffectId, OverlaySoundId, SceneId, SourceId } from '../models/ids.domain';
 import { outputFrame } from '../models/output-profile.domain';
 import type { Project } from '../models/project.domain';
-import type { Transform2D } from '../models/scene-elements/scene-element-base.domain';
 import { createDefaultTextElementSettings } from '../models/scene-elements/text-element.domain';
 import { measureDynamicTextFrame } from '../playback/measure-text-frame';
 import { addAsset } from './commands/asset-commands';
