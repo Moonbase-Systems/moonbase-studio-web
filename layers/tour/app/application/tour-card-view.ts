@@ -18,6 +18,12 @@ export const tourCardState = (phase: TourStepPhase, available: boolean): TourCar
 export const tourSpotlightMode = (phase: TourStepPhase | null): 'block' | 'interact' =>
   phase === null || phase === 'info' ? 'block' : 'interact';
 
+/**
+ * The controls in the card, `null` without them. A step of another device whose element is not on screen has only its
+ * label: controls without the text would not say what they are for.
+ */
+export const tourCardWidget = <T>(body: string | undefined, widget: T | null): T | null => (body ? widget : null);
+
 /** Where a tour was left, for "step n of N". A step the tour no longer has: it opens from the start. */
 export const tourPlace = (steps: readonly TourStepStatus[]): { n: number; total: number } => ({
   n: steps.find((step) => step.current)?.position ?? 1,

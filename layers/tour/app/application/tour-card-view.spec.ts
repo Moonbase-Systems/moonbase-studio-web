@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TourStepStatus } from '../models/tour.domain';
-import { tourCardState, tourPlace, tourSpotlightMode } from './tour-card-view';
+import { tourCardState, tourCardWidget, tourPlace, tourSpotlightMode } from './tour-card-view';
 
 const status = (position: number, current: boolean): TourStepStatus => ({
   step: { id: `step-${position}`, titleKey: 'title', bodyKey: 'body' },
@@ -36,6 +36,14 @@ describe('tourSpotlightMode', () => {
 
   it('blocks the page in a step of another device', () => {
     expect(tourSpotlightMode(null)).toBe('block');
+  });
+});
+
+describe('tourCardWidget', () => {
+  it('shows the controls only together with the text of the step', () => {
+    expect(tourCardWidget('Move the fader.', 'hand')).toBe('hand');
+    expect(tourCardWidget('Move the fader.', null)).toBeNull();
+    expect(tourCardWidget(undefined, 'hand')).toBeNull();
   });
 });
 

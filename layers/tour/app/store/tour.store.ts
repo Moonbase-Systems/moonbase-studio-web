@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, shallowRef, watch } from 'vue';
+import { type Component, computed, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import {
@@ -58,6 +58,19 @@ export type TourCondition = () => boolean;
  */
 export type TourPreparation = () => (() => void) | undefined;
 
+/**
+ * Controls of another layer in the card of a step, for what the user cannot reach outside it while the tour runs.
+ *
+ * Only plain controls: buttons, a slider, a checkbox. Nothing that opens outside the card, such as a list, a menu or
+ * a dialog: the page around the card takes no clicks, and the focus stays in the card.
+ */
+export type TourWidget = {
+  /** Gets no props and gives no events. It is mounted when the step opens, and unmounted when it closes. */
+  component: Component;
+  /** `false`: the card has no place for it now. Read in a computed, like `TourRequirement.isMet`. */
+  isShown: () => boolean;
+};
+
 /** The demo project of the tours with `project: 'demo'`. `isOpen` and `isTaken` are read in computeds. */
 export type TourDemoProject = {
   /** Opens it over the project of the user. `false`: it did not open, and the project of the user stays. */
@@ -74,8 +87,8 @@ export type TourDemoProject = {
  * The tours: which one runs, on which step, and in which mode.
  *
  * The layer knows no other layer and no tour. They register their tours and steps, what the steps need
- * (`registerRequirement`, `registerCondition`, `registerPreparation`), how the demo project opens
- * (`registerDemoProject`), and what is on air (`registerBroadcast`).
+ * (`registerRequirement`, `registerCondition`, `registerPreparation`, `registerWidget`), how the demo project
+ * opens (`registerDemoProject`), and what is on air (`registerBroadcast`).
  * Two modes exclude each other: a tour of Studio (`start`, `next`, `back`), and a step that another
  * device shows (`show`, `stop`), which wins and puts the tour of Studio aside.
  * A stream or a recording ends both. The layer of the other device hears about it (`registerExternalEnd`).
@@ -86,6 +99,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const requirements = createTourRegistry<TourRequirement>();
   const conditions = createTourRegistry<TourCondition>();
   const preparations = createTourRegistry<TourPreparation>();
+  const widgets = createTourRegistry<TourWidget>();
   const tours = createTourRegistry<Tour>();
   const offers = createTourRegistry<{ tourId: string }>();
   const externalSteps = createTourRegistry<TourStep>();
@@ -155,6 +169,12 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const bodyKey = computed(() => {
     const other = step.value?.bodyWhen;
     return (other && requirements.get(other.requires)?.isMet() ? other.bodyKey : step.value?.bodyKey) ?? null;
+  });
+
+  /** The controls in the card of the step now. */
+  const widget = computed<Component | null>(() => {
+    const entry = step.value?.widget === undefined ? undefined : widgets.get(step.value.widget);
+    return entry?.isShown() ? entry.component : null;
   });
 
   const demoProject = computed(() => demoProjects.get('demo') ?? null);
@@ -493,6 +513,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     tour,
     step,
     bodyKey,
+    widget,
     position,
     card,
     external,
@@ -529,6 +550,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     registerRequirement: requirements.register,
     registerCondition: conditions.register,
     registerPreparation: preparations.register,
+    registerWidget: widgets.register,
     /** Opens and closes the project of the tours with `project: 'demo'`. The one who has the projects registers it. */
     registerDemoProject: (project: TourDemoProject) => demoProjects.register('demo', project),
     /**

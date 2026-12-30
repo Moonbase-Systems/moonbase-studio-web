@@ -172,6 +172,25 @@ describe('useTourStore', () => {
     expect(tours.bodyKey).toBe('end.body');
   });
 
+  it('gives the card the widget of the step while it is registered and shown', () => {
+    const tours = open();
+    const component = { render: () => null };
+    const shown = ref(false);
+    tours.registerTour({ ...TRIAL, id: 'widgets', steps: [step('intro', { widget: 'hand' }), step('end')] });
+    tours.start('widgets');
+    expect(tours.widget).toBeNull();
+    const remove = tours.registerWidget('hand', { component, isShown: () => shown.value });
+    expect(tours.widget).toBeNull();
+    shown.value = true;
+    expect(tours.widget).toBe(component);
+    tours.next();
+    expect(tours.widget).toBeNull();
+    tours.back();
+    expect(tours.widget).toBe(component);
+    remove();
+    expect(tours.widget).toBeNull();
+  });
+
   it('comes back to the step that made what the left one shows', () => {
     added.value = true;
     const tours = open();

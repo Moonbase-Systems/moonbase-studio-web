@@ -2,7 +2,7 @@
 import type { BaseSpotlightMode } from '#layers/moonbase-core/app/components/base/base-spotlight';
 import type { BaseTourCardProps } from '#layers/moonbase-core/app/components/base/base-tour-card';
 
-import { tourCardState, tourSpotlightMode } from '../application/tour-card-view';
+import { tourCardState, tourCardWidget, tourSpotlightMode } from '../application/tour-card-view';
 import { useTourAnchor } from '../composables/useTourAnchor';
 import { useTourStore } from '../store/tour.store';
 
@@ -80,6 +80,7 @@ const external = computed<BaseTourCardProps | null>(() => {
 });
 
 const card = computed(() => external.value ?? internal.value);
+const widget = computed(() => tourCardWidget(card.value?.body, tours.widget));
 
 const mode = computed<BaseSpotlightMode>(() => tourSpotlightMode(tours.card?.phase ?? null));
 </script>
@@ -100,7 +101,14 @@ const mode = computed<BaseSpotlightMode>(() => tourSpotlightMode(tours.card?.pha
         @primary="tours.next()"
         @secondary="tours.back()"
         @dismiss="tours.leave()"
-      />
+      >
+        <template
+          v-if="widget"
+          #default
+        >
+          <component :is="widget" />
+        </template>
+      </BaseTourCard>
     </div>
   </BaseSpotlight>
 </template>
