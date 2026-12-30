@@ -101,7 +101,7 @@ function onApply(): void {
 <template>
   <DialogRoot v-model:open="autoSetup.dialogOpen.value">
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-50" />
+      <DialogOverlay class="bg-surface/70 fixed inset-0 z-50" />
       <DialogContent
         class="border-line bg-surface-container p-xxxx-lg gap-md fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-6.4rem)] w-[min(72rem,calc(100vw-3.2rem))] -translate-x-1/2 -translate-y-1/2 flex-col border outline-none"
         @open-auto-focus="onOpenAutoFocus"
