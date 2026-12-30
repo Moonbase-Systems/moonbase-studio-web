@@ -14,7 +14,7 @@
         "title": "Effects"
       },
       "finish": {
-        "body": "You can run every tour again from the Help menu.",
+        "body": "Next tour: Output.",
         "title": "The mix is ready"
       },
       "global-sounds": {
@@ -53,7 +53,7 @@
         "title": "Scene elements"
       },
       "help": {
-        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix.",
+        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix, Output.",
         "title": "Those are the basics"
       },
       "intro": {
@@ -86,6 +86,8 @@
       }
     },
     "blocked": {
+      "demoFailed": "The demo project did not open. Try again.",
+      "demoTaken": "The controller is using the demo project now. Start this tour when it is done.",
       "external": "The controller's tour is running. Start the tour when it ends.",
       "onAir": "A stream or recording is running. Start the tour when it ends."
     },
@@ -124,6 +126,50 @@
       "skip": "Skip",
       "start": "Start",
       "title": "First time in Studio?"
+    },
+    "output": {
+      "auto-setup": {
+        "body": "“Automatic setup” matches picture size, frame rate, bitrate and encoder to this computer and connection.",
+        "title": "Automatic setup"
+      },
+      "bridge": {
+        "body": "Bridge is an app on your computer. It builds the Program picture, streams it and records it. The badge shows whether it is connected.",
+        "title": "Bridge"
+      },
+      "destination": {
+        "body": "In “Options” › “Stream” you set “Target”, “RTMP address” and “Stream key”. You get the address and the key in the platform's dashboard, such as YouTube or Twitch.",
+        "title": "Where you stream"
+      },
+      "finish": {
+        "body": "The demo project closes and your project comes back unchanged.",
+        "title": "Ready to go live"
+      },
+      "intro": {
+        "body": "This tour opens the demo project. The stream and the recording in it are a rehearsal: nothing is streamed or saved, and your project comes back when the tour ends.",
+        "title": "Output rehearsal"
+      },
+      "program": {
+        "body": "You stream Program, not the scene you are editing. Send the right scene to Program before you start.",
+        "title": "Program"
+      },
+      "recording": {
+        "body": "With Bridge the button reads “Record Program”: it saves Program to a file in Bridge's folder and goes on after you close this tab. Without Bridge, “Record” records the scene you are editing, in the browser.",
+        "title": "Recording"
+      },
+      "start": {
+        "body": "Click “Stream”. This is a rehearsal: nothing is streamed.",
+        "bodyWithKey": "Click “Stream” or start the stream with the key on the Commander. This is a rehearsal: nothing is streamed.",
+        "title": "Start the stream"
+      },
+      "status": {
+        "body": "The badge shows the state and the time runs next to it. In a rehearsal they look the same as in a real stream.",
+        "title": "Stream status"
+      },
+      "stop": {
+        "body": "Click “Stop”.",
+        "bodyWithKey": "Click “Stop” or stop the stream with the key on the Commander.",
+        "title": "End the stream"
+      }
     },
     "progress": "Step {n} of {total}",
     "requires": {

@@ -10,6 +10,8 @@ export type TourStep = {
   fallbackAnchor?: string;
   titleKey: string;
   bodyKey: string;
+  /** Another text of the body while a requirement is met, for example for a key that does the same. */
+  bodyWhen?: { requires: string; bodyKey: string };
   placement?: TourPlacement;
   /**
    * Name of a preparation. It brings the anchor on screen when the step opens, for example unfolds a list.
@@ -22,6 +24,11 @@ export type TourStep = {
   omitIfDone?: boolean;
   /** Names of requirements. The tour passes over the step while one of them is not met. */
   requires?: readonly string[];
+  /**
+   * Id of an earlier step. A tour left on this one is resumed there: what this step shows was made in that one
+   * and ended with the tour.
+   */
+  resumeAt?: string;
 };
 
 export type Tour = {
@@ -29,7 +36,10 @@ export type Tour = {
   /** Text key of the name in the Help menu. */
   nameKey: string;
   steps: readonly TourStep[];
-  /** `demo`: the tour runs on the demo project, and the project of the user comes back after it. */
+  /**
+   * `demo`: the tour runs on the demo project (`registerDemoProject`), and the project of the user comes back after
+   * it. A step of another device ends such a tour instead of putting it aside.
+   */
   project: 'current' | 'demo';
   /**
    * The tour teaches the output: while it runs, start and stop of the stream and the recording are a rehearsal.
@@ -100,11 +110,17 @@ export type TourStartRefusal =
   /** A tour of another device is shown. */
   | 'external'
   | 'unknown-tour'
-  /** The tour needs the demo project, which Studio cannot open yet. */
+  /** The tour needs the demo project, and nobody registered how to open it. */
   | 'no-demo-project'
+  /** Something else runs on a demo project now. */
+  | 'demo-project-taken'
   /** No step can be done now. */
   | 'no-step';
 
+/**
+ * `ok` for a tour on the demo project means that the project is being opened. The tour starts after that, and does
+ * not when the project did not open.
+ */
 export type TourStartResult = { ok: true } | { ok: false; reason: TourStartRefusal };
 
 /** Whether Studio shows the step of the other device. It does not during a stream or a recording. */

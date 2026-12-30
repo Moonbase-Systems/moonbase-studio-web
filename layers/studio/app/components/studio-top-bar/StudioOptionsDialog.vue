@@ -11,6 +11,7 @@ import {
 
 import { bridgeAudioPick } from '../../application/bridge-audio';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
+import { useTourPreparation } from '../../composables/useTourPreparation';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
 import type { FixedShortcutActionId, ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -68,6 +69,14 @@ const BRIDGE_SHORTCUTS = [
 ] as const;
 
 const sectionId = ref<SectionId>('transmission');
+
+useTourPreparation('options-stream', () => {
+  sectionId.value = 'transmission';
+  open.value = true;
+  return () => {
+    open.value = false;
+  };
+});
 
 const imageAssets = computed(() => store.project?.assets.filter((asset) => asset.type === 'image') ?? []);
 const background = computed(() => store.activeScene?.background ?? { kind: 'none' as const });
@@ -383,6 +392,7 @@ function onAssetChange(assetId: string) {
               <div
                 v-if="sectionId === 'transmission'"
                 class="gap-md mb-xx-lg flex flex-wrap items-baseline"
+                data-tour="options-auto-setup"
               >
                 <button
                   type="button"
@@ -565,6 +575,7 @@ function onAssetChange(assetId: string) {
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"
                 class="gap-xxx-sm flex flex-col"
+                data-tour="options-transmission"
               >
                 <p
                   class="text-body-sm max-w-[46rem] font-sans"

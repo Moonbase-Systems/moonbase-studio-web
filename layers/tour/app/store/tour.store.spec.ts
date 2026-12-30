@@ -151,11 +151,178 @@ describe('useTourStore', () => {
     expect(later.step?.id).toBe('intro');
   });
 
-  it('refuses an unknown tour, and one on the demo project Studio does not have yet', () => {
+  it('refuses an unknown tour, and one on the demo project when nobody registered how to open it', () => {
     const tours = open();
-    tours.registerTour({ ...TRIAL, id: 'output', project: 'demo' });
+    tours.registerTour({ ...TRIAL, id: 'on-demo', project: 'demo' });
     expect(tours.start('nothing')).toEqual({ ok: false, reason: 'unknown-tour' });
-    expect(tours.start('output')).toEqual({ ok: false, reason: 'no-demo-project' });
+    expect(tours.start('on-demo')).toEqual({ ok: false, reason: 'no-demo-project' });
+  });
+
+  it('changes the text of a step with the requirement it names', () => {
+    online.value = false;
+    const tours = open();
+    const bodyWhen = { requires: 'online', bodyKey: 'intro.other' };
+    tours.registerTour({ ...TRIAL, id: 'texts', steps: [step('intro', { bodyWhen }), step('end')] });
+    expect(tours.bodyKey).toBeNull();
+    tours.start('texts');
+    expect(tours.bodyKey).toBe('intro.body');
+    online.value = true;
+    expect(tours.bodyKey).toBe('intro.other');
+    tours.next();
+    expect(tours.bodyKey).toBe('end.body');
+  });
+
+  it('comes back to the step that made what the left one shows', () => {
+    added.value = true;
+    const tours = open();
+    tours.registerTour({
+      ...TRIAL,
+      id: 'back',
+      steps: [step('intro'), step('make'), step('see', { resumeAt: 'make' })],
+    });
+    tours.start('back');
+    tours.next();
+    tours.next();
+    expect(tours.step?.id).toBe('see');
+    tours.leave();
+    expect(tours.stepsOf('back').find((row) => row.current)?.step.id).toBe('make');
+    tours.resume('back');
+    expect(tours.step?.id).toBe('make');
+  });
+
+  describe('a tour on the demo project', () => {
+    /** The projects of Studio: whose is open, and the openings that wait for their files. */
+    const setUp = () => {
+      const tours = open();
+      const shown = ref<'mine' | 'demo' | 'other'>('mine');
+      let files: ((loaded: boolean) => void)[] = [];
+      const calls: string[] = [];
+      const unregister = tours.registerDemoProject({
+        open: async () => {
+          const loaded = await new Promise<boolean>((resolve) => files.push(resolve));
+          calls.push(loaded ? 'open' : 'failed');
+          shown.value = loaded ? 'demo' : shown.value;
+          return loaded;
+        },
+        close: () => {
+          files.forEach((callOff) => callOff(false));
+          files = [];
+          if (shown.value === 'demo') {
+            calls.push('close');
+            shown.value = 'mine';
+          }
+        },
+        isOpen: () => shown.value === 'demo',
+        isTaken: () => shown.value === 'other',
+      });
+      tours.registerTour({ ...TRIAL, id: 'on-demo', project: 'demo', steps: [step('intro'), step('end')] });
+      const load = async (loaded = true) => {
+        files.shift()?.(loaded);
+        await vi.advanceTimersByTimeAsync(0);
+      };
+      const run = async () => {
+        expect(tours.start('on-demo')).toEqual({ ok: true });
+        await load();
+        expect([tours.step?.id, shown.value]).toEqual(['intro', 'demo']);
+      };
+      return { tours, shown, calls, unregister, load, run };
+    };
+
+    it('opens the project before the first step', async () => {
+      const { tours, shown, load } = setUp();
+      tours.start('on-demo');
+      expect([tours.mode, shown.value]).toEqual(['none', 'mine']);
+      await load();
+      expect([tours.mode, tours.step?.id, shown.value]).toEqual(['internal', 'intro', 'demo']);
+    });
+
+    it('does not start when the project did not open, and can be started again', async () => {
+      const { tours, shown, calls, load, run } = setUp();
+      tours.start('on-demo');
+      await load(false);
+      expect([tours.mode, shown.value, calls]).toEqual(['none', 'mine', ['failed']]);
+      expect(tours.demoFailed).toBe('on-demo');
+      tours.closeDemoFailure();
+      expect(tours.demoFailed).toBeNull();
+      expect(useTourProgressStore().statusOf('on-demo')).toBe('not-started');
+      await run();
+    });
+
+    it.each<[string, 'completed' | 'in-progress', (of: ReturnType<typeof setUp>) => void]>([
+      ['it is finished', 'completed', ({ tours }) => [tours.next(), tours.next()]],
+      ['the user skips it', 'in-progress', ({ tours }) => tours.leave()],
+      ['a real stream starts', 'in-progress', () => (onAir.value = { streaming: true, recording: false })],
+      ['a real recording starts', 'in-progress', () => (onAir.value = { streaming: false, recording: true })],
+      ['a step of the device comes', 'in-progress', ({ tours }) => tours.show(LIVE_SCENE)],
+      ['another tour starts', 'in-progress', ({ tours }) => tours.start('trial')],
+    ])('closes the project once when %s', async (_, status, end) => {
+      const of = setUp();
+      await of.run();
+      end(of);
+      await nextTick();
+      expect([of.shown.value, of.calls]).toEqual(['mine', ['open', 'close']]);
+      expect(of.tours.tour?.id).not.toBe('on-demo');
+      expect(useTourProgressStore().statusOf('on-demo')).toBe(status);
+    });
+
+    it('does not come back after the step of the device', async () => {
+      const { tours, run } = setUp();
+      await run();
+      tours.show(LIVE_SCENE);
+      expect(tours.mode).toBe('external');
+      tours.stop();
+      expect(tours.mode).toBe('none');
+    });
+
+    it('ends when its project goes away, and closes no other', async () => {
+      const { tours, shown, calls, run } = setUp();
+      await run();
+      shown.value = 'other';
+      await nextTick();
+      expect([tours.mode, shown.value, calls]).toEqual(['none', 'other', ['open']]);
+    });
+
+    it('ends when the page that opened it is gone', async () => {
+      const { tours, unregister, run } = setUp();
+      await run();
+      unregister();
+      await nextTick();
+      expect(tours.mode).toBe('none');
+    });
+
+    it('does not start over the project of something else', () => {
+      const { tours, shown, calls } = setUp();
+      expect(tours.demoTaken).toBe(false);
+      shown.value = 'other';
+      expect(tours.demoTaken).toBe(true);
+      expect(tours.start('on-demo')).toEqual({ ok: false, reason: 'demo-project-taken' });
+      expect([shown.value, calls]).toEqual(['other', []]);
+      expect(tours.start('trial')).toEqual({ ok: true });
+    });
+
+    it.each<[string, (of: ReturnType<typeof setUp>) => void]>([
+      ['a real stream started', () => (onAir.value = { streaming: true, recording: false })],
+      ['a step of the device came', ({ tours }) => tours.show(LIVE_SCENE)],
+      ['another tour started', ({ tours }) => tours.start('trial')],
+    ])('does not start when %s while its project was opening', async (_, interrupt) => {
+      const of = setUp();
+      of.tours.start('on-demo');
+      interrupt(of);
+      await nextTick();
+      await of.load();
+      expect([of.shown.value, of.calls]).toEqual(['mine', ['failed']]);
+      expect(of.tours.tour?.id).not.toBe('on-demo');
+      expect(of.tours.demoFailed).toBeNull();
+    });
+
+    it('starts once when it was asked for twice', async () => {
+      const { tours, shown, load } = setUp();
+      tours.start('on-demo');
+      tours.start('on-demo');
+      await load();
+      expect(tours.demoFailed).toBeNull();
+      expect([tours.step?.id, shown.value]).toEqual(['intro', 'demo']);
+    });
   });
 
   describe('a tour of another device', () => {

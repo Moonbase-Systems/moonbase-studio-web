@@ -81,13 +81,32 @@ describe('what the tours ask about Studio', () => {
         ...rest,
       };
     };
-    const conditions = (of: StudioTourView, more: { programSceneId?: string; settledLevels?: string } = {}) =>
-      Object.entries(studioTourConditions({ ...of, programSceneId: null, settledLevels: tourLevels(of), ...more }))
+    const quiet = { streaming: false, recording: false, streamEnded: false };
+    const conditions = (
+      of: StudioTourView,
+      more: { programSceneId?: string; settledLevels?: string; rehearsal?: typeof quiet } = {},
+    ) =>
+      Object.entries(
+        studioTourConditions({
+          ...of,
+          programSceneId: null,
+          settledLevels: tourLevels(of),
+          rehearsal: quiet,
+          ...more,
+        }),
+      )
         .filter(([, met]) => met)
         .map(([name]) => name);
 
     it('finds nothing done without a project', () => {
       expect(conditions(view({ project: null }))).toEqual([]);
+    });
+
+    it('sees the rehearsal of the stream and of the recording', () => {
+      const of = view({ project: null });
+      expect(conditions(of, { rehearsal: { ...quiet, streaming: true } })).toEqual(['output-rehearsal-live']);
+      expect(conditions(of, { rehearsal: { ...quiet, recording: true } })).toEqual(['output-rehearsal-recording']);
+      expect(conditions(of, { rehearsal: { ...quiet, streamEnded: true } })).toEqual(['output-rehearsal-stream-ended']);
     });
 
     it('sees scenes, an element and a live picture in the edited scene, and that scene on Program', () => {

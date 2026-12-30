@@ -18,8 +18,8 @@ const current = computed(() => steps.value.find((step) => step.current) ?? null)
 
 /** A tour of Studio: the step, its state and the buttons. */
 const internal = computed<BaseTourCardProps | null>(() => {
-  const { card, step, position, tour } = tours;
-  if (!card || !step || !position || !tour) {
+  const { card, step, bodyKey, position, tour } = tours;
+  if (!card || !step || !bodyKey || !position || !tour) {
     return null;
   }
   const title = t(step.titleKey);
@@ -35,7 +35,7 @@ const internal = computed<BaseTourCardProps | null>(() => {
     stepId: `${tour.id}/${step.id}`,
     label: t('tour.progress', position),
     title,
-    body: t(step.bodyKey),
+    body: t(bodyKey),
     state,
     statusText: statusTexts[state],
     progress: position,

@@ -361,6 +361,8 @@ async function leaveToPublicSite() {
       <template #trailing>
         <BaseTransportControl
           data-tour="transport"
+          :stream-attrs="{ 'data-tour': 'transport-stream' }"
+          :record-attrs="{ 'data-tour': 'transport-record' }"
           :state="transportState"
           :time="elapsedLabel"
           :stream-disabled="streamDisabled"
@@ -382,6 +384,7 @@ async function leaveToPublicSite() {
         />
         <div class="gap-md flex shrink-0 items-center">
           <BaseStatusBadge
+            data-tour="bridge-badge"
             :state="bridgeBadgeState"
             :label="t('studio.transport.bridge')"
             :title="bridgeBadgeTitle"

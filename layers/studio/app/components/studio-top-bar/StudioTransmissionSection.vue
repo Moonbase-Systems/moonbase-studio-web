@@ -131,72 +131,77 @@ const numberRows = [
       {{ t('studio.options.stream.nextStart') }}
     </p>
 
-    <h3 :class="optionGroupClass">{{ t('studio.options.groups.target') }}</h3>
-    <div :class="optionRowClass">
-      <label
-        :class="optionLabelClass"
-        for="studio-stream-service"
-      >
-        {{ t('studio.options.fields.target') }}
-      </label>
-      <StudioOptionSelect
-        id="studio-stream-service"
-        :model-value="settings.destination.service"
-        :choices="serviceChoices"
-        :disabled="!store.project"
-        @update:model-value="setService"
-      />
-    </div>
-    <div :class="optionRowClass">
-      <label
-        :class="optionLabelClass"
-        for="studio-stream-url"
-      >
-        {{ t('studio.options.fields.serverUrl') }}
-      </label>
-      <input
-        id="studio-stream-url"
-        v-model="drafts.url"
-        :class="optionBoxClass"
-        type="url"
-        inputmode="url"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder="rtmp://"
-        :disabled="!store.project"
-        @change="commitUrl"
-        @keydown.enter="($event.target as HTMLInputElement).blur()"
-      />
-    </div>
-    <div :class="optionRowClass">
-      <label
-        :class="optionLabelClass"
-        for="studio-stream-key"
-      >
-        {{ t('studio.options.fields.streamKey') }}
-      </label>
-      <input
-        id="studio-stream-key"
-        v-model="drafts.streamKey"
-        :class="optionBoxClass"
-        :type="showKey ? 'text' : 'password'"
-        autocomplete="off"
-        spellcheck="false"
-        :disabled="!store.project"
-        @change="commitKey"
-        @keydown.enter="($event.target as HTMLInputElement).blur()"
-      />
-      <button
-        type="button"
-        :class="[
-          'text-label text-on-surface-dim hover:text-accent w-[9.6rem] shrink-0 text-left font-mono uppercase',
-          inspectorFocusRingClass,
-        ]"
-        :aria-pressed="showKey"
-        @click="showKey = !showKey"
-      >
-        {{ showKey ? t('studio.options.stream.hideKey') : t('studio.options.stream.showKey') }}
-      </button>
+    <div
+      class="gap-xxx-sm flex flex-col"
+      data-tour="options-transmission"
+    >
+      <h3 :class="optionGroupClass">{{ t('studio.options.groups.target') }}</h3>
+      <div :class="optionRowClass">
+        <label
+          :class="optionLabelClass"
+          for="studio-stream-service"
+        >
+          {{ t('studio.options.fields.target') }}
+        </label>
+        <StudioOptionSelect
+          id="studio-stream-service"
+          :model-value="settings.destination.service"
+          :choices="serviceChoices"
+          :disabled="!store.project"
+          @update:model-value="setService"
+        />
+      </div>
+      <div :class="optionRowClass">
+        <label
+          :class="optionLabelClass"
+          for="studio-stream-url"
+        >
+          {{ t('studio.options.fields.serverUrl') }}
+        </label>
+        <input
+          id="studio-stream-url"
+          v-model="drafts.url"
+          :class="optionBoxClass"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="rtmp://"
+          :disabled="!store.project"
+          @change="commitUrl"
+          @keydown.enter="($event.target as HTMLInputElement).blur()"
+        />
+      </div>
+      <div :class="optionRowClass">
+        <label
+          :class="optionLabelClass"
+          for="studio-stream-key"
+        >
+          {{ t('studio.options.fields.streamKey') }}
+        </label>
+        <input
+          id="studio-stream-key"
+          v-model="drafts.streamKey"
+          :class="optionBoxClass"
+          :type="showKey ? 'text' : 'password'"
+          autocomplete="off"
+          spellcheck="false"
+          :disabled="!store.project"
+          @change="commitKey"
+          @keydown.enter="($event.target as HTMLInputElement).blur()"
+        />
+        <button
+          type="button"
+          :class="[
+            'text-label text-on-surface-dim hover:text-accent w-[9.6rem] shrink-0 text-left font-mono uppercase',
+            inspectorFocusRingClass,
+          ]"
+          :aria-pressed="showKey"
+          @click="showKey = !showKey"
+        >
+          {{ showKey ? t('studio.options.stream.hideKey') : t('studio.options.stream.showKey') }}
+        </button>
+      </div>
     </div>
     <p class="text-body-x-sm text-on-surface-dim max-w-[56rem] font-sans">
       {{ t('studio.options.stream.keyHint') }}

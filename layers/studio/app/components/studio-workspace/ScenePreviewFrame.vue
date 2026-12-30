@@ -210,6 +210,11 @@ useTourPreparation('preview-shown', () => {
     layout.value = 'pip';
   }
 });
+useTourPreparation('program-shown', () => {
+  if (programAvailable.value && !showsPane('program')) {
+    layout.value = 'pip';
+  }
+});
 
 /** Place and size of the small window; the large panes lay themselves out. */
 function paneStyle(pane: MonitorPane) {

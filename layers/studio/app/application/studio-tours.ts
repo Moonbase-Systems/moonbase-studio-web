@@ -22,6 +22,9 @@ export const STUDIO_TOUR_CONDITIONS = [
   'level-set',
   'channel-selected',
   'effect-added',
+  'output-rehearsal-live',
+  'output-rehearsal-recording',
+  'output-rehearsal-stream-ended',
 ] as const;
 
 /**
@@ -33,6 +36,8 @@ export const STUDIO_TOUR_CONDITIONS = [
  * - `add-panel`: the list of elements to add is open at the edited scene.
  * - `scene-menu`: the menu of the edited scene is open.
  * - `preview-shown`: the monitor layout has the preview, not Program alone.
+ * - `program-shown`: with Bridge, the monitor layout has Program, not the preview alone.
+ * - `options-stream`: Options is open on "Stream".
  * - `live-source`, `element-transform`: Properties shows that tab of a camera or screen, or of any element with a
  *   place in the picture.
  * - `channel-settings`, `channel-advanced`, `channel-effects`: Properties shows that part of a sound channel.
@@ -44,6 +49,8 @@ export const STUDIO_TOUR_PREPARATIONS = [
   'add-panel',
   'scene-menu',
   'preview-shown',
+  'program-shown',
+  'options-stream',
   'live-source',
   'element-transform',
   'channel-settings',
@@ -61,9 +68,8 @@ const LOCAL_RECORDING = ['preparing', 'recording', 'paused', 'finalizing'];
 /**
  * What is really on air, for the rule that no tour runs then.
  *
- * Only what Bridge reports and the browser recorder count. The demo project will keep its pretended
- * stream and recording to itself and send nothing to Bridge, so it does not belong here: a pretended
- * output must not end the tour that teaches it.
+ * Only what Bridge reports and the browser recorder count. The rehearsal (`output-rehearsal.store.ts`) sends
+ * nothing to Bridge and does not belong here: it must not end the tour that teaches the output.
  */
 export const tourBroadcast = (input: {
   session: SessionState | null;
@@ -151,10 +157,15 @@ export const tourLevels = ({ project, activeSceneId }: StudioTourView): string =
 
 /**
  * The conditions of the steps. A new channel stands at 0 dB, so any other level was set by the user.
- * `settledLevels`: the last `tourLevels` that stood still.
+ * `settledLevels`: the last `tourLevels` that stood still. `rehearsal`: the stream and the recording a tour lets the
+ * user try, never the real ones.
  */
 export const studioTourConditions = (
-  view: StudioTourView & { programSceneId: string | null; settledLevels: string },
+  view: StudioTourView & {
+    programSceneId: string | null;
+    settledLevels: string;
+    rehearsal: { streaming: boolean; recording: boolean; streamEnded: boolean };
+  },
 ): Record<StudioTourCondition, boolean> => {
   const { project } = view;
   const active = activeSceneOf(view);
@@ -172,5 +183,8 @@ export const studioTourConditions = (
       tourLevels(view) === view.settledLevels,
     'channel-selected': tourChannel(view) !== null,
     'effect-added': (tourChannel(view)?.effects.length ?? 0) > 0,
+    'output-rehearsal-live': view.rehearsal.streaming,
+    'output-rehearsal-recording': view.rehearsal.recording,
+    'output-rehearsal-stream-ended': view.rehearsal.streamEnded,
   };
 };

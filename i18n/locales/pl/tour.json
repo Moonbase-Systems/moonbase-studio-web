@@ -14,7 +14,7 @@
         "title": "Efekty"
       },
       "finish": {
-        "body": "Wszystkie trasy uruchomisz ponownie z menu Pomoc.",
+        "body": "Następna trasa: Wyjście.",
         "title": "Miks gotowy"
       },
       "global-sounds": {
@@ -53,7 +53,7 @@
         "title": "Elementy sceny"
       },
       "help": {
-        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku.",
+        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku, Wyjście.",
         "title": "To już podstawy"
       },
       "intro": {
@@ -86,6 +86,8 @@
       }
     },
     "blocked": {
+      "demoFailed": "Nie udało się otworzyć projektu demo. Spróbuj jeszcze raz.",
+      "demoTaken": "Kontroler używa teraz projektu demo. Tę trasę uruchomisz, gdy skończy.",
       "external": "Trwa samouczek kontrolera. Trasę uruchomisz po zakończeniu.",
       "onAir": "Trwa transmisja albo nagranie. Trasę uruchomisz po zakończeniu."
     },
@@ -124,6 +126,50 @@
       "skip": "Pomiń",
       "start": "Zacznij",
       "title": "Pierwszy raz w Studio?"
+    },
+    "output": {
+      "auto-setup": {
+        "body": "„Automatyczna konfiguracja” dobiera rozmiar obrazu, klatki, bitrate i koder do tego komputera i łącza.",
+        "title": "Automatyczna konfiguracja"
+      },
+      "bridge": {
+        "body": "Bridge to program na Twoim komputerze. Składa obraz Programu, nadaje go i nagrywa. Znacznik pokazuje, czy jest połączony.",
+        "title": "Bridge"
+      },
+      "destination": {
+        "body": "W „Opcje” › „Transmisja” ustawiasz „Cel”, „Adres RTMP” i „Klucz”. Adres i klucz dostajesz w panelu platformy, na przykład YouTube albo Twitch.",
+        "title": "Dokąd nadajesz"
+      },
+      "finish": {
+        "body": "Projekt demo się zamyka, Twój projekt wraca bez zmian.",
+        "title": "Gotowe do nadawania"
+      },
+      "intro": {
+        "body": "Ta trasa otwiera projekt demo. Transmisja i nagranie są w niej próbą: nic nie jest nadawane ani zapisywane, a Twój projekt wraca po zakończeniu.",
+        "title": "Próba wyjścia"
+      },
+      "program": {
+        "body": "Nadajesz Program, a nie edytowaną scenę. Zanim zaczniesz, daj właściwą scenę na Program.",
+        "title": "Program"
+      },
+      "recording": {
+        "body": "Z Bridge przycisk nazywa się „Nagraj Program”: zapisuje Program do pliku w folderze Bridge i nagrywa dalej po zamknięciu tej karty. Bez Bridge „Nagrywanie” nagrywa w przeglądarce scenę, którą edytujesz.",
+        "title": "Nagrywanie"
+      },
+      "start": {
+        "body": "Kliknij „Stream”. To próba: nic nie jest nadawane.",
+        "bodyWithKey": "Kliknij „Stream” albo uruchom transmisję klawiszem na Commanderze. To próba: nic nie jest nadawane.",
+        "title": "Start transmisji"
+      },
+      "status": {
+        "body": "Znacznik pokazuje stan, obok biegnie czas. W próbie wyglądają tak samo jak przy prawdziwej transmisji.",
+        "title": "Stan transmisji"
+      },
+      "stop": {
+        "body": "Kliknij „Zatrzymaj”.",
+        "bodyWithKey": "Kliknij „Zatrzymaj” albo zatrzymaj transmisję klawiszem na Commanderze.",
+        "title": "Koniec transmisji"
+      }
     },
     "progress": "Krok {n} z {total}",
     "requires": {
