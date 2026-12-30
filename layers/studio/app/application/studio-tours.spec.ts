@@ -94,7 +94,12 @@ describe('what the tours ask about Studio', () => {
     const quiet = { streaming: false, recording: false, streamEnded: false };
     const conditions = (
       of: StudioTourView,
-      more: { programSceneId?: string; settledLevels?: string; rehearsal?: typeof quiet } = {},
+      more: {
+        programSceneId?: string;
+        settledLevels?: string;
+        rehearsal?: typeof quiet;
+        workspaceView?: 'controller';
+      } = {},
     ) =>
       Object.entries(
         studioTourConditions({
@@ -102,11 +107,16 @@ describe('what the tours ask about Studio', () => {
           programSceneId: null,
           settledLevels: tourLevels(of),
           rehearsal: quiet,
+          workspaceView: 'editor',
           ...more,
         }),
       )
         .filter(([, met]) => met)
         .map(([name]) => name);
+
+    it('knows when the view "Controller" is open', () => {
+      expect(conditions(view({ project: null }), { workspaceView: 'controller' })).toEqual(['controller-open']);
+    });
 
     it('finds nothing done without a project', () => {
       expect(conditions(view({ project: null }))).toEqual([]);

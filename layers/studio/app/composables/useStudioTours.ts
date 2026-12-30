@@ -87,11 +87,13 @@ export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>):
       programSceneId: bridge.programSceneId,
       settledLevels: settledLevels.value,
       rehearsal,
+      workspaceView: store.workspaceView,
     }),
   );
 
   useTourDemoProject();
   useTourPreparation('editor');
+  useTourPreparation('controller');
   useInspectorTourPreparations(() => view.value);
 
   const unregister = [

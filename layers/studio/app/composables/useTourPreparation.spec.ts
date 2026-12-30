@@ -46,4 +46,18 @@ describe('useTourPreparation', () => {
     expect(store.workspaceView).toBe('studio');
     expect(show).toHaveBeenCalledTimes(2);
   });
+
+  it('shows the view "Controller" for the preparation of that name', () => {
+    const store = useStudioSessionStore();
+    const tours = useTourStore();
+    store.initialize();
+    store.createProject();
+    expect(store.workspaceView).toBe('editor');
+    const scope = effectScope();
+    scope.run(() => useTourPreparation('controller'));
+    tours.registerTour({ ...TRIAL, steps: [{ ...TRIAL.steps[0]!, prepare: 'controller' }] });
+    tours.start('trial');
+    expect(store.workspaceView).toBe('controller');
+    scope.stop();
+  });
 });

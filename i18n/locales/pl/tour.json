@@ -53,7 +53,7 @@
         "title": "Elementy sceny"
       },
       "help": {
-        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku, Wyjście.",
+        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku, Wyjście, Praca z Commanderem.",
         "title": "To już podstawy"
       },
       "intro": {
@@ -90,6 +90,48 @@
       "demoTaken": "Kontroler używa teraz projektu demo. Tę trasę uruchomisz, gdy skończy.",
       "external": "Trwa samouczek kontrolera. Trasę uruchomisz po zakończeniu.",
       "onAir": "Trwa transmisja albo nagranie. Trasę uruchomisz po zakończeniu."
+    },
+    "commander": {
+      "action": {
+        "body": "Kliknij akcję na liście, na przykład „Scena na Program”. Studio wstawi pierwszą scenę projektu.",
+        "title": "Przypisz akcję"
+      },
+      "connect": {
+        "body": "Podłącz moduł główny kablem USB i kliknij „Połącz kablem USB”. Bez sprzętu wybierz „Wypróbuj wirtualny zestaw”.",
+        "title": "Połącz zestaw"
+      },
+      "control": {
+        "body": "Kliknij klawisz, enkoder albo suwak. Z włączonym „Nasłuch” wystarczy dotknąć go na urządzeniu.",
+        "title": "Wybierz element"
+      },
+      "details": {
+        "body": "Tu zmienisz scenę, gest, podpis i kolor. Klawisz na Decku ma też własny ekran: tekst, ikonę, obraz albo kamerę.",
+        "title": "Szczegóły elementu"
+      },
+      "encoders": {
+        "body": "Obróć enkoder. Zmienia parametr efektu albo inną przypisaną wartość.",
+        "title": "Enkodery"
+      },
+      "finish": {
+        "body": "Wszystkie trasy uruchomisz ponownie z menu Pomoc.",
+        "title": "Commander gotowy"
+      },
+      "profiles": {
+        "body": "Profil to komplet przypisań; przełączysz go z listy „Profil”. W widoku „Ekran 7″” układasz ekran modułu głównego.",
+        "title": "Profile i ekran 7″"
+      },
+      "save": {
+        "body": "Zmiany działają dopiero po „Zapisz”. Profil jest wtedy w Commanderze.",
+        "title": "Zapisz na urządzeniu"
+      },
+      "set": {
+        "body": "Studio rysuje moduły, które są podpięte. Trasa pokazuje tylko je.",
+        "title": "Twój zestaw"
+      },
+      "view": {
+        "body": "Kliknij „Kontroler”. Tu ustawiasz, co robią klawisze, enkodery i suwaki Commandera.",
+        "title": "Widok Kontroler"
+      }
     },
     "done": "Gotowe",
     "finish": "Zakończ",
