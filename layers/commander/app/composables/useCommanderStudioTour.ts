@@ -19,7 +19,6 @@ export const COMMANDER_STUDIO_TOUR_ID = 'commander';
 
 const REFUSED = {
   'no-space': 'commander.tour.profile.noSpace',
-  closed: 'commander.tour.profile.closed',
   failed: 'commander.tour.profile.failed',
 } as const;
 
@@ -106,7 +105,11 @@ export function useCommanderStudioTour(): { ran: (command: CommanderCommand) => 
         if (listed.value === null) {
           return 'tour.requires.commander';
         }
-        return REFUSED[state.value.kind === 'refused' ? state.value.reason : 'closed'];
+        const now = state.value;
+        if (now.kind === 'refused' && now.reason !== 'closed') {
+          return REFUSED[now.reason];
+        }
+        return access.shopMode ? 'commander.access.closedShop' : 'commander.access.closedLock';
       },
     }),
     tours.registerRequirement('commander-faders', {

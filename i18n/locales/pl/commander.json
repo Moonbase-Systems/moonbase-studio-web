@@ -657,7 +657,6 @@
         "title": "Transmisja na próbę"
       },
       "profile": {
-        "closed": "Commander jest zablokowany.",
         "failed": "Nie udało się utworzyć profilu trasy.",
         "name": "Trasa Studio",
         "noSpace": "Na Commanderze nie ma miejsca na profil trasy."
