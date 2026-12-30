@@ -35,6 +35,8 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
 
   /** The view is open. It stays while the device is away. */
   const open = ref(false);
+  /** The file is for a repair, so the device gets no offer of an update. */
+  const quiet = ref(false);
   const firmwares = shallowRef<CommanderFirmware[]>([]);
   /** The list of changes of the chosen file. */
   const release = shallowRef<CommanderRelease | null>(null);
@@ -231,7 +233,15 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
     const { device } = commander;
     const core = device?.modules.find(({ uid, type }) => uid === device.uid && type === 'core');
     const version = release.value?.version ?? firmwares.value.find(({ type }) => type === 'core')?.version;
-    if (!device || !core || !version || phase.value !== 'choosing' || device.shopMode || isClosed(device)) {
+    if (
+      quiet.value ||
+      !device ||
+      !core ||
+      !version ||
+      phase.value !== 'choosing' ||
+      device.shopMode ||
+      isClosed(device)
+    ) {
       return null;
     }
     const news = planned.value.some(({ relation }) => relation === 'newer');
@@ -318,6 +328,7 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
 
   return {
     open,
+    quiet,
     firmwares,
     release,
     seconds,

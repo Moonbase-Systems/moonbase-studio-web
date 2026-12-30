@@ -459,6 +459,48 @@
       "too-long": "The profile is too big for the Commander",
       "too-old": "This version is too old for the Commander"
     },
+    "repair": {
+      "again": "{version}, written again",
+      "confirm": "Yes, repair",
+      "data": "Settings, profiles, pairings",
+      "does": "What the repair does",
+      "done": "Done. The program is written, and the set is back to its factory settings.",
+      "erased": "erased",
+      "failed": {
+        "program": "The program was not written: {reason}. The settings stayed.",
+        "reset": "The program is written, but the settings were not erased: {reason}."
+      },
+      "first": "First unlock the Commander.",
+      "hint": {
+        "recovery": "Eight digits shown on the Commander when the code was set.",
+        "service": "Paste the answer of Moonbase to the challenge on the Commander's screen. It fits only this set."
+      },
+      "keep": "Do not unplug the cable.",
+      "kind": {
+        "recovery": "Recovery code",
+        "service": "Service code"
+      },
+      "modules": "Versions of the other modules",
+      "noFile": "choose a file",
+      "notNeeded": "The Commander is not locked. The repair needs no proof.",
+      "onAir": "A stream or a recording is running. Repair after it ends.",
+      "program": "Program of the core",
+      "proof": "Proof of the owner",
+      "question": "Repair the Commander?",
+      "refusal": {
+        "service": {
+          "not-allowed": "The Commander did not take the service code. An older program does not know them.",
+          "wrong": "This answer does not fit the challenge the Commander shows now."
+        }
+      },
+      "resetting": "Erasing the settings",
+      "same": "no change",
+      "start": "Repair",
+      "title": "Repair",
+      "unlocked": "The Commander took the code. It is unlocked, and the settings and profiles stayed.",
+      "warning": "The program is written again, and the settings, profiles and pairings are erased. This cannot be undone.",
+      "writing": "Writing the program: {percent}%"
+    },
     "reset": {
       "about": {
         "pairings": "Studio, the app and the shop mode code.",

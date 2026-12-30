@@ -1,10 +1,11 @@
-import { provePairing, proveRecovery, proveTrust } from '@moonbase/commander-protocol';
+import { provePairing, proveRecovery, proveTrust, readServiceAnswer } from '@moonbase/commander-protocol';
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { browserKeyring } from '../infrastructure/browser-keyring';
 import type {
+  CommanderCodeKind,
   CommanderKey,
   CommanderPairRefusal,
   CommanderUnlockRefusal,
@@ -136,11 +137,13 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
   }
 
   /** Ends the shop mode. Without the shop mode it takes the lock off the device. */
-  async function open(recoveryCode?: string): Promise<CommanderUnlockResult> {
+  async function open(code?: string, kind: CommanderCodeKind = 'recovery'): Promise<CommanderUnlockResult> {
     const own = key.value;
     const deviceUid = uid.value;
-    if (recoveryCode !== undefined) {
-      return commander.unlock((device, challenge) => proveRecovery(device, challenge, recoveryCode));
+    if (code !== undefined) {
+      return commander.unlock(async (device, challenge) =>
+        kind === 'service' ? readServiceAnswer(code) : proveRecovery(device, challenge, code),
+      );
     }
     if (!own || !deviceUid) {
       return { ok: false, reason: 'unknown-pairing' };

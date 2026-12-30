@@ -8,6 +8,7 @@ import { useCommanderConnection } from '../../composables/useCommanderConnection
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
+import { useCommanderRepairStore } from '../../store/commander-repair.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
 import CommanderLinkCheck from './CommanderLinkCheck.vue';
 import CommanderSettingsForm from './CommanderSettingsForm.vue';
@@ -16,6 +17,7 @@ const { t } = useI18n();
 const commander = useCommanderStore();
 const editor = useCommanderEditor();
 const profiles = useCommanderProfileStore();
+const repair = useCommanderRepairStore();
 const update = useCommanderUpdateStore();
 const { disconnect } = useCommanderConnection();
 
@@ -127,6 +129,15 @@ async function clean() {
       @click="editor.page.value = 'start'"
     >
       {{ t('commander.start.title') }}
+    </button>
+    <button
+      v-if="repair.core"
+      type="button"
+      :class="planButtonClass"
+      data-commander-repair-open
+      @click="repair.show"
+    >
+      {{ t('commander.repair.title') }}
     </button>
     <CommanderSettingsForm />
     <div

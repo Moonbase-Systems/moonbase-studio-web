@@ -459,6 +459,48 @@
       "too-long": "Profil jest za duży dla Commandera",
       "too-old": "Ta wersja jest za stara dla Commandera"
     },
+    "repair": {
+      "again": "{version}, wgrany od nowa",
+      "confirm": "Tak, napraw",
+      "data": "Ustawienia, profile, parowanie",
+      "does": "Co zrobi naprawa",
+      "done": "Gotowe. Program wgrany, ustawienia fabryczne przywrócone.",
+      "erased": "skasowane",
+      "failed": {
+        "program": "Program nie został wgrany: {reason}. Ustawienia zostały.",
+        "reset": "Program jest wgrany, ale ustawienia nie zostały skasowane: {reason}."
+      },
+      "first": "Najpierw odblokuj Commandera.",
+      "hint": {
+        "recovery": "Osiem cyfr pokazanych na Commanderze przy ustawianiu kodu.",
+        "service": "Wklej odpowiedź Moonbase na wyzwanie z ekranu Commandera. Pasuje tylko do tego zestawu."
+      },
+      "keep": "Nie odłączaj kabla.",
+      "kind": {
+        "recovery": "Kod odzyskiwania",
+        "service": "Kod serwisowy"
+      },
+      "modules": "Wersje pozostałych modułów",
+      "noFile": "wybierz plik",
+      "notNeeded": "Commander nie jest zablokowany. Naprawa nie wymaga dowodu.",
+      "onAir": "Trwa transmisja albo nagranie. Napraw po zakończeniu.",
+      "program": "Program modułu głównego",
+      "proof": "Dowód właściciela",
+      "question": "Naprawić Commandera?",
+      "refusal": {
+        "service": {
+          "not-allowed": "Commander nie przyjął kodu serwisowego. Starszy program ich nie obsługuje.",
+          "wrong": "Ta odpowiedź nie pasuje do wyzwania, które Commander pokazuje teraz."
+        }
+      },
+      "resetting": "Kasuję ustawienia",
+      "same": "bez zmian",
+      "start": "Napraw",
+      "title": "Napraw",
+      "unlocked": "Commander przyjął kod. Jest odblokowany, a ustawienia i profile zostały.",
+      "warning": "Program zostanie wgrany od nowa, a ustawienia, profile i parowanie skasowane. Tego nie da się cofnąć.",
+      "writing": "Wgrywam program: {percent}%"
+    },
     "reset": {
       "about": {
         "pairings": "Studio, aplikacja i kod trybu sklepowego.",

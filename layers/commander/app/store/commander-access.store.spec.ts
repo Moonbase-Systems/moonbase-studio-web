@@ -1,8 +1,9 @@
-import { DemoContent, LockKind } from '@moonbase/commander-protocol';
+import { DemoContent, LockKind, serviceMessage } from '@moonbase/commander-protocol';
 import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { uidBytes } from '../application/commander-profile-messages';
 import { createMemoryKeyring } from '../infrastructure/memory-keyring';
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import type { CommanderOwnership } from '../ports/commander-ownership';
@@ -164,5 +165,26 @@ describe('commander access store', () => {
     expect(await access.reset({ settings: false, profiles: false, pairings: true })).toBeNull();
     await vi.waitFor(() => expect(access.pairings).toEqual([]));
     expect(await keyring.read(uid)).toBeNull();
+  });
+
+  it('leaves the shop mode with the answer of Moonbase to the service challenge', async () => {
+    const ecdsa = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+    const pair = await crypto.subtle.generateKey(ecdsa, true, ['sign', 'verify']);
+    device.unlock.serviceKey = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+    device.demo.shopMode = true;
+    device.demo.report();
+    await vi.waitFor(() => expect(access.shopMode).toBe(true));
+
+    const answer = async () => {
+      const signed = serviceMessage(uidBytes(commander.device!.uid), device.unlock.challenge().serviceNonce);
+      return Buffer.from(await crypto.subtle.sign(ecdsa, pair.privateKey, signed)).toString('base64url');
+    };
+    const good = await answer();
+    expect(await access.open('not an answer', 'service')).toEqual({ ok: false, reason: 'wrong' });
+    expect(await access.open('A'.repeat(86), 'service')).toEqual({ ok: false, reason: 'wrong' });
+    expect(access.shopMode).toBe(true);
+    // Pasted from a message, with its line breaks.
+    expect(await access.open(good.replace(/(.{40})/g, '$1\n'), 'service')).toEqual({ ok: true });
+    await vi.waitFor(() => expect(access.shopMode).toBe(false));
   });
 });
