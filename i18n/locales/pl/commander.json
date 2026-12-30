@@ -147,6 +147,35 @@
       "fader": "Suwak {n}",
       "key": "Klawisz {n}"
     },
+    "demo": {
+      "about": "Ruchy z kontrolera w demo nie trafiają do sesji.",
+      "after": "Po demo kontroler wraca do profilu, a fadery na pozycje sesji.",
+      "change": "Zmień treść",
+      "idle": "Demo nie gra",
+      "locked": "z blokadą",
+      "needsModule": "Ta treść potrzebuje modułu obok modułu głównego.",
+      "onAir": "W czasie transmisji i nagrania demo nie rusza.",
+      "open": "bez blokady",
+      "running": "Kontroler w demo · {what}",
+      "scenes": {
+        "breath": "Oddech",
+        "chase": "Pościg",
+        "mirror": "Lustro",
+        "mix": "Miks",
+        "wave": "Fala"
+      },
+      "sessionLater": "Sesji demo jeszcze nie ma w Studio. Wybierz inną treść.",
+      "shopMode": "Tryb sklepowy",
+      "shopModeAbout": "Blokada do wyjścia kodem, także po restarcie.",
+      "shopModeNoCode": "Najpierw ustaw kod wyjścia na ekranie Commandera.",
+      "soundOff": "dźwięk wył.",
+      "soundOn": "dźwięk wł.",
+      "start": "Uruchom demo",
+      "step": "krok {n}",
+      "stop": "Zatrzymaj demo",
+      "untouched": "Sesja w Studio stoi nietknięta.",
+      "waiting": "Demo wróci po transmisji i nagraniu"
+    },
     "device": {
       "chainBroken": "Jeden z modułów nie odpowiada. Dosuń moduły do siebie.",
       "firmware": "Oprogramowanie",

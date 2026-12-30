@@ -4,7 +4,7 @@ import { computed, shallowRef } from 'vue';
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { createCommanderSession } from '../application/commander-session';
 import type { CommanderConnectionState } from '../models/commander-connection.domain';
-import type { CommanderControlEvent } from '../models/commander-device.domain';
+import { type CommanderControlEvent, playsAlone } from '../models/commander-device.domain';
 import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderOwnership } from '../ports/commander-ownership';
 import type { CommanderTransport } from '../ports/commander-transport';
@@ -20,6 +20,11 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
   const state = shallowRef<CommanderConnectionState>(session.getState());
   session.subscribe((next) => {
     state.value = next;
+    if (next.status !== 'connected' || !playsAlone(next.device)) {
+      demoShown.value = null;
+    } else {
+      demoShown.value ??= new Map();
+    }
     if (next.status === 'failed') {
       ownership?.release();
     }
@@ -30,6 +35,12 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
 
   /** What the controls show now, by `controlKey`. Written by the live link. */
   const shown = shallowRef<ReadonlyMap<string, CommanderShown>>(new Map());
+
+  /** The same while the device plays a demo by itself. `null`: it does not. Nothing of it reaches the project. */
+  const demoShown = shallowRef<ReadonlyMap<string, CommanderShown> | null>(null);
+  session.subscribeDemo((changed) => {
+    demoShown.value = new Map([...(demoShown.value ?? []), ...changed]);
+  });
 
   const status = computed(() => state.value.status);
   const isConnected = computed(() => state.value.status === 'connected');
@@ -73,6 +84,7 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     device,
     otherTab,
     shown,
+    demoShown,
     connect,
     disconnect,
     onControlEvent,
@@ -89,6 +101,8 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     pair: session.pair,
     removePairing: session.removePairing,
     unlock: session.unlock,
+    startDemo: session.startDemo,
+    stopDemo: session.stopDemo,
     identify: session.identify,
     tell: session.tell,
     sendFirmware: session.sendFirmware,

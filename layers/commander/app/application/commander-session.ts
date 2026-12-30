@@ -8,6 +8,7 @@ import {
   type MessageBody,
   ModuleState,
   PairingState,
+  ProjectPhase,
   PROTOCOL_VERSION,
   RequestKind,
   ResultCode,
@@ -29,20 +30,25 @@ import {
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
 import {
   type CommanderControlEvent,
+  type CommanderDemoStart,
   type CommanderDevice,
   type CommanderDiagnostics,
   type CommanderSettingsChange,
   isClosed,
+  playsAlone,
 } from '../models/commander-device.domain';
+import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import type { CommanderFirmware, CommanderUpdateStatus } from '../models/commander-update.domain';
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
 import {
   firmwareText,
+  fromDemoStart,
   fromFirmware,
   fromSettings,
   toControlEvent,
+  toDemo,
   toDiagnostics,
   toEdgeFault,
   toKeyFile,
@@ -56,6 +62,7 @@ import {
   uidText,
 } from './commander-messages';
 import { decodeProfile, encodeProfile, profileFits, uidBytes } from './commander-profile-messages';
+import { shownInDemo } from './commander-state-messages';
 
 /** The device repeats `Hello` every second, so three of them can be lost. */
 const HELLO_TIMEOUT_MS = 4000;
@@ -94,6 +101,8 @@ export type CommanderSession = {
   subscribe(listener: (state: CommanderConnectionState) => void): () => void;
   /** Events of the controls bypass the state: a fader sends tens of them a second. */
   subscribeEvents(listener: (event: CommanderControlEvent) => void): () => void;
+  /** What changed on the controls while the device plays a demo by itself, by `controlKey`. Up to ten times a second. */
+  subscribeDemo(listener: (shown: ReadonlyMap<string, CommanderShown>) => void): () => void;
   /** Opens the way and waits for the device. The outcome is in the state. A call while open does nothing. */
   connect(transport: CommanderTransport, options?: { waitForPort?: boolean }): Promise<void>;
   disconnect(): Promise<void>;
@@ -137,6 +146,9 @@ export type CommanderSession = {
   removePairing(id: string): Promise<CommanderResult>;
   /** Asks for a challenge and answers it with the proof: ends the shop mode, takes the lock off, or earns trust. */
   unlock(prove: CommanderProof): Promise<CommanderUnlockResult>;
+  /** Refused during a stream and a recording. With `shopMode` only a proof ends it, not `stopDemo`. */
+  startDemo(demo: CommanderDemoStart): Promise<CommanderResult>;
+  stopDemo(): Promise<CommanderResult>;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -183,6 +195,7 @@ export const createCommanderSession = (): CommanderSession => {
   let open: Open | null = null;
   const listeners = new Set<(state: CommanderConnectionState) => void>();
   const eventListeners = new Set<(event: CommanderControlEvent) => void>();
+  const demoListeners = new Set<(shown: ReadonlyMap<string, CommanderShown>) => void>();
   const updateListeners = new Set<(status: CommanderUpdateStatus) => void>();
 
   const setState = (next: CommanderConnectionState) => {
@@ -256,6 +269,7 @@ export const createCommanderSession = (): CommanderSession => {
                 settings: null,
                 storage: null,
                 lock: NO_LOCK,
+                demo: null,
                 shopMode: false,
                 pairings: null,
                 keyPages: {},
@@ -363,8 +377,23 @@ export const createCommanderSession = (): CommanderSession => {
         patchDevice({ lock: toLock(body.value) });
         break;
       case 'demoState':
-        patchDevice({ shopMode: body.value.shopMode });
+        patchDevice({ demo: toDemo(body.value), shopMode: body.value.shopMode });
         break;
+      case 'stateUpdate':
+        if (playsAlone(state.device)) {
+          const shown = shownInDemo(body.value);
+          demoListeners.forEach((listener) => listener(shown));
+        }
+        break;
+      case 'projectRequest': {
+        // Studio has no project of its own for the device yet. Without an answer the device would wait for one.
+        const { kind, open: wanted } = body.value;
+        session.link.send({
+          case: 'projectStatus',
+          value: { kind, phase: wanted ? ProjectPhase.REFUSED : ProjectPhase.CLOSED },
+        });
+        break;
+      }
       case 'pairingList':
         patchDevice({ pairings: body.value.pairings.map(({ id, name }) => ({ id: uidText(id), name })) });
         session.pairing?.onList();
@@ -812,6 +841,8 @@ export const createCommanderSession = (): CommanderSession => {
         }
       }
     },
+    startDemo: (demo) => command({ case: 'demoStart', value: fromDemoStart(demo) }),
+    stopDemo: () => command({ case: 'demoStop', value: {} }),
     identify: (moduleUid) =>
       command({ case: 'identify', value: { moduleUid: uidBytes(moduleUid), durationMs: IDENTIFY_MS } }),
     tell: (body) => {
@@ -827,6 +858,10 @@ export const createCommanderSession = (): CommanderSession => {
     subscribeEvents: (listener) => {
       eventListeners.add(listener);
       return () => eventListeners.delete(listener);
+    },
+    subscribeDemo: (listener) => {
+      demoListeners.add(listener);
+      return () => demoListeners.delete(listener);
     },
     connect,
     disconnect: async () => {

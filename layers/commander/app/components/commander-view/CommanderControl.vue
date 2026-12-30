@@ -26,7 +26,9 @@ const mappings = computed(() =>
 );
 const first = computed(() => mappings.value[0] ?? null);
 const missing = computed(() => mappings.value.some(({ action }) => targetMissing(action, studio.project)));
-const shown = computed(() => commander.shown.get(key.value) ?? null);
+/** The device plays a demo by itself: the picture follows it, and says nothing about the profile. */
+const inDemo = computed(() => commander.demoShown !== null);
+const shown = computed(() => (commander.demoShown ?? commander.shown).get(key.value) ?? null);
 const selected = computed(() => editor.selected.value !== null && controlKey(editor.selected.value) === key.value);
 /** Lit under an action dragged from the list. */
 const over = ref(false);
@@ -34,7 +36,7 @@ const over = ref(false);
 /** The deck shows a picture on this key. */
 const face = computed(() => {
   const found = editor.faceOf(props.control);
-  return found && found.kind !== 'text' ? found : null;
+  return !inDemo.value && found && found.kind !== 'text' ? found : null;
 });
 
 const label = computed(() => editor.labelOf(first.value));
@@ -54,8 +56,8 @@ const classes = computed(() =>
     touched: over.value || editor.touched.has(key.value),
     onProgram: shown.value?.onProgram ?? false,
     active: shown.value?.state === 'active',
-    disabled: first.value === null || (shown.value?.state === 'disabled' && !isLocal.value),
-    warning: missing.value || shown.value?.state === 'warning',
+    disabled: !inDemo.value && (first.value === null || (shown.value?.state === 'disabled' && !isLocal.value)),
+    warning: (missing.value && !inDemo.value) || shown.value?.state === 'warning',
   }),
 );
 const level = computed(() => (props.control.kind === 'key' ? null : (shown.value?.value ?? null)));
@@ -113,7 +115,7 @@ function onDragOver(event: DragEvent) {
     <span
       v-else
       class="text-body-x-sm line-clamp-2 w-full hyphens-auto break-words"
-      >{{ label || '–' }}</span
+      >{{ inDemo ? '' : label || '–' }}</span
     >
     <span
       v-if="shown?.text"

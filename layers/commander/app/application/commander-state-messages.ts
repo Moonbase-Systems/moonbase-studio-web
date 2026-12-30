@@ -7,11 +7,13 @@ import {
   type MessageBody,
   OutputState,
   RingStyle,
+  type StateUpdate,
   Theme,
 } from '@moonbase/commander-protocol';
 
-import type { CommanderControl } from '../models/commander-device.domain';
+import { type CommanderControl, controlKey } from '../models/commander-device.domain';
 import type { CommanderFacts, CommanderOutput, CommanderShown } from '../models/commander-live.domain';
+import { toControl } from './commander-messages';
 import { toRef } from './commander-profile-messages';
 
 /** The one place where the state of Studio becomes messages for the device. */
@@ -56,6 +58,53 @@ const valueOf = (kind: CommanderControl['kind'], { state, onProgram, value, cent
     case 'fader':
       return { case: 'fader' as const, value: { position: Math.round((value ?? 0) * FADER_POSITION_MAX), muted } };
   }
+};
+
+const nameOfState = (state: KeyUiState): CommanderShown['state'] =>
+  (Object.keys(KEY_STATES) as CommanderShown['state'][]).find((name) => KEY_STATES[name] === state) ?? 'idle';
+
+/** What the controls show in a demo, as the device tells it. By `controlKey`. */
+export const shownInDemo = ({ controls }: StateUpdate): Map<string, CommanderShown> => {
+  const shown = new Map<string, CommanderShown>();
+  for (const { control: ref, value, text } of controls) {
+    const control = toControl(ref);
+    if (!control) {
+      continue;
+    }
+    const base: CommanderShown = {
+      state: 'idle',
+      onProgram: false,
+      value: null,
+      centered: false,
+      muted: false,
+      text,
+    };
+    switch (value.case) {
+      case 'key':
+        shown.set(controlKey(control), {
+          ...base,
+          state: nameOfState(value.value.state),
+          onProgram: value.value.onProgram,
+        });
+        break;
+      case 'encoder':
+        shown.set(controlKey(control), {
+          ...base,
+          value: value.value.style === RingStyle.OFF ? null : Math.min(1, value.value.value / RING_MAX),
+          centered: value.value.style === RingStyle.CENTER,
+          muted: value.value.muted,
+        });
+        break;
+      case 'fader':
+        shown.set(controlKey(control), {
+          ...base,
+          value: Math.min(1, value.value.position / FADER_POSITION_MAX),
+          muted: value.value.muted,
+        });
+        break;
+    }
+  }
+  return shown;
 };
 
 /** One message holds a limited number of controls, so many of them take several messages. */
