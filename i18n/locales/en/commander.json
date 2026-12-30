@@ -657,10 +657,9 @@
         "title": "A stream as a rehearsal"
       },
       "profile": {
-        "closed": "The Commander is locked.",
-        "failed": "The profile of the tour could not be made.",
+        "failed": "The tour profile could not be created.",
         "name": "Studio tour",
-        "noSpace": "The Commander has no space for the profile of the tour."
+        "noSpace": "The Commander has no room for the tour profile."
       },
       "scene": {
         "body": "Press a key with a scene on the Commander. The scene changes here.",
