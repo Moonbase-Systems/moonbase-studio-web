@@ -11,6 +11,7 @@ import {
   FADER_POSITION_MAX,
   FileFormat,
   type FirmwareStatus,
+  KeyCaptions,
   type KeyFile,
   Language,
   type Module,
@@ -39,6 +40,7 @@ import type {
   CommanderDiagnostics,
   CommanderEdgeFault,
   CommanderFault,
+  CommanderKeyCaptions,
   CommanderModule,
   CommanderModuleState,
   CommanderModuleType,
@@ -229,6 +231,12 @@ const DEMO_CONTENTS: Record<CommanderDemoContent, DemoContent> = {
   session: DemoContent.SESSION,
 };
 
+const KEY_CAPTIONS: Record<CommanderKeyCaptions, KeyCaptions> = {
+  always: KeyCaptions.ALWAYS,
+  briefly: KeyCaptions.BRIEFLY,
+  never: KeyCaptions.NEVER,
+};
+
 /** Studio's name of a value. `null` for a missing one and for one this Studio does not know. */
 const nameIn = <Name extends string>(names: Record<Name, number>, value: number | undefined): Name | null =>
   (Object.keys(names) as Name[]).find((name) => names[name] === value) ?? null;
@@ -239,6 +247,8 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   language: settings.language === Language.ENGLISH ? 'en' : 'pl',
   brightnessPercent: settings.brightnessPercent ?? 0,
   brightnessAuto: settings.brightnessAuto ?? false,
+  brightnessSensitivity: settings.brightnessSensitivity ?? null,
+  keyCaptions: nameIn(KEY_CAPTIONS, settings.keyCaptions),
   sounds: settings.sounds ?? false,
   deckFullCharge: settings.deckFullCharge ?? false,
   deckSleepMinutes: settings.deckSleepMinutes ?? 0,
@@ -267,6 +277,7 @@ export const fromSettings = ({
   deckStart,
   startSound,
   demoContent,
+  keyCaptions,
   ...rest
 }: CommanderSettingsChange) => ({
   ...rest,
@@ -277,6 +288,7 @@ export const fromSettings = ({
   ...(startStyle === undefined ? {} : { startStyle: START_STYLES[startStyle] }),
   ...(deckStart === undefined ? {} : { deckStart: DECK_STARTS[deckStart] }),
   ...(startSound === undefined ? {} : { startSound: START_SOUNDS[startSound] }),
+  ...(keyCaptions === undefined ? {} : { keyCaptions: KEY_CAPTIONS[keyCaptions] }),
   ...(demoContent === undefined ? {} : { demoContent: DEMO_CONTENTS[demoContent] }),
 });
 

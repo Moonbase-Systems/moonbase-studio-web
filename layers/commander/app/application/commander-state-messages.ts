@@ -33,6 +33,8 @@ const OUTPUT_STATES: Record<CommanderOutput['state'], OutputState> = {
 };
 
 const RING_MAX = 127;
+/** `Director.reason` in protocol.options. The package does not export it. */
+const DIRECTOR_REASON_BYTES = 48;
 
 export type ControlShown = { control: CommanderControl; page: number; shown: CommanderShown };
 
@@ -94,6 +96,7 @@ export const sessionState = (facts: CommanderFacts, channelIds: readonly string[
         mode: !director.available ? DirectorMode.UNAVAILABLE : auto ? DirectorMode.AUTO : DirectorMode.MANUAL,
         paused: director.paused,
         countdownMs: Math.round(director.countdownMs),
+        reason: fitText(director.reason, DIRECTOR_REASON_BYTES),
       },
       channels: channelIds.map((id) => {
         const channel = project?.audioMixer.channels.find((item) => item.id === id);

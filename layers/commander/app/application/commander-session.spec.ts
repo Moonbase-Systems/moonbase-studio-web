@@ -3,6 +3,7 @@ import {
   Edge,
   FADER_POSITION_MAX,
   Link,
+  LockKind,
   type MessageBody,
   ModuleFault,
   ModuleState,
@@ -207,6 +208,8 @@ describe('commander session', () => {
       language: 'pl',
       brightnessPercent: 70,
       brightnessAuto: true,
+      brightnessSensitivity: 50,
+      keyCaptions: 'always',
       sounds: false,
       deckFullCharge: false,
       deckSleepMinutes: 10,
@@ -247,6 +250,26 @@ describe('commander session', () => {
     await settle();
     expect(await refused).toMatchObject({ ok: false });
     expect(deviceOf(session).settings?.brightnessPercent).toBe(70);
+  });
+
+  it('tells the lock of the device from the shop mode', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    virtual.setLock(LockKind.PIN, 5, true);
+    await settle();
+    expect(deviceOf(session).locked).toBe(true);
+    const refused = session.changeSettings({ brightnessSensitivity: 80 });
+    await settle();
+    expect(await refused).toEqual({ ok: false, reason: 'device-locked' });
+
+    virtual.setLock(LockKind.PIN, 5, false);
+    await settle();
+    expect(deviceOf(session).locked).toBe(false);
+    const written = session.changeSettings({ brightnessSensitivity: 80, keyCaptions: 'briefly' });
+    await settle();
+    expect(await written).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session).settings).toMatchObject({ brightnessSensitivity: 80, keyCaptions: 'briefly' });
   });
 
   it('writes the settings of the start and the demo', async () => {

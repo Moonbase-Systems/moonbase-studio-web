@@ -74,6 +74,7 @@ const ACTIONS: Record<CommanderActionKind, ActionKind> = {
   'session-layout': ActionKind.SESSION_LAYOUT,
   'screen-view': ActionKind.SCREEN_VIEW,
   brightness: ActionKind.BRIGHTNESS,
+  'brightness-auto-toggle': ActionKind.BRIGHTNESS_AUTO_TOGGLE,
 };
 
 const CONTROLS: Record<CommanderControl['kind'], ControlKind> = {

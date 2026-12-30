@@ -12,7 +12,7 @@ import StudioPlanSelectField from '../../../../studio/app/components/studio-plan
 import StudioPlanTextField from '../../../../studio/app/components/studio-plan/StudioPlanTextField.vue';
 import { useStudioSessionStore } from '../../../../studio/app/store/studio-session.store';
 import { ACTIONS, findEffect, targetMissing } from '../../application/commander-actions';
-import { gesturesOf } from '../../application/commander-profile-edits';
+import { gesturesOf, setsFixedValue } from '../../application/commander-profile-edits';
 import { parameterChoices, targetChoices } from '../../application/commander-targets';
 import {
   parameterScale,
@@ -221,6 +221,12 @@ const setColor = (value: string) => editor.setMapping({ color: Number.parseInt(v
           >
             {{ t('commander.inspector.local') }}
           </p>
+          <p
+            v-if="action.kind === 'brightness'"
+            :class="planCaptionClass"
+          >
+            {{ t('commander.inspector.brightnessAuto') }}
+          </p>
         </div>
 
         <p
@@ -272,6 +278,17 @@ const setColor = (value: string) => editor.setMapping({ color: Number.parseInt(v
           :min="1"
           :max="9"
           @commit="setAction({ number: $event })"
+        />
+
+        <StudioPlanNumberField
+          v-if="setsFixedValue(action.kind, mapping.gesture)"
+          :label="t('commander.inspector.fixedValue')"
+          :model-value="action.number"
+          suffix="%"
+          :step="1"
+          :min="5"
+          :max="100"
+          @commit="setAction({ number: Math.round($event) })"
         />
 
         <StudioPlanTextField

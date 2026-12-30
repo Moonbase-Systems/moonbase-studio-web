@@ -85,6 +85,7 @@ const ACTION_ICONS: Partial<Record<CommanderActionKind, KeyIconId>> = {
   'session-layout': 'screen',
   'screen-view': 'screen',
   brightness: 'brightness',
+  'brightness-auto-toggle': 'brightness',
 };
 
 export const iconOfAction = (kind: CommanderActionKind): KeyIconId | null => ACTION_ICONS[kind] ?? null;

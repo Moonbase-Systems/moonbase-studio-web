@@ -45,7 +45,8 @@ export type CommanderActionKind =
   | 'encoder-bank-next'
   | 'session-layout'
   | 'screen-view'
-  | 'brightness';
+  | 'brightness'
+  | 'brightness-auto-toggle';
 
 export type CommanderAction = {
   kind: CommanderActionKind;
@@ -151,6 +152,8 @@ export type CommanderRefusal =
   | 'too-old'
   /** The shop mode is on. */
   | 'locked'
+  /** The device waits for its PIN or pattern. */
+  | 'device-locked'
   | 'no-connection'
   | 'failed';
 

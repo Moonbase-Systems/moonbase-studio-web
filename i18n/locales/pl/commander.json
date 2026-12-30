@@ -2,6 +2,7 @@
   "commander": {
     "action": {
       "brightness": "Jasność",
+      "brightness-auto-toggle": "Automatyczna jasność",
       "camera-to-program": "Kamera na Program",
       "channel-monitor": "Odsłuch kanału",
       "channel-mute": "Wycisz kanał",
@@ -238,11 +239,13 @@
     },
     "inspector": {
       "action": "Akcja",
+      "brightnessAuto": "Przy automatycznej jasności zmienia czułość światła.",
       "clear": "Usuń akcję",
       "color": "Kolor",
       "colorAuto": "Kolor akcji",
       "colorOfAction": "Kolor akcji",
       "empty": "Wybierz klawisz, enkoder albo suwak. Możesz też włączyć nasłuch i dotknąć go na urządzeniu.",
+      "fixedValue": "Wartość",
       "free": "Bez akcji. Wybierz ją z listy po lewej.",
       "gesture": "Gest",
       "holdTime": "Czas przytrzymania",
@@ -302,7 +305,7 @@
       "core": "Moduł główny",
       "deck": "Deck",
       "encoder-deck": "Enkodery",
-      "identify": "Pokaż na biurku",
+      "identify": "Wskaż moduł",
       "identifyTitle": "Moduł zamiga na biurku",
       "screen": "Ekran 7″",
       "strip-channel": "Kanał",
@@ -384,6 +387,7 @@
       "bad-signature": "Zły podpis pliku",
       "busy": "Commander jest zajęty. Spróbuj za chwilę.",
       "conflict": "Profil zmienił się na urządzeniu",
+      "device-locked": "Commander jest zablokowany. Odblokuj go na jego ekranie.",
       "failed": "Nie udało się. Spróbuj ponownie.",
       "locked": "Commander jest w trybie sklepowym",
       "no-connection": "Brak połączenia",
@@ -412,6 +416,7 @@
     "settings": {
       "brightness": "Jasność",
       "brightnessAuto": "Jasność dopasowana do otoczenia",
+      "brightnessSensitivity": "Czułość światła",
       "deckFullCharge": "Ładuj deck do 100%",
       "deckIdle": "Klawisze decka bez Studio",
       "deckIdleAfter": "Po czasie bez użycia",
@@ -424,6 +429,12 @@
       "deckShowsSpeed": "Deck w ładowaniu pokazuje szybkość",
       "deckShowsTime": "Deck w ładowaniu pokazuje czas do końca",
       "deckSleep": "Uśpij deck po",
+      "keyCaptionModes": {
+        "always": "Zawsze",
+        "briefly": "Chwilowo",
+        "never": "Nigdy"
+      },
+      "keyCaptions": "Podpisy klawiszy",
       "language": "Język",
       "rawMeasurements": "Pomiary surowe",
       "sounds": "Dźwięki",
@@ -537,6 +548,7 @@
         "bad-signature": "Plik nie ma podpisu Moonbase",
         "busy": "Trwa już inna aktualizacja",
         "conflict": "Nie udało się",
+        "device-locked": "Commander jest zablokowany. Odblokuj go na jego ekranie.",
         "failed": "Nie udało się",
         "locked": "Commander jest w trybie sklepowym",
         "no-connection": "Brak połączenia",

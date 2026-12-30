@@ -8,7 +8,7 @@ import {
   findFace,
   findMapping,
   gesturesOf,
-  newAction,
+  newActionFor,
   withFace,
   withFollowingFace,
   withMapping,
@@ -61,6 +61,10 @@ function createCommanderEditor() {
   /** Only the keys of a deck have pages. */
   const pageOf = (control: CommanderControl) => (isDeck(control.moduleUid) ? (pages[control.moduleUid] ?? 0) : 0);
 
+  /** What the control says. Without a label of its own it is the name of the action. */
+  const labelOf = (mapping: CommanderMapping | null): string =>
+    mapping ? mapping.label || t(`commander.action.${mapping.action.kind}`) : '';
+
   const mappingOf = (control: CommanderControl, of: CommanderGesture): CommanderMapping | null =>
     profiles.draft && findMapping(profiles.draft, { control, page: pageOf(control), gesture: of });
 
@@ -82,7 +86,7 @@ function createCommanderEditor() {
     () => selected.value && (mappingOf(selected.value, 'press') ?? mappingOf(selected.value, 'hold')),
   );
   const keyAction = computed(() => keyMapping.value?.action ?? null);
-  const keyLabel = computed(() => keyMapping.value?.label ?? '');
+  const keyLabel = computed(() => labelOf(keyMapping.value));
 
   type FacePlace = Pick<CommanderKeyFace, 'control' | 'page'>;
   /** Changes the screen of the key that is open now, also later, when another one is open. */
@@ -112,7 +116,9 @@ function createCommanderEditor() {
 
   /** The label a mapping gets until the person writes another one: the target, or the name of the action. */
   const autoLabel = (action: CommanderAction) =>
-    fitText(targetName(action, studio.project) ?? t(`commander.action.${action.kind}`), LIMITS.label);
+    ACTIONS[action.kind].namedByDevice
+      ? ''
+      : fitText(targetName(action, studio.project) ?? t(`commander.action.${action.kind}`), LIMITS.label);
 
   function setMapping(changes: Partial<CommanderMapping>) {
     const at = place.value;
@@ -138,9 +144,10 @@ function createCommanderEditor() {
     }
     select(control, chosen);
     const [first] = targetChoices(kind, studio.project);
-    const kept = mapping.value && ACTIONS[mapping.value.action.kind].target === ACTIONS[kind].target;
+    const { target } = ACTIONS[kind];
+    const kept = target !== 'none' && mapping.value && ACTIONS[mapping.value.action.kind].target === target;
     setMapping({
-      action: kept ? { ...mapping.value!.action, kind } : newAction(kind, first?.id),
+      action: kept ? { ...mapping.value!.action, kind } : newActionFor(kind, chosen, first?.id),
       range: null,
     });
     return true;
@@ -231,6 +238,7 @@ function createCommanderEditor() {
     mapping,
     pageOf,
     mappingOf,
+    labelOf,
     faceOf,
     face,
     facePlace,

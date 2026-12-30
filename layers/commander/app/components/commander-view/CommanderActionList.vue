@@ -27,7 +27,7 @@ const groups = computed(() => {
   return GROUPS.map((group) => {
     const title = t(`commander.group.${group}`);
     const items = kinds
-      .filter((kind) => ACTIONS[kind].group === group)
+      .filter((kind) => ACTIONS[kind].group === group && !ACTIONS[kind].hidden)
       .map((kind) => ({ kind, name: t(`commander.action.${kind}`) }))
       .filter(({ name }) => words.every((word) => plain(`${title} ${name}`).includes(word)));
     return { group, title, items };
@@ -95,7 +95,7 @@ function onDragStart(event: DragEvent, kind: CommanderActionKind) {
             >
               <span class="truncate">{{ name }}</span>
               <span
-                v-if="ACTIONS[kind].input === 'value'"
+                v-if="ACTIONS[kind].input !== 'button'"
                 class="text-label text-on-surface-dim font-mono uppercase"
               >
                 {{ t('commander.actions.value') }}

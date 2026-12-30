@@ -2,6 +2,7 @@
   "commander": {
     "action": {
       "brightness": "Brightness",
+      "brightness-auto-toggle": "Automatic brightness",
       "camera-to-program": "Camera to Program",
       "channel-monitor": "Monitor channel",
       "channel-mute": "Mute channel",
@@ -238,11 +239,13 @@
     },
     "inspector": {
       "action": "Action",
+      "brightnessAuto": "With automatic brightness on, it changes the light sensitivity.",
       "clear": "Remove action",
       "color": "Colour",
       "colorAuto": "Colour of the action",
       "colorOfAction": "Colour of the action",
       "empty": "Choose a key, an encoder or a fader. You can also turn listening on and touch it on the device.",
+      "fixedValue": "Value",
       "free": "No action. Pick one from the list on the left.",
       "gesture": "Gesture",
       "holdTime": "Hold time",
@@ -302,7 +305,7 @@
       "core": "Core",
       "deck": "Deck",
       "encoder-deck": "Encoder deck",
-      "identify": "Show on the desk",
+      "identify": "Point out the module",
       "identifyTitle": "The module blinks on the desk",
       "screen": "7″ screen",
       "strip-channel": "Channel strip",
@@ -384,6 +387,7 @@
       "bad-signature": "The signature of the file is wrong",
       "busy": "The Commander is busy. Try again in a moment.",
       "conflict": "The profile changed on the device",
+      "device-locked": "The Commander is locked. Unlock it on its screen.",
       "failed": "It did not work. Try again.",
       "locked": "The Commander is in shop mode",
       "no-connection": "No connection",
@@ -412,6 +416,7 @@
     "settings": {
       "brightness": "Brightness",
       "brightnessAuto": "Match the brightness to the room",
+      "brightnessSensitivity": "Light sensitivity",
       "deckFullCharge": "Charge the deck to 100%",
       "deckIdle": "Deck keys without Studio",
       "deckIdleAfter": "After no use for",
@@ -424,6 +429,12 @@
       "deckShowsSpeed": "A charging deck shows the speed",
       "deckShowsTime": "A charging deck shows the time left",
       "deckSleep": "Put the deck to sleep after",
+      "keyCaptionModes": {
+        "always": "Always",
+        "briefly": "Briefly",
+        "never": "Never"
+      },
+      "keyCaptions": "Key captions",
       "language": "Language",
       "rawMeasurements": "Raw measurements",
       "sounds": "Sounds",
@@ -537,6 +548,7 @@
         "bad-signature": "The file has no Moonbase signature",
         "busy": "Another update is already running",
         "conflict": "Failed",
+        "device-locked": "The Commander is locked. Unlock it on its screen.",
         "failed": "Failed",
         "locked": "The Commander is in shop mode",
         "no-connection": "No connection",

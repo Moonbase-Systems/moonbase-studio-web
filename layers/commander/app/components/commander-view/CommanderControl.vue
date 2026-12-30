@@ -37,10 +37,7 @@ const face = computed(() => {
   return found && found.kind !== 'text' ? found : null;
 });
 
-const label = computed(() => {
-  const mapping = first.value;
-  return mapping ? mapping.label || t(`commander.action.${mapping.action.kind}`) : '';
-});
+const label = computed(() => editor.labelOf(first.value));
 const name = computed(() => t(`commander.control.${props.control.kind}`, { n: props.control.index + 1 }));
 const description = computed(() => {
   const words = mappings.value.map((mapping) => {
