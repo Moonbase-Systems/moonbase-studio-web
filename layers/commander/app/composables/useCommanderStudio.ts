@@ -128,8 +128,11 @@ export function useCommanderStudio(): CommanderStudio {
     };
   });
 
-  /** The demo project works also without Bridge, which plays Program: the scene in the preview stands for it. */
-  const withoutBridge = computed(() => store.lent && !bridge.isOnline);
+  /**
+   * The demo project works also without Bridge, which plays Program: the scene in the preview stands for it. The same
+   * when Bridge does not take the project, as an older one with a newer format.
+   */
+  const withoutBridge = computed(() => store.lent && (!bridge.isOnline || projectSync.refusal !== null));
 
   const facts = computed<CommanderFacts>(() => {
     const { project } = store;
