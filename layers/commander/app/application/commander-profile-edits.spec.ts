@@ -10,9 +10,11 @@ import {
   missingCameras,
   missingMappings,
   newAction,
+  newActionFor,
   newFace,
   newProfile,
   suggestedStrips,
+  withDeviceNames,
   withFace,
   withFollowingFace,
   withKeyPages,
@@ -44,6 +46,27 @@ describe('commander profile edits', () => {
     expect(actionFits('channel-volume', 'move')).toBe(true);
     expect(actionFits('channel-volume', 'press')).toBe(false);
     expect(actionFits('stream-toggle', 'turn')).toBe(false);
+  });
+
+  it('sets the brightness from a value, and a fixed one from a button', () => {
+    expect((['turn', 'move', 'press', 'hold'] as const).map((gesture) => actionFits('brightness', gesture))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(newActionFor('brightness', 'hold').number).toBe(50);
+    expect(newActionFor('brightness', 'turn').number).toBe(0);
+    expect(newActionFor('stream-toggle', 'press').number).toBe(0);
+  });
+
+  it('leaves the name of the brightness to the device, but keeps a written one', () => {
+    let profile = withMapping(empty, place(0), { action: newAction('brightness'), label: 'Jasność' });
+    profile = withMapping(profile, place(1), { action: newAction('brightness'), label: 'Lampa' });
+    profile = withMapping(profile, place(2), { action: newAction('scene-next'), label: 'Jasność' });
+    const named = withDeviceNames(profile);
+    expect([0, 1, 2].map((index) => findMapping(named, place(index))?.label)).toEqual(['', 'Lampa', 'Jasność']);
+    expect(withDeviceNames(named)).toBe(named);
   });
 
   it('removes a page with everything on it', () => {

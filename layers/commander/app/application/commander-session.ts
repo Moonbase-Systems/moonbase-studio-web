@@ -166,6 +166,11 @@ export const createCommanderSession = (): CommanderSession => {
     }
   };
 
+  /** One code of the device stands for the shop mode and for its lock. */
+  const named = (reason: CommanderRefusal): CommanderRefusal =>
+    reason === 'locked' && state.status === 'connected' && state.device.locked ? 'device-locked' : reason;
+  const refusalOf = (error: unknown) => named(refusal(error));
+
   /** Ends `session` and says why. Only the first reason counts. */
   const close = async (session: Open, next: CommanderConnectionState) => {
     if (open !== session) {
@@ -217,6 +222,7 @@ export const createCommanderSession = (): CommanderSession => {
                 edgeFault: null,
                 settings: null,
                 storage: null,
+                locked: false,
                 keyPages: {},
                 versions: null,
                 log: null,
@@ -316,6 +322,9 @@ export const createCommanderSession = (): CommanderSession => {
         patchDevice({ settings, name: settings.name || state.device.name });
         break;
       }
+      case 'lockState':
+        patchDevice({ locked: body.value.locked && !body.value.trusted });
+        break;
       case 'versions':
         patchDevice({ versions: { modules: body.value.modules.map(toModuleVersion), readAt: Date.now() } });
         break;
@@ -459,7 +468,7 @@ export const createCommanderSession = (): CommanderSession => {
       await open.link.command(body);
       return { ok: true, value: undefined };
     } catch (error) {
-      return { ok: false, reason: refusal(error) };
+      return { ok: false, reason: refusalOf(error) };
     }
   };
 
@@ -475,9 +484,9 @@ export const createCommanderSession = (): CommanderSession => {
       const code = await open.link.transfer(content, data, onProgress).done;
       return code === ResultCode.OK
         ? { ok: true, value: undefined }
-        : { ok: false, reason: REFUSALS[code] ?? 'failed' };
+        : { ok: false, reason: named(REFUSALS[code] ?? 'failed') };
     } catch (error) {
-      return { ok: false, reason: refusal(error) };
+      return { ok: false, reason: refusalOf(error) };
     }
   };
 
@@ -590,9 +599,9 @@ export const createCommanderSession = (): CommanderSession => {
       const code = await session.link.transfer(updateTransfer(image), image.content, onProgress).done;
       return code === ResultCode.OK
         ? { ok: true, value: undefined }
-        : { ok: false, reason: code === ResultCode.BAD_VALUE ? 'bad-signature' : (REFUSALS[code] ?? 'failed') };
+        : { ok: false, reason: code === ResultCode.BAD_VALUE ? 'bad-signature' : named(REFUSALS[code] ?? 'failed') };
     } catch (error) {
-      return { ok: false, reason: refusal(error) };
+      return { ok: false, reason: refusalOf(error) };
     }
   };
 

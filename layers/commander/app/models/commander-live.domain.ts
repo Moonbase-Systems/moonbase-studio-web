@@ -21,6 +21,8 @@ export type CommanderFacts = {
     /** The scene the director would take next, when a cut to it is possible. */
     nextSceneId: string | null;
     countdownMs: number;
+    /** Why the next scene comes, in the language of Studio. Empty without one. */
+    reason: string;
   };
   /** Overlay sounds that play now. */
   playingSoundIds: ReadonlySet<string>;

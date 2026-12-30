@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
-import { pictureIds } from '../application/commander-profile-edits';
+import { pictureIds, withDeviceNames } from '../application/commander-profile-edits';
 import type { CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { useCommanderStore } from './commander.store';
@@ -134,13 +134,14 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   /** Writes the draft to the device. From then on the controls work by it. */
   async function save(): Promise<CommanderResult> {
-    const sent = draft.value;
+    const sent = draft.value && withDeviceNames(draft.value);
     if (!sent || status.value.kind === 'saving') {
       return { ok: false, reason: 'failed' };
     }
     if (!dirty.value) {
       return { ok: true, value: undefined };
     }
+    draft.value = sent;
     status.value = { kind: 'saving', progress: null };
     const pictured = await sendPictures(sent);
     if (!pictured.ok) {

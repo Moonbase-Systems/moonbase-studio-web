@@ -3,6 +3,7 @@ import { computed, shallowRef } from 'vue';
 import { useTheme } from '#layers/moonbase-core/app/composables/useTheme';
 
 import type { AudioEffectLocation } from '../../../studio/app/application/commands/audio-effect-commands';
+import { directorReasonText } from '../../../studio/app/components/studio-plan/director-deck-text';
 import { useBridgeRecording } from '../../../studio/app/composables/useBridgeRecording';
 import { useBridgeStream } from '../../../studio/app/composables/useBridgeStream';
 import { useDirectorDeck } from '../../../studio/app/composables/useDirectorDeck';
@@ -55,6 +56,7 @@ export function useCommanderStudio(): CommanderStudio {
   const sounds = useStudioOverlayPlayback();
   const films = useFilmControl();
   const { theme } = useTheme();
+  const { t, locale } = useI18n();
 
   const sendMixer = createMixerSender((payload) => bridge.send('mixer.set', payload));
   /** Bridge plays this document and takes single values of the mixer. */
@@ -122,6 +124,7 @@ export function useCommanderStudio(): CommanderStudio {
       canPause: director.pauseSupported.value,
       nextSceneId: deck.canCut ? (deck.next?.sceneId ?? null) : null,
       countdownMs: Math.max(0, deck.countdownMs ?? 0),
+      reason: deck.next ? directorReasonText(t, locale.value, deck.next.reason) : '',
     };
   });
 

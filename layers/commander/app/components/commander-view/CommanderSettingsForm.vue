@@ -30,6 +30,11 @@ const languages = [
   { value: 'en', label: 'English' },
 ];
 
+const CAPTIONS = ['always', 'briefly', 'never'] as const;
+const captions = computed(() =>
+  CAPTIONS.map((value) => ({ value, label: t(`commander.settings.keyCaptionModes.${value}`) })),
+);
+
 const IDLES = ['dark', 'dim', 'bright'] as const;
 const idles = computed(() => IDLES.map((value) => ({ value, label: t(`commander.settings.deckIdles.${value}`) })));
 
@@ -82,6 +87,17 @@ function onSwitch(event: Event, name: Switch) {
       @commit="change({ language: $event as CommanderSettings['language'] })"
     />
     <StudioPlanNumberField
+      v-if="settings.brightnessAuto && settings.brightnessSensitivity !== null"
+      :label="t('commander.settings.brightnessSensitivity')"
+      :model-value="settings.brightnessSensitivity"
+      suffix="%"
+      :step="1"
+      :min="0"
+      :max="100"
+      @commit="change({ brightnessSensitivity: Math.round($event) })"
+    />
+    <StudioPlanNumberField
+      v-else
       :label="t('commander.settings.brightness')"
       :model-value="settings.brightnessPercent"
       suffix="%"
@@ -89,6 +105,13 @@ function onSwitch(event: Event, name: Switch) {
       :min="0"
       :max="100"
       @commit="change({ brightnessPercent: Math.round($event) })"
+    />
+    <StudioPlanSelectField
+      v-if="settings.keyCaptions !== null"
+      :label="t('commander.settings.keyCaptions')"
+      :model-value="settings.keyCaptions"
+      :choices="captions"
+      @commit="change({ keyCaptions: $event as NonNullable<CommanderSettings['keyCaptions']> })"
     />
     <StudioPlanNumberField
       v-if="hasDeck"

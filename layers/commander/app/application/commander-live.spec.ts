@@ -141,6 +141,14 @@ describe('commander live', () => {
     expect(commands).toEqual([{ type: 'stream', command: 'stop' }]);
   });
 
+  it('tells why the next scene comes, within the limit of the device', () => {
+    const { director } = commanderFacts();
+    facts = commanderFacts({ director: { ...director, reason: 'ó'.repeat(30) } });
+    live.refresh();
+    const session = told.findLast((body) => body.case === 'sessionState');
+    expect(session?.value).toMatchObject({ director: { reason: 'ó'.repeat(24) } });
+  });
+
   it('does the press and the hold of one key', () => {
     live.handle({ type: 'key', control: key(CORE, 0), page: 0, phase: 'down' });
     live.handle({ type: 'key', control: key(CORE, 0), page: 0, phase: 'held' });

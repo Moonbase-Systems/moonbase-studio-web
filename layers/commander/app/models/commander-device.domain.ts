@@ -99,6 +99,9 @@ export type CommanderStartSettings = {
   demoSound: boolean | null;
 };
 
+/** `briefly`: for some seconds after they have changed. */
+export type CommanderKeyCaptions = 'always' | 'briefly' | 'never';
+
 /** The settings the device keeps itself. */
 export type CommanderSettings = CommanderStartSettings & {
   name: string;
@@ -108,6 +111,10 @@ export type CommanderSettings = CommanderStartSettings & {
   brightnessPercent: number;
   /** The light sensor corrects the brightness. */
   brightnessAuto: boolean;
+  /** Percent, for the automatic brightness. `null`: the firmware does not have it yet. */
+  brightnessSensitivity: number | null;
+  /** Whether the 7 inch screen shows the labels of the keys above it. `null`: the firmware does not have it yet. */
+  keyCaptions: CommanderKeyCaptions | null;
   sounds: boolean;
   /** Charges the deck to 100 % instead of the limit that saves the cell. */
   deckFullCharge: boolean;
@@ -160,6 +167,8 @@ export type CommanderDevice = {
   versions: CommanderVersions | null;
   /** `null` until Studio has asked for it. */
   log: CommanderLog | null;
+  /** The device waits for its PIN or pattern, and takes no changes from this Studio. */
+  locked: boolean;
   /** The charge of the cell in percent, by the UID of the deck. */
   batteries: Record<string, number>;
   /** The tutorial of the device runs. No stream and no recording may start from its controls then. */
