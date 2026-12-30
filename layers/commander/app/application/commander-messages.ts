@@ -25,6 +25,7 @@ import {
   type ModuleVersion,
   PowerState,
   type PowerStatus,
+  type ReleaseNotes,
   RestartReason,
   type Settings,
   StartSound,
@@ -60,7 +61,13 @@ import type {
   CommanderTheme,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile } from '../models/commander-picture.domain';
-import type { CommanderFirmware, CommanderUpdateState, CommanderUpdateStatus } from '../models/commander-update.domain';
+import type {
+  CommanderFirmware,
+  CommanderOffer,
+  CommanderRelease,
+  CommanderUpdateState,
+  CommanderUpdateStatus,
+} from '../models/commander-update.domain';
 import type {
   CommanderLog,
   CommanderModuleVersion,
@@ -159,6 +166,36 @@ export const fromFirmware = ({ type, version, oldest, signature, content }: Comm
   oldestAllowed: firmwareNumber(oldest),
   signature,
   content,
+});
+
+export const toRelease = (
+  { fwVersion, oldestAllowed, signature, content }: UpdateImage,
+  { notes }: Pick<ReleaseNotes, 'notes'>,
+): CommanderRelease => ({
+  version: firmwareText(fwVersion),
+  oldest: firmwareText(oldestAllowed),
+  notes: notes.map(({ titlePl, titleEn, textPl, textEn }) => ({
+    title: { pl: titlePl, en: titleEn },
+    text: { pl: textPl, en: textEn },
+  })),
+  signature,
+  content,
+});
+
+/** The list of changes travels as an image without a module. */
+export const fromRelease = ({ version, oldest, signature, content }: CommanderRelease): UpdateImage => ({
+  moduleType: ModuleType.UNSPECIFIED,
+  fwVersion: firmwareNumber(version),
+  oldestAllowed: firmwareNumber(oldest),
+  signature,
+  content,
+});
+
+export const fromOffer = ({ version, seconds, modules, host }: CommanderOffer) => ({
+  fwVersion: firmwareNumber(version),
+  durationS: seconds,
+  moduleCount: modules,
+  hostName: host,
 });
 
 export const toUpdateStatus = ({

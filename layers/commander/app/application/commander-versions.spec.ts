@@ -6,7 +6,7 @@ import pl from '../../../../i18n/locales/pl/commander.json';
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import type { CommanderDevice } from '../models/commander-device.domain';
 import { type CommanderSession, createCommanderSession } from './commander-session';
-import { placeText, versionReport } from './commander-version-report';
+import { logEntries, placeText, versionReport } from './commander-version-report';
 import { buildText, commonFirmware, serialText, versionRows } from './commander-versions';
 
 const t = (key: string, values: Record<string, string | number> = {}): string => {
@@ -104,5 +104,16 @@ describe('versions of the set', () => {
     expect(report).toMatch(/Kanał · prawa 5 · 0\.1\.9 .* do aktualizacji, potrzebna 0\.2\.0/);
     expect(report).toContain('Ostatni restart: włączenie zasilania');
     expect(report.split('\n').filter((line) => line.includes(' · SN '))).toHaveLength(9);
+  });
+
+  it('shows a hardware test without a day when the device did not know the time', async () => {
+    session.refreshVersions();
+    await vi.advanceTimersByTimeAsync(0);
+    const tests = (hardwareTestWarnings: number) =>
+      logEntries({ ...device().log!, hardwareTestTime: null, hardwareTestWarnings }, t).filter(
+        ({ label }) => label === 'Ostatni test sprzętu',
+      );
+    expect(tests(1)).toEqual([{ label: 'Ostatni test sprzętu', value: 'uwagi: 1', day: null }]);
+    expect(tests(0)).toEqual([]);
   });
 });

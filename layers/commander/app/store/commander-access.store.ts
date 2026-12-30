@@ -10,7 +10,7 @@ import type {
   CommanderUnlockRefusal,
   CommanderUnlockResult,
 } from '../models/commander-access.domain';
-import { isClosed } from '../models/commander-device.domain';
+import { type CommanderResetScope, isClosed } from '../models/commander-device.domain';
 import type { CommanderRefusal } from '../models/commander-profile.domain';
 import type { CommanderKeyring } from '../ports/commander-keyring';
 import { useCommanderStore } from './commander.store';
@@ -122,6 +122,19 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
     return null;
   }
 
+  /** Back to the factory state. The device forgets this Studio with the pairings, so the key here is worth nothing. */
+  async function reset(scope: CommanderResetScope): Promise<CommanderRefusal | null> {
+    const deviceUid = uid.value;
+    const result = await commander.factoryReset(scope);
+    if (!result.ok) {
+      return result.reason;
+    }
+    if (scope.pairings && deviceUid) {
+      await forget(deviceUid);
+    }
+    return null;
+  }
+
   /** Ends the shop mode. Without the shop mode it takes the lock off the device. */
   async function open(recoveryCode?: string): Promise<CommanderUnlockResult> {
     const own = key.value;
@@ -139,5 +152,5 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
     return result;
   }
 
-  return { ownId, pairings, paired, others, pairing, asked, shopMode, lock, closed, keepIn, pair, unpair, open };
+  return { ownId, pairings, paired, others, pairing, asked, shopMode, lock, closed, keepIn, pair, unpair, reset, open };
 });

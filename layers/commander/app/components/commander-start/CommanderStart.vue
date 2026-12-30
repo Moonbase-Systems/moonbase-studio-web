@@ -13,6 +13,7 @@ import { useCommanderStore } from '../../store/commander.store';
 import CommanderAccess from './CommanderAccess.vue';
 import CommanderChoice from './CommanderChoice.vue';
 import CommanderDemoPanel from './CommanderDemoPanel.vue';
+import CommanderReset from './CommanderReset.vue';
 import CommanderSwitch from './CommanderSwitch.vue';
 
 /** How long the mark of a playing sound stays. The device does not tell when the sound ends. */
@@ -194,5 +195,6 @@ onBeforeUnmount(() => clearTimeout(ringing));
       {{ t(settings ? 'commander.start.tooOld' : 'commander.start.waiting') }}
     </p>
     <CommanderAccess />
+    <CommanderReset />
   </section>
 </template>

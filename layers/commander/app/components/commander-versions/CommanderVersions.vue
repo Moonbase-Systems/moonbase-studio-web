@@ -5,12 +5,13 @@ import { cn } from '~/utils/index';
 
 import {
   planButtonClass,
+  planCaptionClass,
   planLabelClass,
   planRowClass,
   planTabClass,
 } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
 import { useBridgeConnectionStore } from '../../../../studio/app/store/bridge-connection.store';
-import { extraText, placeText, versionReport } from '../../application/commander-version-report';
+import { extraText, logEntries, placeText, versionReport } from '../../application/commander-version-report';
 import { buildText, commonFirmware, serialText, versionRows } from '../../application/commander-versions';
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
@@ -105,6 +106,10 @@ const readAt = computed(() => {
   return at === undefined ? null : new Date(at).toLocaleTimeString(locale.value, { hour12: false });
 });
 
+/** An older firmware has no log. */
+const log = computed(() => (device.value?.log ? logEntries(device.value.log, t) : null));
+const tabs = computed(() => (log.value ? (['set', 'table', 'log'] as const) : (['set', 'table'] as const)));
+
 const copied = ref<'done' | 'failed' | null>(null);
 async function copyReport() {
   if (!device.value) {
@@ -192,7 +197,7 @@ async function copyReport() {
           :aria-label="t('commander.versions.tab.label')"
         >
           <TabsTrigger
-            v-for="tab in ['set', 'table'] as const"
+            v-for="tab in tabs"
             :key="tab"
             :value="tab"
             :class="planTabClass"
@@ -317,6 +322,27 @@ async function copyReport() {
           :place-of="placeOf"
           :extra-of="extraOf"
         />
+      </TabsContent>
+
+      <TabsContent
+        v-if="log"
+        value="log"
+        class="gap-x-sm flex flex-col outline-none data-[state=inactive]:hidden"
+        data-commander-log
+      >
+        <dl class="border-line border-t">
+          <div
+            v-for="{ label, value, day } in log"
+            :key="label"
+            class="border-line gap-x-sm h-row flex items-center justify-between border-b"
+          >
+            <dt class="text-body-sm text-on-surface-dim">{{ label }}</dt>
+            <dd class="text-body-md text-on-surface tabular-nums">
+              {{ day ? `${value} · ${day}` : value }}
+            </dd>
+          </div>
+        </dl>
+        <p :class="planCaptionClass">{{ t('commander.versions.log.about') }}</p>
       </TabsContent>
     </TabsRoot>
 

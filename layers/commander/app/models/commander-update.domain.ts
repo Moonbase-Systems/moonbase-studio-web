@@ -12,6 +12,38 @@ export type CommanderFirmware = {
   content: Uint8Array<ArrayBuffer>;
 };
 
+/** A text in the languages of the device. */
+export type CommanderText = { pl: string; en: string };
+
+/** What a version brings, from the update file. Signed like an image, and the device shows it only with that signature. */
+export type CommanderRelease = {
+  version: string;
+  /** After this version the device goes back no further than to that one. */
+  oldest: string;
+  notes: { title: CommanderText; text: CommanderText }[];
+  signature: Uint8Array<ArrayBuffer>;
+  content: Uint8Array<ArrayBuffer>;
+};
+
+export type CommanderUpdateFile = {
+  firmwares: CommanderFirmware[];
+  /** `null`: the file has no list of changes. */
+  release: CommanderRelease | null;
+};
+
+/** An update that waits for a yes on the screen of the device. */
+export type CommanderOffer = {
+  version: string;
+  /** How long the whole update takes, about. */
+  seconds: number;
+  /** How many modules it is for. */
+  modules: number;
+  /** Who has the file, as the person knows it. */
+  host: string;
+};
+
+export type CommanderOfferAnswer = { version: string; accepted: boolean };
+
 export type CommanderUpdateState = 'waiting' | 'writing' | 'restarting' | 'done' | 'rolled-back' | 'failed';
 
 /** What the device says about one module. */

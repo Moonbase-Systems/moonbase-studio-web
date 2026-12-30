@@ -152,4 +152,17 @@ describe('commander access store', () => {
     expect(access.paired).toBe(false);
     expect(await keyring.read(commander.device!.uid)).toBeNull();
   });
+
+  it('forgets its key only when the device is reset with the pairings', async () => {
+    await access.pair('Studio');
+    const uid = commander.device!.uid;
+    await commander.changeSettings({ brightnessPercent: 12 });
+    expect(await access.reset({ settings: true, profiles: false, pairings: false })).toBeNull();
+    await vi.waitFor(() => expect(commander.device?.settings?.brightnessPercent).not.toBe(12));
+    expect(access.paired).toBe(true);
+
+    expect(await access.reset({ settings: false, profiles: false, pairings: true })).toBeNull();
+    await vi.waitFor(() => expect(access.pairings).toEqual([]));
+    expect(await keyring.read(uid)).toBeNull();
+  });
 });

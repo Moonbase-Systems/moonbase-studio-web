@@ -17,6 +17,7 @@ import {
   TourTopic,
   type TransferContent,
   UnlockError,
+  type UpdateImage,
   updateTransfer,
 } from '@moonbase/commander-protocol';
 
@@ -33,6 +34,7 @@ import {
   type CommanderDemoStart,
   type CommanderDevice,
   type CommanderDiagnostics,
+  type CommanderResetScope,
   type CommanderSettingsChange,
   isClosed,
   playsAlone,
@@ -40,12 +42,20 @@ import {
 import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
-import type { CommanderFirmware, CommanderUpdateStatus } from '../models/commander-update.domain';
+import type {
+  CommanderFirmware,
+  CommanderOffer,
+  CommanderOfferAnswer,
+  CommanderRelease,
+  CommanderUpdateStatus,
+} from '../models/commander-update.domain';
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
 import {
   firmwareText,
   fromDemoStart,
   fromFirmware,
+  fromOffer,
+  fromRelease,
   fromSettings,
   toControlEvent,
   toDemo,
@@ -133,6 +143,14 @@ export type CommanderSession = {
   ): Promise<CommanderResult>;
   /** Puts a module in the queue of the update. The firmware must be on the device. */
   installFirmware(moduleUid: string, firmware: CommanderFirmware): Promise<CommanderResult>;
+  /** Puts the list of changes on the device, for the offer of the same version. */
+  sendRelease(release: CommanderRelease): Promise<CommanderResult>;
+  /** Shows the update on the screen of the device, in place of the offer before. */
+  offerFirmware(offer: CommanderOffer): Promise<CommanderResult>;
+  /** Takes the offer and its list of changes off the device. */
+  withdrawOffer(): Promise<CommanderResult>;
+  /** What the person has chosen under the offer. After a yes the device waits 20 s for the first image. */
+  subscribeAnswers(listener: (answer: CommanderOfferAnswer) => void): () => void;
   /** What the device says about its update, also again after it has restarted. */
   subscribeUpdates(listener: (status: CommanderUpdateStatus) => void): () => void;
   /** Asks for the versions, the log and the cell again. The answers go into the state. An older firmware stays silent. */
@@ -149,6 +167,8 @@ export type CommanderSession = {
   /** Refused during a stream and a recording. With `shopMode` only a proof ends it, not `stopDemo`. */
   startDemo(demo: CommanderDemoStart): Promise<CommanderResult>;
   stopDemo(): Promise<CommanderResult>;
+  /** Erases what is chosen. The device restarts right after its answer. Refused during a stream, a recording and an update. */
+  factoryReset(scope: CommanderResetScope): Promise<CommanderResult>;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -197,6 +217,7 @@ export const createCommanderSession = (): CommanderSession => {
   const eventListeners = new Set<(event: CommanderControlEvent) => void>();
   const demoListeners = new Set<(shown: ReadonlyMap<string, CommanderShown>) => void>();
   const updateListeners = new Set<(status: CommanderUpdateStatus) => void>();
+  const answerListeners = new Set<(answer: CommanderOfferAnswer) => void>();
 
   const setState = (next: CommanderConnectionState) => {
     state = next;
@@ -410,6 +431,11 @@ export const createCommanderSession = (): CommanderSession => {
       case 'deviceLog':
         patchDevice({ log: toLog(body.value) });
         break;
+      case 'firmwareAnswer': {
+        const answer = { version: firmwareText(body.value.fwVersion), accepted: body.value.accepted };
+        answerListeners.forEach((listener) => listener(answer));
+        break;
+      }
       case 'batteryStatus':
         patchDevice({
           batteries: { ...state.device.batteries, [uidText(body.value.moduleUid)]: body.value.percent },
@@ -669,8 +695,11 @@ export const createCommanderSession = (): CommanderSession => {
     return promise;
   };
 
-  const sendFirmware: CommanderSession['sendFirmware'] = async (firmware, onProgress) => {
-    const image = fromFirmware(firmware);
+  /** An image or a list of changes. The device checks the signature. */
+  const sendSigned = async (
+    image: UpdateImage,
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<CommanderResult> => {
     const session = open;
     if (!session || !canUpdate()) {
       return { ok: false, reason: 'no-connection' };
@@ -683,6 +712,16 @@ export const createCommanderSession = (): CommanderSession => {
     } catch (error) {
       return { ok: false, reason: refusalOf(error) };
     }
+  };
+
+  const factoryReset: CommanderSession['factoryReset'] = async (scope) => {
+    const result = await command({ case: 'factoryReset', value: scope });
+    if (result.ok) {
+      for (const kind of [RequestKind.SETTINGS, RequestKind.PAIRING_LIST, RequestKind.PROFILE_LIST]) {
+        open?.link.send({ case: 'request', value: { kind } });
+      }
+    }
+    return result;
   };
 
   const pair: CommanderSession['pair'] = async (name, onAsked) => {
@@ -812,7 +851,15 @@ export const createCommanderSession = (): CommanderSession => {
     pair,
     unlock,
     removePairing: (id) => command({ case: 'pairingRemove', value: { id: uidBytes(id) } }),
-    sendFirmware,
+    sendFirmware: (firmware, onProgress) => sendSigned(fromFirmware(firmware), onProgress),
+    sendRelease: (release) => sendSigned(fromRelease(release)),
+    offerFirmware: (offer) => command({ case: 'firmwareOffer', value: fromOffer(offer) }),
+    withdrawOffer: () => command({ case: 'firmwareOffer', value: { fwVersion: 0 } }),
+    subscribeAnswers: (listener) => {
+      answerListeners.add(listener);
+      return () => answerListeners.delete(listener);
+    },
+    factoryReset,
     installFirmware: (moduleUid, firmware) =>
       command(
         {

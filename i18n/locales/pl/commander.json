@@ -460,6 +460,26 @@
       "too-long": "Profil jest za duży dla Commandera",
       "too-old": "Ta wersja jest za stara dla Commandera"
     },
+    "reset": {
+      "about": {
+        "pairings": "Studio, aplikacja i kod trybu sklepowego.",
+        "profiles": "Wszystkie poza fabrycznym.",
+        "settings": "Jasność, dźwięki, start, demo, język, podpowiedzi."
+      },
+      "confirm": "Tak, przywróć",
+      "done": "Przywrócone. Moduł główny uruchomi się ponownie.",
+      "onAir": "Trwa transmisja albo nagranie. Przywróć po zakończeniu.",
+      "question": "Przywrócić ustawienia fabryczne?",
+      "scope": {
+        "pairings": "Parowanie",
+        "profiles": "Profile",
+        "settings": "Ustawienia"
+      },
+      "start": "Przywróć zaznaczone",
+      "stays": "Wersje programu i numer seryjny zostają.",
+      "title": "Ustawienia fabryczne",
+      "warning": "Tego nie da się cofnąć."
+    },
     "screen": {
       "add": "Dodaj element",
       "column": "Kolumna",
@@ -604,7 +624,18 @@
       },
       "hide": "Ukryj",
       "keep": "Nie odłączaj kabla ani modułów. Przerwana aktualizacja zostawia starą wersję.",
+      "news": {
+        "minutes": "ok. {n} min",
+        "oldest": "Potem wrócisz najdalej do",
+        "pause": "W czasie aktualizacji zestaw nie steruje sesją.",
+        "takes": "Potrwa",
+        "title": "Co nowego w {version}"
+      },
       "none": "Zestaw ma już tę wersję. Zaznacz moduł, żeby wgrać ją jeszcze raz.",
+      "offered": {
+        "later": "Na Commanderze wybrano „Później”. Możesz zacząć tutaj.",
+        "shown": "Commander pokazuje tę aktualizację. Możesz ją zacząć także na jego ekranie."
+      },
       "onAir": "Trwa transmisja albo nagranie. Zaktualizuj po zakończeniu.",
       "reason": {
         "bad-signature": "Plik nie ma podpisu Moonbase",
@@ -629,7 +660,7 @@
       },
       "retry": "Ponów nieudane",
       "running": "Trwa aktualizacja",
-      "slowDeck": "Deck we wnęce aktualizuje się około 8 minut. Podłączony własnym kablem poniżej minuty.",
+      "slowDeck": "Deck w Bayu aktualizuje się około 8 minut. Podłączony własnym kablem poniżej minuty.",
       "start": "Aktualizuj moduły: {n}",
       "state": {
         "done": "Gotowe",
@@ -665,6 +696,7 @@
         "unknown": "Commander nie podaje szczegółów wersji"
       },
       "log": {
+        "about": "Dziennik trafia do raportu. Bez danych sesji, haseł i nazw sieci.",
         "failedTest": "Ostatni nieudany test startowy",
         "faults": "Restarty po błędzie",
         "hardwareTest": "Ostatni test sprzętu",
@@ -717,6 +749,7 @@
       },
       "tab": {
         "label": "Widok wersji",
+        "log": "Dziennik",
         "set": "Zestaw",
         "table": "Tabela dla serwisu"
       },
