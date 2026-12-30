@@ -15,12 +15,12 @@ Paths below are relative to `layers/studio/app/`.
 
 There are two layouts, "Na żywo" (`live`: monitors, desk, small plan) and "Układ planu" (`plan`: large plan, desk collapsed to a bar). The plan canvas is one element in both, so a change of layout keeps its context. On a short, narrow window the plan is hidden in `live`. Layout, projection, grid, cones and the open side tab are kept in `localStorage` (`STUDIO_PLAN_STORAGE` in `studio-plan-layout.ts`), not in the project.
 
-| Place             | Component                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Left              | `StudioPlanSidebar`: cameras, people, microphones, and scenes with the "available to the director" switch          |
-| Top of the middle | `StudioBroadcastStrip`: frame rate, bitrate, loss, link word                                                       |
-| Middle            | `StudioPlanCanvas` with `StudioPlanNavigator`, `StudioMonitors`, `StudioDirectorDeck` (or `StudioDirectorDeckBar`) |
-| Right             | `StudioPlanSidePanel`: tabs Element, Director, Packages                                                            |
+| Place             | Component                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Left              | `StudioPlanSidebar`: cameras, people, microphones, and scenes with the "available to the director" switch                |
+| Top of the middle | `StudioBroadcastStrip`: frame rate, bitrate, loss, link word (`useBroadcastReadout`, also under the mixer of the editor) |
+| Middle            | `StudioPlanCanvas` with `StudioPlanNavigator`, `StudioMonitors`, `StudioDirectorDeck` (or `StudioDirectorDeckBar`)       |
+| Right             | `StudioPlanSidePanel`: tabs Element, Director, Packages                                                                  |
 
 ## The plan
 
@@ -83,11 +83,13 @@ What a director can judge depends on the plugin; the standard gives it the sound
 
 ## Monitors
 
+Both pictures are an `<img>` on a stream that never ends. The browser keeps such a stream open after the element is gone and allows six connections to one host, so every MJPEG `<img>` must go through `useMjpegImage.ts`, which drops the address. With all six taken, the next request to Bridge gets no answer.
+
 **Program** is `/program.mjpeg` from Bridge. **Next** is the scene preview (feature `scene_preview`, contract 1.20), for the scene the desk calls Next. `useScenePreview.ts` tells Bridge which one:
 
 - A scene the director announced (`director.state.next`, with its change still coming) is sent at once: the plugin filtered quick changes of mind already, and the notice can be as short as 500 ms. Any other wish must hold for 300 ms. There is at most one command a second (`scene-preview-schedule.ts`), except that an announced scene does not wait after "no preview": Bridge still opens at most one scene a second.
 - `null` is sent when the monitor is hidden and when it unmounts. After a reconnect the wish is sent again.
-- The address has no scene in it. A new address would close and open the stream on every change.
+- The stream opens only when Bridge was told the scene, and its address has the number of that command. So each scene has one stream of its own, and the browser cannot show the last picture of the scene before.
 - Bridge sends no picture for the Program scene and does not clear the old one, so Studio hides it itself (`nextPreviewSource`).
 
 An older Bridge gets a text in place of the picture.
