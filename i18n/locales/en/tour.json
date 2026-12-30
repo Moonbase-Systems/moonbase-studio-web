@@ -175,6 +175,8 @@
     "requires": {
       "bridge": "This step needs Bridge.",
       "bridgeProject": "Bridge is loading the project. The step starts in a moment.",
+      "bridgeRefused": "Bridge did not take the project. After the tour, hover over the Bridge badge to see why.",
+      "bridgeTooOld": "This Bridge cannot read projects from this version of Studio. Update Bridge.",
       "camera": "No camera or screen to capture was found.",
       "commander": "The Commander is not connected. Connect it or use the virtual set.",
       "module": "This module is not in the set."
