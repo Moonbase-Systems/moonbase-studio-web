@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { isEditableTarget } from '../../../../studio/app/composables/useDocumentShortcuts';
 import { useShortcutStore } from '../../../../studio/app/store/shortcut.store';
+import { useTourStore } from '../../../../tour/app/store/tour.store';
 import { provideCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
@@ -42,6 +43,8 @@ function onKeyDown(event: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', onKeyDown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
+
+onScopeDispose(useTourStore().registerCondition('commander-control-selected', () => editor.selected.value !== null));
 </script>
 
 <template>

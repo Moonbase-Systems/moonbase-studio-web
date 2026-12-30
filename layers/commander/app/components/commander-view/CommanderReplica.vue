@@ -11,8 +11,14 @@ const places = computed(() => placesOf(commander.device?.modules ?? []));
 </script>
 
 <template>
-  <div class="min-h-0 min-w-0 flex-1 overflow-auto">
-    <div class="gap-xxx-sm p-md mx-auto flex w-max items-start">
+  <div
+    class="min-h-0 min-w-0 flex-1 overflow-auto"
+    data-tour="commander-replica"
+  >
+    <div
+      class="gap-xxx-sm p-md mx-auto flex w-max items-start"
+      data-tour="commander-control"
+    >
       <template
         v-for="{ module, inside } in places"
         :key="module.uid"

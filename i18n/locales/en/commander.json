@@ -656,6 +656,12 @@
         "body": "Hold the stream key on the Commander to start it, and once more to end it. Nothing goes on air.",
         "title": "A stream as a rehearsal"
       },
+      "profile": {
+        "closed": "The Commander is locked.",
+        "failed": "The profile of the tour could not be made.",
+        "name": "Studio tour",
+        "noSpace": "The Commander has no space for the profile of the tour."
+      },
       "scene": {
         "body": "Press a key with a scene on the Commander. The scene changes here.",
         "title": "A scene, live"

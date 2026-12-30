@@ -58,7 +58,10 @@ const selectId = useId();
 </script>
 
 <template>
-  <header class="border-line gap-x-sm px-md py-x-sm flex flex-wrap items-center border-b">
+  <header
+    class="border-line gap-x-sm px-md py-x-sm flex flex-wrap items-center border-b"
+    data-tour="commander-toolbar"
+  >
     <label
       :for="selectId"
       :class="planLabelClass"

@@ -25,6 +25,7 @@ const onTab = (value: string | number) => {
   <aside
     class="gap-md p-md flex min-h-0 min-w-0 flex-col"
     :aria-label="t('commander.panel.label')"
+    data-tour="commander-side-panel"
   >
     <TabsRoot
       :model-value="editor.panel.value"

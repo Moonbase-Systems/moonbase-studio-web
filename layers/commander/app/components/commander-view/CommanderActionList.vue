@@ -51,6 +51,7 @@ function onDragStart(event: DragEvent, kind: CommanderActionKind) {
   <aside
     class="gap-x-sm p-md flex min-h-0 flex-col overflow-hidden"
     :aria-label="t('commander.actions.title')"
+    data-tour="commander-actions"
   >
     <label
       :for="searchId"
