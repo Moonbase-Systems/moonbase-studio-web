@@ -481,6 +481,7 @@
         "service": "Kod serwisowy"
       },
       "modules": "Wersje pozostałych modułów",
+      "needsFile": "Najpierw wybierz plik aktualizacji.",
       "noFile": "wybierz plik",
       "notNeeded": "Commander nie jest zablokowany. Naprawa nie wymaga dowodu.",
       "onAir": "Trwa transmisja albo nagranie. Napraw po zakończeniu.",

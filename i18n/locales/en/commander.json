@@ -481,6 +481,7 @@
         "service": "Service code"
       },
       "modules": "Versions of the other modules",
+      "needsFile": "First choose an update file.",
       "noFile": "choose a file",
       "notNeeded": "The Commander is not locked. The repair needs no proof.",
       "onAir": "A stream or a recording is running. Repair after it ends.",

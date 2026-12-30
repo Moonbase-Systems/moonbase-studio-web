@@ -91,6 +91,16 @@ async function onFile() {
 }
 
 const onAir = computed(() => stream.value.active || recording.value.active);
+/** Why the repair cannot start now. */
+const blocker = computed(() => {
+  if (onAir.value) {
+    return t('commander.repair.onAir');
+  }
+  if (access.closed) {
+    return t('commander.repair.first');
+  }
+  return repair.program ? null : t('commander.repair.needsFile');
+});
 const asking = ref(false);
 /** Unsaved changes of a profile would come back with the next save, so they are settled first. */
 const ask = () => editor.guard(() => (asking.value = true));
@@ -301,11 +311,11 @@ const failure = computed(() => {
           </button>
         </div>
         <p
-          v-if="onAir || (access.closed && !repair.running)"
+          v-if="blocker && !repair.running"
           :class="planCaptionClass"
           class="pt-x-sm"
         >
-          {{ t(onAir ? 'commander.repair.onAir' : 'commander.repair.first') }}
+          {{ blocker }}
         </p>
         <p
           v-if="unreadable"
