@@ -1,7 +1,10 @@
 /** Side of the anchor the step card prefers. */
 export type TourPlacement = 'top' | 'right' | 'bottom' | 'left';
 
-/** One step of a tour. The engine knows other layers only by the names in `prepare`, `waitFor` and `requires`. */
+/**
+ * One step of a tour. The engine knows other layers only by the names in `prepare`, `waitFor`, `requires` and
+ * `widget`.
+ */
 export type TourStep = {
   id: string;
   /** Value of the `data-tour` attribute of the element. Without it the card stands in the middle. */
@@ -22,6 +25,8 @@ export type TourStep = {
   waitFor?: string;
   /** The tour goes without this step when its action is already done as the tour opens. Needs `waitFor`. */
   omitIfDone?: boolean;
+  /** Name of a widget: controls shown in the card, under the text. Without a registered one the card has only text. */
+  widget?: string;
   /** Names of requirements. The tour passes over the step while one of them is not met. */
   requires?: readonly string[];
   /**
