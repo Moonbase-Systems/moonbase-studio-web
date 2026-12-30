@@ -13,6 +13,7 @@ export const STORE_KEYS = {
   COMMANDER_ACCESS: 'commanderAccess',
   COMMANDER_PROFILE: 'commanderProfile',
   COMMANDER_PICTURES: 'commanderPictures',
+  COMMANDER_REPAIR: 'commanderRepair',
   COMMANDER_UPDATE: 'commanderUpdate',
 };
 

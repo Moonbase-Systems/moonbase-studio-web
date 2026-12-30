@@ -4,8 +4,9 @@ import { useShortcutStore } from '../../../../studio/app/store/shortcut.store';
 import { provideCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
+import { useCommanderRepairStore } from '../../store/commander-repair.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
-import { CommanderStart } from '../commander-start';
+import { CommanderRepair, CommanderStart } from '../commander-start';
 import { CommanderUpdate } from '../commander-update';
 import { CommanderLicences, CommanderVersions } from '../commander-versions';
 import CommanderActionList from './CommanderActionList.vue';
@@ -21,6 +22,7 @@ import CommanderUnsaved from './CommanderUnsaved.vue';
 
 const commander = useCommanderStore();
 const profiles = useCommanderProfileStore();
+const repair = useCommanderRepairStore();
 const update = useCommanderUpdateStore();
 const shortcuts = useShortcutStore();
 const editor = provideCommanderEditor();
@@ -47,7 +49,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
     class="bg-surface text-on-surface flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     data-commander-view
   >
-    <CommanderUpdate v-if="update.open" />
+    <CommanderRepair v-if="repair.open && (commander.isConnected || repair.phase !== 'ready')" />
+    <CommanderUpdate v-else-if="update.open" />
     <CommanderConnect v-else-if="!commander.isConnected" />
     <CommanderVersions v-else-if="editor.page.value === 'versions'" />
     <CommanderLicences v-else-if="editor.page.value === 'licences'" />

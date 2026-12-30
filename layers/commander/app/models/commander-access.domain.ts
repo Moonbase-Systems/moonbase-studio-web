@@ -27,6 +27,9 @@ export type CommanderProof = (
   challenge: UnlockChallenge,
 ) => Promise<MessageInitShape<typeof UnlockSchema>>;
 
+/** A code of the owner: shown once by the device, or signed by Moonbase for its challenge. */
+export type CommanderCodeKind = 'recovery' | 'service';
+
 export type CommanderUnlockRefusal =
   | CommanderRefusal
   /** The code or the key is wrong. */
