@@ -84,5 +84,7 @@ describe('demo profile', () => {
       'e0 fader 0 move channel-volume Mikrofon',
     ]);
     expect(lend('tour', [core, deck])).toHaveLength(4);
+    expect(lend('tour', [core, ...strips.toReversed(), master])).toContain('e0 fader 0 move channel-volume Mikrofon');
+    expect(lend('tour', [core, ...strips.toReversed()])).toContain('a2 fader 0 move channel-volume Mikrofon');
   });
 });

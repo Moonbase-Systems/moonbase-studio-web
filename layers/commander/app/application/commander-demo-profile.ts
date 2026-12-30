@@ -56,7 +56,10 @@ export function demoProfile(
   if (kind === 'tour') {
     put(core, { kind: 'key', index: RECORDING_KEY }, 'hold', newAction('recording-toggle'));
     put(core, { kind: 'key', index: STREAM_KEY }, 'hold', newAction('stream-toggle'));
-    const strip = first('strip-channel') ?? first('strip-master');
+    // The strip the device points at: the master, or the channel furthest to the left.
+    const [strip] = modules
+      .filter(({ type }) => type === 'strip-master' || type === 'strip-channel')
+      .sort((a, b) => Number(b.type === 'strip-master') - Number(a.type === 'strip-master') || a.position - b.position);
     const track = parts.channels[0];
     if (track) {
       put(strip, { kind: 'fader', index: 0 }, 'move', newAction('channel-volume', track.id), track.name);
