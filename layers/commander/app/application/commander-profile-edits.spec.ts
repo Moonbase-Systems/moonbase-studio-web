@@ -7,6 +7,7 @@ import { commanderProject } from '../test-utils/commander-fixtures';
 import {
   actionFits,
   findMapping,
+  labelFor,
   missingCameras,
   missingMappings,
   newAction,
@@ -67,6 +68,18 @@ describe('commander profile edits', () => {
     const named = withDeviceNames(profile);
     expect([0, 1, 2].map((index) => findMapping(named, place(index))?.label)).toEqual(['', 'Lampa', 'Jasność']);
     expect(withDeviceNames(named)).toBe(named);
+  });
+
+  it('names a control after its new action, and keeps a written label with the same one', () => {
+    const nameOf = ({ kind, targetId }: ReturnType<typeof newAction>) => (kind === 'brightness' ? '' : kind + targetId);
+    const written = { action: newAction('scene-to-program', 'left'), label: 'Poprzednia' };
+    expect(labelFor(written, newAction('scene-to-program', 'right'), nameOf)).toBe('Poprzednia');
+    expect(labelFor(written, newAction('stream-toggle'), nameOf)).toBe('stream-toggle');
+    expect(labelFor(written, newAction('brightness'), nameOf)).toBe('');
+
+    const named = { ...written, label: 'scene-to-programleft' };
+    expect(labelFor(named, newAction('scene-to-program', 'right'), nameOf)).toBe('scene-to-programright');
+    expect(labelFor(null, newAction('scene-next'), nameOf)).toBe('scene-next');
   });
 
   it('removes a page with everything on it', () => {

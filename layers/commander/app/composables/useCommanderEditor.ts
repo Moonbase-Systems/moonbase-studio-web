@@ -8,6 +8,7 @@ import {
   findFace,
   findMapping,
   gesturesOf,
+  labelFor,
   newActionFor,
   withFace,
   withFollowingFace,
@@ -114,7 +115,7 @@ function createCommanderEditor() {
       wanted ?? possible.find((candidate) => mappingOf(control, candidate)) ?? possible[0] ?? gesture.value;
   }
 
-  /** The label a mapping gets until the person writes another one: the target, or the name of the action. */
+  /** The label a mapping gets until the person writes another one (`labelFor`): the target, or the name of the action. */
   const autoLabel = (action: CommanderAction) =>
     ACTIONS[action.kind].namedByDevice
       ? ''
@@ -127,8 +128,7 @@ function createCommanderEditor() {
     if (!at || !action) {
       return;
     }
-    const written = before !== null && before.label !== '' && before.label !== autoLabel(before.action);
-    const label = changes.label ?? (written ? before.label : autoLabel(action));
+    const label = changes.label ?? labelFor(before, action, autoLabel);
     profiles.edit((profile) => withFollowingFace(profile, withMapping(profile, at, { ...changes, action, label }), at));
   }
 

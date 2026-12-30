@@ -167,6 +167,19 @@ export const withTarget = (profile: CommanderProfile, from: CommanderAction, tar
   };
 };
 
+/**
+ * The label of a mapping that gets `action`. One the person wrote stays while the kind of the action does, also with
+ * another target. Another kind takes its own name: the old label would tell what the control no longer does.
+ */
+export const labelFor = (
+  before: Pick<CommanderMapping, 'action' | 'label'> | null,
+  action: CommanderAction,
+  nameOf: (action: CommanderAction) => string,
+): string => {
+  const written = before !== null && before.label !== '' && before.label !== nameOf(before.action);
+  return written && before.action.kind === action.kind ? before.label : nameOf(action);
+};
+
 /** A key that shows the camera it switches to goes on showing the one it switches to now. */
 export const withFollowingFace = (before: CommanderProfile, after: CommanderProfile, place: MappingPlace) => {
   const cameraOf = (profile: CommanderProfile) => {
