@@ -1,3 +1,5 @@
+import { fitText, LIMITS } from '@moonbase/commander-protocol';
+
 import type { DemoProject } from '../../../studio/app/application/demo-project';
 import type { CommanderControl, CommanderModule } from '../models/commander-device.domain';
 import type { CommanderAction, CommanderGesture, CommanderProfile } from '../models/commander-profile.domain';
@@ -18,6 +20,8 @@ export function demoProfile(
   { project, parts }: Pick<DemoProject, 'project' | 'parts'>,
   modules: readonly CommanderModule[],
   kind: 'demo' | 'tour',
+  /** The name of a parameter of an effect, for the caption under its knob. */
+  parameterName: (parameter: string) => string,
 ): CommanderProfile {
   let profile: CommanderProfile = {
     id: 0,
@@ -75,9 +79,16 @@ export function demoProfile(
     const effects = first('encoder-deck');
     const effectId = parts.effectId;
     ['gainDb', 'frequencyHz', 'q'].forEach((parameter, index) =>
-      put(effects, { kind: 'encoder', index }, 'turn', { ...newAction('effect-parameter', effectId), parameter }),
+      put(
+        effects,
+        { kind: 'encoder', index },
+        'turn',
+        { ...newAction('effect-parameter', effectId), parameter },
+        fitText(parameterName(parameter), LIMITS.label),
+      ),
     );
-    put(effects, { kind: 'key', index: 0 }, 'press', newAction('effect-toggle', effectId));
+    const effect = project.audioMixer.channels.flatMap((channel) => channel.effects).find(({ id }) => id === effectId);
+    put(effects, { kind: 'key', index: 0 }, 'press', newAction('effect-toggle', effectId), effect?.name);
   }
   profile = suggestedStrips(profile, modules, project);
   const names = new Map(parts.channels.map(({ id, name }) => [id, name]));

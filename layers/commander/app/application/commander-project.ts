@@ -17,6 +17,7 @@ export const createCommanderProject = (deps: {
   modules(): readonly CommanderModule[];
   tell(kind: CommanderProjectKind, phase: CommanderProjectPhase): void;
   lend(profile: CommanderProfile): Promise<CommanderResult>;
+  parameterName(parameter: string): string;
   /** The profile Studio steers by while the project is open. */
   onLent(profile: CommanderProfile | null): void;
 }) => {
@@ -40,7 +41,7 @@ export const createCommanderProject = (deps: {
 
   const give = async (mine: NonNullable<typeof current>, project: DemoProject) => {
     deps.tell(mine.kind, 'ready');
-    const profile = demoProfile(project, deps.modules(), mine.kind);
+    const profile = demoProfile(project, deps.modules(), mine.kind, deps.parameterName);
     const lent = await deps.lend(profile);
     if (current !== mine) {
       return;

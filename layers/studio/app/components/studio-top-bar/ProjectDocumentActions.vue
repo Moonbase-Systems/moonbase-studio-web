@@ -245,7 +245,7 @@ const menuItemClass =
           @click="toggleMenu"
         >
           <span
-            v-if="store.isDirty"
+            v-if="store.isDirty && !store.lent"
             class="bg-accent size-xxx-sm shrink-0 rounded-full"
             aria-hidden="true"
           />

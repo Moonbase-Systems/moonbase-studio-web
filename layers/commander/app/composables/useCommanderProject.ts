@@ -8,6 +8,7 @@ import { useCommanderProfileStore } from '../store/commander-profile.store';
 
 /** Answers the Commander when its demo session or tutorial wants a project of Studio. Mount once. */
 export function useCommanderProject(): void {
+  const { t } = useI18n();
   const commander = useCommanderStore();
   const profiles = useCommanderProfileStore();
   const tours = useTourStore();
@@ -19,6 +20,7 @@ export function useCommanderProject(): void {
     modules: () => commander.device?.modules ?? [],
     tell: commander.tellProject,
     lend: commander.lendProfile,
+    parameterName: (parameter) => t(`commander.parameter.${parameter}`),
     onLent: (profile) => {
       profiles.lent = profile;
     },
