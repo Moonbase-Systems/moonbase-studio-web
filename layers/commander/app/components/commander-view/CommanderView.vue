@@ -17,6 +17,7 @@ import CommanderReplica from './CommanderReplica.vue';
 import CommanderScreenEditor from './CommanderScreenEditor.vue';
 import CommanderSidePanel from './CommanderSidePanel.vue';
 import CommanderToolbar from './CommanderToolbar.vue';
+import CommanderUnsaved from './CommanderUnsaved.vue';
 
 const commander = useCommanderStore();
 const profiles = useCommanderProfileStore();
@@ -65,5 +66,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
         <CommanderSidePanel class="border-line border-l" />
       </div>
     </template>
+    <CommanderUnsaved />
   </div>
 </template>

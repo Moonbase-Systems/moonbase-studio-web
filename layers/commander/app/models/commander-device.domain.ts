@@ -146,6 +146,15 @@ export type CommanderSettings = CommanderStartSettings & {
   rawMeasurements: boolean;
 };
 
+/** What a reset to the factory state erases. The programs and the serial number always stay. */
+export type CommanderResetScope = {
+  settings: boolean;
+  /** All except the one of the factory. */
+  profiles: boolean;
+  /** With the code of the shop mode. The lock of the device stays. */
+  pairings: boolean;
+};
+
 /** The settings to write. The others stay as they are. */
 export type CommanderSettingsChange = {
   [Name in keyof CommanderSettings]?: NonNullable<CommanderSettings[Name]>;

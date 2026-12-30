@@ -40,9 +40,13 @@ export const extraText = (
     : null;
 };
 
-const logLines = (log: CommanderLog, t: Translate): string[] => {
-  const line = (name: string, value: string, time: number | null = null) =>
-    `${t(`commander.versions.log.${name}`)}: ${value}${time === null ? '' : ` (${dayText(time)})`}`;
+/** The log in words. `day` is there when the device knew the time. */
+export const logEntries = (log: CommanderLog, t: Translate): { label: string; value: string; day: string | null }[] => {
+  const line = (name: string, value: string, time: number | null = null) => ({
+    label: t(`commander.versions.log.${name}`),
+    value,
+    day: time === null ? null : dayText(time),
+  });
   return [
     line('uptime', t('commander.link.uptimeText', hours(log.uptimeSeconds))),
     line('lastRestart', t(`commander.versions.restart.${log.lastRestart}`), log.lastRestartTime),
@@ -51,7 +55,8 @@ const logLines = (log: CommanderLog, t: Translate): string[] => {
     ...(log.lastFailedTest
       ? [line('failedTest', t(`commander.versions.test.${log.lastFailedTest}`), log.lastFailedTestTime)]
       : []),
-    ...(log.hardwareTestTime === null
+    // Warnings without a time: the test ran while the device did not know the hour.
+    ...(log.hardwareTestTime === null && log.hardwareTestWarnings === 0
       ? []
       : [
           line(
@@ -94,6 +99,8 @@ export const versionReport = (device: CommanderDevice, programs: Programs, t: Tr
     `Studio ${programs.studio}${programs.bridge === null ? '' : ` · Bridge ${programs.bridge}`}`,
     '',
     ...rows,
-    ...(device.log ? ['', ...logLines(device.log, t)] : []),
+    ...(device.log
+      ? ['', ...logEntries(device.log, t).map(({ label, value, day }) => `${label}: ${value}${day ? ` (${day})` : ''}`)]
+      : []),
   ].join('\n');
 };

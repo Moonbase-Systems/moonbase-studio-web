@@ -108,5 +108,10 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     sendFirmware: session.sendFirmware,
     installFirmware: session.installFirmware,
     onUpdateStatus: session.subscribeUpdates,
+    sendRelease: session.sendRelease,
+    offerFirmware: session.offerFirmware,
+    withdrawOffer: session.withdrawOffer,
+    onOfferAnswer: session.subscribeAnswers,
+    factoryReset: session.factoryReset,
   };
 });

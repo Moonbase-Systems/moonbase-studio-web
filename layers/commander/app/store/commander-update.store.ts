@@ -2,11 +2,21 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
-import { inOrder, updateChoices, updateProgress } from '../application/commander-update';
-import type { CommanderModule } from '../models/commander-device.domain';
+import {
+  compareVersions,
+  inOrder,
+  updateChoices,
+  updateProgress,
+  updateSeconds,
+} from '../application/commander-update';
+import { browserName } from '../infrastructure/browser-name';
+import { type CommanderModule, isClosed } from '../models/commander-device.domain';
 import type { CommanderRefusal } from '../models/commander-profile.domain';
 import {
   type CommanderFirmware,
+  type CommanderOffer,
+  type CommanderRelease,
+  type CommanderUpdateFile,
   type CommanderUpdateStatus,
   type CommanderUpdateStep,
   isOver,
@@ -26,6 +36,8 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
   /** The view is open. It stays while the device is away. */
   const open = ref(false);
   const firmwares = shallowRef<CommanderFirmware[]>([]);
+  /** The list of changes of the chosen file. */
+  const release = shallowRef<CommanderRelease | null>(null);
   const chosen = shallowRef<ReadonlySet<string>>(new Set());
   const phase = ref<'choosing' | 'sending' | 'installing' | 'over'>('choosing');
   const steps = shallowRef<CommanderUpdateStep[]>([]);
@@ -142,8 +154,9 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
   }
 
   /** Takes the images of a file. Everything that has an older firmware is chosen. */
-  function choose(images: CommanderFirmware[]) {
-    firmwares.value = images;
+  function choose(file: CommanderUpdateFile) {
+    firmwares.value = file.firmwares;
+    release.value = file.release;
     chosen.value = new Set(choices.value.filter(({ relation }) => relation === 'newer').map(({ uid }) => uid));
   }
 
@@ -172,7 +185,7 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
     if (running.value || !direct.value) {
       return;
     }
-    const wanted = choices.value.filter(({ uid, to }) => to !== null && chosen.value.has(uid));
+    const wanted = planned.value;
     if (wanted.length === 0) {
       return;
     }
@@ -210,6 +223,92 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
     settle();
   }
 
+  const planned = computed(() => choices.value.filter(({ uid, to }) => to !== null && chosen.value.has(uid)));
+  const seconds = computed(() => updateSeconds(planned.value, firmwares.value));
+
+  /** The update as `core` can show it. A closed device takes no offer, and no device takes one older than its program. */
+  const offer = computed<CommanderOffer | null>(() => {
+    const { device } = commander;
+    const core = device?.modules.find(({ uid, type }) => uid === device.uid && type === 'core');
+    const version = release.value?.version ?? firmwares.value.find(({ type }) => type === 'core')?.version;
+    if (!device || !core || !version || phase.value !== 'choosing' || device.shopMode || isClosed(device)) {
+      return null;
+    }
+    const news = planned.value.some(({ relation }) => relation === 'newer');
+    return news && compareVersions(version, core.firmware) >= 0
+      ? { version, seconds: seconds.value, modules: planned.value.length, host: browserName() }
+      : null;
+  });
+  const offerKey = computed(() => JSON.stringify(offer.value));
+
+  /** What the screen of the device says about this update. `null`: nothing. */
+  const offered = ref<'shown' | 'later' | null>(null);
+  /** What the device has now, so nothing goes twice. The end of the link takes both off it. */
+  let told: { key: string; version: string } | null = null;
+  let toldRelease: CommanderRelease | null = null;
+
+  async function tellOffer() {
+    const next = offer.value;
+    const key = offerKey.value;
+    // A new offer would take back the yes that has started this update.
+    if (running.value || !commander.isConnected || key === told?.key) {
+      return;
+    }
+    if (!next) {
+      if (told) {
+        told = null;
+        toldRelease = null;
+        offered.value = null;
+        await commander.withdrawOffer();
+      }
+      return;
+    }
+    const list = release.value;
+    if (list && list !== toldRelease) {
+      if (!(await commander.sendRelease(list)).ok) {
+        return;
+      }
+      toldRelease = list;
+    }
+    // Changed or started meanwhile: the next turn tells it.
+    if (key !== offerKey.value) {
+      return;
+    }
+    // Before the answer of the device: the person can be as fast.
+    told = { key, version: next.version };
+    offered.value = 'shown';
+    if (!(await commander.offerFirmware(next)).ok) {
+      // A firmware from before the offers. The update starts here then.
+      offered.value = null;
+    }
+  }
+
+  let telling: Promise<unknown> = Promise.resolve();
+  watch([offerKey, running], () => {
+    telling = telling.then(tellOffer);
+  });
+  watch(
+    () => commander.isConnected,
+    () => {
+      told = null;
+      toldRelease = null;
+      offered.value = null;
+    },
+    { flush: 'sync' },
+  );
+
+  commander.onOfferAnswer(({ version, accepted }) => {
+    if (version !== told?.version || phase.value !== 'choosing') {
+      return;
+    }
+    if (accepted) {
+      open.value = true;
+      void start();
+    } else {
+      offered.value = 'later';
+    }
+  });
+
   /** Once more, only the modules that have not got it. */
   function retry() {
     chosen.value = new Set(failed.value.map(({ uid }) => uid));
@@ -220,6 +319,9 @@ export const useCommanderUpdateStore = defineStore(STORE_KEYS.COMMANDER_UPDATE, 
   return {
     open,
     firmwares,
+    release,
+    seconds,
+    offered,
     chosen,
     phase,
     steps,

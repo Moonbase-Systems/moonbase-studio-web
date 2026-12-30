@@ -460,6 +460,26 @@
       "too-long": "The profile is too big for the Commander",
       "too-old": "This version is too old for the Commander"
     },
+    "reset": {
+      "about": {
+        "pairings": "Studio, the app and the shop mode code.",
+        "profiles": "All except the factory one.",
+        "settings": "Brightness, sounds, start, demo, language, hints."
+      },
+      "confirm": "Yes, reset",
+      "done": "Reset done. The core will restart.",
+      "onAir": "A stream or a recording is running. Reset after it ends.",
+      "question": "Reset to factory settings?",
+      "scope": {
+        "pairings": "Pairing",
+        "profiles": "Profiles",
+        "settings": "Settings"
+      },
+      "start": "Reset the selected",
+      "stays": "The program versions and the serial number stay.",
+      "title": "Factory reset",
+      "warning": "This cannot be undone."
+    },
     "screen": {
       "add": "Add an element",
       "column": "Column",
@@ -604,7 +624,18 @@
       },
       "hide": "Hide",
       "keep": "Keep the cable and the modules connected. An interrupted update leaves the old version in place.",
+      "news": {
+        "minutes": "about {n} min",
+        "oldest": "After that you can go back to",
+        "pause": "The set does not control the session during the update.",
+        "takes": "Takes",
+        "title": "New in {version}"
+      },
       "none": "The set already has this version. Tick a module to install it once more.",
+      "offered": {
+        "later": "\"Later\" was chosen on the Commander. You can start it here.",
+        "shown": "The Commander shows this update. You can also start it on its screen."
+      },
       "onAir": "A stream or a recording is running. Update after it ends.",
       "reason": {
         "bad-signature": "The file has no Moonbase signature",
@@ -629,7 +660,7 @@
       },
       "retry": "Try the failed ones again",
       "running": "Update in progress",
-      "slowDeck": "A deck in the bay takes about 8 minutes. On its own cable it takes less than a minute.",
+      "slowDeck": "A Deck in the Bay takes about 8 minutes. On its own cable it takes less than a minute.",
       "start": "Update modules: {n}",
       "state": {
         "done": "Done",
@@ -665,6 +696,7 @@
         "unknown": "The Commander does not tell the details of its versions"
       },
       "log": {
+        "about": "The log is part of the report. No session data, passwords or network names.",
         "failedTest": "Last failed start test",
         "faults": "Restarts after a fault",
         "hardwareTest": "Last hardware test",
@@ -717,6 +749,7 @@
       },
       "tab": {
         "label": "View of the versions",
+        "log": "Log",
         "set": "Set",
         "table": "Service table"
       },
