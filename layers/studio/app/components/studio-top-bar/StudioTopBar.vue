@@ -360,6 +360,7 @@ async function leaveToPublicSite() {
       </template>
       <template #trailing>
         <BaseTransportControl
+          data-tour="transport"
           :state="transportState"
           :time="elapsedLabel"
           :stream-disabled="streamDisabled"

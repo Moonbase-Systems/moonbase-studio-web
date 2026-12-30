@@ -103,6 +103,7 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     unlock: session.unlock,
     startDemo: session.startDemo,
     stopDemo: session.stopDemo,
+    stopTour: session.stopTour,
     identify: session.identify,
     onProjectRequest: session.subscribeProjects,
     tellProject: session.tellProject,

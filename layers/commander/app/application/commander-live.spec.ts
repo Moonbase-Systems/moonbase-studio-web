@@ -137,6 +137,10 @@ describe('commander live', () => {
     expect(told.filter((body) => body.case === 'sessionState')).not.toContainEqual(
       expect.objectContaining({ value: expect.objectContaining({ stream: { state: OutputState.LIVE, elapsedS: 6 } }) }),
     );
+    expect(told.findLast((body) => body.case === 'sessionState')?.value).toMatchObject({
+      stream: { state: OutputState.IDLE },
+      rehearsal: { stream: { state: OutputState.LIVE, elapsedS: 6 }, recording: { state: OutputState.IDLE } },
+    });
     live.handle({ type: 'key', control: key(CORE, 0), page: 0, phase: 'down' });
     expect(commands).toEqual([{ type: 'stream', command: 'stop' }]);
   });

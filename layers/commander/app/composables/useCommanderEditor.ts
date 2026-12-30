@@ -67,7 +67,7 @@ function createCommanderEditor() {
     mapping ? mapping.label || t(`commander.action.${mapping.action.kind}`) : '';
 
   const mappingOf = (control: CommanderControl, of: CommanderGesture): CommanderMapping | null =>
-    profiles.draft && findMapping(profiles.draft, { control, page: pageOf(control), gesture: of });
+    profiles.drawn && findMapping(profiles.drawn, { control, page: pageOf(control), gesture: of });
 
   const place = computed(
     () => selected.value && { control: selected.value, page: pageOf(selected.value), gesture: gesture.value },
@@ -75,7 +75,7 @@ function createCommanderEditor() {
   const mapping = computed(() => selected.value && mappingOf(selected.value, gesture.value));
 
   const faceOf = (control: CommanderControl): CommanderKeyFace | null =>
-    profiles.draft && control.kind === 'key' ? findFace(profiles.draft, control, pageOf(control)) : null;
+    profiles.drawn && control.kind === 'key' ? findFace(profiles.drawn, control, pageOf(control)) : null;
   const face = computed(() => selected.value && faceOf(selected.value));
   /** The key with a screen that is open now, as text. `null` for every other control. */
   const facePlace = computed(() => {

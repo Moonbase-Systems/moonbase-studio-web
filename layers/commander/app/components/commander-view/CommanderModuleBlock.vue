@@ -26,7 +26,7 @@ const encoders = computed(() => controls('encoder', props.module.encoders));
 const faders = computed(() => controls('fader', props.module.faders));
 const isStrip = computed(() => props.module.type === 'strip-master' || props.module.type === 'strip-channel');
 const title = computed(() => t(`commander.module.${props.module.type}`));
-const deckPages = computed(() => (props.module.type === 'deck' ? (profiles.draft?.keyPages ?? 1) : 1));
+const deckPages = computed(() => (props.module.type === 'deck' ? (profiles.drawn?.keyPages ?? 1) : 1));
 const warning = computed(() => {
   const { state, fault } = props.module;
   if (fault) {
@@ -70,8 +70,8 @@ const warning = computed(() => {
           @click="editor.area.value = 'screen'"
         >
           <CommanderScreenPicture
-            v-if="profiles.draft"
-            :widgets="shownWidgets(profiles.draft)"
+            v-if="profiles.drawn"
+            :widgets="shownWidgets(profiles.drawn)"
           />
         </button>
         <div class="gap-xxx-sm flex flex-col justify-end">

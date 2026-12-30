@@ -34,6 +34,8 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
   const lent = shallowRef<CommanderProfile | null>(null);
   /** Studio steers by this one. */
   const steering = computed(() => lent.value ?? saved.value);
+  /** What the picture of the set shows: what the controls do now, or the draft. */
+  const drawn = computed(() => lent.value ?? draft.value);
   const draft = shallowRef<CommanderProfile | null>(null);
   const status = shallowRef<ProfileStatus>({ kind: 'none' });
   const past = shallowRef<CommanderProfile[]>([]);
@@ -44,8 +46,9 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
   let writing: Promise<unknown> | null = null;
 
   const dirty = computed(() => draft.value !== saved.value && draft.value !== null);
-  const canUndo = computed(() => past.value.length > 0);
-  const canRedo = computed(() => future.value.length > 0);
+  /** While a lent profile covers the draft, nothing changes in it unseen. */
+  const canUndo = computed(() => !lent.value && past.value.length > 0);
+  const canRedo = computed(() => !lent.value && future.value.length > 0);
 
   /** The active profile as the device lists it. */
   const listed = computed(() => {
@@ -80,7 +83,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
   }
 
   function edit(change: (before: CommanderProfile) => CommanderProfile) {
-    const before = draft.value;
+    const before = lent.value ? null : draft.value;
     const next = before && change(before);
     if (!next || next === before) {
       return;
@@ -92,7 +95,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   function undo() {
     const before = past.value.at(-1);
-    if (before && draft.value) {
+    if (canUndo.value && before && draft.value) {
       future.value = [draft.value, ...future.value];
       past.value = past.value.slice(0, -1);
       draft.value = before;
@@ -101,7 +104,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   function redo() {
     const [next, ...rest] = future.value;
-    if (next && draft.value) {
+    if (canRedo.value && next && draft.value) {
       past.value = [...past.value, draft.value];
       future.value = rest;
       draft.value = next;
@@ -253,6 +256,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     saved,
     lent,
     steering,
+    drawn,
     draft,
     status,
     dirty,
