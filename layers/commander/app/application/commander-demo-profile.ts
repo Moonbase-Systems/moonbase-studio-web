@@ -9,8 +9,13 @@ import { newAction, suggestedStrips, withMapping } from './commander-profile-edi
 const RECORDING_KEY = 4;
 const STREAM_KEY = 5;
 
+/** The device teaches and plays only on these. */
+const working = (modules: readonly CommanderModule[]): CommanderModule[] =>
+  modules.filter(({ type, state }) => type === 'core' || state === 'ready' || state === 'limited');
+
 /** Has the set a fader to teach the mix on. */
-export const hasFader = (modules: readonly CommanderModule[]): boolean => modules.some(({ faders }) => faders > 0);
+export const hasFader = (modules: readonly CommanderModule[]): boolean =>
+  working(modules).some(({ faders }) => faders > 0);
 
 /**
  * The profile lent to the device with the project of the demo session or of the tutorial. The scenes are on the deck, or
@@ -18,11 +23,12 @@ export const hasFader = (modules: readonly CommanderModule[]): boolean => module
  */
 export function demoProfile(
   { project, parts }: Pick<DemoProject, 'project' | 'parts'>,
-  modules: readonly CommanderModule[],
+  attached: readonly CommanderModule[],
   kind: 'demo' | 'tour',
   /** The name of a parameter of an effect, for the caption under its knob. */
   parameterName: (parameter: string) => string,
 ): CommanderProfile {
+  const modules = working(attached);
   let profile: CommanderProfile = {
     id: 0,
     name: project.name,
