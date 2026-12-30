@@ -15,8 +15,8 @@ const title = computed(() => {
 
 useHead({
   htmlAttrs: {
-    lang: head.value.htmlAttrs?.lang,
-    dir: head.value.htmlAttrs?.dir as 'ltr' | 'rtl' | 'auto' | undefined,
+    lang: () => head.value.htmlAttrs?.lang,
+    dir: () => head.value.htmlAttrs?.dir as 'ltr' | 'rtl' | 'auto' | undefined,
     class: 'overscroll-none',
   },
   title,
