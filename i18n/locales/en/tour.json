@@ -53,7 +53,7 @@
         "title": "Scene elements"
       },
       "help": {
-        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix, Output.",
+        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix, Output, Working with the Commander.",
         "title": "Those are the basics"
       },
       "intro": {
@@ -90,6 +90,48 @@
       "demoTaken": "The controller is using the demo project now. Start this tour when it is done.",
       "external": "The controller's tour is running. Start the tour when it ends.",
       "onAir": "A stream or recording is running. Start the tour when it ends."
+    },
+    "commander": {
+      "action": {
+        "body": "Click an action in the list, such as “Scene to Program”. Studio fills in the first scene of the project.",
+        "title": "Assign an action"
+      },
+      "connect": {
+        "body": "Plug the Core in with a USB cable and click “Connect over USB”. Without hardware choose “Try the virtual set”.",
+        "title": "Connect the set"
+      },
+      "control": {
+        "body": "Click a key, an encoder or a fader. With “Listen” on, touching it on the device is enough.",
+        "title": "Choose a control"
+      },
+      "details": {
+        "body": "Change the scene, the gesture, the label and the colour here. A Deck key also has its own screen: text, an icon, a picture or a camera.",
+        "title": "Control details"
+      },
+      "encoders": {
+        "body": "Turn an encoder. It changes an effect parameter or another assigned value.",
+        "title": "Encoders"
+      },
+      "finish": {
+        "body": "You can run every tour again from the Help menu.",
+        "title": "The Commander is ready"
+      },
+      "profiles": {
+        "body": "A profile is a full set of assignments; switch it in the “Profile” list. The “7″ screen” view arranges the screen of the Core.",
+        "title": "Profiles and the 7″ screen"
+      },
+      "save": {
+        "body": "Changes work only after “Save”. The profile is then stored in the Commander.",
+        "title": "Save to the device"
+      },
+      "set": {
+        "body": "Studio draws the modules that are attached. The tour covers only those.",
+        "title": "Your set"
+      },
+      "view": {
+        "body": "Click “Controller”. Here you set what the Commander's keys, encoders and faders do.",
+        "title": "The Controller view"
+      }
     },
     "done": "Done",
     "finish": "Finish",

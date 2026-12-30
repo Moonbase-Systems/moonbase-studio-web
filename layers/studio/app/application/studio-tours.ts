@@ -1,6 +1,7 @@
 import type { TourBroadcast } from '../../../tour/app/models/tour.domain';
 import type { AudioChannel } from '../models/audio.domain';
 import type { RecordingStatePayload, SessionState } from '../models/bridge/contract.generated';
+import type { WorkspaceView } from '../models/editor.domain';
 import type { ElementId, SceneId } from '../models/ids.domain';
 import type { Project } from '../models/project.domain';
 import type { Scene } from '../models/scene.domain';
@@ -25,12 +26,14 @@ export const STUDIO_TOUR_CONDITIONS = [
   'output-rehearsal-live',
   'output-rehearsal-recording',
   'output-rehearsal-stream-ended',
+  'controller-open',
 ] as const;
 
 /**
- * Names the steps of the tours use in `prepare`. Each one shows the Editor first.
+ * Names the steps of the tours use in `prepare`. Each one shows the Editor first, except `controller`.
  *
  * - `editor`: nothing more.
+ * - `controller`: the view "Controller", and nothing more.
  * - `scene-open`: the edited scene is unfolded in the list.
  * - `elements-shown`: the same, for a scene that has elements. Opens one when the edited scene is empty.
  * - `add-panel`: the list of elements to add is open at the edited scene.
@@ -44,6 +47,7 @@ export const STUDIO_TOUR_CONDITIONS = [
  */
 export const STUDIO_TOUR_PREPARATIONS = [
   'editor',
+  'controller',
   'scene-open',
   'elements-shown',
   'add-panel',
@@ -177,6 +181,7 @@ export const studioTourConditions = (
     programSceneId: string | null;
     settledLevels: string;
     rehearsal: { streaming: boolean; recording: boolean; streamEnded: boolean };
+    workspaceView: WorkspaceView;
   },
 ): Record<StudioTourCondition, boolean> => {
   const { project } = view;
@@ -198,5 +203,6 @@ export const studioTourConditions = (
     'output-rehearsal-live': view.rehearsal.streaming,
     'output-rehearsal-recording': view.rehearsal.recording,
     'output-rehearsal-stream-ended': view.rehearsal.streamEnded,
+    'controller-open': view.workspaceView === 'controller',
   };
 };
