@@ -8,6 +8,7 @@ import {
   type MessageBody,
   ModuleState,
   PairingState,
+  ProjectKind,
   ProjectPhase,
   PROTOCOL_VERSION,
   RequestKind,
@@ -42,6 +43,11 @@ import {
 import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
+import type {
+  CommanderProjectKind,
+  CommanderProjectPhase,
+  CommanderProjectRequest,
+} from '../models/commander-project.domain';
 import type {
   CommanderFirmware,
   CommanderOffer,
@@ -104,6 +110,21 @@ const refusal = (error: unknown): CommanderRefusal => {
     return 'failed';
   }
   return error.reason === 'refused' ? (REFUSALS[error.code] ?? 'failed') : 'no-connection';
+};
+
+const PROJECT_KINDS: Partial<Record<ProjectKind, CommanderProjectKind>> = {
+  [ProjectKind.DEMO]: 'demo',
+  [ProjectKind.TOUR]: 'tour',
+};
+const PROJECT_KIND_CODES: Record<CommanderProjectKind, ProjectKind> = {
+  demo: ProjectKind.DEMO,
+  tour: ProjectKind.TOUR,
+};
+const PROJECT_PHASES: Record<CommanderProjectPhase, ProjectPhase> = {
+  opening: ProjectPhase.OPENING,
+  ready: ProjectPhase.READY,
+  closed: ProjectPhase.CLOSED,
+  refused: ProjectPhase.REFUSED,
 };
 
 export type CommanderSession = {
@@ -169,6 +190,12 @@ export type CommanderSession = {
   stopDemo(): Promise<CommanderResult>;
   /** Erases what is chosen. The device restarts right after its answer. Refused during a stream, a recording and an update. */
   factoryReset(scope: CommanderResetScope): Promise<CommanderResult>;
+  /** The device wants a project of Studio for its demo or tutorial, or no longer. Without a listener it is refused. */
+  subscribeProjects(listener: (request: CommanderProjectRequest) => void): () => void;
+  /** The answer to a request, and later the end from this side. The device waits 5 s for the first one. */
+  tellProject(kind: CommanderProjectKind, phase: CommanderProjectPhase): void;
+  /** Lends a profile for as long as the project is open. The device keeps nothing of it. */
+  lendProfile(profile: CommanderProfile): Promise<CommanderResult>;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -218,6 +245,7 @@ export const createCommanderSession = (): CommanderSession => {
   const demoListeners = new Set<(shown: ReadonlyMap<string, CommanderShown>) => void>();
   const updateListeners = new Set<(status: CommanderUpdateStatus) => void>();
   const answerListeners = new Set<(answer: CommanderOfferAnswer) => void>();
+  const projectListeners = new Set<(request: CommanderProjectRequest) => void>();
 
   const setState = (next: CommanderConnectionState) => {
     state = next;
@@ -407,11 +435,16 @@ export const createCommanderSession = (): CommanderSession => {
         }
         break;
       case 'projectRequest': {
-        // Studio has no project of its own for the device yet. Without an answer the device would wait for one.
-        const { kind, open: wanted } = body.value;
+        const { open: wanted } = body.value;
+        const kind = PROJECT_KINDS[body.value.kind];
+        if (kind && projectListeners.size > 0) {
+          projectListeners.forEach((listener) => listener({ kind, open: wanted }));
+          break;
+        }
+        // Without an answer the device would wait for one.
         session.link.send({
           case: 'projectStatus',
-          value: { kind, phase: wanted ? ProjectPhase.REFUSED : ProjectPhase.CLOSED },
+          value: { kind: body.value.kind, phase: wanted ? ProjectPhase.REFUSED : ProjectPhase.CLOSED },
         });
         break;
       }
@@ -890,6 +923,23 @@ export const createCommanderSession = (): CommanderSession => {
     },
     startDemo: (demo) => command({ case: 'demoStart', value: fromDemoStart(demo) }),
     stopDemo: () => command({ case: 'demoStop', value: {} }),
+    subscribeProjects: (listener) => {
+      projectListeners.add(listener);
+      return () => projectListeners.delete(listener);
+    },
+    tellProject: (kind, phase) => {
+      if (state.status === 'connected') {
+        const value = { kind: PROJECT_KIND_CODES[kind], phase: PROJECT_PHASES[phase] };
+        open?.link.send({ case: 'projectStatus', value });
+      }
+    },
+    lendProfile: async (profile) =>
+      profileFits(profile)
+        ? transfer(
+            { case: 'profile', value: { id: 0, baseRevision: 0, temporary: true } },
+            encodeProfile({ ...profile, id: 0, revision: 0 }),
+          )
+        : { ok: false, reason: 'too-long' },
     identify: (moduleUid) =>
       command({ case: 'identify', value: { moduleUid: uidBytes(moduleUid), durationMs: IDENTIFY_MS } }),
     tell: (body) => {

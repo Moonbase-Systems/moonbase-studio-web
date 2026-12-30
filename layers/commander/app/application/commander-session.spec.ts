@@ -561,4 +561,36 @@ describe('commander session', () => {
       expect(session.getState()).toEqual({ status: 'failed', reason: 'port-busy' });
     });
   });
+
+  it('answers a request for a project, and lends a profile that the device drops with it', async () => {
+    const device = new VirtualCommander();
+    const requests: unknown[] = [];
+    session.subscribeProjects((request) => requests.push(request));
+    await session.connect(createVirtualTransport(device));
+    await settle();
+    const profile: CommanderProfile = {
+      id: 7,
+      name: 'Lent',
+      revision: 3,
+      color: 0,
+      keyPages: 1,
+      mappings: [],
+      faces: [],
+      layout: 'factory',
+      widgets: [],
+    };
+    expect(await session.lendProfile(profile)).toEqual({ ok: false, reason: 'not-allowed' });
+
+    expect((await session.startDemo({ content: 'session', sound: false, shopMode: false })).ok).toBe(true);
+    await settle();
+    expect(requests).toEqual([{ kind: 'demo', open: true }]);
+    session.tellProject('demo', 'ready');
+    expect((await session.lendProfile(profile)).ok).toBe(true);
+    expect(deviceOf(session).profiles.map(({ name }) => name)).not.toContain('Lent');
+
+    session.tellProject('demo', 'refused');
+    await settle();
+    expect(deviceOf(session).demo?.content).toBeNull();
+    expect((await session.lendProfile(profile)).ok).toBe(false);
+  });
 });
