@@ -601,6 +601,21 @@
       "sound": "Sound"
     },
     "title": "Controller",
+    "tour": {
+      "label": "Tutorial on the Commander",
+      "mix": {
+        "body": "Move the fader on the Commander. The level of the track changes here.",
+        "title": "The mix, live"
+      },
+      "output": {
+        "body": "Hold the stream key on the Commander to start it, and once more to end it. Nothing goes on air.",
+        "title": "A stream as a rehearsal"
+      },
+      "scene": {
+        "body": "Press a key with a scene on the Commander. The scene changes here.",
+        "title": "A scene, live"
+      }
+    },
     "try": {
       "fader": "Position of the fader",
       "left": "Turn left",

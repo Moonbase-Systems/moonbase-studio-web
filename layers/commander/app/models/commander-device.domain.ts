@@ -202,8 +202,18 @@ export type CommanderDevice = {
   pairings: CommanderPairing[] | null;
   /** The charge of the cell in percent, by the UID of the deck. */
   batteries: Record<string, number>;
-  /** The tutorial of the device runs. No stream and no recording may start from its controls then. */
-  touring: boolean;
+  /** The step of the tutorial that runs on the device. No stream and no recording may start from its controls then. */
+  tour: CommanderTour | null;
+};
+
+/** What a step of the tutorial teaches. The `live` ones happen in a project of Studio. */
+export type CommanderTourTopic = 'live-scene' | 'live-mix' | 'live-output' | 'device';
+
+export type CommanderTour = {
+  topic: CommanderTourTopic;
+  /** Place in the tutorial, from 1. */
+  step: number;
+  steps: number;
 };
 
 /** The device waits for its PIN or pattern, and takes no changes from this Studio. */

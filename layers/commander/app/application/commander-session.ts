@@ -37,6 +37,7 @@ import {
   type CommanderDiagnostics,
   type CommanderResetScope,
   type CommanderSettingsChange,
+  type CommanderTourTopic,
   isClosed,
   playsAlone,
 } from '../models/commander-device.domain';
@@ -110,6 +111,12 @@ const refusal = (error: unknown): CommanderRefusal => {
     return 'failed';
   }
   return error.reason === 'refused' ? (REFUSALS[error.code] ?? 'failed') : 'no-connection';
+};
+
+const TOUR_TOPICS: Partial<Record<TourTopic, CommanderTourTopic>> = {
+  [TourTopic.LIVE_SCENE]: 'live-scene',
+  [TourTopic.LIVE_MIX]: 'live-mix',
+  [TourTopic.LIVE_OUTPUT]: 'live-output',
 };
 
 const PROJECT_KINDS: Partial<Record<ProjectKind, CommanderProjectKind>> = {
@@ -188,6 +195,8 @@ export type CommanderSession = {
   /** Refused during a stream and a recording. With `shopMode` only a proof ends it, not `stopDemo`. */
   startDemo(demo: CommanderDemoStart): Promise<CommanderResult>;
   stopDemo(): Promise<CommanderResult>;
+  /** Ends the tutorial of the device. */
+  stopTour(): Promise<CommanderResult>;
   /** Erases what is chosen. The device restarts right after its answer. Refused during a stream, a recording and an update. */
   factoryReset(scope: CommanderResetScope): Promise<CommanderResult>;
   /** The device wants a project of Studio for its demo or tutorial, or no longer. Without a listener it is refused. */
@@ -331,7 +340,7 @@ export const createCommanderSession = (): CommanderSession => {
                 versions: null,
                 log: null,
                 batteries: {},
-                touring: false,
+                tour: null,
               },
             }
           : {
@@ -481,7 +490,16 @@ export const createCommanderSession = (): CommanderSession => {
         });
         break;
       case 'tourState':
-        patchDevice({ touring: body.value.topic !== TourTopic.UNSPECIFIED });
+        patchDevice({
+          tour:
+            body.value.topic === TourTopic.UNSPECIFIED
+              ? null
+              : {
+                  topic: TOUR_TOPICS[body.value.topic] ?? 'device',
+                  step: body.value.step,
+                  steps: body.value.steps,
+                },
+        });
         break;
       case 'ping':
         // The request goes after the ping, so its answer cannot come first.
@@ -929,6 +947,7 @@ export const createCommanderSession = (): CommanderSession => {
     },
     startDemo: (demo) => command({ case: 'demoStart', value: fromDemoStart(demo) }),
     stopDemo: () => command({ case: 'demoStop', value: {} }),
+    stopTour: () => command({ case: 'tourStop', value: {} }),
     subscribeProjects: (listener) => {
       projectListeners.add(listener);
       return () => projectListeners.delete(listener);

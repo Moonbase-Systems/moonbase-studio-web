@@ -601,6 +601,21 @@
       "sound": "Dźwięk"
     },
     "title": "Kontroler",
+    "tour": {
+      "label": "Samouczek na Commanderze",
+      "mix": {
+        "body": "Przesuń fader na Commanderze. Tutaj zmieni się poziom ścieżki.",
+        "title": "Miks na żywo"
+      },
+      "output": {
+        "body": "Przytrzymaj klawisz transmisji na Commanderze, żeby ją zacząć, i drugi raz, żeby skończyć. Nic nie wyjdzie na antenę.",
+        "title": "Transmisja na próbę"
+      },
+      "scene": {
+        "body": "Naciśnij klawisz ze sceną na Commanderze. Tutaj zmieni się scena.",
+        "title": "Scena na żywo"
+      }
+    },
     "try": {
       "fader": "Położenie suwaka",
       "left": "Obróć w lewo",

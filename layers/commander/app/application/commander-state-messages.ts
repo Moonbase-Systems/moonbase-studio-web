@@ -141,6 +141,10 @@ export const sessionState = (facts: CommanderFacts, channelIds: readonly string[
       nextScene: sceneName(auto ? director.nextSceneId : facts.previewSceneId),
       stream: outputMessage(facts.rehearsal ? NO_OUTPUT : facts.stream, now),
       recording: outputMessage(facts.rehearsal ? NO_OUTPUT : facts.recording, now),
+      // Apart from the real outputs, because the device closes itself for those.
+      rehearsal: facts.rehearsal
+        ? { stream: outputMessage(facts.stream, now), recording: outputMessage(facts.recording, now) }
+        : undefined,
       director: {
         mode: !director.available ? DirectorMode.UNAVAILABLE : auto ? DirectorMode.AUTO : DirectorMode.MANUAL,
         paused: director.paused,

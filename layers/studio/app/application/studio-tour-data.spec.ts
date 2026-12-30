@@ -33,7 +33,7 @@ const anchors = new Set(
     .map((attribute) => /'([a-z-]+)'/.exec(attribute)?.[1] ?? /"([a-z-]+)"/.exec(attribute)?.[1]),
 );
 
-/** Anchors of the tours Basics, Scenes and sources, Audio mix. */
+/** Anchors of the tours Basics, Scenes and sources, Audio mix, and of the steps the Commander shows. */
 const PLACED = [
   'add-element-panel',
   'channel-effects',
@@ -56,6 +56,7 @@ const PLACED = [
   'scene-row',
   'scene-to-program',
   'scenes-panel',
+  'transport',
   'view-switch',
 ];
 

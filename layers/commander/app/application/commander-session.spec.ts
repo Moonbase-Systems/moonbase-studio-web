@@ -129,15 +129,19 @@ describe('commander session', () => {
     const virtual = new VirtualCommander();
     await session.connect(createVirtualTransport(virtual));
     await settle();
-    expect(deviceOf(session).touring).toBe(false);
+    expect(deviceOf(session).tour).toBeNull();
 
     virtual.demo.showTour(TourTopic.FADER, 5, 9);
     await settle();
-    expect(deviceOf(session).touring).toBe(true);
-
-    virtual.demo.endTour();
+    expect(deviceOf(session).tour).toEqual({ topic: 'device', step: 5, steps: 9 });
+    session.subscribeProjects(() => {});
+    virtual.demo.showTour(TourTopic.LIVE_OUTPUT, 8, 9);
     await settle();
-    expect(deviceOf(session).touring).toBe(false);
+    expect(deviceOf(session).tour).toEqual({ topic: 'live-output', step: 8, steps: 9 });
+
+    expect((await session.stopTour()).ok).toBe(true);
+    await settle();
+    expect(deviceOf(session).tour).toBeNull();
   });
 
   it('starts a demo, follows what the controls show in it, and ends it', async () => {
