@@ -18,7 +18,12 @@ import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
-import { type CommanderControlEvent, type CommanderDevice, needsAttention } from '../models/commander-device.domain';
+import {
+  type CommanderControlEvent,
+  type CommanderDevice,
+  isClosed,
+  needsAttention,
+} from '../models/commander-device.domain';
 import type { CommanderProfile } from '../models/commander-profile.domain';
 import {
   type CommanderTransport,
@@ -258,14 +263,14 @@ describe('commander session', () => {
     await settle();
     virtual.setLock(LockKind.PIN, 5, true);
     await settle();
-    expect(deviceOf(session).locked).toBe(true);
+    expect(isClosed(deviceOf(session))).toBe(true);
     const refused = session.changeSettings({ brightnessSensitivity: 80 });
     await settle();
     expect(await refused).toEqual({ ok: false, reason: 'device-locked' });
 
     virtual.setLock(LockKind.PIN, 5, false);
     await settle();
-    expect(deviceOf(session).locked).toBe(false);
+    expect(isClosed(deviceOf(session))).toBe(false);
     const written = session.changeSettings({ brightnessSensitivity: 80, keyCaptions: 'briefly' });
     await settle();
     expect(await written).toEqual({ ok: true, value: undefined });

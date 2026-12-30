@@ -1,0 +1,155 @@
+import { DemoContent, LockKind } from '@moonbase/commander-protocol';
+import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createMemoryKeyring } from '../infrastructure/memory-keyring';
+import { createVirtualTransport } from '../infrastructure/virtual-transport';
+import type { CommanderOwnership } from '../ports/commander-ownership';
+import { useCommanderStore } from './commander.store';
+import { useCommanderAccessStore } from './commander-access.store';
+
+const owner: CommanderOwnership = { claim: () => Promise.resolve(true), release: () => undefined };
+
+describe('commander access store', () => {
+  let device: VirtualCommander;
+  let commander: ReturnType<typeof useCommanderStore>;
+  let access: ReturnType<typeof useCommanderAccessStore>;
+  let keyring: ReturnType<typeof createMemoryKeyring>;
+
+  const connect = async () => {
+    await commander.connect(createVirtualTransport(device), owner);
+    await vi.waitFor(() => expect(access.pairings).not.toBeNull());
+  };
+  const reconnect = async () => {
+    await commander.disconnect();
+    await connect();
+  };
+
+  beforeEach(async () => {
+    setActivePinia(createPinia());
+    device = new VirtualCommander();
+    commander = useCommanderStore();
+    access = useCommanderAccessStore();
+    keyring = createMemoryKeyring();
+    access.keepIn(keyring);
+    await connect();
+  });
+  afterEach(() => commander.disconnect());
+
+  it('pairs over the cable and is still paired after a new connection', async () => {
+    expect(access.paired).toBe(false);
+    expect(await access.pair('Studio')).toEqual({ ok: true });
+    expect(access.paired).toBe(true);
+    await reconnect();
+    await vi.waitFor(() => expect(access.paired).toBe(true));
+    expect(access.others).toEqual([]);
+  });
+
+  it('keeps a key that cannot be read out', async () => {
+    await access.pair('Studio');
+    const kept = await keyring.read(commander.device!.uid);
+    expect(kept?.key.extractable).toBe(false);
+  });
+
+  it('leaves one entry on the device after pairing again', async () => {
+    await access.pair('Studio');
+    const first = access.ownId;
+    await access.pair('Studio');
+    await vi.waitFor(() => expect(access.pairings).toHaveLength(1));
+    expect(access.ownId).not.toBe(first);
+    expect(access.paired).toBe(true);
+  });
+
+  it('takes the pairing back when the browser cannot keep the key', async () => {
+    access.keepIn({ ...keyring, write: () => Promise.reject(new Error('full')) });
+    expect(await access.pair('Studio')).toEqual({ ok: false, reason: 'not-kept' });
+    await vi.waitFor(() => expect(device.pairings.size).toBe(0));
+  });
+
+  it('waits for the code of the device before it pairs', async () => {
+    device.setLock(LockKind.PIN);
+    const answer = access.pair('Studio');
+    await vi.waitFor(() => expect(access.asked).toBe(true));
+    device.answerPairing(true);
+    expect(await answer).toEqual({ ok: true });
+    expect(access.asked).toBe(false);
+  });
+
+  it('tells that the question was left', async () => {
+    device.setLock(LockKind.PIN);
+    const answer = access.pair('Studio');
+    await vi.waitFor(() => expect(access.asked).toBe(true));
+    device.answerPairing(false);
+    expect(await answer).toEqual({ ok: false, reason: 'rejected' });
+    expect(access.pairing).toBe(false);
+  });
+
+  it('works with a locked device after it has proved its pairing, and leaves the lock', async () => {
+    await access.pair('Studio');
+    device.setLock(LockKind.PIN, 5, true);
+    await vi.waitFor(() => expect(access.lock?.trusted).toBe(true));
+    expect(access.lock?.locked).toBe(true);
+    expect(access.closed).toBe(false);
+    await reconnect();
+    await vi.waitFor(() => expect(access.lock?.trusted).toBe(true));
+  });
+
+  it('stays closed out of a locked device without a pairing', async () => {
+    device.setLock(LockKind.PATTERN, 5, true);
+    await vi.waitFor(() => expect(access.closed).toBe(true));
+    expect(access.lock).toEqual({ kind: 'pattern', locked: true, trusted: false });
+  });
+
+  it('takes the lock off with the pairing', async () => {
+    await access.pair('Studio');
+    device.setLock(LockKind.PIN);
+    await vi.waitFor(() => expect(access.lock?.kind).toBe('pin'));
+    expect(await access.open()).toEqual({ ok: true });
+    await vi.waitFor(() => expect(access.lock?.kind).toBeNull());
+  });
+
+  it('takes the lock off with the recovery code, written with a dash', async () => {
+    device.unlock.recoveryCode = '40719925';
+    device.setLock(LockKind.PIN, 5, true);
+    await vi.waitFor(() => expect(access.closed).toBe(true));
+    expect(await access.open('1111-1111')).toEqual({ ok: false, reason: 'wrong' });
+    expect(await access.open('4071')).toEqual({ ok: false, reason: 'wrong' });
+    expect(await access.open('4071-9925')).toEqual({ ok: true });
+    await vi.waitFor(() => expect(access.closed).toBe(false));
+  });
+
+  it('tells how long the device takes no code', async () => {
+    device.unlock.recoveryCode = '40719925';
+    device.setLock(LockKind.PIN);
+    for (let tries = 0; tries < 5; tries += 1) {
+      await access.open('1111-1111');
+    }
+    expect(await access.open('4071-9925')).toMatchObject({ ok: false, reason: 'paused', seconds: 30 });
+  });
+
+  it('ends the shop mode with the pairing', async () => {
+    await access.pair('Studio');
+    device.demo.shopCodeSet = true;
+    device.demo.start(DemoContent.SHOW, false, true);
+    await vi.waitFor(() => expect(access.closed).toBe(true));
+    expect(await access.pair('Studio')).toEqual({ ok: false, reason: 'locked' });
+    expect(await access.open()).toEqual({ ok: true });
+    await vi.waitFor(() => expect(access.shopMode).toBe(false));
+  });
+
+  it('forgets a pairing that the device does not know', async () => {
+    await access.pair('Studio');
+    device.pairings.clear();
+    device.setLock(LockKind.PIN);
+    await vi.waitFor(() => expect(access.ownId).toBeNull());
+    expect(await keyring.read(commander.device!.uid)).toBeNull();
+  });
+
+  it('removes its own pairing with the key', async () => {
+    await access.pair('Studio');
+    expect(await access.unpair(access.ownId!)).toBeNull();
+    expect(access.paired).toBe(false);
+    expect(await keyring.read(commander.device!.uid)).toBeNull();
+  });
+});

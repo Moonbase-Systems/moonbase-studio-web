@@ -7,21 +7,32 @@ import {
   LinkError,
   type MessageBody,
   ModuleState,
+  PairingState,
   PROTOCOL_VERSION,
   RequestKind,
   ResultCode,
   Role,
+  startCablePairing,
   TourTopic,
   type TransferContent,
+  UnlockError,
   updateTransfer,
 } from '@moonbase/commander-protocol';
 
+import {
+  type CommanderKey,
+  type CommanderPairResult,
+  type CommanderProof,
+  type CommanderUnlockResult,
+  NO_LOCK,
+} from '../models/commander-access.domain';
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
-import type {
-  CommanderControlEvent,
-  CommanderDevice,
-  CommanderDiagnostics,
-  CommanderSettingsChange,
+import {
+  type CommanderControlEvent,
+  type CommanderDevice,
+  type CommanderDiagnostics,
+  type CommanderSettingsChange,
+  isClosed,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile, CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
@@ -35,6 +46,7 @@ import {
   toDiagnostics,
   toEdgeFault,
   toKeyFile,
+  toLock,
   toLog,
   toModule,
   toModuleVersion,
@@ -55,6 +67,8 @@ const BUSY_RETRY_MS = 150;
 const BUSY_RETRIES = 10;
 const READ_TIMEOUT_MS = 5000;
 const IDENTIFY_MS = 3000;
+/** The next message of a pairing follows at once. */
+const PAIRING_STEP_MS = 3000;
 
 const REFUSALS: Partial<Record<ResultCode, CommanderRefusal>> = {
   [ResultCode.CONFLICT]: 'conflict',
@@ -114,6 +128,15 @@ export type CommanderSession = {
   subscribeUpdates(listener: (status: CommanderUpdateStatus) => void): () => void;
   /** Asks for the versions, the log and the cell again. The answers go into the state. An older firmware stays silent. */
   refreshVersions(): void;
+  /**
+   * Pairs this app with the device over the cable. A device with a lock asks for its code first: `onAsked` tells when the
+   * question opens and when it is gone.
+   */
+  pair(name: string, onAsked: (asked: boolean) => void): Promise<CommanderPairResult>;
+  /** `id` as in the list of pairings. */
+  removePairing(id: string): Promise<CommanderResult>;
+  /** Asks for a challenge and answers it with the proof: ends the shop mode, takes the lock off, or earns trust. */
+  unlock(prove: CommanderProof): Promise<CommanderUnlockResult>;
   /** Makes the module blink. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
@@ -135,6 +158,15 @@ type Open = {
   /** Number of the last ping. */
   pings: number;
   diagnosis: Diagnosis | null;
+  pairing: PairingAttempt | null;
+};
+
+/** What the messages of the device do to the pairing that runs. */
+type PairingAttempt = {
+  onStatus(state: PairingState): void;
+  onOffer(publicKey: Uint8Array): Promise<void>;
+  onList(): void;
+  end(result: CommanderPairResult): void;
 };
 
 type Diagnosis = {
@@ -168,7 +200,7 @@ export const createCommanderSession = (): CommanderSession => {
 
   /** One code of the device stands for the shop mode and for its lock. */
   const named = (reason: CommanderRefusal): CommanderRefusal =>
-    reason === 'locked' && state.status === 'connected' && state.device.locked ? 'device-locked' : reason;
+    reason === 'locked' && state.status === 'connected' && isClosed(state.device) ? 'device-locked' : reason;
   const refusalOf = (error: unknown) => named(refusal(error));
 
   /** Ends `session` and says why. Only the first reason counts. */
@@ -184,6 +216,7 @@ export const createCommanderSession = (): CommanderSession => {
     }
     session.reads.clear();
     session.diagnosis?.answer({ ok: false, reason: 'no-connection' });
+    session.pairing?.end({ ok: false, reason: 'no-connection' });
     setState(next);
     await session.wire?.close();
   };
@@ -222,7 +255,9 @@ export const createCommanderSession = (): CommanderSession => {
                 edgeFault: null,
                 settings: null,
                 storage: null,
-                locked: false,
+                lock: NO_LOCK,
+                shopMode: false,
+                pairings: null,
                 keyPages: {},
                 versions: null,
                 log: null,
@@ -244,7 +279,9 @@ export const createCommanderSession = (): CommanderSession => {
         value: { protocolVersion: PROTOCOL_VERSION, accepted, unixTimeMs: BigInt(Date.now()) },
       });
       if (accepted) {
-        session.link.send({ case: 'request', value: { kind: RequestKind.SETTINGS } });
+        for (const kind of [RequestKind.SETTINGS, RequestKind.PAIRING_LIST]) {
+          session.link.send({ case: 'request', value: { kind } });
+        }
       }
       return;
     }
@@ -323,7 +360,20 @@ export const createCommanderSession = (): CommanderSession => {
         break;
       }
       case 'lockState':
-        patchDevice({ locked: body.value.locked && !body.value.trusted });
+        patchDevice({ lock: toLock(body.value) });
+        break;
+      case 'demoState':
+        patchDevice({ shopMode: body.value.shopMode });
+        break;
+      case 'pairingList':
+        patchDevice({ pairings: body.value.pairings.map(({ id, name }) => ({ id: uidText(id), name })) });
+        session.pairing?.onList();
+        break;
+      case 'pairingStatus':
+        session.pairing?.onStatus(body.value.state);
+        break;
+      case 'pairingOffer':
+        void session.pairing?.onOffer(body.value.publicKey);
         break;
       case 'versions':
         patchDevice({ versions: { modules: body.value.modules.map(toModuleVersion), readAt: Date.now() } });
@@ -412,6 +462,7 @@ export const createCommanderSession = (): CommanderSession => {
       askedForFiles: false,
       pings: 0,
       diagnosis: null,
+      pairing: null,
     };
     open = session;
     setState({ status: 'connecting' });
@@ -605,7 +656,133 @@ export const createCommanderSession = (): CommanderSession => {
     }
   };
 
+  const pair: CommanderSession['pair'] = async (name, onAsked) => {
+    const session = open;
+    if (!session || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    if (session.pairing) {
+      return { ok: false, reason: 'busy' };
+    }
+    return new Promise<CommanderPairResult>((resolve) => {
+      const cable = startCablePairing('app');
+      let key: CommanderKey | null = null;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      /** The question may open before the refusal of the offer is handled here. */
+      let asked = false;
+
+      const end = (result: CommanderPairResult) => {
+        clearTimeout(timer);
+        if (session.pairing === attempt) {
+          session.pairing = null;
+          onAsked(false);
+          resolve(result);
+        }
+      };
+      const wait = (reason: CommanderRefusal) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => end({ ok: false, reason }), PAIRING_STEP_MS);
+      };
+      const offer = async () => {
+        try {
+          const { publicKey } = await cable;
+          await session.link.command({ case: 'pairingOffer', value: { publicKey, name } });
+          wait('failed');
+        } catch (error) {
+          const reason = refusalOf(error);
+          // With a lock on the device the question for the code follows at once. Without the question it is just locked.
+          if (reason === 'locked' || reason === 'device-locked') {
+            if (!asked) {
+              wait(state.status === 'connected' && state.device.shopMode ? 'locked' : 'device-locked');
+            }
+          } else {
+            end({ ok: false, reason });
+          }
+        }
+      };
+      // Both sides have the same key only when the device lists the one that was made here.
+      const check = () => {
+        if (key && state.status === 'connected') {
+          const id = uidText(key.id);
+          if (state.device.pairings?.some((item) => item.id === id)) {
+            end({ ok: true, key });
+          }
+        }
+      };
+      const attempt: PairingAttempt = {
+        end,
+        onList: check,
+        onOffer: async (publicKey) => {
+          try {
+            key = await (await cable).finish(publicKey);
+            check();
+          } catch {
+            end({ ok: false, reason: 'failed' });
+          }
+        },
+        onStatus: (status) => {
+          if (status === PairingState.CONFIRMING) {
+            clearTimeout(timer);
+            asked = true;
+            onAsked(true);
+          } else if (status === PairingState.OFFERED) {
+            asked = false;
+            onAsked(false);
+            void offer();
+          } else if (status === PairingState.REJECTED) {
+            end({ ok: false, reason: 'rejected' });
+          } else if (status === PairingState.EXPIRED) {
+            end({ ok: false, reason: 'expired' });
+          }
+        },
+      };
+      session.pairing = attempt;
+      void offer();
+    });
+  };
+
+  const answerChallenge = async (prove: CommanderProof): Promise<CommanderUnlockResult> => {
+    const session = open;
+    if (!session || state.status !== 'connected') {
+      return { ok: false, reason: 'no-connection' };
+    }
+    const { uid } = state.device;
+    try {
+      const challenge = await session.link.ask(
+        { case: 'request', value: { kind: RequestKind.UNLOCK_CHALLENGE } },
+        'unlockChallenge',
+      );
+      const value = await prove(uidBytes(uid), challenge);
+      if (value.proof?.case === 'recovery' && challenge.pauseS > 0) {
+        return { ok: false, reason: 'paused', seconds: challenge.pauseS };
+      }
+      await session.link.command({ case: 'unlock', value });
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof LinkError && error.reason === 'refused') {
+        if (error.code === ResultCode.BAD_VALUE) {
+          return { ok: false, reason: 'wrong' };
+        }
+        if (error.code === ResultCode.NOT_FOUND) {
+          return { ok: false, reason: 'unknown-pairing' };
+        }
+      }
+      return { ok: false, reason: error instanceof UnlockError ? 'wrong' : refusalOf(error) };
+    }
+  };
+
+  /** A new challenge makes the one before worthless, so they go one after another. */
+  let unlocking: Promise<unknown> = Promise.resolve();
+  const unlock: CommanderSession['unlock'] = (prove) => {
+    const answer = unlocking.then(() => answerChallenge(prove));
+    unlocking = answer;
+    return answer;
+  };
+
   return {
+    pair,
+    unlock,
+    removePairing: (id) => command({ case: 'pairingRemove', value: { id: uidBytes(id) } }),
     sendFirmware,
     installFirmware: (moduleUid, firmware) =>
       command(

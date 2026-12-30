@@ -1,5 +1,38 @@
 {
   "commander": {
+    "access": {
+      "about": "Sparowane Studio wyłącza tryb sklepowy i zdejmuje blokadę bez kodu. Klucz zostaje w tej przeglądarce.",
+      "asked": "Wpisz obecny kod na ekranie Commandera.",
+      "barrier": {
+        "pattern": "Blokada wzorem",
+        "pin": "Blokada PIN-em",
+        "shop": "Tryb sklepowy jest włączony"
+      },
+      "closedLock": "Commander jest zablokowany i nie przyjmuje zmian.",
+      "closedShop": "Commander jest w trybie sklepowym i nie przyjmuje zmian.",
+      "endShop": "Wyłącz",
+      "lockAbout": "Po zdjęciu ustawisz ją od nowa na ekranie Commandera.",
+      "notPaired": "To Studio nie jest sparowane",
+      "pair": "Sparuj",
+      "paired": "To Studio jest sparowane",
+      "pairing": "Paruję…",
+      "recovery": "Kod odzyskiwania",
+      "refusal": {
+        "expired": "Minął czas na parowanie. Spróbuj ponownie.",
+        "no-space": "Commander ma już komplet parowań. Usuń jedno z nich.",
+        "not-kept": "Przeglądarka nie zapisała klucza, więc parowanie zostało cofnięte.",
+        "paused": "Za dużo błędnych kodów. Spróbuj za {n} s.",
+        "rejected": "Parowanie przerwane na ekranie Commandera.",
+        "unknown-pairing": "Commander nie zna już tego Studio. Sparuj je ponownie.",
+        "wrong": "Commander nie przyjął tego kodu."
+      },
+      "remove": "Usuń",
+      "removeOther": "Usuń parowanie: {name}",
+      "shopAbout": "Ustawienia, parowanie i profile są zamknięte.",
+      "show": "Odblokuj",
+      "takeOff": "Zdejmij",
+      "title": "Parowanie i blokada"
+    },
     "action": {
       "brightness": "Jasność",
       "brightness-auto-toggle": "Automatyczna jasność",
