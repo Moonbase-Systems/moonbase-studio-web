@@ -261,8 +261,14 @@ export const createCommanderSession = (): CommanderSession => {
   };
 
   /** One code of the device stands for the shop mode and for its lock. */
-  const named = (reason: CommanderRefusal): CommanderRefusal =>
-    reason === 'locked' && state.status === 'connected' && isClosed(state.device) ? 'device-locked' : reason;
+  /** A trusted app works on a locked device, but some things wait for its lock too, such as a demo. */
+  const named = (reason: CommanderRefusal): CommanderRefusal => {
+    if (reason !== 'locked' || state.status !== 'connected') {
+      return reason;
+    }
+    const { device } = state;
+    return isClosed(device) || (device.lock.locked && !device.shopMode) ? 'device-locked' : reason;
+  };
   const refusalOf = (error: unknown) => named(refusal(error));
 
   /** Ends `session` and says why. Only the first reason counts. */

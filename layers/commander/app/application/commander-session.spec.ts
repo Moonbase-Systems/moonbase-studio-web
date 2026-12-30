@@ -11,6 +11,7 @@ import {
   ModuleType,
   PowerState,
   PROTOCOL_VERSION,
+  ResultCode,
   Role,
   type StartSound,
   TourTopic,
@@ -23,6 +24,7 @@ import {
   type CommanderControlEvent,
   type CommanderDevice,
   controlKey,
+  hasModuleToPlay,
   isClosed,
   needsAttention,
 } from '../models/commander-device.domain';
@@ -46,9 +48,13 @@ const deviceOf = (session: CommanderSession): CommanderDevice => {
 };
 
 /** A device end written by hand, for what the virtual one never does. */
-const handmade = (closed = vi.fn()) => {
+const handmade = (closed = vi.fn(), demoAnswer = ResultCode.OK) => {
   let handlers: CommanderWireHandlers | null = null;
-  const device = new Link({ side: 'device', write: (frame) => handlers?.onBytes(frame) });
+  const device: Link = new Link({
+    side: 'device',
+    write: (frame) => handlers?.onBytes(frame),
+    onMessage: ({ body }, seq) => body.case === 'demoStart' && device.result(seq, demoAnswer),
+  });
   const transport: CommanderTransport = {
     open: async (given) => {
       handlers = given;
@@ -592,5 +598,26 @@ describe('commander session', () => {
     await settle();
     expect(deviceOf(session).demo?.content).toBeNull();
     expect((await session.lendProfile(profile)).ok).toBe(false);
+  });
+
+  it('says that the device is locked, not in shop mode, when it refuses a trusted app', async () => {
+    const { transport, hello, send } = handmade(vi.fn(), ResultCode.LOCKED);
+    await session.connect(transport);
+    hello(PROTOCOL_VERSION);
+    send({ case: 'lockState', value: { kind: LockKind.PIN, locked: true, trusted: true } });
+    await settle();
+    expect(isClosed(deviceOf(session))).toBe(false);
+    const start = () => session.startDemo({ content: 'guide', sound: false, shopMode: false });
+    expect(await start()).toEqual({ ok: false, reason: 'device-locked' });
+    send({ case: 'demoState', value: { shopMode: true } });
+    await settle();
+    expect(await start()).toEqual({ ok: false, reason: 'locked' });
+  });
+
+  it('needs a module other than the bay for the show', () => {
+    const modules = (...types: string[]) => ({ modules: types.map((type) => ({ type })) }) as CommanderDevice;
+    expect(hasModuleToPlay(modules('core'))).toBe(false);
+    expect(hasModuleToPlay(modules('core', 'bay'))).toBe(false);
+    expect(hasModuleToPlay(modules('core', 'bay', 'deck'))).toBe(true);
   });
 });

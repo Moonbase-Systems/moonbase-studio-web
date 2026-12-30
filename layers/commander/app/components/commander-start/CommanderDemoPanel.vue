@@ -5,6 +5,7 @@ import {
   planLabelClass,
 } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
 import { useCommanderDemo } from '../../composables/useCommanderDemo';
+import { hasModuleToPlay } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderAccessStore } from '../../store/commander-access.store';
 import CommanderSwitch from './CommanderSwitch.vue';
@@ -17,18 +18,21 @@ const { demo, onAir, playing, busy, refused, start, stop } = useCommanderDemo();
 
 const settings = computed(() => commander.device?.settings ?? null);
 const content = computed(() => settings.value?.demoContent ?? 'show');
-const alone = computed(() => (commander.device?.modules.length ?? 0) < 2);
 const withShopMode = ref(false);
 
 /** Why the chosen demo cannot start now. */
 const obstacle = computed(() => {
+  // Also for a paired Studio: the demo would play over the question for the code.
+  if (access.lock?.locked) {
+    return t('commander.refusal.device-locked');
+  }
   if (onAir.value) {
     return t('commander.demo.onAir');
   }
   if (content.value === 'session') {
     return t('commander.demo.sessionLater');
   }
-  if (alone.value && content.value !== 'guide') {
+  if (content.value !== 'guide' && commander.device && !hasModuleToPlay(commander.device)) {
     return t('commander.demo.needsModule');
   }
   return null;

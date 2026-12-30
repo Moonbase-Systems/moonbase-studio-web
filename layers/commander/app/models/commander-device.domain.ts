@@ -213,6 +213,10 @@ export const isClosed = ({ lock }: Pick<CommanderDevice, 'lock'>): boolean => lo
 export const playsAlone = ({ demo }: Pick<CommanderDevice, 'demo'>): boolean =>
   demo !== null && demo.content !== null && demo.content !== 'session';
 
+/** The show and the playground move other modules. The bay has nothing to move. */
+export const hasModuleToPlay = ({ modules }: Pick<CommanderDevice, 'modules'>): boolean =>
+  modules.some(({ type }) => type !== 'core' && type !== 'bay');
+
 /** Something on the desk needs a hand. */
 export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>
   chainBroken ||

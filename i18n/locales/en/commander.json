@@ -153,7 +153,7 @@
       "change": "Change content",
       "idle": "No demo is playing",
       "locked": "locked",
-      "needsModule": "This content needs a module next to the core.",
+      "needsModule": "This content needs a module next to the core, other than the Bay.",
       "onAir": "A demo does not start during a stream or a recording.",
       "open": "not locked",
       "running": "Controller in demo · {what}",

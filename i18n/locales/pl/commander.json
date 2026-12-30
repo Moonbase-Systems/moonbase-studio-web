@@ -153,7 +153,7 @@
       "change": "Zmień treść",
       "idle": "Demo nie gra",
       "locked": "z blokadą",
-      "needsModule": "Ta treść potrzebuje modułu obok modułu głównego.",
+      "needsModule": "Ta treść potrzebuje modułu obok modułu głównego, innego niż Bay.",
       "onAir": "W czasie transmisji i nagrania demo nie rusza.",
       "open": "bez blokady",
       "running": "Kontroler w demo · {what}",
