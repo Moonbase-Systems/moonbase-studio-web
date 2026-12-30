@@ -44,9 +44,6 @@ const clock = computed(() => {
  * stream status beside it already takes one. The long word is in the tooltip.
  */
 const word = computed(() => {
-  if (rehearsal.recording) {
-    return 'rehearsal' as const;
-  }
   if (controls.value.active) {
     return controls.value.status;
   }
@@ -55,7 +52,6 @@ const word = computed(() => {
 const wordClass = computed(() => {
   switch (word.value) {
     case 'recording':
-    case 'rehearsal':
       return 'text-accent';
     case 'error':
       return 'text-error';
