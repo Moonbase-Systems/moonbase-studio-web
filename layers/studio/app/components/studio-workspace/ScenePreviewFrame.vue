@@ -14,6 +14,7 @@ import {
 } from '../../application/monitor-layout';
 import { programView } from '../../application/program-view';
 import { noteEditorCanvasShown } from '../../composables/useBridgeSourcePreviews';
+import { useBroadcastReadout } from '../../composables/useBroadcastReadout';
 import { cameraMatchIssues } from '../../composables/useCameraDeviceMatching';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
@@ -42,6 +43,12 @@ const { host, isReady, lastError } = compositionEngine;
 
 const activeScene = computed(() => store.activeScene ?? undefined);
 const bridge = useBridgeConnectionStore();
+const { view: broadcast, fpsText, bitrateText, lostText } = useBroadcastReadout();
+/** Nothing to say about the link before the stream starts. */
+const linkText = computed(() => {
+  const { link } = broadcast.value;
+  return link === 'idle' || link === 'offline' ? null : t(`studio.plan.broadcast.linkState.${link}`);
+});
 
 const program = computed(() => programView(bridge.state, store.project?.scenes ?? [], store.activeSceneId));
 /** The edited scene is the one on Program: the frame takes the red tally. */
@@ -255,6 +262,8 @@ const panelStyle = computed(() => ({ minHeight: `${pictureMinHeight(aspectValue.
 const readoutsClass =
   'gap-x-sm ml-auto flex flex-wrap [@container(max-width:57.9rem)]:grid [@container(max-width:57.9rem)]:w-full [@container(max-width:49.9rem)]:grid-cols-2 [@container(min-width:50rem)_and_(max-width:57.9rem)]:grid-cols-4';
 const readoutClass = '[@container(max-width:57.9rem)]:px-x-sm [@container(max-width:57.9rem)]:min-w-0';
+/** The link is a word, longer than the numbers: smaller in a narrow column, so it stays in its tile. */
+const linkReadoutClass = `${readoutClass} [@container(max-width:57.9rem)]:[&>span:last-child]:text-body-sm`;
 
 const resolutionLabel = computed(() =>
   t('studio.preview.heading', {
@@ -471,24 +480,24 @@ onBeforeUnmount(() => {
             :class="readoutClass"
             :label="t('studio.preview.metrics.fps')"
             :unit="t('studio.preview.metrics.fpsUnit')"
-            :value="null"
+            :value="broadcast.fps === null ? null : fpsText"
           />
           <BaseMetric
             :class="readoutClass"
             :label="t('studio.preview.metrics.bitrate')"
             :unit="t('studio.preview.metrics.bitrateUnit')"
-            :value="null"
+            :value="broadcast.bitrateMbps === null ? null : bitrateText"
           />
           <BaseMetric
             :class="readoutClass"
-            :label="t('studio.preview.metrics.latency')"
-            :unit="t('studio.preview.metrics.latencyUnit')"
-            :value="null"
+            :label="t('studio.preview.metrics.lost')"
+            :unit="t('studio.preview.metrics.lostUnit')"
+            :value="broadcast.lostPercent === null ? null : lostText"
           />
           <BaseMetric
-            :class="readoutClass"
+            :class="linkReadoutClass"
             :label="t('studio.preview.metrics.link')"
-            :value="null"
+            :value="linkText"
           />
         </div>
       </div>
