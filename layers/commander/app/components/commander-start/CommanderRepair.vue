@@ -96,6 +96,8 @@ const asking = ref(false);
 const ask = () => editor.guard(() => (asking.value = true));
 function confirm() {
   asking.value = false;
+  // It said that the settings stayed.
+  outcome.value = null;
   void repair.start();
 }
 
