@@ -2,20 +2,20 @@ import { computed, onScopeDispose, shallowReactive, shallowRef, watch } from 'vu
 
 import { useStudioSessionStore } from '../../../studio/app/store/studio-session.store';
 import { useTourStore } from '../../../tour/app/store/tour.store';
+import { hasFader } from '../application/commander-demo-profile';
 import {
   type CommanderTourProfileState,
   createCommanderTourProfile,
-  hasNewAction,
+  mappingOfTourStep,
   tourProfile,
 } from '../application/commander-tour-profile';
 import { browserTourTraces } from '../infrastructure/browser-tour-traces';
 import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
+import { type CommanderProfile, sameControl } from '../models/commander-profile.domain';
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderAccessStore } from '../store/commander-access.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
-
-/** The tour of Studio about working with the Commander. Its steps are registered by the layer of Studio. */
-export const COMMANDER_STUDIO_TOUR_ID = 'commander';
+import { COMMANDER_TOUR } from '../tours/commander.tour';
 
 const REFUSED = {
   'no-space': 'commander.tour.profile.noSpace',
@@ -23,7 +23,7 @@ const REFUSED = {
 } as const;
 
 /**
- * What the tour of Studio about the Commander needs: a profile of its own on the device, and what the steps wait for.
+ * The tour of Studio about working with the Commander, and what it needs: a profile of its own on the device, and what the steps wait for.
  * Mount once, below `StudioWorkspace`. Returns the listener for the commands of the controls, called
  * before they run.
  */
@@ -41,7 +41,7 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
   /** What the hand has done on the controls in this tour. */
   const hand = shallowReactive({ scene: false, level: false, parameter: false });
 
-  const running = computed(() => tours.tour?.id === COMMANDER_STUDIO_TOUR_ID);
+  const running = computed(() => tours.tour?.id === COMMANDER_TOUR.id);
   /** Known only when the device has listed its profiles. */
   const listed = computed(() => {
     const { device } = commander;
@@ -87,31 +87,41 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
     { immediate: true },
   );
 
-  const made = computed(() => (state.value.kind === 'ready' ? state.value.made : null));
-  const has = (count: 'faders' | 'encoders') => commander.device?.modules.some((module) => module[count] > 0) ?? false;
+  const modules = computed(() => commander.device?.modules ?? []);
 
-  /** A key that shows the scene that is on already would teach nothing, so another scene comes first. */
+  /** A key with the scene that is on already would show nothing, so another scene comes first. */
   watch(
     () => running.value && tours.step?.waitFor === 'commander-scene-switched',
     (opens) => {
       const { project, programSceneId, canSetProgram } = live.facts();
-      const other = project?.scenes.findLast(({ id }) => id !== programSceneId);
-      if (opens && !hand.scene && canSetProgram && other && programSceneId === project?.scenes[0]?.id) {
+      const key = mappingOfTourStep(profiles.saved, tours.step?.waitFor);
+      const other = project?.scenes.find(({ id }) => id !== programSceneId);
+      if (opens && !hand.scene && canSetProgram && other && key?.action.targetId === programSceneId) {
         live.run({ type: 'program', sceneId: other.id });
       }
     },
   );
+  const stopEvents = commander.onControlEvent((event) => {
+    if (event.type === 'encoder' && event.delta !== 0) {
+      const turned = profiles.saved?.mappings.some(
+        ({ control, gesture }) => gesture === 'turn' && sameControl(control, event.control),
+      );
+      hand.parameter ||= turned ?? false;
+    }
+  });
 
+  /** The profile of the tour is the open one. */
+  const onOwn = (profile: CommanderProfile | null) => state.value.kind === 'ready' && profile?.id === state.value.id;
   const conditions: Record<string, () => boolean> = {
     'commander-connected': () => listed.value !== null,
-    'commander-action-assigned': () => made.value !== null && hasNewAction(made.value, profiles.draft),
-    'commander-profile-saved': () => made.value !== null && !profiles.dirty && hasNewAction(made.value, profiles.saved),
+    'commander-profile-saved': () => onOwn(profiles.saved) && !profiles.dirty,
     'commander-scene-switched': () => hand.scene,
     'commander-level-changed': () => hand.level,
     'commander-parameter-changed': () => hand.parameter,
   };
 
   const unregister = [
+    tours.registerTour(COMMANDER_TOUR),
     ...Object.entries(conditions).map(([name, holds]) => tours.registerCondition(name, holds)),
     tours.registerRequirement('commander-tour-profile', {
       // While the profile is being made the steps count as open: the tour must not pass over them.
@@ -128,17 +138,18 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
       },
     }),
     tours.registerRequirement('commander-faders', {
-      isMet: () => has('faders'),
+      isMet: () => hasFader(modules.value),
       reasonKey: 'tour.requires.module',
     }),
     tours.registerRequirement('commander-encoders', {
-      isMet: () => has('encoders'),
+      isMet: () => modules.value.some(({ type, state }) => type === 'encoder-deck' && state === 'ready'),
       reasonKey: 'tour.requires.module',
     }),
   ];
 
   onScopeDispose(() => {
     void profile.end();
+    stopEvents();
     unregister.forEach((remove) => remove());
   });
 
@@ -149,8 +160,6 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
         hand.scene ||= command.sceneId !== (command.type === 'program' ? programSceneId : previewSceneId);
       } else if (command.type === 'strip' && (command.change.faderDb ?? command.change.volume) !== undefined) {
         hand.level = true;
-      } else if (command.type === 'effect-parameter') {
-        hand.parameter = true;
       }
     },
   };

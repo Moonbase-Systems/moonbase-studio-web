@@ -44,7 +44,10 @@ function onKeyDown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeyDown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
 
-onScopeDispose(useTourStore().registerCondition('commander-control-selected', () => editor.selected.value !== null));
+const tours = useTourStore();
+onScopeDispose(tours.registerCondition('commander-control-selected', () => editor.selected.value !== null));
+// Also for a control that had its action before: no step waits for what is there already.
+onScopeDispose(tours.registerCondition('commander-action-assigned', () => editor.mapping.value !== null));
 </script>
 
 <template>
