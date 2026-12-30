@@ -44,7 +44,7 @@ const lend = (kind: 'demo' | 'tour', modules: CommanderModule[]) => {
     },
     ctx: { generateId: () => crypto.randomUUID(), now: () => new Date().toISOString() },
   });
-  const profile = demoProfile(built, modules, kind);
+  const profile = demoProfile(built, modules, kind, (parameter) => `Name ${parameter}`);
   expect(missingMappings(profile, built.project)).toEqual([]);
   expect(profileFits(profile)).toBe(true);
   expect(encodeProfile(profile).length).toBeGreaterThan(0);
@@ -64,8 +64,8 @@ describe('demo profile', () => {
         'e0 fader 0 move master-volume',
         'a2 fader 0 move channel-volume Mikrofon',
         'a4 fader 0 move channel-volume Gość',
-        'b0 encoder 0 turn effect-parameter',
-        'b0 key 0 press effect-toggle',
+        'b0 encoder 0 turn effect-parameter Name gainDb',
+        'b0 key 0 press effect-toggle Barwa głosu',
       ]),
     );
     expect(controls.filter((text) => /stream|recording/.test(text))).toEqual([]);

@@ -41,6 +41,7 @@ describe('project for the Commander', () => {
       onAir: () => onAir,
       modules: () => [],
       tell: (kind, phase) => told.push(`${kind} ${phase}`),
+      parameterName: (parameter) => parameter,
       lend: () => Promise.resolve(lendAnswer),
       onLent: (profile) => (steering = profile),
     });
