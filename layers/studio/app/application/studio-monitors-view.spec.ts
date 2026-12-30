@@ -120,6 +120,7 @@ describe('nextPreviewSource', () => {
     canPreviewScene: true,
     playing: true,
     next: next as MonitorNext | null,
+    toldSceneId: 's-anna' as string | null,
     programSceneId: 's-break' as string | null,
     streamUrl: 'http://127.0.0.1/preview.mjpeg?fps=10&width=640',
   };
@@ -144,6 +145,8 @@ describe('nextPreviewSource', () => {
     ['the session is not usable', { sessionUsable: false }],
     ['the monitor is not seen', { playing: false }],
     ['the next scene is on Program', { programSceneId: 's-anna' }],
+    ['Bridge was not told the scene yet', { toldSceneId: null }],
+    ['Bridge still draws another scene', { toldSceneId: 's-break' }],
   ])('is idle when %s', (_, change) => {
     expect(nextPreviewSource({ ...input, ...change })).toEqual(placeholder('idle'));
   });
