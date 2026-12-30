@@ -11,6 +11,7 @@ import { CommanderLicences, CommanderVersions } from '../commander-versions';
 import CommanderActionList from './CommanderActionList.vue';
 import CommanderClosedBar from './CommanderClosedBar.vue';
 import CommanderConnect from './CommanderConnect.vue';
+import CommanderDemoBar from './CommanderDemoBar.vue';
 import CommanderMissingTargets from './CommanderMissingTargets.vue';
 import CommanderReplica from './CommanderReplica.vue';
 import CommanderScreenEditor from './CommanderScreenEditor.vue';
@@ -53,6 +54,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
     <template v-else>
       <CommanderToolbar />
       <CommanderClosedBar />
+      <CommanderDemoBar />
       <div class="grid min-h-0 min-w-0 flex-1 grid-cols-[26rem_minmax(0,1fr)_30rem] overflow-hidden">
         <CommanderActionList class="border-line border-r" />
         <div class="flex min-h-0 min-w-0 flex-col">

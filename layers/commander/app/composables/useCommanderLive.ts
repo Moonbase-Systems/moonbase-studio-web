@@ -30,6 +30,16 @@ export function useCommanderLive(): void {
   const stopEvents = commander.onControlEvent(live.handle);
   watch(() => profiles.saved, live.setProfile, { immediate: true });
   watch(() => commander.device, live.setDevice, { immediate: true });
+  // After a demo the device shows what the demo left, so it needs everything again.
+  watch(
+    () => commander.demoShown === null,
+    (over) => {
+      if (over) {
+        live.forget();
+        live.refresh();
+      }
+    },
+  );
   watch(studio.facts, useThrottleFn(live.refresh, STATE_EVERY_MS, true));
 
   const sendLevels = useThrottleFn(({ channels }: AudioLevels) => {

@@ -5,6 +5,8 @@ import {
   DeckIdle,
   DeckStart,
   DemoContent,
+  DemoScene,
+  type DemoState,
   type DeviceLog,
   type Diagnostics,
   Edge,
@@ -39,7 +41,10 @@ import type {
   CommanderControlEvent,
   CommanderDeckIdle,
   CommanderDeckStart,
+  CommanderDemo,
   CommanderDemoContent,
+  CommanderDemoScene,
+  CommanderDemoStart,
   CommanderDiagnostics,
   CommanderEdgeFault,
   CommanderFault,
@@ -234,6 +239,14 @@ const DEMO_CONTENTS: Record<CommanderDemoContent, DemoContent> = {
   session: DemoContent.SESSION,
 };
 
+const DEMO_SCENES: Record<CommanderDemoScene, DemoScene> = {
+  breath: DemoScene.BREATH,
+  wave: DemoScene.WAVE,
+  mirror: DemoScene.MIRROR,
+  chase: DemoScene.CHASE,
+  mix: DemoScene.MIX,
+};
+
 const KEY_CAPTIONS: Record<CommanderKeyCaptions, KeyCaptions> = {
   always: KeyCaptions.ALWAYS,
   briefly: KeyCaptions.BRIEFLY,
@@ -268,6 +281,20 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   reduceMotion: settings.reduceMotion ?? null,
   demoContent: nameIn(DEMO_CONTENTS, settings.demoContent),
   demoSound: settings.demoSound ?? null,
+});
+
+export const toDemo = ({ content, scene, step, sound, shopCodeSet }: DemoState): CommanderDemo => ({
+  content: nameIn(DEMO_CONTENTS, content),
+  scene: nameIn(DEMO_SCENES, scene),
+  step: step || null,
+  sound,
+  shopCodeSet,
+});
+
+export const fromDemoStart = ({ content, sound, shopMode }: CommanderDemoStart) => ({
+  content: DEMO_CONTENTS[content],
+  sound,
+  shopMode,
 });
 
 const LOCK_KINDS: Partial<Record<LockKind, CommanderLock['kind']>> = {
@@ -318,7 +345,7 @@ export const toDiagnostics = (diagnostics: Diagnostics, latencyMs: number): Comm
   })),
 });
 
-const toControl = (control: ControlRef | undefined): CommanderControl | null => {
+export const toControl = (control: ControlRef | undefined): CommanderControl | null => {
   const kind = control && CONTROL_KINDS[control.kind];
   return control && kind ? { moduleUid: uidText(control.moduleUid), kind, index: control.index } : null;
 };

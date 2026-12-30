@@ -1,5 +1,6 @@
 import {
   ControlKind,
+  DemoContent,
   Edge,
   FADER_POSITION_MAX,
   Link,
@@ -21,9 +22,11 @@ import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import {
   type CommanderControlEvent,
   type CommanderDevice,
+  controlKey,
   isClosed,
   needsAttention,
 } from '../models/commander-device.domain';
+import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderProfile } from '../models/commander-profile.domain';
 import {
   type CommanderTransport,
@@ -129,6 +132,43 @@ describe('commander session', () => {
     virtual.demo.endTour();
     await settle();
     expect(deviceOf(session).touring).toBe(false);
+  });
+
+  it('starts a demo, follows what the controls show in it, and ends it', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).demo).toMatchObject({ content: null, shopCodeSet: false });
+    const seen: ReadonlyMap<string, CommanderShown>[] = [];
+    session.subscribeDemo((shown) => seen.push(shown));
+
+    const started = session.startDemo({ content: 'show', sound: false, shopMode: false });
+    await settle();
+    expect(await started).toMatchObject({ ok: true });
+    expect(deviceOf(session).demo).toMatchObject({ content: 'show', scene: 'breath', sound: false });
+    await vi.advanceTimersByTimeAsync(300);
+    const strip = deviceOf(session).modules.find(({ type }) => type === 'strip-master')!;
+    const values = seen.map((shown) => shown.get(controlKey({ moduleUid: strip.uid, kind: 'fader', index: 0 }))?.value);
+    expect(values.length).toBeGreaterThan(1);
+    expect(new Set(values).size).toBe(values.length);
+
+    const stopped = session.stopDemo();
+    await settle();
+    expect(await stopped).toMatchObject({ ok: true });
+    expect(deviceOf(session).demo?.content).toBeNull();
+  });
+
+  it('refuses the shop mode without its exit code, and a project it does not have', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const locked = session.startDemo({ content: 'show', sound: true, shopMode: true });
+    await settle();
+    expect(await locked).toEqual({ ok: false, reason: 'not-allowed' });
+
+    virtual.demo.start(DemoContent.SESSION, true);
+    await settle();
+    expect(deviceOf(session).demo?.content).toBeNull();
   });
 
   it('keeps the reason of a fault while the module and the edge have it', async () => {

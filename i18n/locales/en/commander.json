@@ -147,6 +147,35 @@
       "fader": "Fader {n}",
       "key": "Key {n}"
     },
+    "demo": {
+      "about": "What hands do on the controller in a demo does not reach the session.",
+      "after": "After the demo the controller goes back to its profile, and the faders to the session.",
+      "change": "Change content",
+      "idle": "No demo is playing",
+      "locked": "locked",
+      "needsModule": "This content needs a module next to the core.",
+      "onAir": "A demo does not start during a stream or a recording.",
+      "open": "not locked",
+      "running": "Controller in demo · {what}",
+      "scenes": {
+        "breath": "Breath",
+        "chase": "Chase",
+        "mirror": "Mirror",
+        "mix": "Mix",
+        "wave": "Wave"
+      },
+      "sessionLater": "Studio has no demo session yet. Choose other content.",
+      "shopMode": "Shop mode",
+      "shopModeAbout": "Locked until the exit code, also after a restart.",
+      "shopModeNoCode": "First set the exit code on the Commander's screen.",
+      "soundOff": "sound off",
+      "soundOn": "sound on",
+      "start": "Start demo",
+      "step": "step {n}",
+      "stop": "Stop demo",
+      "untouched": "The session in Studio is not touched.",
+      "waiting": "The demo comes back after the stream and the recording"
+    },
     "device": {
       "chainBroken": "One of the modules does not answer. Push the modules together.",
       "firmware": "Firmware",

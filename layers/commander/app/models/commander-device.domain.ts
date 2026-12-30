@@ -84,6 +84,22 @@ export type CommanderStartStyle = 'default' | 'sunrise' | 'telemetry';
 export type CommanderDeckStart = 'as-core' | 'sign' | 'wordmark' | 'tests';
 export type CommanderStartSound = 'off' | 'signal' | 'pulse' | 'orbit';
 export type CommanderDemoContent = 'show' | 'playground' | 'guide' | 'session';
+export type CommanderDemoScene = 'breath' | 'wave' | 'mirror' | 'chase' | 'mix';
+
+/** What the device says about its demo. The shop mode is apart: it stays while a stream holds the content back. */
+export type CommanderDemo = {
+  /** `null`: no demo plays. */
+  content: CommanderDemoContent | null;
+  /** Of the show. */
+  scene: CommanderDemoScene | null;
+  /** Of the guide, from 1. */
+  step: number | null;
+  sound: boolean;
+  /** The way out of the shop mode. It is set on the device only, and the shop mode needs it. */
+  shopCodeSet: boolean;
+};
+
+export type CommanderDemoStart = { content: CommanderDemoContent; sound: boolean; shopMode: boolean };
 
 /** The settings of the start and the demo. `null`: the firmware does not have this one yet. */
 export type CommanderStartSettings = {
@@ -169,6 +185,8 @@ export type CommanderDevice = {
   /** `null` until Studio has asked for it. */
   log: CommanderLog | null;
   lock: CommanderLock;
+  /** `null`: the firmware has no demo yet. */
+  demo: CommanderDemo | null;
   /** Nothing on the device can be changed until the shop mode ends. */
   shopMode: boolean;
   /** The apps it is paired with. `null` until it has told them. */
@@ -181,6 +199,10 @@ export type CommanderDevice = {
 
 /** The device waits for its PIN or pattern, and takes no changes from this Studio. */
 export const isClosed = ({ lock }: Pick<CommanderDevice, 'lock'>): boolean => lock.locked && !lock.trusted;
+
+/** The device plays with its controls itself: Studio hears nothing from them, and is told what they show. */
+export const playsAlone = ({ demo }: Pick<CommanderDevice, 'demo'>): boolean =>
+  demo !== null && demo.content !== null && demo.content !== 'session';
 
 /** Something on the desk needs a hand. */
 export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>
