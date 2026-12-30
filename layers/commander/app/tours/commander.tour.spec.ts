@@ -53,17 +53,22 @@ describe('tour "Working with the Commander"', () => {
       expect(textOf(language, key), key).toEqual(expect.stringMatching(/./));
     }
     const written = Object.keys(textOf(language, 'tour.commander') as object);
-    const used = steps.filter(({ titleKey }) => titleKey.startsWith('tour.commander.')).map(({ id }) => id);
-    expect(written.sort()).toEqual(used.sort());
+    expect(written.sort()).toEqual(steps.map(({ id }) => id).sort());
   });
 
-  it('takes the live steps from the tutorial of the device', () => {
+  it('takes the place of the live steps from the tutorial of the device, with texts of its own', () => {
     for (const [id, shared] of [
       ['scene', 'commander/live-scene'],
       ['mix', 'commander/live-mix'],
     ]) {
-      const { id: _, ...same } = COMMANDER_TOUR_STEPS.find((step) => step.id === shared)!;
-      expect(steps.find((step) => step.id === id)).toMatchObject(same);
+      const { anchor, prepare, placement } = COMMANDER_TOUR_STEPS.find((step) => step.id === shared)!;
+      expect(steps.find((step) => step.id === id)).toMatchObject({
+        anchor,
+        prepare,
+        placement,
+        titleKey: `tour.commander.${id}.title`,
+        bodyKey: `tour.commander.${id}.body`,
+      });
     }
   });
 

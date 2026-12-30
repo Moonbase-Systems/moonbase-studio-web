@@ -116,6 +116,10 @@
         "body": "You can run every tour again from the Help menu.",
         "title": "The Commander is ready"
       },
+      "mix": {
+        "body": "Move the fader. The channel level changes in the mixer.",
+        "title": "The mix, live"
+      },
       "profiles": {
         "body": "A profile is a full set of assignments; switch it in the “Profile” list. The “7″ screen” view arranges the screen of the Core.",
         "title": "Profiles and the 7″ screen"
@@ -123,6 +127,10 @@
       "save": {
         "body": "Changes work only after “Save”. The profile is then stored in the Commander.",
         "title": "Save to the device"
+      },
+      "scene": {
+        "body": "Press the key with the scene on it. The scene switches here.",
+        "title": "A scene, live"
       },
       "set": {
         "body": "Studio draws the modules that are attached. The tour covers only those.",

@@ -1,7 +1,7 @@
 import type { Tour, TourStep } from '../../../tour/app/models/tour.domain';
 import { COMMANDER_TOUR_STEPS } from '../application/commander-tour';
 
-/** The same place and the same texts as in the tutorial of the device. */
+/** The place of the step as in the tutorial of the device. The texts are of this tour: it also runs on the virtual set. */
 const sharedStep = (id: string): TourStep => {
   const shared = COMMANDER_TOUR_STEPS.find((step) => step.id === id);
   if (!shared) {
@@ -94,6 +94,8 @@ export const COMMANDER_TOUR: Tour = {
       waitFor: 'commander-scene-switched',
       requires: ['commander-tour-profile'],
       resumeAt: 'connect',
+      titleKey: 'tour.commander.scene.title',
+      bodyKey: 'tour.commander.scene.body',
     },
     {
       ...sharedStep('commander/live-mix'),
@@ -101,6 +103,8 @@ export const COMMANDER_TOUR: Tour = {
       waitFor: 'commander-level-changed',
       requires: ['commander-tour-profile', 'commander-faders'],
       resumeAt: 'connect',
+      titleKey: 'tour.commander.mix.title',
+      bodyKey: 'tour.commander.mix.body',
     },
     {
       id: 'encoders',
