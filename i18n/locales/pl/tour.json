@@ -116,6 +116,10 @@
         "body": "Wszystkie trasy uruchomisz ponownie z menu Pomoc.",
         "title": "Commander gotowy"
       },
+      "mix": {
+        "body": "Przesuń suwak. Poziom kanału zmieni się w mikserze.",
+        "title": "Miks na żywo"
+      },
       "profiles": {
         "body": "Profil to komplet przypisań; przełączysz go z listy „Profil”. W widoku „Ekran 7″” układasz ekran modułu głównego.",
         "title": "Profile i ekran 7″"
@@ -123,6 +127,10 @@
       "save": {
         "body": "Zmiany działają dopiero po „Zapisz”. Profil jest wtedy w Commanderze.",
         "title": "Zapisz na urządzeniu"
+      },
+      "scene": {
+        "body": "Naciśnij klawisz z przypisaną sceną. Scena przełączy się tutaj.",
+        "title": "Scena na żywo"
       },
       "set": {
         "body": "Studio rysuje moduły, które są podpięte. Trasa pokazuje tylko je.",
