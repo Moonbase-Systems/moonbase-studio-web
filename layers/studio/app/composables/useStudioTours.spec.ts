@@ -4,6 +4,9 @@ import { effectScope, nextTick, ref } from 'vue';
 
 import { DONE_PAUSE_MS, useTourStore } from '../../../tour/app/store/tour.store';
 import { useTourProgressStore } from '../../../tour/app/store/tour-progress.store';
+import type { BridgeConnectionState } from '../application/bridge-connection';
+import { useBridgeConnectionStore } from '../store/bridge-connection.store';
+import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useOutputRehearsalStore } from '../store/output-rehearsal.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { useDemoProject } from './useDemoProject';
@@ -97,6 +100,21 @@ describe('the tour "Output" in Studio', () => {
     ]);
     tours.back();
     expect(tours.step?.id).toBe('auto-setup');
+  });
+
+  it('gives another reason once Bridge has refused the project', async () => {
+    const of = setUp();
+    await start(of);
+    const sync = useBridgeProjectSyncStore();
+    useBridgeConnectionStore().state = { status: 'connected' } as BridgeConnectionState;
+    const reason = () => of.tours.stepsOf('output').find(({ step }) => step.id === 'program')?.reasonKey;
+    expect(reason()).toBe('tour.requires.bridgeProject');
+    sync.set({ ...sync.state, refused: { kind: 'unsupported_format', formatVersion: 6, supported: [4, 5] } });
+    expect(reason()).toBe('tour.requires.bridgeTooOld');
+    sync.set({ ...sync.state, refused: { kind: 'too_large', bytes: 1 } });
+    expect(reason()).toBe('tour.requires.bridgeRefused');
+    sync.set({ ...sync.state, refused: null });
+    expect(reason()).toBe('tour.requires.bridgeProject');
   });
 
   it.each<[string, (of: ReturnType<typeof setUp>) => void]>([

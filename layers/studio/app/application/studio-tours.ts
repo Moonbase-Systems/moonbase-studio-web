@@ -94,6 +94,18 @@ export const bridgeHasProject = (sync: BridgeProjectSyncState): boolean =>
   sync.refused === null &&
   (sync.bridgeSession === 'ready' || sync.bridgeSession === 'running');
 
+/**
+ * Text key of the reason why Bridge does not have the project. After a refusal of any kind nothing is sent until
+ * something changes, so the step must not promise to start in a moment. A Bridge that cannot read the format
+ * needs an update; for the others the badge of Bridge tells the reason.
+ */
+export const bridgeProjectReason = ({ refused }: BridgeProjectSyncState): string => {
+  if (!refused) {
+    return 'tour.requires.bridgeProject';
+  }
+  return refused.kind === 'unsupported_format' ? 'tour.requires.bridgeTooOld' : 'tour.requires.bridgeRefused';
+};
+
 type TourDocument = Pick<Project, 'scenes' | 'sources' | 'audioMixer'>;
 
 /** The document and what is open in the editor, as far as the tours look at it. */

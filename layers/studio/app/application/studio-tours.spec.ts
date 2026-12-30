@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { createBridgeProjectSyncState } from './bridge-project-sync';
+import { createBridgeProjectSyncState, type SyncRefusal } from './bridge-project-sync';
 import {
   bridgeHasProject,
+  bridgeProjectReason,
   hasTransform,
   isLivePicture,
   studioTourConditions,
@@ -45,6 +46,15 @@ describe('what the tours ask about Studio', () => {
     expect(bridgeHasProject({ ...loaded, bridgeSession: 'initializing' })).toBe(false);
     expect(bridgeHasProject({ ...loaded, refused: { kind: 'too_large', bytes: 1 } })).toBe(false);
     expect(bridgeHasProject(createBridgeProjectSyncState())).toBe(false);
+  });
+
+  it.each<[string, SyncRefusal | null, string]>([
+    ['nothing', null, 'tour.requires.bridgeProject'],
+    ['the format', { kind: 'unsupported_format', formatVersion: 6, supported: [4, 5] }, 'tour.requires.bridgeTooOld'],
+    ['the content', { kind: 'invalid_project', revision: 5, message: 'bad' }, 'tour.requires.bridgeRefused'],
+    ['the size', { kind: 'too_large', bytes: 1 }, 'tour.requires.bridgeRefused'],
+  ])('says why Bridge has no project when it refused %s', (_, refused, key) => {
+    expect(bridgeProjectReason({ ...createBridgeProjectSyncState(), connected: true, refused })).toBe(key);
   });
 
   describe('what a step waits for', () => {

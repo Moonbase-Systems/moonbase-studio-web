@@ -175,6 +175,8 @@
     "requires": {
       "bridge": "Ten krok wymaga Bridge.",
       "bridgeProject": "Bridge wczytuje projekt. Krok ruszy za chwilę.",
+      "bridgeRefused": "Bridge nie przyjął projektu. Po zakończeniu trasy najedź na znacznik Bridge, żeby zobaczyć powód.",
+      "bridgeTooOld": "Ten Bridge nie czyta projektów z tej wersji Studio. Zaktualizuj Bridge.",
       "camera": "Nie widać kamery ani ekranu do przechwycenia.",
       "commander": "Commander nie jest połączony. Podłącz go albo użyj wirtualnego zestawu.",
       "module": "Tego modułu nie ma w zestawie."

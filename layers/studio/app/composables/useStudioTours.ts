@@ -4,6 +4,7 @@ import { computed, onMounted, onScopeDispose, ref } from 'vue';
 import { useTourStore } from '../../../tour/app/store/tour.store';
 import {
   bridgeHasProject,
+  bridgeProjectReason,
   STUDIO_TOUR_CONDITIONS,
   studioTourConditions,
   type StudioTourRequirement,
@@ -60,7 +61,9 @@ export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>):
     bridge: { isMet: () => bridge.isOnline, reasonKey: 'tour.requires.bridge' },
     'bridge-project': {
       isMet: () => bridgeHasProject(projectSync.state),
-      reasonKey: 'tour.requires.bridgeProject',
+      get reasonKey() {
+        return bridgeProjectReason(projectSync.state);
+      },
     },
     camera: {
       isMet: () => bridgePicture.value || browserPicture.value,
