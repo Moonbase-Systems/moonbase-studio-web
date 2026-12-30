@@ -5,7 +5,7 @@ import { useBridgeStream } from '../../../studio/app/composables/useBridgeStream
 import { useStudioRecording } from '../../../studio/app/composables/useStudioRecording';
 import { shownRecording } from '../application/commander-recording';
 import type { CommanderDemoStart } from '../models/commander-device.domain';
-import type { CommanderResult } from '../models/commander-profile.domain';
+import type { CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { useCommanderStore } from '../store/commander.store';
 
 /** The demo of the connected Commander, for the start page and for the bar over the set. */
@@ -45,11 +45,14 @@ export function useCommanderDemo() {
 
   const busy = ref(false);
   const refused = ref<string | null>(null);
+  /** The device answers "not found" when it has no module to play on. */
+  const refusalText = (reason: CommanderRefusal) =>
+    t(reason === 'not-found' ? 'commander.demo.needsModule' : `commander.refusal.${reason}`);
   async function run(work: () => Promise<CommanderResult>) {
     busy.value = true;
     const result = await work();
     busy.value = false;
-    refused.value = result.ok ? null : t(`commander.refusal.${result.reason}`);
+    refused.value = result.ok ? null : refusalText(result.reason);
   }
 
   return {
