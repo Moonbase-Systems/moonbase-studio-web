@@ -1,11 +1,14 @@
 import type { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { onScopeDispose, shallowRef } from 'vue';
 
+import { browserKeyring } from '../infrastructure/browser-keyring';
+import { createMemoryKeyring } from '../infrastructure/memory-keyring';
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import { createWebLockOwnership } from '../infrastructure/web-lock-ownership';
 import { browserSerial, createWebSerialTransport, type SerialPortLike } from '../infrastructure/web-serial-transport';
 import type { CommanderOwnership } from '../ports/commander-ownership';
 import { useCommanderStore } from '../store/commander.store';
+import { useCommanderAccessStore } from '../store/commander-access.store';
 
 /** The set that lives in this page, while it is connected. */
 const virtualDevice = shallowRef<VirtualCommander | null>(null);
@@ -23,11 +26,13 @@ const cableOwnership = () => (shared ??= createWebLockOwnership(navigator.locks)
 /** The ways to a Commander: the cable and the virtual set. */
 export function useCommanderConnection() {
   const commander = useCommanderStore();
+  const access = useCommanderAccessStore();
   const serial = browserSerial();
 
   const connectPort = (pick: () => Promise<SerialPortLike>, take = false) => {
     letGo = false;
     virtualDevice.value = null;
+    access.keepIn(browserKeyring);
     const transport = createWebSerialTransport(async () => (lastPort = await pick()));
     return commander.connect(transport, cableOwnership(), { take });
   };
@@ -52,6 +57,7 @@ export function useCommanderConnection() {
     const device = new Device();
     letGo = true;
     await commander.disconnect();
+    access.keepIn(createMemoryKeyring());
     await commander.connect(createVirtualTransport(device), own);
     virtualDevice.value = device;
   }
@@ -72,10 +78,12 @@ export function useCommanderAutoConnect(): void {
     return;
   }
   const commander = useCommanderStore();
+  const access = useCommanderAccessStore();
   const connect = async () => {
     const [port] = await serial.getPorts();
     const { status } = commander;
     if (port && !letGo && commander.otherTab === null && (status === 'idle' || status === 'failed')) {
+      access.keepIn(browserKeyring);
       const transport = createWebSerialTransport(() => Promise.resolve((lastPort = port)));
       await commander.connect(transport, cableOwnership());
     }

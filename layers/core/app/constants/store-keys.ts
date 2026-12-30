@@ -10,6 +10,7 @@ export const STORE_KEYS = {
   TOUR: 'tour',
   TOUR_PROGRESS: 'tourProgress',
   COMMANDER: 'commander',
+  COMMANDER_ACCESS: 'commanderAccess',
   COMMANDER_PROFILE: 'commanderProfile',
   COMMANDER_PICTURES: 'commanderPictures',
   COMMANDER_UPDATE: 'commanderUpdate',

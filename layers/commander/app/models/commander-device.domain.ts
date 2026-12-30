@@ -1,3 +1,4 @@
+import type { CommanderLock, CommanderPairing } from './commander-access.domain';
 import type { CommanderStorage } from './commander-picture.domain';
 import type { CommanderLog, CommanderVersions } from './commander-versions.domain';
 
@@ -167,13 +168,19 @@ export type CommanderDevice = {
   versions: CommanderVersions | null;
   /** `null` until Studio has asked for it. */
   log: CommanderLog | null;
-  /** The device waits for its PIN or pattern, and takes no changes from this Studio. */
-  locked: boolean;
+  lock: CommanderLock;
+  /** Nothing on the device can be changed until the shop mode ends. */
+  shopMode: boolean;
+  /** The apps it is paired with. `null` until it has told them. */
+  pairings: CommanderPairing[] | null;
   /** The charge of the cell in percent, by the UID of the deck. */
   batteries: Record<string, number>;
   /** The tutorial of the device runs. No stream and no recording may start from its controls then. */
   touring: boolean;
 };
+
+/** The device waits for its PIN or pattern, and takes no changes from this Studio. */
+export const isClosed = ({ lock }: Pick<CommanderDevice, 'lock'>): boolean => lock.locked && !lock.trusted;
 
 /** Something on the desk needs a hand. */
 export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>

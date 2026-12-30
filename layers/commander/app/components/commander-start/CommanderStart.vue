@@ -10,6 +10,7 @@ import type {
   CommanderStartStyle,
 } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
+import CommanderAccess from './CommanderAccess.vue';
 import CommanderChoice from './CommanderChoice.vue';
 import CommanderSwitch from './CommanderSwitch.vue';
 
@@ -190,5 +191,6 @@ onBeforeUnmount(() => clearTimeout(ringing));
     >
       {{ t(settings ? 'commander.start.tooOld' : 'commander.start.waiting') }}
     </p>
+    <CommanderAccess />
   </section>
 </template>

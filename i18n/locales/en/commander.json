@@ -1,5 +1,38 @@
 {
   "commander": {
+    "access": {
+      "about": "A paired Studio ends shop mode and removes the lock without a code. The key stays in this browser.",
+      "asked": "Enter the current code on the Commander's screen.",
+      "barrier": {
+        "pattern": "Pattern lock",
+        "pin": "PIN lock",
+        "shop": "Shop mode is on"
+      },
+      "closedLock": "The Commander is locked and takes no changes.",
+      "closedShop": "The Commander is in shop mode and takes no changes.",
+      "endShop": "Turn off",
+      "lockAbout": "After you remove it, you can set it again on the Commander's screen.",
+      "notPaired": "This Studio is not paired",
+      "pair": "Pair",
+      "paired": "This Studio is paired",
+      "pairing": "Pairing…",
+      "recovery": "Recovery code",
+      "refusal": {
+        "expired": "The time to pair ran out. Try again.",
+        "no-space": "The Commander has no room for another pairing. Remove one.",
+        "not-kept": "The browser could not save the key, so the pairing was undone.",
+        "paused": "Too many wrong codes. Try again in {n} s.",
+        "rejected": "Pairing was cancelled on the Commander's screen.",
+        "unknown-pairing": "The Commander no longer knows this Studio. Pair it again.",
+        "wrong": "The Commander did not accept this code."
+      },
+      "remove": "Remove",
+      "removeOther": "Remove the pairing: {name}",
+      "shopAbout": "Settings, pairing and profiles are closed.",
+      "show": "Unlock",
+      "takeOff": "Remove lock",
+      "title": "Pairing and lock"
+    },
     "action": {
       "brightness": "Brightness",
       "brightness-auto-toggle": "Automatic brightness",

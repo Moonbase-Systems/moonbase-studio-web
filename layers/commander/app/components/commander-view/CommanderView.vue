@@ -9,6 +9,7 @@ import { CommanderStart } from '../commander-start';
 import { CommanderUpdate } from '../commander-update';
 import { CommanderLicences, CommanderVersions } from '../commander-versions';
 import CommanderActionList from './CommanderActionList.vue';
+import CommanderClosedBar from './CommanderClosedBar.vue';
 import CommanderConnect from './CommanderConnect.vue';
 import CommanderMissingTargets from './CommanderMissingTargets.vue';
 import CommanderReplica from './CommanderReplica.vue';
@@ -51,6 +52,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
     <CommanderStart v-else-if="editor.page.value === 'start'" />
     <template v-else>
       <CommanderToolbar />
+      <CommanderClosedBar />
       <div class="grid min-h-0 min-w-0 flex-1 grid-cols-[26rem_minmax(0,1fr)_30rem] overflow-hidden">
         <CommanderActionList class="border-line border-r" />
         <div class="flex min-h-0 min-w-0 flex-col">

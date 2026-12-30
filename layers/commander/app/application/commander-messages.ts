@@ -14,6 +14,8 @@ import {
   KeyCaptions,
   type KeyFile,
   Language,
+  LockKind,
+  type LockState,
   type Module,
   ModuleFault,
   ModuleState,
@@ -31,6 +33,7 @@ import {
   UpdateState,
 } from '@moonbase/commander-protocol';
 
+import type { CommanderLock } from '../models/commander-access.domain';
 import type {
   CommanderControl,
   CommanderControlEvent,
@@ -265,6 +268,17 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   reduceMotion: settings.reduceMotion ?? null,
   demoContent: nameIn(DEMO_CONTENTS, settings.demoContent),
   demoSound: settings.demoSound ?? null,
+});
+
+const LOCK_KINDS: Partial<Record<LockKind, CommanderLock['kind']>> = {
+  [LockKind.PIN]: 'pin',
+  [LockKind.PATTERN]: 'pattern',
+};
+
+export const toLock = ({ kind, locked, trusted }: LockState): CommanderLock => ({
+  kind: LOCK_KINDS[kind] ?? null,
+  locked,
+  trusted,
 });
 
 /** Only what is in `change` is written on the device. */
