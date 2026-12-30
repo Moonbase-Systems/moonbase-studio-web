@@ -85,6 +85,10 @@ describe('demo profile', () => {
     ]);
     expect(lend('tour', [core, deck])).toHaveLength(4);
     expect(lend('tour', [core, ...strips.toReversed(), master])).toContain('e0 fader 0 move channel-volume Mikrofon');
+    // The device passes over a module that does not work, and points at the next one.
+    expect(lend('tour', [core, { ...master, state: 'fault' }, ...strips])).toContain(
+      'a2 fader 0 move channel-volume Mikrofon',
+    );
     expect(lend('tour', [core, ...strips.toReversed()])).toContain('a2 fader 0 move channel-volume Mikrofon');
   });
 });
