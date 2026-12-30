@@ -28,7 +28,7 @@ withDefaults(
 
 <template>
   <AlertDialogPortal>
-    <AlertDialogOverlay class="bg-surface fixed inset-0 z-50" />
+    <AlertDialogOverlay class="bg-surface/70 fixed inset-0 z-50" />
     <AlertDialogContent
       class="border-line bg-surface-container p-xx-lg gap-x-sm fixed left-1/2 top-1/2 z-50 flex w-[min(40rem,calc(100vw-3.2rem))] -translate-x-1/2 -translate-y-1/2 flex-col border outline-none"
     >
