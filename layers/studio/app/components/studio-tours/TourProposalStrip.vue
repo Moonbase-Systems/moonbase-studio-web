@@ -1,21 +1,16 @@
 <script setup lang="ts">
 import { useTourStore } from '../../../../tour/app/store/tour.store';
 import { useTourProgressStore } from '../../../../tour/app/store/tour-progress.store';
-import { useStudioSessionStore } from '../../store/studio-session.store';
+import { useTourProposal } from '../../composables/useTourProposal';
 import { BASICS_TOUR } from '../../tours/basics.tour';
 
 const { t } = useI18n();
 const tours = useTourStore();
 const progress = useTourProgressStore();
-const store = useStudioSessionStore();
+const shown = useTourProposal();
 const headingId = useId();
 const startRef = useTemplateRef<HTMLButtonElement>('startRef');
 const okRef = useTemplateRef<HTMLButtonElement>('okRef');
-
-// Only who shows the proposal may register it: until it is answered, the automatic setup waits.
-onScopeDispose(tours.registerOffer(BASICS_TOUR.id));
-
-const shown = computed(() => (store.project ? tours.proposal : null));
 
 /** The strip is gone during the tour. The focus comes back to the Help menu, where the tour can be resumed. */
 function start() {

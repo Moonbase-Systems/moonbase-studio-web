@@ -164,11 +164,11 @@ export function useAutoSetup() {
 
   const canContinue = computed(() => uploadAnswered(answers));
   /**
-   * The offer card: once, with a project open and nothing live or recording. The proposal of a tour comes
+   * The offer card: once, with a project of the user open and nothing live or recording. The proposal of a tour comes
    * first in the same place.
    */
   const offerVisible = computed(
-    () => !seen.value && !dialogOpen.value && availability.value.canApply && !tours.proposalPending,
+    () => !seen.value && !dialogOpen.value && !store.lent && availability.value.canApply && !tours.proposalPending,
   );
 
   /** Ends a run this tab started. Others' runs are left alone. */
