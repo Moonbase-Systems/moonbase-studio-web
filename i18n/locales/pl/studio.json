@@ -378,6 +378,30 @@
       "transitionOther": "{type}: Bridge gra je jako cięcie",
       "ungroup": "Wyciągnij z grupy"
     },
+    "demoProject": {
+      "backSoon": "Zaraz wracamy",
+      "effect": "Barwa głosu",
+      "jingle": "Dżingiel",
+      "name": {
+        "demo": "Sesja demo",
+        "tour": "Samouczek"
+      },
+      "scenes": {
+        "guest": "Gość",
+        "pause": "Przerwa",
+        "presentation": "Prezentacja",
+        "talk": "Rozmowa"
+      },
+      "slide": {
+        "points": "Sceny pod klawiszami\nDźwięk pod faderami\nEfekty pod gałkami",
+        "title": "Moonbase"
+      },
+      "tracks": {
+        "guest": "Gość",
+        "microphone": "Mikrofon",
+        "music": "Muzyka"
+      }
+    },
     "director": {
       "badge": {
         "auto": "Automat",

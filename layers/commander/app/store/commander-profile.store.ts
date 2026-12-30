@@ -28,8 +28,12 @@ export type ProfileStatus =
 export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE, () => {
   const commander = useCommanderStore();
   const pictures = useCommanderPicturesStore();
-  /** As the device has it. Studio steers by this one. */
+  /** As the device has it. */
   const saved = shallowRef<CommanderProfile | null>(null);
+  /** Lent to the device with a project of Studio, for as long as that is open. Never saved or edited. */
+  const lent = shallowRef<CommanderProfile | null>(null);
+  /** Studio steers by this one. */
+  const steering = computed(() => lent.value ?? saved.value);
   const draft = shallowRef<CommanderProfile | null>(null);
   const status = shallowRef<ProfileStatus>({ kind: 'none' });
   const past = shallowRef<CommanderProfile[]>([]);
@@ -247,6 +251,8 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   return {
     saved,
+    lent,
+    steering,
     draft,
     status,
     dirty,

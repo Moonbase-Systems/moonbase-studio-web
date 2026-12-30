@@ -10,7 +10,7 @@ export function useCommanderTour(): void {
   const tours = useTourStore();
   const commander = useCommanderStore();
   const profiles = useCommanderProfileStore();
-  const streamKey = computed(() => steersStream(profiles.saved, commander.device?.modules ?? []));
+  const streamKey = computed(() => steersStream(profiles.steering, commander.device?.modules ?? []));
 
   const unregister = [
     // No step of the device teaches the output yet.

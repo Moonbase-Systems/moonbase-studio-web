@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCommanderAutoConnect } from '../../composables/useCommanderConnection';
 import { useCommanderLive } from '../../composables/useCommanderLive';
+import { useCommanderProject } from '../../composables/useCommanderProject';
 import { useCommanderStills } from '../../composables/useCommanderStills';
 import { useCommanderTour } from '../../composables/useCommanderTour';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
@@ -8,6 +9,7 @@ import { useCommanderUpdateStore } from '../../store/commander-update.store';
 /** The Commander steers Studio in every view. Draws nothing. */
 useCommanderLive();
 useCommanderTour();
+useCommanderProject();
 useCommanderStills();
 // Hears an update that something else has started.
 useCommanderUpdateStore();
