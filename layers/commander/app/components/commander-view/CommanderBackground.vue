@@ -3,12 +3,14 @@ import { useCommanderAutoConnect } from '../../composables/useCommanderConnectio
 import { useCommanderLive } from '../../composables/useCommanderLive';
 import { useCommanderProject } from '../../composables/useCommanderProject';
 import { useCommanderStills } from '../../composables/useCommanderStills';
+import { useCommanderStudio } from '../../composables/useCommanderStudio';
 import { useCommanderStudioTour } from '../../composables/useCommanderStudioTour';
 import { useCommanderTour } from '../../composables/useCommanderTour';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
 
 /** The Commander steers Studio in every view. Draws nothing. */
-useCommanderLive(useCommanderStudioTour().ran);
+const studio = useCommanderStudio();
+useCommanderLive(studio, useCommanderStudioTour(studio).ran);
 useCommanderTour();
 useCommanderProject();
 useCommanderStills();

@@ -32,6 +32,18 @@ const release = () => {
     down = null;
   }
 };
+/** The fader the hand is on. */
+let held: ReturnType<typeof toProtocolRef> | null = null;
+const move = () => {
+  held = place.value;
+  props.device.moveFader(held, position.value);
+};
+const letGo = () => {
+  if (held) {
+    props.device.releaseFader(held);
+    held = null;
+  }
+};
 const pressEncoder = () => {
   props.device.turn(place.value, 0, true);
   props.device.turn(place.value, 0, false);
@@ -41,13 +53,17 @@ watch(
   place,
   (now) => {
     release();
+    letGo();
     if (props.control.kind === 'fader') {
       position.value = props.device.fader(now).position;
     }
   },
   { immediate: true },
 );
-onBeforeUnmount(release);
+onBeforeUnmount(() => {
+  release();
+  letGo();
+});
 </script>
 
 <template>
@@ -113,8 +129,8 @@ onBeforeUnmount(release);
       class="accent-accent w-full"
       :aria-label="t('commander.try.fader')"
       data-commander-try
-      @input="device.moveFader(place, position)"
-      @change="device.releaseFader(place)"
+      @input="move"
+      @change="letGo"
     />
   </section>
 </template>

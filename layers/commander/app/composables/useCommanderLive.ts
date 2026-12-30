@@ -5,27 +5,25 @@ import { normalizeLevelDb } from '../../../studio/app/models/audio.domain';
 import type { AudioLevels } from '../../../studio/app/models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../../studio/app/store/bridge-connection.store';
 import { createCommanderLive } from '../application/commander-live';
-import type { CommanderCommand } from '../models/commander-live.domain';
+import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
-import { useCommanderStudio } from './useCommanderStudio';
 
 /** A change reaches the device within one frame of its screen, and a moving value does not flood the cable. */
 const STATE_EVERY_MS = 33;
 const LEVELS_EVERY_MS = 50;
 
-/** Steers Studio from the connected Commander, in every view. Mount once, below `StudioWorkspace`. `onRun` hears every command. */
-export function useCommanderLive(onRun: (command: CommanderCommand) => void = () => undefined): void {
+/** Steers Studio from the connected Commander, in every view. Mount once, below `StudioWorkspace`. `onRun` hears every command before it runs. */
+export function useCommanderLive(studio: CommanderStudio, onRun: (command: CommanderCommand) => void): void {
   const commander = useCommanderStore();
   const profiles = useCommanderProfileStore();
   const bridge = useBridgeConnectionStore();
-  const studio = useCommanderStudio();
   const live = createCommanderLive({
     studio: {
       ...studio,
       run: (command) => {
-        studio.run(command);
         onRun(command);
+        studio.run(command);
       },
     },
     tell: commander.tell,

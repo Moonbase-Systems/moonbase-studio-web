@@ -9,7 +9,7 @@ import {
   tourProfile,
 } from '../application/commander-tour-profile';
 import { browserTourTraces } from '../infrastructure/browser-tour-traces';
-import type { CommanderCommand } from '../models/commander-live.domain';
+import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderAccessStore } from '../store/commander-access.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
@@ -24,9 +24,12 @@ const REFUSED = {
 
 /**
  * What the tour of Studio about the Commander needs: a profile of its own on the device, and what the steps wait for.
- * Mount once, below `StudioWorkspace`. Returns the listener for the commands the controls give.
+ * Mount once, below `StudioWorkspace`. Returns the listener for the commands of the controls, called
+ * before they run.
  */
-export function useCommanderStudioTour(): { ran: (command: CommanderCommand) => void } {
+export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'run'>): {
+  ran: (command: CommanderCommand) => void;
+} {
   const { t } = useI18n();
   const tours = useTourStore();
   const studio = useStudioSessionStore();
@@ -87,6 +90,18 @@ export function useCommanderStudioTour(): { ran: (command: CommanderCommand) => 
   const made = computed(() => (state.value.kind === 'ready' ? state.value.made : null));
   const has = (count: 'faders' | 'encoders') => commander.device?.modules.some((module) => module[count] > 0) ?? false;
 
+  /** A key that shows the scene that is on already would teach nothing, so another scene comes first. */
+  watch(
+    () => running.value && tours.step?.waitFor === 'commander-scene-switched',
+    (opens) => {
+      const { project, programSceneId, canSetProgram } = live.facts();
+      const other = project?.scenes.findLast(({ id }) => id !== programSceneId);
+      if (opens && !hand.scene && canSetProgram && other && programSceneId === project?.scenes[0]?.id) {
+        live.run({ type: 'program', sceneId: other.id });
+      }
+    },
+  );
+
   const conditions: Record<string, () => boolean> = {
     'commander-connected': () => listed.value !== null,
     'commander-action-assigned': () => made.value !== null && hasNewAction(made.value, profiles.draft),
@@ -130,7 +145,8 @@ export function useCommanderStudioTour(): { ran: (command: CommanderCommand) => 
   return {
     ran: (command) => {
       if (command.type === 'program' || command.type === 'preview') {
-        hand.scene = true;
+        const { programSceneId, previewSceneId } = live.facts();
+        hand.scene ||= command.sceneId !== (command.type === 'program' ? programSceneId : previewSceneId);
       } else if (command.type === 'strip' && (command.change.faderDb ?? command.change.volume) !== undefined) {
         hand.level = true;
       } else if (command.type === 'effect-parameter') {
