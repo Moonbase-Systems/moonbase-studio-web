@@ -28,7 +28,7 @@ export function useCommanderLive(): void {
   });
 
   const stopEvents = commander.onControlEvent(live.handle);
-  watch(() => profiles.saved, live.setProfile, { immediate: true });
+  watch(() => profiles.steering, live.setProfile, { immediate: true });
   watch(() => commander.device, live.setDevice, { immediate: true });
   // After a demo the device shows what the demo left, so it needs everything again.
   watch(

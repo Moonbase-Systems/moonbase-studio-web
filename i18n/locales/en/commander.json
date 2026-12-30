@@ -164,7 +164,6 @@
         "mix": "Mix",
         "wave": "Wave"
       },
-      "sessionLater": "Studio has no demo session yet. Choose other content.",
       "shopMode": "Shop mode",
       "shopModeAbout": "Locked until the exit code, also after a restart.",
       "shopModeNoCode": "First set the exit code on the Commander's screen.",

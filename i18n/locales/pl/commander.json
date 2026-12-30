@@ -164,7 +164,6 @@
         "mix": "Miks",
         "wave": "Fala"
       },
-      "sessionLater": "Sesji demo jeszcze nie ma w Studio. Wybierz inną treść.",
       "shopMode": "Tryb sklepowy",
       "shopModeAbout": "Blokada do wyjścia kodem, także po restarcie.",
       "shopModeNoCode": "Najpierw ustaw kod wyjścia na ekranie Commandera.",

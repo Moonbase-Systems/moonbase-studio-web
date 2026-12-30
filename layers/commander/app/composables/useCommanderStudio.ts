@@ -128,13 +128,16 @@ export function useCommanderStudio(): CommanderStudio {
     };
   });
 
+  /** The demo project works also without Bridge, which plays Program: the scene in the preview stands for it. */
+  const withoutBridge = computed(() => store.lent && !bridge.isOnline);
+
   const facts = computed<CommanderFacts>(() => {
     const { project } = store;
     return {
       project: project && projectWithHolds(project, holds.value),
       previewSceneId: store.activeSceneId,
-      programSceneId: director.programSceneId.value,
-      canSetProgram: director.canPick.value,
+      programSceneId: withoutBridge.value ? store.activeSceneId : director.programSceneId.value,
+      canSetProgram: withoutBridge.value || director.canPick.value,
       stream: streamOutput.value,
       recording: recordingOutput.value,
       rehearsal: rehearsal.active,
@@ -200,7 +203,11 @@ export function useCommanderStudio(): CommanderStudio {
   const run = (command: CommanderCommand) => {
     switch (command.type) {
       case 'program':
-        void director.pickScene(command.sceneId);
+        if (withoutBridge.value) {
+          store.setActiveScene(command.sceneId);
+        } else {
+          void director.pickScene(command.sceneId);
+        }
         break;
       case 'preview':
         store.setActiveScene(command.sceneId);

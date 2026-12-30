@@ -29,10 +29,11 @@ const obstacle = computed(() => {
   if (onAir.value) {
     return t('commander.demo.onAir');
   }
-  if (content.value === 'session') {
-    return t('commander.demo.sessionLater');
-  }
-  if (content.value !== 'guide' && commander.device && !hasModuleToPlay(commander.device)) {
+  if (
+    (content.value === 'show' || content.value === 'playground') &&
+    commander.device &&
+    !hasModuleToPlay(commander.device)
+  ) {
     return t('commander.demo.needsModule');
   }
   return null;
