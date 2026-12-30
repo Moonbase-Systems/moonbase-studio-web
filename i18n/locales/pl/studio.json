@@ -1141,12 +1141,12 @@
       "master": "Master",
       "metrics": {
         "bitrate": "Bitrate",
-        "bitrateUnit": "kb/s",
+        "bitrateUnit": "Mb/s",
         "fps": "Klatki",
         "fpsUnit": "fps",
-        "latency": "Opóźnienie",
-        "latencyUnit": "s",
-        "link": "Łącze"
+        "link": "Łącze",
+        "lost": "Zgubione",
+        "lostUnit": "%"
       },
       "mixer": "Mikser",
       "onAir": "Na antenie",
