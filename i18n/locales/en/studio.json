@@ -346,7 +346,6 @@
         "error": "Recording error",
         "idle": "Not recording",
         "recording": "Recording",
-        "rehearsal": "Rehearsal",
         "starting": "Starting…",
         "stopping": "Closing the file…"
       },
@@ -354,7 +353,6 @@
         "error": "Error",
         "idle": "Off",
         "recording": "REC",
-        "rehearsal": "Rehearsal",
         "starting": "Start…",
         "stopping": "Closing…"
       },
@@ -1672,7 +1670,6 @@
       "notConfigured": "Set an RTMP address to stream.",
       "pause": "Pause",
       "record": "Record",
-      "rehearsal": "Rehearsal",
       "resume": "Resume",
       "rtmpError": {
         "auth_failed": "The server did not accept the stream key.",

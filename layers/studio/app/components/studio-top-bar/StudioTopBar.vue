@@ -241,9 +241,6 @@ const streamStatus = computed(() => {
 });
 
 const transportStatus = computed(() => {
-  if (rehearsal.streaming) {
-    return t('studio.transport.rehearsal');
-  }
   if (stream.value.active) {
     return bridge.isSimulated ? t('studio.transport.simulated', { status: streamStatus.value }) : streamStatus.value;
   }
