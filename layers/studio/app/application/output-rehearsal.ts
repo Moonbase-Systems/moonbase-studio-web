@@ -2,7 +2,7 @@ import type { RecordingControls } from './recording-controls';
 import type { StreamControls } from './stream-controls';
 
 /**
- * The pretended stream and recording of a tutorial that teaches them. Only this tab knows them: nothing goes to
+ * The rehearsal of the stream and the recording in a tutorial that teaches them. Only this tab knows them: nothing goes to
  * Bridge, no file is written, and what reports the real output never shows them.
  */
 export type OutputRehearsal = {

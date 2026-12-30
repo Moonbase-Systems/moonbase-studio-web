@@ -2,6 +2,7 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 
 import { tourPlace } from '../application/tour-card-view';
+import type { Tour } from '../models/tour.domain';
 import { useTourStore } from '../store/tour.store';
 import { useTourProgressStore } from '../store/tour-progress.store';
 
@@ -20,6 +21,18 @@ const notice = computed(() => {
   return tours.blocked ? t('tour.blocked.onAir') : null;
 });
 
+/** Why the tour on the demo project does not start, while the others do. */
+function demoNotice(tour: Tour): string | null {
+  if (tour.project !== 'demo' || !startable.value) {
+    return null;
+  }
+  if (tours.demoTaken) {
+    return t('tour.blocked.demoTaken');
+  }
+  return tours.demoFailed === tour.id ? t('tour.blocked.demoFailed') : null;
+}
+
+const noticeId = useId();
 const rows = computed(() =>
   tours.available.map((tour) => ({
     id: tour.id,
@@ -27,8 +40,25 @@ const rows = computed(() =>
     status: progress.statusOf(tour.id),
     place: tourPlace(tours.stepsOf(tour.id)),
     needsDemo: tour.project === 'demo',
+    notice: demoNotice(tour),
+    startable: startable.value && !(tour.project === 'demo' && tours.demoTaken),
   })),
 );
+
+// The menu is closed by then. It comes back with the reason, at the tour that did not start.
+watch(
+  () => tours.demoFailed,
+  (failed) => {
+    if (failed !== null) {
+      open.value = true;
+    }
+  },
+);
+watch(open, (shown) => {
+  if (!shown) {
+    tours.closeDemoFailure();
+  }
+});
 
 /** What to run once the menu is gone. */
 let chosen: (() => void) | null = null;
@@ -105,11 +135,23 @@ const secondaryClass = 'text-on-surface hover:text-accent';
               :data-tour-row="row.id"
             >
               <div class="gap-tiny flex min-w-0 flex-1 flex-col">
-                <span :class="['text-body-md font-sans', startable ? 'text-on-surface' : 'text-on-surface-dim']">
+                <span :class="['text-body-md font-sans', row.startable ? 'text-on-surface' : 'text-on-surface-dim']">
                   {{ row.name }}
                 </span>
                 <span
-                  v-if="row.status !== 'not-started' || row.needsDemo"
+                  v-if="row.notice"
+                  :id="`${noticeId}-${row.id}`"
+                  class="text-body-x-sm text-on-surface gap-tiny flex items-start font-sans"
+                  role="status"
+                >
+                  <span
+                    class="bg-warning size-xxx-sm mt-xxxx-sm shrink-0 rounded-full"
+                    aria-hidden="true"
+                  />
+                  {{ row.notice }}
+                </span>
+                <span
+                  v-else-if="row.status !== 'not-started' || row.needsDemo"
                   class="text-body-x-sm text-on-surface-dim gap-tiny flex items-center font-sans"
                 >
                   <template v-if="row.status === 'in-progress'">{{ t('tour.help.inProgress', row.place) }}</template>
@@ -129,7 +171,8 @@ const secondaryClass = 'text-on-surface hover:text-accent';
                 type="button"
                 :class="[actionClass, primaryClass]"
                 :aria-label="`${t('tour.help.resume')}: ${row.name}`"
-                :disabled="!startable"
+                :aria-describedby="row.notice ? `${noticeId}-${row.id}` : undefined"
+                :disabled="!row.startable"
                 @click="choose(() => tours.resume(row.id))"
               >
                 {{ t('tour.help.resume') }}
@@ -138,7 +181,8 @@ const secondaryClass = 'text-on-surface hover:text-accent';
                 type="button"
                 :class="[actionClass, row.status === 'not-started' ? primaryClass : secondaryClass]"
                 :aria-label="`${t(row.status === 'not-started' ? 'tour.help.start' : 'tour.help.restart')}: ${row.name}`"
-                :disabled="!startable"
+                :aria-describedby="row.notice ? `${noticeId}-${row.id}` : undefined"
+                :disabled="!row.startable"
                 @click="choose(() => tours.start(row.id))"
               >
                 {{ t(row.status === 'not-started' ? 'tour.help.start' : 'tour.help.restart') }}

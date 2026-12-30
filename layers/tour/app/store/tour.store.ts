@@ -58,12 +58,24 @@ export type TourCondition = () => boolean;
  */
 export type TourPreparation = () => (() => void) | undefined;
 
+/** The demo project of the tours with `project: 'demo'`. `isOpen` and `isTaken` are read in computeds. */
+export type TourDemoProject = {
+  /** Opens it over the project of the user. `false`: it did not open, and the project of the user stays. */
+  open: () => Promise<boolean>;
+  /** Gives the project of the user back, or calls the opening off. Never closes a project of something else. */
+  close: () => void;
+  /** The one `open` opened is on screen. */
+  isOpen: () => boolean;
+  /** Something else has a project of its own open, or is opening it. No tour takes its place. */
+  isTaken: () => boolean;
+};
+
 /**
  * The tours: which one runs, on which step, and in which mode.
  *
  * The layer knows no other layer and no tour. They register their tours and steps, what the steps need
- * (`registerRequirement`, `registerCondition`, `registerPreparation`), and what is on air
- * (`registerBroadcast`).
+ * (`registerRequirement`, `registerCondition`, `registerPreparation`), how the demo project opens
+ * (`registerDemoProject`), and what is on air (`registerBroadcast`).
  * Two modes exclude each other: a tour of Studio (`start`, `next`, `back`), and a step that another
  * device shows (`show`, `stop`), which wins and puts the tour of Studio aside.
  * A stream or a recording ends both. The layer of the other device hears about it (`registerExternalEnd`).
@@ -79,10 +91,15 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   const externalSteps = createTourRegistry<TourStep>();
   const broadcasts = createTourRegistry<() => TourBroadcast>();
   const devices = createTourRegistry<() => TourDevice>();
+  const demoProjects = createTourRegistry<TourDemoProject>();
   const externalEnds = createTourRegistry<(reason: ExternalTourEnd) => void>();
 
   const run = shallowRef<TourRun | null>(null);
   const external = shallowRef<ExternalTourStep | null>(null);
+  /** The start that waits for the demo project to open. Another object, or `null`: nobody wants that one any more. */
+  let opening: object | null = null;
+  /** The tour whose demo project did not open. */
+  const demoFailed = shallowRef<string | null>(null);
 
   const facts: TourFacts = {
     unmet(step) {
@@ -133,6 +150,16 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
     return tour.value && run.value ? currentStep(tour.value, run.value) : null;
   });
+
+  /** Text of the step now. It changes with the requirement of `bodyWhen`. */
+  const bodyKey = computed(() => {
+    const other = step.value?.bodyWhen;
+    return (other && requirements.get(other.requires)?.isMet() ? other.bodyKey : step.value?.bodyKey) ?? null;
+  });
+
+  const demoProject = computed(() => demoProjects.get('demo') ?? null);
+  /** A tour on the demo project cannot start now: something else has a project of its own open. */
+  const demoTaken = computed(() => demoProject.value?.isTaken() ?? false);
 
   /** Place for "Step n of N". Steps that are not available count too, so the numbers match the list. */
   const position = computed(() => {
@@ -192,7 +219,8 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
     run.value = next;
     if (next) {
-      progress.saveStep(next.tourId, next.stepId);
+      const target = tours.get(next.tourId);
+      progress.saveStep(next.tourId, target?.steps.find(({ id }) => id === next.stepId)?.resumeAt ?? next.stepId);
     }
   }
 
@@ -220,10 +248,18 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
   }
 
-  /** Takes the tour off the screen. Its progress stays. */
+  /** A tour runs on the demo project, or waits for it. */
+  const onDemo = (): boolean => opening !== null || tour.value?.project === 'demo';
+
+  /** Takes the tour off the screen, and the demo project with it. Its progress stays. */
   function close(): void {
+    const withDemo = onDemo();
     tidyStep();
     setRun(null);
+    opening = null;
+    if (withDemo) {
+      demoProject.value?.close();
+    }
   }
 
   function refusal(target: Tour | undefined): TourStartRefusal | null {
@@ -236,27 +272,71 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     if (!target) {
       return 'unknown-tour';
     }
-    // The demo project comes from the Commander layer. Open it here before the first step, close it
-    // in `leave` and `finish`, and take this refusal out.
-    return target.project === 'demo' ? 'no-demo-project' : null;
+    if (target.project !== 'demo') {
+      return null;
+    }
+    if (!demoProject.value) {
+      return 'no-demo-project';
+    }
+    return demoTaken.value ? 'demo-project-taken' : null;
+  }
+
+  function begin(next: TourRun): void {
+    progress.closeHintsOffNotice();
+    enter(next);
+  }
+
+  /** The step is looked for when the project is open: what the steps ask about depends on it. */
+  async function openOnDemo(
+    target: Tour,
+    demo: TourDemoProject,
+    find: (target: Tour) => TourRun | null,
+  ): Promise<void> {
+    const mine = {};
+    opening = mine;
+    const opened = await demo.open();
+    const wanted = opening === mine && demoProject.value === demo;
+    if (opening === mine) {
+      opening = null;
+    }
+    if (!opened) {
+      if (wanted) {
+        demoFailed.value = target.id;
+      }
+      return;
+    }
+    const next = wanted ? find(target) : null;
+    if (next) {
+      begin(next);
+    } else {
+      demo.close();
+    }
   }
 
   function open(tourId: string, find: (target: Tour) => TourRun | null): TourStartResult {
     const target = tours.get(tourId);
+    demoFailed.value = null;
     const reason = refusal(target);
     if (reason || !target) {
       return { ok: false, reason: reason ?? 'unknown-tour' };
+    }
+    if (target.project === 'demo' && demoProject.value) {
+      close();
+      void openOnDemo(target, demoProject.value, find);
+      return { ok: true };
+    }
+    if (onDemo()) {
+      close();
     }
     const next = find(target);
     if (!next) {
       return { ok: false, reason: 'no-step' };
     }
-    progress.closeHintsOffNotice();
-    enter(next);
+    begin(next);
     return { ok: true };
   }
 
-  /** Runs a tour of Studio from its first step. */
+  /** Runs a tour of Studio from its first step. One on the demo project starts when that is open. */
   const start = (tourId: string): TourStartResult => open(tourId, (target) => startRun(target, facts));
 
   /** Runs a tour of Studio from the step it was left on. */
@@ -321,6 +401,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
   /**
    * Shows a step of a tour that runs on another device. Showing the same step again changes nothing.
    * During a stream or a recording it shows nothing and says so: the caller tells the device.
+   * A tour on the demo project ends, and its project closes: the device may open one of its own.
    */
   function show(next: ExternalTourStep): TourShowResult {
     if (blocked.value) {
@@ -328,6 +409,9 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
     if (sameExternalStep(external.value, next)) {
       return { ok: true };
+    }
+    if (onDemo()) {
+      close();
     }
     if (run.value && !external.value) {
       // Stops the pause after "Done": the tour must not go on under the external step.
@@ -385,6 +469,16 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     }
   });
 
+  // The demo project went away under the tour: another one took its place, or the page of Studio closed.
+  watch(
+    () => run.value !== null && tour.value?.project === 'demo' && demoProject.value?.isOpen() !== true,
+    (gone) => {
+      if (gone) {
+        close();
+      }
+    },
+  );
+
   /** Steps of a tour with their state now, for the list with the greyed ones. */
   function stepsOf(tourId: string): TourStepStatus[] {
     if (tour.value && run.value?.tourId === tourId) {
@@ -398,6 +492,7 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     mode,
     tour,
     step,
+    bodyKey,
     position,
     card,
     external,
@@ -408,6 +503,12 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     proposalPending,
     offeredTourId,
     available,
+    demoTaken,
+    demoFailed: computed(() => demoFailed.value),
+    /** The user has read that the demo project did not open. */
+    closeDemoFailure: () => {
+      demoFailed.value = null;
+    },
     stepsOf,
     start,
     resume,
@@ -428,6 +529,8 @@ export const useTourStore = defineStore(STORE_KEYS.TOUR, () => {
     registerRequirement: requirements.register,
     registerCondition: conditions.register,
     registerPreparation: preparations.register,
+    /** Opens and closes the project of the tours with `project: 'demo'`. The one who has the projects registers it. */
+    registerDemoProject: (project: TourDemoProject) => demoProjects.register('demo', project),
     /**
      * Says whether Studio streams or records. The one who knows is the studio layer. Only a real output counts:
      * a rehearsal must never come here, or it would end the tour that teaches it.

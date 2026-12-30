@@ -55,6 +55,7 @@ const { image } = useMjpegImage(src);
     class="m-0 box-border border bg-black"
     :style="frameStyle"
     data-program-monitor
+    data-tour="program-monitor"
     :data-on-air="live ? '' : undefined"
   >
     <img

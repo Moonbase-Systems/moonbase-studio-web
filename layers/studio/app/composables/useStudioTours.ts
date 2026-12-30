@@ -14,23 +14,27 @@ import {
 import { listBrowserCameras } from '../infrastructure/camera/browser-cameras';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
+import { useOutputRehearsalStore } from '../store/output-rehearsal.store';
 import { useStudioSessionStore } from '../store/studio-session.store';
 import { AUDIO_TOUR } from '../tours/audio.tour';
 import { BASICS_TOUR } from '../tours/basics.tour';
+import { OUTPUT_TOUR } from '../tours/output.tour';
 import { SCENES_TOUR } from '../tours/scenes.tour';
 import { useInspectorTourPreparations } from './useInspectorTourPreparations';
 import type { StudioRecordingHandle } from './useStudioRecording';
+import { useTourDemoProject } from './useTourDemoProject';
 import { useTourPreparation } from './useTourPreparation';
 
 /** How long the levels stand still before a step takes them as set. */
 const LEVEL_SETTLE_MS = 400;
 
-/** Registers the tours of Studio and what their steps ask: requirements, done actions, and what is on air. */
+/** Registers the tours of Studio and what they need: requirements, done actions, the demo project, what is on air. */
 export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>): void {
   const tours = useTourStore();
   const store = useStudioSessionStore();
   const bridge = useBridgeConnectionStore();
   const projectSync = useBridgeProjectSyncStore();
+  const rehearsal = useOutputRehearsalStore();
 
   /** The browser itself can give a live picture: it shares screens, or lists a camera. */
   const browserPicture = ref(false);
@@ -79,14 +83,16 @@ export function useStudioTours(recording: Pick<StudioRecordingHandle, 'state'>):
       ...view.value,
       programSceneId: bridge.programSceneId,
       settledLevels: settledLevels.value,
+      rehearsal,
     }),
   );
 
+  useTourDemoProject();
   useTourPreparation('editor');
   useInspectorTourPreparations(() => view.value);
 
   const unregister = [
-    ...[BASICS_TOUR, SCENES_TOUR, AUDIO_TOUR].map((tour) => tours.registerTour(tour)),
+    ...[BASICS_TOUR, SCENES_TOUR, AUDIO_TOUR, OUTPUT_TOUR].map((tour) => tours.registerTour(tour)),
     ...Object.entries(requirements).map(([name, requirement]) => tours.registerRequirement(name, requirement)),
     ...STUDIO_TOUR_CONDITIONS.map((name) => tours.registerCondition(name, () => conditions.value[name])),
     tours.registerBroadcast(() =>

@@ -10,7 +10,7 @@ import {
 } from './output-rehearsal';
 
 describe('output rehearsal', () => {
-  it('starts and stops the pretended stream', () => {
+  it('starts and stops the stream of the rehearsal', () => {
     const live = rehearse(NO_REHEARSAL, { output: 'stream', command: 'start' }, 100);
     expect(live).toEqual({ streamSince: 100, recordingSince: null, streamEnded: false });
     expect(rehearsalStreamControls(live)).toMatchObject({

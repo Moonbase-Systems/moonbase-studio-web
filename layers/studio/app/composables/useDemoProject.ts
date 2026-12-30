@@ -1,3 +1,5 @@
+import { readonly, ref } from 'vue';
+
 import {
   buildDemoProject,
   DEMO_FILES,
@@ -11,12 +13,18 @@ import { useStudioSessionStore } from '../store/studio-session.store';
 
 /** The files of the open demo project. The files of the user stay held beside them. */
 let heldAssets: string[] = [];
+/** Who opens the demo project: the Commander for its demo and its tutorial, or a tour of Studio. */
+export type DemoProjectHolder = 'commander' | 'tour';
+
+/** Who has it open, or is opening it. The first one keeps it until it closes it. */
+const holding = ref<DemoProjectHolder | null>(null);
 /** Grows with every opening and closing, so a slow opening that nobody wants any more gives up. */
 let turn = 0;
 
 /**
  * Opens the demo project over the project of the user, and brings that one back. The project of the user waits with
- * its undo and its unsaved changes, and nothing of the demo is saved.
+ * its undo and its unsaved changes, and nothing of the demo is saved. One holder at a time: another one can neither
+ * open its own over it, nor close it.
  */
 export function useDemoProject() {
   const { t } = useI18n();
@@ -41,21 +49,47 @@ export function useDemoProject() {
     backSoon: t('studio.demoProject.backSoon'),
   });
 
-  function closeDemoProject(): void {
+  /** Does nothing while another holder has it. During an opening of the same holder it calls that off. */
+  function closeDemoProject(holder: DemoProjectHolder = 'commander'): void {
+    if (holding.value !== null && holding.value !== holder) {
+      return;
+    }
     turn += 1;
+    holding.value = null;
     session.returnProject();
     releaseAssets(heldAssets);
     heldAssets = [];
   }
 
-  /** `null`: a file did not load, the document of the user is being saved, or it was closed in the meantime. */
-  async function openDemoProject(input: { kind: DemoProjectKind; hasFader: boolean }): Promise<DemoProject | null> {
-    const mine = (turn += 1);
+  /**
+   * `null`: another holder has it, a file did not load, the document of the user is being saved, or it was closed in
+   * the meantime.
+   */
+  async function openDemoProject({
+    holder = 'commander',
+    ...input
+  }: {
+    kind: DemoProjectKind;
+    hasFader: boolean;
+    holder?: DemoProjectHolder;
+  }): Promise<DemoProject | null> {
+    if (holding.value !== null && holding.value !== holder) {
+      // `turn` stays: a refused call must not stop the opening of the other one.
+      return null;
+    }
     const built = buildDemoProject({
       ...input,
       texts: texts(input.kind),
       ctx: { generateId: () => crypto.randomUUID(), now: () => new Date().toISOString() },
     });
+    const mine = (turn += 1);
+    holding.value = holder;
+    /** Not when a later call of the same holder took over. */
+    const letGo = () => {
+      if (mine === turn) {
+        holding.value = null;
+      }
+    };
     try {
       const files = await Promise.all(
         built.assets.map(async ({ id, file }) => {
@@ -75,6 +109,7 @@ export function useDemoProject() {
       const ids = files.map(({ id }) => id);
       if (!session.lendProject(project)) {
         releaseAssets(ids);
+        letGo();
         return null;
       }
       releaseAssets(heldAssets);
@@ -82,9 +117,10 @@ export function useDemoProject() {
       return { ...built, project };
     } catch (error) {
       console.warn('[studio] demo project not opened', error);
+      letGo();
       return null;
     }
   }
 
-  return { openDemoProject, closeDemoProject };
+  return { openDemoProject, closeDemoProject, demoHolder: readonly(holding) };
 }
