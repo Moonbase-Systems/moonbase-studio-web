@@ -35,7 +35,10 @@ const connecting = computed(() => commander.status === 'connecting');
 
 <template>
   <section class="p-xx-lg m-auto flex max-w-[56rem] flex-col items-start">
-    <div class="border-line gap-md p-xx-lg relative flex flex-col items-start border">
+    <div
+      class="border-line gap-md p-xx-lg relative flex flex-col items-start border"
+      data-tour="commander-connect"
+    >
       <BaseFrameBrackets
         corners="all"
         :tone="message.warning ? 'warning' : 'accent'"

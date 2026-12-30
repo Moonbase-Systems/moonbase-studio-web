@@ -5,6 +5,7 @@ import { normalizeLevelDb } from '../../../studio/app/models/audio.domain';
 import type { AudioLevels } from '../../../studio/app/models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../../studio/app/store/bridge-connection.store';
 import { createCommanderLive } from '../application/commander-live';
+import type { CommanderCommand } from '../models/commander-live.domain';
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
 import { useCommanderStudio } from './useCommanderStudio';
@@ -13,14 +14,20 @@ import { useCommanderStudio } from './useCommanderStudio';
 const STATE_EVERY_MS = 33;
 const LEVELS_EVERY_MS = 50;
 
-/** Steers Studio from the connected Commander, in every view. Mount once, below `StudioWorkspace`. */
-export function useCommanderLive(): void {
+/** Steers Studio from the connected Commander, in every view. Mount once, below `StudioWorkspace`. `onRun` hears every command. */
+export function useCommanderLive(onRun: (command: CommanderCommand) => void = () => undefined): void {
   const commander = useCommanderStore();
   const profiles = useCommanderProfileStore();
   const bridge = useBridgeConnectionStore();
   const studio = useCommanderStudio();
   const live = createCommanderLive({
-    studio,
+    studio: {
+      ...studio,
+      run: (command) => {
+        studio.run(command);
+        onRun(command);
+      },
+    },
     tell: commander.tell,
     onShown: (controls) => {
       commander.shown = new Map([...controls].map(([key, { shown }]) => [key, shown]));
