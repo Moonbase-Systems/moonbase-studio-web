@@ -311,7 +311,7 @@ function onTransportStop() {
 
 /** The public site is another app: leaving drops the project held in memory. */
 const exitMessage = computed(() =>
-  studio.isDirty ? t('studio.exitConfirm.messageUnsaved') : t('studio.exitConfirm.message'),
+  studio.ownDirty ? t('studio.exitConfirm.messageUnsaved') : t('studio.exitConfirm.message'),
 );
 
 async function leaveToPublicSite() {

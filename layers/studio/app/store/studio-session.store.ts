@@ -83,6 +83,10 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
   const audioMigrationConflicts = ref<AudioMigrationConflict[]>([]);
   /** A pointer gesture is in progress. Its edits are not committed until it ends. */
   const gestureActive = ref(false);
+  /** What the user had open, whole, while a demo or a tutorial shows a project of its own. */
+  const aside = shallowRef<{ session: StudioSession; conflicts: AudioMigrationConflict[] } | null>(null);
+  /** Saves and loads of the document in progress. */
+  const documentWork = ref(0);
 
   const service = createStudioService({
     state: {
@@ -93,6 +97,46 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       },
     },
   });
+
+  const endGesture = () => {
+    gestureActive.value = false;
+    service.endGesture();
+  };
+
+  /**
+   * Puts the project of the user aside, with its undo, selection and unsaved changes, and opens another one that is
+   * never saved. Refused while the document is being saved or loaded. Again: replaces only the lent project.
+   */
+  const lendProject = (project: Project): boolean => {
+    if (documentWork.value > 0) {
+      return false;
+    }
+    if (gestureActive.value) {
+      endGesture();
+    }
+    const own = aside.value ?? { session: sessionRef.value, conflicts: audioMigrationConflicts.value };
+    if (!service.openProject(project).ok) {
+      return false;
+    }
+    aside.value = own;
+    audioMigrationConflicts.value = [];
+    return true;
+  };
+
+  /** Brings the project of the user back exactly as it was. Only the view on screen stays. */
+  const returnProject = () => {
+    const own = aside.value;
+    if (!own) {
+      return;
+    }
+    if (gestureActive.value) {
+      endGesture();
+    }
+    const { workspaceView } = sessionRef.value.editor;
+    sessionRef.value = { ...own.session, editor: { ...own.session.editor, workspaceView } };
+    audioMigrationConflicts.value = own.conflicts;
+    aside.value = null;
+  };
 
   const project = computed(() => sessionRef.value.project);
   const activeSceneId = computed(() => sessionRef.value.editor.activeSceneId);
@@ -134,11 +178,16 @@ export const useStudioSessionStore = defineStore(STORE_KEYS.STUDIO_SESSION, () =
       gestureActive.value = true;
       service.beginGesture();
     },
-    endGesture: () => {
-      gestureActive.value = false;
-      service.endGesture();
-    },
+    endGesture,
     gestureActive,
+    lendProject,
+    returnProject,
+    /** The open project is a lent one. */
+    lent: computed(() => aside.value !== null),
+    /** The project of the user, also while another one is lent. */
+    ownProject: computed(() => (aside.value?.session ?? sessionRef.value).project),
+    ownDirty: computed(() => (aside.value?.session ?? sessionRef.value).isDirty),
+    documentWork,
     createProject: (input?: { name?: string; type?: ProjectType }) => {
       audioMigrationConflicts.value = [];
       return service.createProject(input);

@@ -502,6 +502,7 @@
       "importFile": "Importuj z pliku",
       "invalidFile": "Plik projektu jest niepoprawny albo ma nieobsługiwaną wersję.",
       "invalidProjectName": "Nazwa musi mieć od 1 do 128 znaków.",
+      "lentProject": "W czasie demo i samouczka Twój projekt czeka z boku. Po nich wróci bez zmian.",
       "menu": "Menu projektu",
       "new": "Nowy",
       "notFound": "Nie znaleziono zapisanego projektu.",
