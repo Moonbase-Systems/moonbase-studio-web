@@ -4,7 +4,7 @@ import { useCommanderConnection } from '../../composables/useCommanderConnection
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const commander = useCommanderStore();
 const update = useCommanderUpdateStore();
 const { hasCable, connectCable, takeOver, connectVirtual } = useCommanderConnection();
@@ -83,7 +83,7 @@ const connecting = computed(() => commander.status === 'connecting');
           :class="planButtonClass"
           :disabled="connecting"
           data-commander-connect="virtual"
-          @click="connectVirtual"
+          @click="connectVirtual(locale)"
         >
           {{ t('commander.connect.virtual') }}
         </button>

@@ -117,11 +117,11 @@
       },
       "incompatible": {
         "body": "Firmware {firmware} does not match this version of Studio. Update the Commander.",
-        "title": "The Commander has another version"
+        "title": "Incompatible Commander version"
       },
       "lost": {
         "body": "Plug the cable in again. Studio connects by itself and keeps the unsaved draft of the profile.",
-        "title": "The link is lost"
+        "title": "Connection lost"
       },
       "no-answer": {
         "body": "Check that the port you picked belongs to the Commander.",
@@ -132,11 +132,11 @@
         "title": "This browser cannot use the cable"
       },
       "none": {
-        "body": "Plug the main module in with a USB cable and pick it from the browser’s list.",
+        "body": "Plug the Core in with a USB cable and pick it from the browser’s list.",
         "title": "Connect the Commander"
       },
       "otherTab": {
-        "body": "One tab of Studio steers it at a time.",
+        "body": "Only one Studio tab can control it at a time.",
         "title": "Another tab has the Commander"
       },
       "port-busy": {
@@ -149,7 +149,7 @@
         "title": "Another tab took the Commander"
       },
       "virtual": "Try the virtual set",
-      "virtualHint": "The virtual set works in this tab and steers the open project. Its changes are gone once you disconnect."
+      "virtualHint": "The virtual set works in this tab and controls the open project. Its changes are gone once you disconnect."
     },
     "control": {
       "empty": "No action",
@@ -158,7 +158,7 @@
       "key": "Key {n}"
     },
     "demo": {
-      "about": "What hands do on the controller in a demo does not reach the session.",
+      "about": "Movements on the controller during a demo do not reach the session.",
       "after": "After the demo the controller goes back to its profile, and the faders to the session.",
       "change": "Change content",
       "faders": {
@@ -220,7 +220,7 @@
       "studioTour": "First end the tour of Studio.",
       "title": "Tour on the device",
       "update": "An update is running. Start it afterwards.",
-      "whole": "Whole"
+      "whole": "Full tour"
     },
     "edge": {
       "bus-stuck": "a module blocks the link",
@@ -276,7 +276,7 @@
       "turn": "Turn"
     },
     "goBack": {
-      "about": "The Core will restart in this version. The present one stays in reserve.",
+      "about": "The Core will restart in this version. The current one is kept as a backup.",
       "confirm": "Yes, go back",
       "none": "The Core has no complete previous version.",
       "onAir": "A stream or a recording is running. Go back after it ends.",
@@ -477,16 +477,16 @@
       "dirty": "Unsaved changes",
       "dirtyOnAir": "On air: saving changes the controls at once",
       "discard": "Discard changes",
-      "export": "Save to a file",
+      "export": "Save to file",
       "exportMissing": "Pictures this browser does not have, missing from the file: {n}",
       "full": "The Commander holds {n} profiles. Delete one of them.",
-      "import": "Load from a file",
+      "import": "Load from file",
       "importLeftOut": "Assignments left out, no matching module: {n}",
       "importUnreadable": "This is not a Commander profile file.",
       "keepDevice": "Take the device’s",
       "keepDraft": "Save my draft",
       "loading": "Loading",
-      "name": "Name of the profile",
+      "name": "Profile name",
       "new": "New",
       "newName": "New profile",
       "redo": "Redo",
@@ -525,13 +525,13 @@
       "done": "Done. The program is written, and the set is back to its factory settings.",
       "erased": "erased",
       "failed": {
-        "program": "The program was not written: {reason}. The settings stayed.",
+        "program": "The program was not written: {reason}. The settings were kept.",
         "reset": "The program is written, but the settings were not erased: {reason}."
       },
       "first": "First unlock the Commander.",
       "hint": {
         "recovery": "Eight digits shown on the Commander when the code was set.",
-        "service": "Paste the answer of Moonbase to the challenge on the Commander's screen. It fits only this set."
+        "service": "Paste Moonbase's answer to the challenge on the Commander's screen. It works only for this set."
       },
       "keep": "Do not unplug the cable.",
       "kind": {
@@ -546,19 +546,19 @@
       "notNeeded": "The Commander is not locked. The repair needs no proof.",
       "onAir": "A stream or a recording is running. Repair after it ends.",
       "program": "Program of the Core",
-      "proof": "Proof of the owner",
+      "proof": "Proof of ownership",
       "question": "Repair the Commander?",
       "refusal": {
         "service": {
-          "not-allowed": "The Commander did not take the service code. An older program does not know them.",
-          "wrong": "This answer does not fit the challenge the Commander shows now."
+          "not-allowed": "The Commander did not accept the service code. Older firmware does not support these codes.",
+          "wrong": "This answer does not match the challenge the Commander shows now."
         }
       },
       "resetting": "Erasing the settings",
       "same": "no change",
       "start": "Repair",
       "title": "Repair",
-      "unlocked": "The Commander took the code. It is unlocked, and the settings and profiles stayed.",
+      "unlocked": "The Commander accepted the code. It is unlocked, and the settings and profiles were kept.",
       "warning": "The program is written again, and the settings, profiles and pairings are erased. This cannot be undone.",
       "writing": "Writing the program: {percent}%"
     },

@@ -3,6 +3,7 @@ import { onScopeDispose, shallowRef } from 'vue';
 
 import { browserKeyring } from '../infrastructure/browser-keyring';
 import { createMemoryKeyring } from '../infrastructure/memory-keyring';
+import { speakEnglish } from '../infrastructure/virtual-set';
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
 import { createWebLockOwnership } from '../infrastructure/web-lock-ownership';
 import { browserSerial, createWebSerialTransport, type SerialPortLike } from '../infrastructure/web-serial-transport';
@@ -52,9 +53,13 @@ export function useCommanderConnection() {
     }
   }
 
-  async function connectVirtual() {
+  /** The virtual set speaks the language of Studio. */
+  async function connectVirtual(language: string) {
     const { VirtualCommander: Device } = await import('@moonbase/commander-protocol/virtual');
     const device = new Device();
+    if (language !== 'pl') {
+      speakEnglish(device);
+    }
     letGo = true;
     await commander.disconnect();
     access.keepIn(createMemoryKeyring());
