@@ -2,6 +2,7 @@
 import { FADER_POSITION_MAX } from '@moonbase/commander-protocol';
 import type { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 
+import { inspectorFocusRingClass } from '../../../../studio/app/components/properties-inspector/inspector-control-classes';
 import {
   planButtonClass,
   planCaptionClass,
@@ -128,7 +129,7 @@ onBeforeUnmount(() => {
       type="range"
       min="0"
       :max="FADER_POSITION_MAX"
-      class="accent-accent w-full"
+      :class="['accent-accent w-full', inspectorFocusRingClass]"
       :aria-label="t('commander.try.fader')"
       data-commander-try
       @input="move"
