@@ -6,10 +6,12 @@ import { hasFader } from '../application/commander-demo-profile';
 import {
   type CommanderTourProfileState,
   createCommanderTourProfile,
+  doesTourStep,
   mappingOfTourStep,
   tourProfile,
 } from '../application/commander-tour-profile';
 import { browserTourTraces } from '../infrastructure/browser-tour-traces';
+import type { CommanderControl } from '../models/commander-device.domain';
 import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
 import { type CommanderProfile, sameControl } from '../models/commander-profile.domain';
 import { useCommanderStore } from '../store/commander.store';
@@ -101,14 +103,13 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
       }
     },
   );
-  const stopEvents = commander.onControlEvent((event) => {
-    if (event.type === 'encoder' && event.delta !== 0) {
-      const turned = profiles.saved?.mappings.some(
-        ({ control, gesture }) => gesture === 'turn' && sameControl(control, event.control),
-      );
-      hand.parameter ||= turned ?? false;
-    }
-  });
+  /** The control moved last. Its event comes before the command it gives. */
+  let moved: CommanderControl | null = null;
+  const stopEvents = commander.onControlEvent(({ control }) => (moved = control));
+  const movedFor = (waitFor: string) =>
+    profiles.saved?.mappings.some(
+      (mapping) => moved !== null && sameControl(mapping.control, moved) && doesTourStep(mapping, waitFor),
+    ) ?? false;
 
   /** The profile of the tour is the open one. */
   const onOwn = (profile: CommanderProfile | null) => state.value.kind === 'ready' && profile?.id === state.value.id;
@@ -158,8 +159,10 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
       if (command.type === 'program' || command.type === 'preview') {
         const { programSceneId, previewSceneId } = live.facts();
         hand.scene ||= command.sceneId !== (command.type === 'program' ? programSceneId : previewSceneId);
-      } else if (command.type === 'strip' && (command.change.faderDb ?? command.change.volume) !== undefined) {
-        hand.level = true;
+      } else if (command.type === 'strip') {
+        // Only a real change gives a command: a touch of a fader, or a knob at its end, gives none.
+        hand.level ||= movedFor('commander-level-changed');
+        hand.parameter ||= movedFor('commander-parameter-changed');
       }
     },
   };

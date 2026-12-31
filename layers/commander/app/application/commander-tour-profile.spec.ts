@@ -13,6 +13,7 @@ import {
   type CommanderTourProfileState,
   type CommanderTourTrace,
   createCommanderTourProfile,
+  doesTourStep,
   mappingOfTourStep,
   tourProfile,
 } from './commander-tour-profile';
@@ -167,6 +168,7 @@ describe('profile of the tour of Studio', () => {
       ctx: { generateId: () => crypto.randomUUID(), now: () => new Date().toISOString() },
     });
     const made = tourProfile(project, commander.device!.modules, { id: 2, name: NAME }, (name) => name);
+    const deck = commander.device!.modules.find(({ type }) => type === 'encoder-deck')!;
     expect(made).toMatchObject({ id: 2, name: NAME });
     expect(profileFits(made)).toBe(true);
     const keys = made.mappings.filter(({ action }) => action.kind === 'scene-to-program');
@@ -181,9 +183,15 @@ describe('profile of the tour of Studio', () => {
     expect(mappingOfTourStep(own, 'commander-scene-switched')?.action).toEqual(scene);
     expect(mappingOfTourStep(made, 'commander-level-changed')?.control.kind).toBe('fader');
     expect(mappingOfTourStep(made, 'commander-parameter-changed')).toMatchObject({
-      control: { kind: 'encoder', index: 0 },
-      action: { kind: 'channel-volume', targetId: project.audioMixer.channels[1]!.id },
+      control: { kind: 'encoder' },
+      action: { kind: 'channel-volume', targetId: project.audioMixer.channels.at(-1)!.id },
     });
     expect(mappingOfTourStep(made, undefined)).toBeNull();
+    const turned = made.mappings.filter(({ gesture, control }) => gesture === 'turn' && control.moduleUid === deck.uid);
+    expect(turned.map(({ action }) => action)).toEqual(
+      project.audioMixer.channels.map(({ id }) => expect.objectContaining({ kind: 'channel-volume', targetId: id })),
+    );
+    const faders = made.mappings.filter(({ gesture }) => gesture === 'move');
+    expect(faders.every((mapping) => doesTourStep(mapping, 'commander-level-changed'))).toBe(true);
   });
 });
