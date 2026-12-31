@@ -21,7 +21,7 @@ const editor = useCommanderEditor();
       <template #actions>
         <BaseTextButton
           :text="t('commander.profile.save')"
-          class="text-accent"
+          tone="signal"
           @click="editor.answer(true)"
         />
         <BaseTextButton
