@@ -155,7 +155,7 @@
       "change": "Change content",
       "idle": "No demo is playing",
       "locked": "locked",
-      "needsModule": "This content needs a module next to the core, other than the Bay.",
+      "needsModule": "This content needs a module next to the Core, other than the Bay.",
       "onAir": "A demo does not start during a stream or a recording.",
       "open": "not locked",
       "running": "Controller in demo · {what}",
@@ -235,7 +235,7 @@
     },
     "fault": {
       "address-conflict": "Two modules have the same address",
-      "bay-fuse": "The fuse of the bay switched the module off",
+      "bay-fuse": "The fuse of the Bay switched the module off",
       "bus-errors": "Interference on the link",
       "fader-missing": "The fader does not answer",
       "fader-stall": "The fader is stuck",
@@ -339,7 +339,7 @@
         "core": "Core",
         "deck": "Deck",
         "encoder-deck": "Encoder deck",
-        "strip": "Master and channel strips"
+        "strip": "Master strip and Channel strip"
       },
       "title": "Licences"
     },
@@ -489,7 +489,7 @@
       "noFile": "choose a file",
       "notNeeded": "The Commander is not locked. The repair needs no proof.",
       "onAir": "A stream or a recording is running. Repair after it ends.",
-      "program": "Program of the core",
+      "program": "Program of the Core",
       "proof": "Proof of the owner",
       "question": "Repair the Commander?",
       "refusal": {
@@ -524,7 +524,7 @@
         "stays": "Only for this Deck. The program version and the serial number stay.",
         "warning": "The data will be erased from the memory of the Deck. This cannot be undone."
       },
-      "done": "Reset done. The core will restart.",
+      "done": "Reset done. The Core will restart.",
       "keepsDeck": "This does not erase the data in the memory of the Deck. Take the Deck out of the Bay and connect it to the computer with its own cable.",
       "onAir": "A stream or a recording is running. Reset after it ends.",
       "question": "Reset to factory settings?",
@@ -557,7 +557,7 @@
       "brightness": "Brightness",
       "brightnessAuto": "Match the brightness to the room",
       "brightnessSensitivity": "Light sensitivity",
-      "deckFullCharge": "Charge the deck to 100%",
+      "deckFullCharge": "Charge the Deck to 100%",
       "deckIdle": "Deck keys without Studio",
       "deckIdleAfter": "After no use for",
       "deckIdles": {
@@ -565,10 +565,10 @@
         "dark": "Go dark",
         "dim": "Go dim"
       },
-      "deckShowsPercent": "A charging deck shows the percent",
-      "deckShowsSpeed": "A charging deck shows the speed",
-      "deckShowsTime": "A charging deck shows the time left",
-      "deckSleep": "Put the deck to sleep after",
+      "deckShowsPercent": "A charging Deck shows the percent",
+      "deckShowsSpeed": "A charging Deck shows the speed",
+      "deckShowsTime": "A charging Deck shows the time left",
+      "deckSleep": "Put the Deck to sleep after",
       "keyCaptionModes": {
         "always": "Always",
         "briefly": "Briefly",
@@ -594,9 +594,9 @@
         "show": "Show"
       },
       "deckStart": "Deck start",
-      "deckStartAbout": "The deck keeps the choice without the core too.",
+      "deckStartAbout": "The Deck keeps the choice without the Core too.",
       "deckStarts": {
-        "as-core": "As the core",
+        "as-core": "As the Core",
         "sign": "Sign",
         "tests": "Test result",
         "wordmark": "Wordmark"
@@ -787,10 +787,10 @@
       "module": "Module",
       "others": "The others have version {version}.",
       "place": {
-        "front": "bay, front",
+        "front": "Bay, front",
         "left": "left {n}",
         "middle": "middle",
-        "rear": "bay, rear",
+        "rear": "Bay, rear",
         "right": "right {n}",
         "title": "Place"
       },
@@ -822,8 +822,8 @@
         "unknown": "no data"
       },
       "status": {
-        "current": "Up to date, matches the core.",
-        "due": "Older than the core. The rest of the set works, this module may lack new functions.",
+        "current": "Up to date, matches the Core.",
+        "due": "Older than the Core. The rest of the set works, this module may lack new functions.",
         "unknown": "An older firmware does not tell its build or whether it matches. Update the set."
       },
       "tab": {
@@ -858,7 +858,7 @@
       "stream": "Stream"
     },
     "widgetAbout": {
-      "battery": "Charge of the deck",
+      "battery": "Charge of the Deck",
       "director": "Mode and the reason of the next cut",
       "levels": "Meters of the mixer channels",
       "link": "The way to Studio",

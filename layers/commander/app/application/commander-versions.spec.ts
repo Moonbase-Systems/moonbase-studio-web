@@ -82,8 +82,8 @@ describe('versions of the set', () => {
     const places = versionRows(device()).map((row) => placeText(row, t));
     expect(places).toEqual([
       'lewa 1',
-      'bay, przód',
-      'bay, tył',
+      'Bay, przód',
+      'Bay, tył',
       'środek',
       'prawa 1',
       'prawa 2',
