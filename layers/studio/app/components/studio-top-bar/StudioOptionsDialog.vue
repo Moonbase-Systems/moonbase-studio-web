@@ -10,6 +10,7 @@ import {
 } from 'reka-ui';
 
 import { bridgeAudioPick } from '../../application/bridge-audio';
+import { useDialogCover } from '../../composables/useDialogCover';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
 import { useTourPreparation } from '../../composables/useTourPreparation';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
@@ -45,6 +46,7 @@ const { t } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const audioEngine = useStudioAudioEngine();
+const cover = useDialogCover();
 
 const SECTIONS = [
   'transmission',
@@ -319,7 +321,10 @@ function onAssetChange(assetId: string) {
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay class="bg-surface/70 fixed inset-0 z-50" />
+      <DialogOverlay
+        class="fixed inset-0 z-50"
+        :class="cover"
+      />
       <DialogContent
         class="border-line bg-surface-container p-xxxx-lg gap-xxxx-lg fixed left-1/2 top-1/2 z-50 flex h-[min(72rem,calc(100dvh-6.4rem))] w-[min(96rem,calc(100vw-3.2rem))] -translate-x-1/2 -translate-y-1/2 flex-col border outline-none"
       >

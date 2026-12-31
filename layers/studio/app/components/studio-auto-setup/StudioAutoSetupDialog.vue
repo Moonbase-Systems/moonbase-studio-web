@@ -12,6 +12,7 @@ import {
 import { showsFitReason } from '../../application/auto-setup';
 import { estimatedSeconds } from '../../application/auto-setup-measure';
 import { useAutoSetup } from '../../composables/useAutoSetup';
+import { useDialogCover } from '../../composables/useDialogCover';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import { optionTextActionClass } from '../studio-top-bar/studio-option-classes';
@@ -23,6 +24,7 @@ const { t } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const autoSetup = useAutoSetup();
+const cover = useDialogCover();
 const { answers } = autoSetup;
 
 const headingRef = ref<HTMLElement | null>(null);
@@ -101,7 +103,10 @@ function onApply(): void {
 <template>
   <DialogRoot v-model:open="autoSetup.dialogOpen.value">
     <DialogPortal>
-      <DialogOverlay class="bg-surface/70 fixed inset-0 z-50" />
+      <DialogOverlay
+        class="fixed inset-0 z-50"
+        :class="cover"
+      />
       <DialogContent
         class="border-line bg-surface-container p-xxxx-lg gap-md fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-6.4rem)] w-[min(72rem,calc(100vw-3.2rem))] -translate-x-1/2 -translate-y-1/2 flex-col border outline-none"
         @open-auto-focus="onOpenAutoFocus"
