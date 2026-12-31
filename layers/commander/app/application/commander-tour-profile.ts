@@ -11,7 +11,7 @@ import type {
   CommanderResult,
 } from '../models/commander-profile.domain';
 import { demoProfile } from './commander-demo-profile';
-import { newAction, newProfile, withMapping } from './commander-profile-edits';
+import { newAction, newProfile } from './commander-profile-edits';
 
 /** The profile the tour of Studio made on a device, and what to go back to. Outlives the tab. */
 export type CommanderTourTrace = { device: string; id: number; name: string; previous: number };
@@ -39,7 +39,7 @@ const partsOf = ({ scenes, audioMixer }: Project): DemoProjectParts => ({
 
 /**
  * The profile of the demo session, with two differences. The first scene is on no key: Studio offers it first, so the
- * person puts it on a free one. The first knob of the encoder deck moves a level, which can be seen in the mixer.
+ * person puts it on a free one. The knobs of the encoder deck move levels, which can be seen in the mixer.
  */
 export function tourProfile(
   project: Project,
@@ -50,22 +50,31 @@ export function tourProfile(
   const parts = partsOf(project);
   const demo = demoProfile({ project, parts }, modules, 'demo', parameterName);
   const first = parts.scenes[0]?.id;
-  const profile: CommanderProfile = {
-    ...demo,
-    ...as,
-    mappings: demo.mappings.filter(({ action }) => action.kind !== 'scene-to-program' || action.targetId !== first),
-  };
-  const knob = profile.mappings.find(({ action, gesture }) => gesture === 'turn' && action.kind === 'effect-parameter');
-  const track = parts.channels[1] ?? parts.channels[0];
-  return knob && track
-    ? withMapping(profile, knob, { action: newAction('channel-volume', track.id), label: track.name })
-    : profile;
+  // One knob for each parameter of the effect, and one level for each of these knobs.
+  const levels = [...parts.channels];
+  const mappings = demo.mappings.flatMap((mapping) => {
+    if (mapping.action.kind === 'scene-to-program' && mapping.action.targetId === first) {
+      return [];
+    }
+    if (mapping.gesture !== 'turn' || mapping.action.kind !== 'effect-parameter') {
+      return [mapping];
+    }
+    const track = levels.shift();
+    return track ? [{ ...mapping, action: newAction('channel-volume', track.id), label: track.name }] : [];
+  });
+  return { ...demo, ...as, mappings };
 }
 
-const DONE_WITH: Readonly<Record<string, { gesture: CommanderGesture; action: CommanderActionKind }>> = {
-  'commander-scene-switched': { gesture: 'press', action: 'scene-to-program' },
-  'commander-level-changed': { gesture: 'move', action: 'channel-volume' },
-  'commander-parameter-changed': { gesture: 'turn', action: 'channel-volume' },
+const DONE_WITH: Readonly<Record<string, { gesture: CommanderGesture; actions: readonly CommanderActionKind[] }>> = {
+  'commander-scene-switched': { gesture: 'press', actions: ['scene-to-program'] },
+  'commander-level-changed': { gesture: 'move', actions: ['channel-volume', 'master-volume'] },
+  'commander-parameter-changed': { gesture: 'turn', actions: ['channel-volume'] },
+};
+
+/** Does this mapping do what a step waits for, so that it can be seen in Studio. */
+export const doesTourStep = ({ gesture, action }: CommanderMapping, waitFor: string | undefined): boolean => {
+  const wanted = DONE_WITH[waitFor ?? ''];
+  return gesture === wanted?.gesture && wanted.actions.includes(action.kind);
 };
 
 /** The mapping that does what a step waits for. The one the person made comes first, as the last of the profile. */
@@ -73,11 +82,7 @@ export const mappingOfTourStep = (
   profile: CommanderProfile | null,
   waitFor: string | undefined,
 ): CommanderMapping | null => {
-  const wanted = DONE_WITH[waitFor ?? ''];
-  return (
-    profile?.mappings.findLast(({ gesture, action }) => gesture === wanted?.gesture && action.kind === wanted.action) ??
-    null
-  );
+  return profile?.mappings.findLast((mapping) => doesTourStep(mapping, waitFor)) ?? null;
 };
 
 /** Gives the tour of Studio a real profile on the device, so "Save" can be taught, and takes it away afterwards. */
