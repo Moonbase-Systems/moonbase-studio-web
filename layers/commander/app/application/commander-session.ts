@@ -777,6 +777,11 @@ export const createCommanderSession = (): CommanderSession => {
       for (const kind of [RequestKind.SETTINGS, RequestKind.PAIRING_LIST, RequestKind.PROFILE_LIST]) {
         open?.link.send({ case: 'request', value: { kind } });
       }
+      // The pictures of the keys go with the profiles, and a deck stays connected: it has to say so.
+      if (scope.profiles && open) {
+        open.askedForFiles = false;
+        askForFiles(open);
+      }
     }
     return result;
   };

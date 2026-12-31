@@ -511,7 +511,19 @@
         "settings": "Jasność, dźwięki, start, demo, język, podpowiedzi."
       },
       "confirm": "Tak, przywróć",
+      "deck": {
+        "about": {
+          "pairings": "Studio i aplikacja.",
+          "profiles": "Wszystkie poza fabrycznym, z obrazami klawiszy.",
+          "settings": "Jasność, wygaszanie, uśpienie, start i wskazania ładowania."
+        },
+        "done": "Przywrócone. Deck jest nadal połączony.",
+        "question": "Przywrócić ustawienia fabryczne Decka?",
+        "stays": "Dotyczy tylko tego Decka. Wersja programu i numer seryjny zostają.",
+        "warning": "Dane znikną z pamięci Decka. Tego nie da się cofnąć."
+      },
       "done": "Przywrócone. Moduł główny uruchomi się ponownie.",
+      "keepsDeck": "Danych w pamięci Decka to nie kasuje. Wyjmij Deck z Baya i podłącz go do komputera jego własnym kablem.",
       "onAir": "Trwa transmisja albo nagranie. Przywróć po zakończeniu.",
       "question": "Przywrócić ustawienia fabryczne?",
       "scope": {

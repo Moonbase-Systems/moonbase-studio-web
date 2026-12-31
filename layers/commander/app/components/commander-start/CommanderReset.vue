@@ -15,7 +15,7 @@ import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderAccessStore } from '../../store/commander-access.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
 
-/** The set back to its factory state, by parts. The device restarts afterwards. */
+/** The device on the cable back to its factory state, by parts. A core restarts afterwards, a deck stays connected. */
 const { t } = useI18n();
 const commander = useCommanderStore();
 const access = useCommanderAccessStore();
@@ -28,9 +28,10 @@ const SCOPES = ['settings', 'profiles', 'pairings'] as const;
 const scope = reactive<CommanderResetScope>({ settings: false, profiles: false, pairings: false });
 const chosen = computed(() => SCOPES.filter((name) => scope[name]));
 
-/** Only for the set: a deck on its own cable is no core. */
-const hasCore = computed(
-  () => commander.device?.modules.some(({ uid, type }) => type === 'core' && uid === commander.device?.uid) ?? false,
+const texts = computed(() => (access.resets === 'deck' ? 'commander.reset.deck' : 'commander.reset'));
+/** A core on the cable with a deck in its set: the data of the deck stay. */
+const keepsDeck = computed(
+  () => access.resets === 'core' && (commander.device?.modules.some(({ type }) => type === 'deck') ?? false),
 );
 const onAir = computed(() => stream.value.active || recording.value.active);
 const asking = ref(false);
@@ -54,13 +55,13 @@ async function reset() {
   }
   outcome.value = refused
     ? { good: false, text: t(`commander.refusal.${refused}`) }
-    : { good: true, text: t('commander.reset.done') };
+    : { good: true, text: t(`${texts.value}.done`) };
 }
 </script>
 
 <template>
   <section
-    v-if="hasCore"
+    v-if="access.resets"
     data-commander-reset
   >
     <h3
@@ -87,7 +88,7 @@ async function reset() {
           :class="planCaptionClass"
           class="block"
         >
-          {{ t(`commander.reset.about.${name}`) }}
+          {{ t(`${texts}.about.${name}`) }}
         </span>
       </span>
     </label>
@@ -101,8 +102,16 @@ async function reset() {
       >
         {{ t('commander.reset.start') }}
       </button>
-      <p :class="planCaptionClass">{{ t(onAir ? 'commander.reset.onAir' : 'commander.reset.stays') }}</p>
+      <p :class="planCaptionClass">{{ t(onAir ? 'commander.reset.onAir' : `${texts}.stays`) }}</p>
     </div>
+    <p
+      v-if="keepsDeck"
+      :class="planCaptionClass"
+      class="pt-x-sm"
+      data-commander-reset-keeps-deck
+    >
+      {{ t('commander.reset.keepsDeck') }}
+    </p>
     <p
       v-if="outcome"
       class="text-body-sm pt-x-sm"
@@ -115,8 +124,8 @@ async function reset() {
     <AlertDialogRoot v-model:open="asking">
       <StudioDialog
         tone="error"
-        :title="t('commander.reset.question')"
-        :description="t('commander.reset.warning')"
+        :title="t(`${texts}.question`)"
+        :description="t(`${texts}.warning`)"
       >
         <ul class="text-body-md text-on-surface">
           <li
