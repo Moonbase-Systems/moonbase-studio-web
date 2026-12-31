@@ -124,7 +124,7 @@
         "title": "Ta przeglądarka nie obsługuje kabla"
       },
       "none": {
-        "body": "Podłącz moduł główny kablem USB i wybierz go z listy przeglądarki.",
+        "body": "Podłącz Moduł główny kablem USB i wybierz go z listy przeglądarki.",
         "title": "Podłącz Commandera"
       },
       "otherTab": {
@@ -155,7 +155,7 @@
       "change": "Zmień treść",
       "idle": "Demo nie gra",
       "locked": "z blokadą",
-      "needsModule": "Ta treść potrzebuje modułu obok modułu głównego, innego niż Bay.",
+      "needsModule": "Ta treść potrzebuje modułu obok Modułu głównego, innego niż Bay.",
       "onAir": "W czasie transmisji i nagrania demo nie rusza.",
       "open": "bez blokady",
       "running": "Kontroler w demo · {what}",
@@ -489,7 +489,7 @@
       "noFile": "wybierz plik",
       "notNeeded": "Commander nie jest zablokowany. Naprawa nie wymaga dowodu.",
       "onAir": "Trwa transmisja albo nagranie. Napraw po zakończeniu.",
-      "program": "Program modułu głównego",
+      "program": "Program Modułu głównego",
       "proof": "Dowód właściciela",
       "question": "Naprawić Commandera?",
       "refusal": {
@@ -557,8 +557,8 @@
       "brightness": "Jasność",
       "brightnessAuto": "Jasność dopasowana do otoczenia",
       "brightnessSensitivity": "Czułość światła",
-      "deckFullCharge": "Ładuj deck do 100%",
-      "deckIdle": "Klawisze decka bez Studio",
+      "deckFullCharge": "Ładuj Deck do 100%",
+      "deckIdle": "Klawisze Decka bez Studio",
       "deckIdleAfter": "Po czasie bez użycia",
       "deckIdles": {
         "bright": "Świecą",
@@ -568,7 +568,7 @@
       "deckShowsPercent": "Deck w ładowaniu pokazuje procent",
       "deckShowsSpeed": "Deck w ładowaniu pokazuje szybkość",
       "deckShowsTime": "Deck w ładowaniu pokazuje czas do końca",
-      "deckSleep": "Uśpij deck po",
+      "deckSleep": "Uśpij Deck po",
       "keyCaptionModes": {
         "always": "Zawsze",
         "briefly": "Chwilowo",
@@ -593,10 +593,10 @@
         "session": "Sesja demo",
         "show": "Pokaz"
       },
-      "deckStart": "Start decka",
-      "deckStartAbout": "Deck pamięta wybór także bez modułu głównego.",
+      "deckStart": "Start Decka",
+      "deckStartAbout": "Deck pamięta wybór także bez Modułu głównego.",
       "deckStarts": {
-        "as-core": "Jak moduł główny",
+        "as-core": "Jak Moduł główny",
         "sign": "Znak",
         "tests": "Wynik testu",
         "wordmark": "Napis"
@@ -787,10 +787,10 @@
       "module": "Moduł",
       "others": "Pozostałe mają wersję {version}.",
       "place": {
-        "front": "bay, przód",
+        "front": "Bay, przód",
         "left": "lewa {n}",
         "middle": "środek",
-        "rear": "bay, tył",
+        "rear": "Bay, tył",
         "right": "prawa {n}",
         "title": "Miejsce"
       },
@@ -822,8 +822,8 @@
         "unknown": "brak danych"
       },
       "status": {
-        "current": "Aktualny, zgodny z modułem głównym.",
-        "due": "Starsza niż w module głównym. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
+        "current": "Aktualny, zgodny z Modułem głównym.",
+        "due": "Starsza niż w Module głównym. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
         "unknown": "Starsze oprogramowanie nie podaje builda ani zgodności. Zaktualizuj zestaw."
       },
       "tab": {
@@ -858,7 +858,7 @@
       "stream": "Transmisja"
     },
     "widgetAbout": {
-      "battery": "Naładowanie decka",
+      "battery": "Naładowanie Decka",
       "director": "Tryb i powód następnego cięcia",
       "levels": "Mierniki kanałów miksera",
       "link": "Droga połączenia ze Studio",

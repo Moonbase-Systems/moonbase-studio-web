@@ -97,7 +97,7 @@
         "title": "Przypisz akcję"
       },
       "connect": {
-        "body": "Podłącz moduł główny kablem USB i kliknij „Połącz kablem USB”. Bez sprzętu wybierz „Wypróbuj wirtualny zestaw”.",
+        "body": "Podłącz Moduł główny kablem USB i kliknij „Połącz kablem USB”. Bez sprzętu wybierz „Wypróbuj wirtualny zestaw”.",
         "title": "Połącz zestaw"
       },
       "control": {
@@ -121,7 +121,7 @@
         "title": "Miks na żywo"
       },
       "profiles": {
-        "body": "Profil to komplet przypisań; przełączysz go z listy „Profil”. W widoku „Ekran 7″” układasz ekran modułu głównego.",
+        "body": "Profil to komplet przypisań; przełączysz go z listy „Profil”. W widoku „Ekran 7″” układasz ekran Modułu głównego.",
         "title": "Profile i ekran 7″"
       },
       "save": {
