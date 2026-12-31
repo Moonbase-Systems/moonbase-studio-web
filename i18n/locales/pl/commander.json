@@ -95,6 +95,13 @@
       "screen": "Ekran 7″",
       "set": "Zestaw"
     },
+    "calibrate": {
+      "about": "Fadery przejadą cały zakres. Nie dotykaj ich w tym czasie.",
+      "cannotMove": "Fadery nie mogą teraz ruszyć: brakuje im mocy albo nie są gotowe.",
+      "onAir": "Trwa transmisja albo nagranie. Skalibruj po zakończeniu.",
+      "start": "Kalibruj fadery",
+      "started": "Kalibracja ruszyła."
+    },
     "cancel": "Anuluj",
     "connect": {
       "cable": "Połącz kablem USB",
@@ -369,6 +376,7 @@
       "deck": "Deck",
       "encoder-deck": "Enkodery",
       "identify": "Wskaż moduł",
+      "identifyBay": "Zamigają moduły w środku",
       "identifyTitle": "Moduł zamiga na biurku",
       "screen": "Ekran 7″",
       "strip-channel": "Kanał",
@@ -608,6 +616,8 @@
       "demoSound": "Dźwięk z głośnika",
       "faderSweep": "Przejazd faderów",
       "faderSweepAbout": "Raz góra–dół, tylko przy pełnej mocy.",
+      "hints": "Podpowiedzi na urządzeniu",
+      "hintsAbout": "Samouczek przy pierwszym uruchomieniu i przy nowym rodzaju modułu.",
       "kept": "Zapisane w kontrolerze",
       "playing": "Dźwięk gra",
       "reduceMotion": "Ogranicz animacje",

@@ -2,6 +2,7 @@
 import { planLabelClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
 import { placesOf } from '../../application/commander-places';
 import { useCommanderStore } from '../../store/commander.store';
+import { textActionClass } from './commander-classes';
 import CommanderModuleBlock from './CommanderModuleBlock.vue';
 
 const { t } = useI18n();
@@ -29,7 +30,20 @@ const places = computed(() => placesOf(commander.device?.modules ?? []));
           :aria-label="t('commander.module.bay')"
           data-commander-module="bay"
         >
-          <h3 :class="planLabelClass">{{ t('commander.module.bay') }}</h3>
+          <header class="gap-x-sm flex items-baseline justify-between">
+            <h3 :class="planLabelClass">{{ t('commander.module.bay') }}</h3>
+            <!-- A bay has no light of its own, so an empty one cannot be pointed out. -->
+            <button
+              v-if="inside.length > 0"
+              type="button"
+              :class="textActionClass"
+              :title="t('commander.module.identifyBay')"
+              data-commander-identify-bay
+              @click="commander.identify(module.uid)"
+            >
+              {{ t('commander.module.identify') }}
+            </button>
+          </header>
           <CommanderModuleBlock
             v-for="item in inside"
             :key="item.uid"

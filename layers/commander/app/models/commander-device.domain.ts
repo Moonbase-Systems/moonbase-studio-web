@@ -110,6 +110,8 @@ export type CommanderStartSettings = {
   /** The device plays a sound that is written here. */
   startSound: CommanderStartSound | null;
   reduceMotion: boolean | null;
+  /** The tour of the first start and of new kinds of modules. */
+  hints: boolean | null;
   /** What the keys of the device start. */
   demoContent: CommanderDemoContent | null;
   /** The speaker takes part in the demo. */
@@ -228,6 +230,15 @@ export const hasModuleToPlay = ({ modules }: Pick<CommanderDevice, 'modules'>): 
   modules.some(({ type }) => type !== 'core' && type !== 'bay');
 
 /** Something on the desk needs a hand. */
+/** The faders that can be calibrated now. Without power for the motors the device takes the command and does nothing. */
+export const fadersToCalibrate = ({ modules, power }: CommanderDevice): CommanderModule[] =>
+  power?.state === 'pd-required' || power?.state === 'pd-too-weak'
+    ? []
+    : modules.filter(
+        ({ faders, state, fault, edge }) =>
+          faders > 0 && (state === 'ready' || fault === 'fader-stall') && !(edge && power?.cutEdges.includes(edge)),
+      );
+
 export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>
   chainBroken ||
   modules.some(({ state, fault }) => fault !== null || ['fault', 'incompatible', 'over-limit'].includes(state)) ||

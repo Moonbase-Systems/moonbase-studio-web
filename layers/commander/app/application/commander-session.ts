@@ -1,5 +1,6 @@
 import {
   type CommanderMessage,
+  ControlKind,
   FileFormat,
   fitText,
   LIMITS,
@@ -38,6 +39,7 @@ import {
   type CommanderResetScope,
   type CommanderSettingsChange,
   type CommanderTourTopic,
+  fadersToCalibrate,
   isClosed,
   playsAlone,
 } from '../models/commander-device.domain';
@@ -205,7 +207,9 @@ export type CommanderSession = {
   tellProject(kind: CommanderProjectKind, phase: CommanderProjectPhase): void;
   /** Lends a profile for as long as the project is open. The device keeps nothing of it. */
   lendProfile(profile: CommanderProfile): Promise<CommanderResult>;
-  /** Makes the module blink. */
+  /** Every fader that can move goes over its whole range, as many at a time as the power allows. The device does not tell when it ends. */
+  calibrateFaders(): Promise<CommanderResult>;
+  /** Makes the module blink. For a bay the modules inside do. */
   identify(moduleUid: string): Promise<CommanderResult>;
   /** A message without an answer: state, levels. Dropped without a connection. */
   tell(body: MessageBody): void;
@@ -970,6 +974,20 @@ export const createCommanderSession = (): CommanderSession => {
             encodeProfile({ ...profile, id: 0, revision: 0 }),
           )
         : { ok: false, reason: 'too-long' },
+    calibrateFaders: async () => {
+      if (state.status !== 'connected') {
+        return { ok: false, reason: 'no-connection' };
+      }
+      const results = await Promise.all(
+        fadersToCalibrate(state.device).map(({ uid }) =>
+          command({
+            case: 'faderCalibrate',
+            value: { control: { moduleUid: uidBytes(uid), kind: ControlKind.FADER, index: 0 } },
+          }),
+        ),
+      );
+      return results.find(({ ok }) => !ok) ?? { ok: true, value: undefined };
+    },
     identify: (moduleUid) =>
       command({ case: 'identify', value: { moduleUid: uidBytes(moduleUid), durationMs: IDENTIFY_MS } }),
     tell: (body) => {

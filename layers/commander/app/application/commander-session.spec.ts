@@ -24,6 +24,7 @@ import {
   type CommanderControlEvent,
   type CommanderDevice,
   controlKey,
+  fadersToCalibrate,
   hasModuleToPlay,
   isClosed,
   needsAttention,
@@ -48,12 +49,21 @@ const deviceOf = (session: CommanderSession): CommanderDevice => {
 };
 
 /** A device end written by hand, for what the virtual one never does. */
-const handmade = (closed = vi.fn(), demoAnswer = ResultCode.OK) => {
+const handmade = (closed = vi.fn(), demoAnswer = ResultCode.OK, calibrateAnswer = ResultCode.OK) => {
+  const calibrated: Uint8Array[] = [];
   let handlers: CommanderWireHandlers | null = null;
   const device: Link = new Link({
     side: 'device',
     write: (frame) => handlers?.onBytes(frame),
-    onMessage: ({ body }, seq) => body.case === 'demoStart' && device.result(seq, demoAnswer),
+    onMessage: ({ body }, seq) => {
+      if (body.case === 'demoStart') {
+        device.result(seq, demoAnswer);
+      }
+      if (body.case === 'faderCalibrate') {
+        calibrated.push(body.value.control!.moduleUid);
+        device.result(seq, calibrateAnswer);
+      }
+    },
   });
   const transport: CommanderTransport = {
     open: async (given) => {
@@ -66,7 +76,14 @@ const handmade = (closed = vi.fn(), demoAnswer = ResultCode.OK) => {
       case: 'hello',
       value: { role: Role.CORE, deviceUid: new Uint8Array(8), name: 'Old', fwVersion: 0x000100, protocolVersion },
     });
-  return { transport, hello, closed, send: (body: MessageBody) => device.send(body), lose: () => handlers?.onLost() };
+  return {
+    transport,
+    hello,
+    closed,
+    calibrated,
+    send: (body: MessageBody) => device.send(body),
+    lose: () => handlers?.onLost(),
+  };
 };
 
 describe('commander session', () => {
@@ -279,6 +296,7 @@ describe('commander session', () => {
       faderSweep: true,
       startSound: 'signal',
       reduceMotion: false,
+      hints: true,
       demoContent: 'show',
       demoSound: true,
     });
@@ -327,6 +345,65 @@ describe('commander session', () => {
     expect(deviceOf(session).settings).toMatchObject({ brightnessSensitivity: 80, keyCaptions: 'briefly' });
   });
 
+  it('calibrates the faders that can move', async () => {
+    const { transport, hello, send, calibrated } = handmade();
+    void session.connect(transport);
+    await settle();
+    hello(PROTOCOL_VERSION);
+    await settle();
+    const strip = (id: number, edge: Edge, state = ModuleState.READY) => ({
+      uid: new Uint8Array(8).fill(id),
+      type: ModuleType.STRIP_CHANNEL,
+      state,
+      edge,
+      position: id,
+      faderCount: 1,
+    });
+    const power = (state: PowerState, left: boolean) => ({
+      state,
+      contract: { millivolts: 12000, milliamps: 3000 },
+      edges: [
+        { edge: Edge.LEFT, enabled: left },
+        { edge: Edge.RIGHT, enabled: true },
+      ],
+    });
+    const modules = [
+      strip(1, Edge.LEFT),
+      strip(2, Edge.RIGHT),
+      strip(3, Edge.RIGHT, ModuleState.STARTING),
+      strip(4, Edge.RIGHT, ModuleState.FAULT),
+      { ...strip(5, Edge.RIGHT), type: ModuleType.DECK, faderCount: 0 },
+    ];
+    send({ case: 'inventory', value: { modules } });
+    // A stalled fader may work again after a calibration.
+    send({ case: 'moduleEvent', value: { module: modules[3], fault: ModuleFault.FADER_STALL } });
+    send({ case: 'powerStatus', value: power(PowerState.LIMITED, false) });
+    await settle();
+
+    const done = session.calibrateFaders();
+    await settle();
+    expect(await done).toEqual({ ok: true, value: undefined });
+    expect(calibrated.map(([id]) => id)).toEqual([2, 4]);
+
+    send({ case: 'powerStatus', value: power(PowerState.PD_REQUIRED, true) });
+    await settle();
+    expect(fadersToCalibrate(deviceOf(session))).toEqual([]);
+  });
+
+  it('tells why the device does not calibrate', async () => {
+    const { transport, hello, send } = handmade(vi.fn(), ResultCode.OK, ResultCode.ON_AIR);
+    void session.connect(transport);
+    await settle();
+    hello(PROTOCOL_VERSION);
+    const uid = new Uint8Array(8).fill(1);
+    const module = { uid, type: ModuleType.STRIP_MASTER, state: ModuleState.READY, edge: Edge.RIGHT, faderCount: 1 };
+    send({ case: 'inventory', value: { modules: [module] } });
+    await settle();
+    const done = session.calibrateFaders();
+    await settle();
+    expect(await done).toEqual({ ok: false, reason: 'on-air' });
+  });
+
   it('writes the settings of the start and the demo', async () => {
     const virtual = new VirtualCommander();
     await session.connect(createVirtualTransport(virtual));
@@ -337,6 +414,7 @@ describe('commander session', () => {
       faderSweep: false,
       startSound: 'orbit',
       reduceMotion: true,
+      hints: false,
       demoContent: 'guide',
       demoSound: false,
     } as const;
