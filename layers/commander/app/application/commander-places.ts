@@ -1,3 +1,5 @@
+import type { CommanderModule } from '../models/commander-device.domain';
+
 type Placed = {
   uid: string;
   edge: 'left' | 'right' | null;
@@ -17,4 +19,12 @@ export const placesOf = <T extends Placed>(modules: readonly T[]): { module: T; 
         .filter(({ bay }) => bay?.uid === module.uid)
         .sort((left, right) => (left.bay?.slot ?? 0) - (right.bay?.slot ?? 0)),
     }));
+};
+
+/** What to say at a module that does not simply work: its fault, else its state. A Bay reports the fuse of its slots itself. */
+export const warningOf = ({ state, fault }: Pick<CommanderModule, 'state' | 'fault'>): string | null => {
+  if (fault) {
+    return `commander.fault.${fault}`;
+  }
+  return state === 'ready' ? null : `commander.moduleState.${state}`;
 };

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { planLabelClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
-import { placesOf } from '../../application/commander-places';
+import { placesOf, warningOf } from '../../application/commander-places';
 import { useCommanderStore } from '../../store/commander.store';
-import { textActionClass } from './commander-classes';
+import { textActionClass, warningClass } from './commander-classes';
 import CommanderModuleBlock from './CommanderModuleBlock.vue';
 
 const { t } = useI18n();
 const commander = useCommanderStore();
 
-const places = computed(() => placesOf(commander.device?.modules ?? []));
+const places = computed(() =>
+  placesOf(commander.device?.modules ?? []).map((place) => ({ ...place, warning: warningOf(place.module) })),
+);
 </script>
 
 <template>
@@ -21,7 +23,7 @@ const places = computed(() => placesOf(commander.device?.modules ?? []));
       data-tour="commander-control"
     >
       <template
-        v-for="{ module, inside } in places"
+        v-for="{ module, inside, warning } in places"
         :key="module.uid"
       >
         <section
@@ -44,6 +46,12 @@ const places = computed(() => placesOf(commander.device?.modules ?? []));
               {{ t('commander.module.identify') }}
             </button>
           </header>
+          <p
+            v-if="warning"
+            :class="warningClass"
+          >
+            {{ t(warning) }}
+          </p>
           <CommanderModuleBlock
             v-for="item in inside"
             :key="item.uid"

@@ -12,6 +12,9 @@ export const textActionClass = cn(
 /** The parts of the picture of the set: a line around the module, and its controls inside. */
 export const moduleClass = 'gap-x-sm p-x-sm border-line relative flex shrink-0 flex-col border';
 
+/** The fault or the state of a module, under its name. It wraps instead of widening the module. */
+export const warningClass = 'text-label text-warning w-0 min-w-full font-mono uppercase';
+
 export const controlClass = (state: {
   selected: boolean;
   touched: boolean;
