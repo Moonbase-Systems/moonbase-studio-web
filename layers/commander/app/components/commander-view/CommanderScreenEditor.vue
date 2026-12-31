@@ -248,7 +248,7 @@ watch(
           <div
             v-for="(item, index) in widgets"
             :key="index"
-            class="p-x-tiny absolute"
+            class="p-x-tiny absolute [container-type:size]"
             :style="place(item)"
           >
             <div
@@ -282,7 +282,12 @@ watch(
                 @keydown="onKey($event, index)"
               >
                 <span class="text-label font-mono uppercase">{{ t(`commander.widget.${item.kind}`) }}</span>
-                <span :class="planCaptionClass">{{ t(`commander.widgetAbout.${item.kind}`) }}</span>
+                <span
+                  :class="planCaptionClass"
+                  class="[@container(max-height:8rem)]:hidden"
+                >
+                  {{ t(`commander.widgetAbout.${item.kind}`) }}
+                </span>
               </button>
               <span
                 v-if="own"
