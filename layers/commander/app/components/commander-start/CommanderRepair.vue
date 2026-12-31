@@ -43,6 +43,14 @@ const checking = ref(false);
 const outcome = ref<{ good: boolean; text: string } | null>(null);
 
 const locked = computed(() => access.shopMode || (access.lock?.locked ?? false));
+/** An open lock takes the code too: it is in the way of a Studio without a pairing, see `barred`. */
+const takesCode = computed(() => locked.value || repair.barred);
+const reason = computed(() => {
+  if (access.shopMode) {
+    return 'commander.access.closedShop';
+  }
+  return locked.value ? 'commander.access.closedLock' : 'commander.repair.lockCloses';
+});
 const compact = computed(() => code.value.replace(/\s/g, ''));
 const complete = computed(() =>
   kind.value === 'recovery'
@@ -179,12 +187,12 @@ const failure = computed(() => {
           {{ t('commander.repair.proof') }}
         </h3>
         <form
-          v-if="locked"
+          v-if="takesCode"
           class="gap-x-sm pt-x-sm flex flex-col"
           @submit.prevent="unlock"
         >
           <p class="text-body-sm text-warning">
-            {{ t(access.shopMode ? 'commander.access.closedShop' : 'commander.access.closedLock') }}
+            {{ t(reason) }}
           </p>
           <div class="flex">
             <button
@@ -235,7 +243,7 @@ const failure = computed(() => {
               :disabled="!complete || checking"
               data-commander-unlock
             >
-              {{ t('commander.access.show') }}
+              {{ t(locked ? 'commander.access.show' : 'commander.access.takeOff') }}
             </button>
           </div>
         </form>
@@ -244,7 +252,7 @@ const failure = computed(() => {
           :class="planCaptionClass"
           class="pt-x-sm"
         >
-          {{ t(repair.barred ? 'commander.repair.lockCloses' : 'commander.repair.notNeeded') }}
+          {{ t('commander.repair.notNeeded') }}
         </p>
         <p
           v-if="outcome"
