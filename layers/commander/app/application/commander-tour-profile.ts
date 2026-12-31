@@ -71,18 +71,27 @@ const DONE_WITH: Readonly<Record<string, { gesture: CommanderGesture; actions: r
   'commander-parameter-changed': { gesture: 'turn', actions: ['channel-volume'] },
 };
 
-/** Does this mapping do what a step waits for, so that it can be seen in Studio. */
-export const doesTourStep = ({ gesture, action }: CommanderMapping, waitFor: string | undefined): boolean => {
+/** Does this mapping do what a step waits for, so that it can be seen in Studio. `channels`: those the mixer shows now. */
+export const doesTourStep = (
+  { gesture, action }: CommanderMapping,
+  waitFor: string | undefined,
+  channels: ReadonlySet<string>,
+): boolean => {
   const wanted = DONE_WITH[waitFor ?? ''];
-  return gesture === wanted?.gesture && wanted.actions.includes(action.kind);
+  return (
+    gesture === wanted?.gesture &&
+    wanted.actions.includes(action.kind) &&
+    (action.kind !== 'channel-volume' || channels.has(action.targetId))
+  );
 };
 
 /** The mapping that does what a step waits for. The one the person made comes first, as the last of the profile. */
 export const mappingOfTourStep = (
   profile: CommanderProfile | null,
   waitFor: string | undefined,
+  channels: ReadonlySet<string>,
 ): CommanderMapping | null => {
-  return profile?.mappings.findLast((mapping) => doesTourStep(mapping, waitFor)) ?? null;
+  return profile?.mappings.findLast((mapping) => doesTourStep(mapping, waitFor, channels)) ?? null;
 };
 
 /** Gives the tour of Studio a real profile on the device, so "Save" can be taught, and takes it away afterwards. */

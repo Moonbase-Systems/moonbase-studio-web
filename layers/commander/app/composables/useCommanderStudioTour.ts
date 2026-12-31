@@ -1,5 +1,6 @@
-import { computed, onScopeDispose, shallowReactive, shallowRef, watch } from 'vue';
+import { computed, h, onScopeDispose, shallowReactive, shallowRef, watch } from 'vue';
 
+import { audibleChannels } from '../../../studio/app/application/audio-meters';
 import { useStudioSessionStore } from '../../../studio/app/store/studio-session.store';
 import { useTourStore } from '../../../tour/app/store/tour.store';
 import { hasFader } from '../application/commander-demo-profile';
@@ -10,7 +11,7 @@ import {
   mappingOfTourStep,
   tourProfile,
 } from '../application/commander-tour-profile';
-import CommanderTourHand from '../components/commander-view/CommanderTourHand.vue';
+import CommanderTryControl from '../components/commander-view/CommanderTryControl.vue';
 import { browserTourTraces } from '../infrastructure/browser-tour-traces';
 import type { CommanderControl } from '../models/commander-device.domain';
 import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
@@ -94,12 +95,20 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
 
   const modules = computed(() => commander.device?.modules ?? []);
 
+  /** The mixer shows only the channels of the scene on Program: another level would change unseen. */
+  const channels = computed(() => {
+    const { project, programSceneId } = live.facts();
+    return new Set(project ? audibleChannels(project, programSceneId).map(({ id }) => id) : []);
+  });
+  /** The control the step is about. */
+  const stepMapping = computed(() => mappingOfTourStep(profiles.saved, tours.step?.waitFor, channels.value));
+
   /** A key with the scene that is on already would show nothing, so another scene comes first. */
   watch(
     () => running.value && tours.step?.waitFor === 'commander-scene-switched',
     (opens) => {
       const { project, programSceneId, canSetProgram } = live.facts();
-      const key = mappingOfTourStep(profiles.saved, tours.step?.waitFor);
+      const key = stepMapping.value;
       const other = project?.scenes.find(({ id }) => id !== programSceneId);
       if (opens && !hand.scene && canSetProgram && other && key?.action.targetId === programSceneId) {
         live.run({ type: 'program', sceneId: other.id });
@@ -111,7 +120,8 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
   const stopEvents = commander.onControlEvent(({ control }) => (moved = control));
   const movedFor = (waitFor: string) =>
     profiles.saved?.mappings.some(
-      (mapping) => moved !== null && sameControl(mapping.control, moved) && doesTourStep(mapping, waitFor),
+      (mapping) =>
+        moved !== null && sameControl(mapping.control, moved) && doesTourStep(mapping, waitFor, channels.value),
     ) ?? false;
 
   /** The profile of the tour is the open one. */
@@ -128,8 +138,11 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
     tours.registerTour(COMMANDER_TOUR),
     // Only the virtual set has no controls to touch.
     tours.registerWidget('commander-hand', {
-      component: CommanderTourHand,
-      isShown: () => virtualDevice.value !== null && mappingOfTourStep(profiles.saved, tours.step?.waitFor) !== null,
+      component: () =>
+        virtualDevice.value &&
+        stepMapping.value &&
+        h(CommanderTryControl, { device: virtualDevice.value, control: stepMapping.value.control }),
+      isShown: () => virtualDevice.value !== null && stepMapping.value !== null,
     }),
     ...Object.entries(conditions).map(([name, holds]) => tours.registerCondition(name, holds)),
     tours.registerRequirement('commander-tour-profile', {

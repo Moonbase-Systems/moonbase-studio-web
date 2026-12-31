@@ -171,6 +171,7 @@ describe('profile of the tour of Studio', () => {
     const deck = commander.device!.modules.find(({ type }) => type === 'encoder-deck')!;
     expect(made).toMatchObject({ id: 2, name: NAME });
     expect(profileFits(made)).toBe(true);
+    const all = new Set<string>(project.audioMixer.channels.map(({ id }) => id));
     const keys = made.mappings.filter(({ action }) => action.kind === 'scene-to-program');
     expect(keys.map(({ action }) => action.targetId)).toEqual(project.scenes.slice(1).map(({ id }) => id));
 
@@ -180,18 +181,22 @@ describe('profile of the tour of Studio', () => {
       { control: { ...keys[0]!.control, index: 7 }, page: 0, gesture: 'press' },
       { action: scene },
     );
-    expect(mappingOfTourStep(own, 'commander-scene-switched')?.action).toEqual(scene);
-    expect(mappingOfTourStep(made, 'commander-level-changed')?.control.kind).toBe('fader');
-    expect(mappingOfTourStep(made, 'commander-parameter-changed')).toMatchObject({
+    expect(mappingOfTourStep(own, 'commander-scene-switched', all)?.action).toEqual(scene);
+    expect(mappingOfTourStep(made, 'commander-level-changed', all)?.control.kind).toBe('fader');
+    expect(mappingOfTourStep(made, 'commander-parameter-changed', all)).toMatchObject({
       control: { kind: 'encoder' },
       action: { kind: 'channel-volume', targetId: project.audioMixer.channels.at(-1)!.id },
     });
-    expect(mappingOfTourStep(made, undefined)).toBeNull();
+    expect(mappingOfTourStep(made, undefined, all)).toBeNull();
+    // The presentation has no guest, so the mixer does not show that track.
+    const [, music, guest] = project.audioMixer.channels;
+    const shown = new Set<string>([...all].filter((id) => id !== guest!.id));
+    expect(mappingOfTourStep(made, 'commander-parameter-changed', shown)?.action.targetId).toBe(music!.id);
     const turned = made.mappings.filter(({ gesture, control }) => gesture === 'turn' && control.moduleUid === deck.uid);
     expect(turned.map(({ action }) => action)).toEqual(
       project.audioMixer.channels.map(({ id }) => expect.objectContaining({ kind: 'channel-volume', targetId: id })),
     );
     const faders = made.mappings.filter(({ gesture }) => gesture === 'move');
-    expect(faders.every((mapping) => doesTourStep(mapping, 'commander-level-changed'))).toBe(true);
+    expect(faders.every((mapping) => doesTourStep(mapping, 'commander-level-changed', all))).toBe(true);
   });
 });
