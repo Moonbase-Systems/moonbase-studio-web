@@ -1,4 +1,5 @@
 import { BRIDGE_URL, COOKIE_MAX_AGE_DAYS, CORE_LAYER_PATH, getFilesForLocale, IS_DEV, securityHeaders } from './config';
+import { LANGUAGE_DETECTION, LANGUAGES } from './layers/core/app/constants/language';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -130,20 +131,7 @@ export default defineNuxtConfig({
     experimental: {
       typedOptionsAndMessages: 'default',
     },
-    detectBrowserLanguage: false,
-    locales: [
-      {
-        code: 'pl',
-        language: 'pl-PL',
-        name: 'Polish',
-        files: getFilesForLocale('pl'),
-      },
-      {
-        code: 'en',
-        language: 'en-US',
-        name: 'English',
-        files: getFilesForLocale('en'),
-      },
-    ],
+    detectBrowserLanguage: LANGUAGE_DETECTION,
+    locales: LANGUAGES.map((language) => ({ ...language, files: getFilesForLocale(language.code) })),
   },
 });

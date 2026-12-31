@@ -591,6 +591,7 @@
       },
       "appearance": {
         "hint": "The choice stays in this browser. It does not change the project or the broadcast picture.",
+        "language": "Language",
         "theme": "Theme",
         "themes": {
           "dark": "Dark",

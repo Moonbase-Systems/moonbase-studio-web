@@ -591,6 +591,7 @@
       },
       "appearance": {
         "hint": "Wybór zostaje w tej przeglądarce i nie zmienia projektu ani obrazu transmisji.",
+        "language": "Język",
         "theme": "Motyw",
         "themes": {
           "dark": "Ciemny",

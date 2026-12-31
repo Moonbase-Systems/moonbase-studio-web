@@ -26,7 +26,7 @@ The app is deployed at https://app.moonbasestudio.pl from `main`. The default lo
 | Tests                | Vitest, node environment                                                   |
 | Form handling        | VeeValidate + Zod                                                          |
 | Routing              | `vue-router` + `nuxt-typed-router`                                         |
-| Internationalisation | `@nuxtjs/i18n` (strategy: `no_prefix`, default locale: `pl`)               |
+| Internationalisation | `@nuxtjs/i18n` (strategy: `no_prefix`, `pl` and `en`)                      |
 | HTTP client          | `$fetch` (via custom `$api` plugin)                                        |
 | Icons                | `@nuxt/icon` with `@iconify-json/material-symbols` and `@iconify-json/mdi` |
 | Images               | `@nuxt/image`                                                              |
@@ -155,5 +155,6 @@ Bridge is not behind this proxy. The browser talks to it directly over WebSocket
 
 - All user-facing strings must be in i18n files under `i18n/locales/{locale}/`.
 - Files are auto-discovered per locale via `getFilesForLocale()`.
+- The language follows the browser: Polish or English, English for any other. A choice in Options → Appearance wins and stays in the cookie `moonbase-language` (`useLanguage()`, `layers/core/app/constants/language.ts`). The server reads both, so the first picture is already in the right language.
 - The `useResponsiveI18n` composable provides `tResponsive(key)` — falls back to `{key}.mobile` on small screens.
 - Validation error messages in Zod schemas use i18n keys (e.g. `'auth.validation.emailRequired'`), translated at render time in components.
