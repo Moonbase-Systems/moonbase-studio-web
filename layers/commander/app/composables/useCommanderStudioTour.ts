@@ -10,6 +10,7 @@ import {
   mappingOfTourStep,
   tourProfile,
 } from '../application/commander-tour-profile';
+import CommanderTourHand from '../components/commander-view/CommanderTourHand.vue';
 import { browserTourTraces } from '../infrastructure/browser-tour-traces';
 import type { CommanderControl } from '../models/commander-device.domain';
 import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
@@ -18,6 +19,7 @@ import { useCommanderStore } from '../store/commander.store';
 import { useCommanderAccessStore } from '../store/commander-access.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
 import { COMMANDER_TOUR } from '../tours/commander.tour';
+import { useCommanderConnection } from './useCommanderConnection';
 
 const REFUSED = {
   'no-space': 'commander.tour.profile.noSpace',
@@ -25,9 +27,9 @@ const REFUSED = {
 } as const;
 
 /**
- * The tour of Studio about working with the Commander, and what it needs: a profile of its own on the device, and what the steps wait for.
- * Mount once, below `StudioWorkspace`. Returns the listener for the commands of the controls, called
- * before they run.
+ * The tour of Studio about working with the Commander, and what it needs: a profile of its own on the device, what the
+ * steps wait for, and a hand for the virtual set. Mount once, below `StudioWorkspace`. Returns the listener for the
+ * commands of the controls, called before they run.
  */
 export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'run'>): {
   ran: (command: CommanderCommand) => void;
@@ -38,6 +40,7 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
   const commander = useCommanderStore();
   const access = useCommanderAccessStore();
   const profiles = useCommanderProfileStore();
+  const { virtualDevice } = useCommanderConnection();
 
   const state = shallowRef<CommanderTourProfileState>({ kind: 'none' });
   /** What the hand has done on the controls in this tour. */
@@ -123,6 +126,11 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
 
   const unregister = [
     tours.registerTour(COMMANDER_TOUR),
+    // Only the virtual set has no controls to touch.
+    tours.registerWidget('commander-hand', {
+      component: CommanderTourHand,
+      isShown: () => virtualDevice.value !== null && mappingOfTourStep(profiles.saved, tours.step?.waitFor) !== null,
+    }),
     ...Object.entries(conditions).map(([name, holds]) => tours.registerCondition(name, holds)),
     tours.registerRequirement('commander-tour-profile', {
       // While the profile is being made the steps count as open: the tour must not pass over them.
