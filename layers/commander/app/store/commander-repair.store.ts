@@ -53,7 +53,8 @@ export const useCommanderRepairStore = defineStore(STORE_KEYS.COMMANDER_REPAIR, 
 
   async function wipe(): Promise<CommanderRefusal | null> {
     for (let left = BUSY_RETRIES; ; left -= 1) {
-      const refused = await access.reset({ settings: true, profiles: true, pairings: true });
+      const result = await access.reset({ settings: true, profiles: true, pairings: true });
+      const refused = result.ok ? null : result.reason;
       if (refused !== 'busy' || left === 0) {
         return refused;
       }

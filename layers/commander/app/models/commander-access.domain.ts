@@ -9,11 +9,18 @@ export type CommanderLock = {
   kind: 'pin' | 'pattern' | null;
   /** It waits for the code. */
   locked: boolean;
+  /** Without use until it locks itself. 0: only by hand and after a start. */
+  minutes: number;
   /** This Studio has proved its pairing, so it works also while the device is locked. */
   trusted: boolean;
 };
 
-export const NO_LOCK: CommanderLock = { kind: null, locked: false, trusted: false };
+/** The times the device offers, on its screen too. */
+export const LOCK_MINUTES = [1, 5, 15, 60, 0] as const;
+
+export type CommanderLockChange = { minutes?: number; now?: boolean };
+
+export const NO_LOCK: CommanderLock = { kind: null, locked: false, minutes: 0, trusted: false };
 
 /** An app the device knows. */
 export type CommanderPairing = { id: string; name: string };

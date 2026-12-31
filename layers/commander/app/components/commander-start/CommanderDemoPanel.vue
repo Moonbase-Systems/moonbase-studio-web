@@ -8,6 +8,7 @@ import { useCommanderDemo } from '../../composables/useCommanderDemo';
 import { hasModuleToPlay } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderAccessStore } from '../../store/commander-access.store';
+import CommanderDemoControls from './CommanderDemoControls.vue';
 import CommanderSwitch from './CommanderSwitch.vue';
 
 /** Starts the demo of the device with what is chosen above, and ends it. */
@@ -106,6 +107,7 @@ async function begin() {
         {{ t('commander.demo.start') }}
       </button>
     </div>
+    <CommanderDemoControls v-if="playing && !access.closed && commander.device?.features.includes('demo-control')" />
     <p
       v-if="refused"
       class="text-body-sm text-error pt-x-sm"

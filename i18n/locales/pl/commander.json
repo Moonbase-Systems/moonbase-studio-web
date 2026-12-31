@@ -160,12 +160,22 @@
       "about": "Ruchy z kontrolera w demo nie trafiają do sesji.",
       "after": "Po demo kontroler wraca do profilu, a fadery na pozycje sesji.",
       "change": "Zmień treść",
+      "faders": {
+        "follow": "Za ręką",
+        "free": "Osobno",
+        "mirror": "Lustro"
+      },
       "idle": "Demo nie gra",
       "locked": "z blokadą",
       "needsModule": "Ta treść potrzebuje modułu obok Modułu głównego, innego niż Bay.",
+      "next": "Następny krok",
       "onAir": "W czasie transmisji i nagrania demo nie rusza.",
       "open": "bez blokady",
+      "otherFaders": "Pozostałe fadery",
+      "otherFadersAbout": "Gdy ręka przesuwa jeden z nich.",
+      "play": "Przejdź do Placu zabaw",
       "running": "Kontroler w demo · {what}",
+      "scene": "Scena",
       "scenes": {
         "breath": "Oddech",
         "chase": "Pościg",
@@ -200,6 +210,14 @@
         "unknown": "Brak danych"
       },
       "watts": "{state}, {watts} W"
+    },
+    "deviceTour": {
+      "about": "Rusza na ekranie Modułu głównego.",
+      "demo": "Najpierw zatrzymaj demo.",
+      "modules": "Tylko moduły",
+      "onAir": "Trwa transmisja albo nagranie. Uruchom po zakończeniu.",
+      "title": "Samouczek na urządzeniu",
+      "whole": "Cały"
     },
     "edge": {
       "bus-stuck": "moduł zablokował łącze",
@@ -253,6 +271,14 @@
       "move": "Ruch",
       "press": "Naciśnięcie",
       "turn": "Obrót"
+    },
+    "goBack": {
+      "about": "Moduł główny uruchomi się ponownie w tej wersji. Obecna zostanie w zapasie.",
+      "confirm": "Tak, wróć",
+      "none": "W Module głównym nie ma kompletnej poprzedniej wersji.",
+      "onAir": "Trwa transmisja albo nagranie. Wróć po zakończeniu.",
+      "question": "Wrócić do wersji {version}?",
+      "start": "Wróć do wersji {version}"
     },
     "group": {
       "audio": "Dźwięk",
@@ -364,6 +390,23 @@
     "listen": {
       "label": "Nasłuch",
       "title": "Dotknij elementu na urządzeniu, żeby go tu wybrać"
+    },
+    "lockChange": {
+      "after": "Blokuj po czasie bez użycia",
+      "afterAbout": "Po włączeniu zasilania blokuje się zawsze.",
+      "demo": "Najpierw zatrzymaj demo.",
+      "go": "Zablokuj",
+      "needsPairing": "Zmienić może tylko sparowane Studio.",
+      "now": "Zablokuj teraz",
+      "nowAbout": "Otworzy go kod albo sparowane Studio.",
+      "onAir": "W czasie transmisji i nagrania blokada nie działa.",
+      "times": {
+        "0": "Tylko ręcznie",
+        "1": "1 min",
+        "15": "15 min",
+        "5": "5 min",
+        "60": "1 h"
+      }
     },
     "missing": {
       "item": "{target} dla: {labels}",
@@ -531,6 +574,14 @@
         "question": "Przywrócić ustawienia fabryczne Decka?",
         "stays": "Dotyczy tylko tego Decka. Wersja programu i numer seryjny zostają.",
         "warning": "Dane znikną z pamięci Decka. Tego nie da się cofnąć."
+      },
+      "decks": {
+        "about": "Te same dane znikną z pamięci Decka.",
+        "failed": "Deck nie potwierdził kasowania. Skasowane Decki: {n}. Dane Modułu głównego zostały.",
+        "only": "Skasowane są tylko dane Decka. Dane Modułu głównego zostały, bo zaczęła się transmisja, nagranie albo aktualizacja.",
+        "silent": "Deck w Bayu nie odpowiada. Nic nie zostało skasowane.",
+        "title": "Także Deck w Bayu",
+        "waiting": "Kasuję dane Decka. To potrwa do 10 sekund."
       },
       "done": "Przywrócone. Moduł główny uruchomi się ponownie.",
       "keepsDeck": "Danych w pamięci Decka to nie kasuje. Wyjmij Deck z Baya i podłącz go do komputera jego własnym kablem.",

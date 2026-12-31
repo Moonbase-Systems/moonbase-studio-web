@@ -99,7 +99,7 @@ describe('commander access store', () => {
   it('stays closed out of a locked device without a pairing', async () => {
     device.setLock(LockKind.PATTERN, 5, true);
     await vi.waitFor(() => expect(access.closed).toBe(true));
-    expect(access.lock).toEqual({ kind: 'pattern', locked: true, trusted: false });
+    expect(access.lock).toEqual({ kind: 'pattern', locked: true, minutes: 5, trusted: false });
   });
 
   it('takes the lock off with the pairing', async () => {
@@ -154,15 +154,31 @@ describe('commander access store', () => {
     expect(await keyring.read(commander.device!.uid)).toBeNull();
   });
 
+  it('changes the time of a lock only when paired, and closes it at once', async () => {
+    device.setLock(LockKind.PIN, 5);
+    await vi.waitFor(() => expect(access.lock?.kind).toBe('pin'));
+    expect(await commander.changeLock({ minutes: 15 })).toEqual({ ok: false, reason: 'not-allowed' });
+    // With a lock set the pairing would ask for its code on the device.
+    device.setLock(LockKind.UNSPECIFIED);
+    await access.pair('Studio');
+    device.setLock(LockKind.PIN, 5);
+    await vi.waitFor(() => expect(access.lock?.trusted).toBe(true));
+    expect(await commander.changeLock({ minutes: 15 })).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(access.lock?.minutes).toBe(15));
+    expect(await commander.changeLock({ now: true })).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(access.lock?.locked).toBe(true));
+    expect(access.closed).toBe(false);
+  });
+
   it('forgets its key only when the device is reset with the pairings', async () => {
     await access.pair('Studio');
     const uid = commander.device!.uid;
     await commander.changeSettings({ brightnessPercent: 12 });
-    expect(await access.reset({ settings: true, profiles: false, pairings: false })).toBeNull();
+    expect(await access.reset({ settings: true, profiles: false, pairings: false })).toMatchObject({ ok: true });
     await vi.waitFor(() => expect(commander.device?.settings?.brightnessPercent).not.toBe(12));
     expect(access.paired).toBe(true);
 
-    expect(await access.reset({ settings: false, profiles: false, pairings: true })).toBeNull();
+    expect(await access.reset({ settings: false, profiles: false, pairings: true })).toMatchObject({ ok: true });
     await vi.waitFor(() => expect(access.pairings).toEqual([]));
     expect(await keyring.read(uid)).toBeNull();
   });
@@ -184,7 +200,7 @@ describe('commander access store', () => {
     const picture = { id: hash.slice(0, 16), name: 'Logo', format: 'gif', length: 64, content } as const;
     expect(await commander.sendPicture(picture)).toMatchObject({ ok: true });
     expect(commander.device?.storage?.files).toHaveLength(1);
-    expect(await access.reset({ settings: false, profiles: true, pairings: false })).toBeNull();
+    expect(await access.reset({ settings: false, profiles: true, pairings: false })).toMatchObject({ ok: true });
     await vi.waitFor(() => expect(commander.device?.storage?.files).toEqual([]));
     expect(commander.status).toBe('connected');
   });

@@ -85,6 +85,17 @@ export type CommanderDeckStart = 'as-core' | 'sign' | 'wordmark' | 'tests';
 export type CommanderStartSound = 'off' | 'signal' | 'pulse' | 'orbit';
 export type CommanderDemoContent = 'show' | 'playground' | 'guide' | 'session';
 export type CommanderDemoScene = 'breath' | 'wave' | 'mirror' | 'chase' | 'mix';
+/** What the other faders do in the playground while a hand moves one. */
+export type CommanderDemoFaders = 'follow' | 'mirror' | 'free';
+/** Leads the demo that plays: a scene of the show, the faders of the playground, the next step of the guide, or from the show to the playground. */
+export type CommanderDemoControl =
+  | { scene: CommanderDemoScene }
+  | { faders: CommanderDemoFaders }
+  | { next: true }
+  | { play: true };
+
+/** What a device can do beyond its first messages. An older firmware ignores them in silence, so they are not offered to it. */
+export type CommanderFeature = 'reset-decks' | 'go-back' | 'tour-start' | 'lock-change' | 'demo-control';
 
 /** What the device says about its demo. The shop mode is apart: it stays while a stream holds the content back. */
 export type CommanderDemo = {
@@ -94,6 +105,8 @@ export type CommanderDemo = {
   scene: CommanderDemoScene | null;
   /** Of the guide, from 1. */
   step: number | null;
+  /** Of the playground. */
+  faders: CommanderDemoFaders | null;
   sound: boolean;
   /** The way out of the shop mode. It is set on the device only, and the shop mode needs it. */
   shopCodeSet: boolean;
@@ -155,6 +168,8 @@ export type CommanderResetScope = {
   profiles: boolean;
   /** With the code of the shop mode. The lock of the device stays. */
   pairings: boolean;
+  /** The same in every deck that sits in a bay. They go first, and the device waits up to 10 s for them. */
+  decks?: boolean;
 };
 
 /** The settings to write. The others stay as they are. */
@@ -178,6 +193,7 @@ export type CommanderDevice = {
   firmware: string;
   /** Major version of the protocol. */
   protocol: number;
+  features: CommanderFeature[];
   modules: CommanderModule[];
   chainBroken: boolean;
   profiles: CommanderProfileInfo[];

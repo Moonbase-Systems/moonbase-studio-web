@@ -8,11 +8,14 @@ import {
   planLabelClass,
 } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
 import { browserName } from '../../infrastructure/browser-name';
+import { useCommanderStore } from '../../store/commander.store';
 import { type CommanderAccessRefusal, useCommanderAccessStore } from '../../store/commander-access.store';
+import CommanderLockChange from './CommanderLockChange.vue';
 
 /** The pairing of this browser, and the ways out of the shop mode and of the lock without their codes. */
 const { t, te } = useI18n();
 const access = useCommanderAccessStore();
+const commander = useCommanderStore();
 const codeId = useId();
 /** A deck on its own cable has pairings, but no shop mode and no lock. */
 const isDeck = computed(() => access.resets === 'deck');
@@ -62,6 +65,13 @@ const barrier = computed(() => {
   }
   return access.lock?.kind ?? null;
 });
+const canChangeLock = computed(
+  () =>
+    !access.shopMode &&
+    !access.closed &&
+    Boolean(access.lock?.kind) &&
+    (commander.device?.features.includes('lock-change') ?? false),
+);
 const digits = computed(() => code.value.replace(/[\s-]/g, ''));
 </script>
 
@@ -199,6 +209,8 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
         </button>
       </form>
     </div>
+
+    <CommanderLockChange v-if="canChangeLock" />
 
     <p
       v-if="refused"

@@ -16,6 +16,7 @@ import CommanderChoice from './CommanderChoice.vue';
 import CommanderDemoPanel from './CommanderDemoPanel.vue';
 import CommanderReset from './CommanderReset.vue';
 import CommanderSwitch from './CommanderSwitch.vue';
+import CommanderTourStart from './CommanderTourStart.vue';
 
 /** How long the mark of a playing sound stays. The device does not tell when the sound ends. */
 const PLAYING_MS = 1600;
@@ -171,6 +172,7 @@ onBeforeUnmount(() => clearTimeout(ringing));
           data-commander-setting="hints"
           @change="change({ hints: $event })"
         />
+        <CommanderTourStart v-if="commander.device?.features.includes('tour-start')" />
       </section>
       <section v-if="knows(DEMO)">
         <h3
