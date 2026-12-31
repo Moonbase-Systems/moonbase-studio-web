@@ -108,10 +108,9 @@ export const COMMANDER_TOUR: Tour = {
     },
     {
       id: 'encoders',
-      anchor: 'channel-effects',
-      fallbackAnchor: 'properties-panel',
-      placement: 'left',
-      prepare: 'channel-effects',
+      anchor: 'mixer',
+      placement: 'top',
+      prepare: 'editor',
       waitFor: 'commander-parameter-changed',
       requires: ['commander-tour-profile', 'commander-encoders'],
       resumeAt: 'connect',
