@@ -5,12 +5,15 @@ import {
   DeckIdle,
   DeckStart,
   DemoContent,
+  type DemoControl,
+  DemoFaders,
   DemoScene,
   type DemoState,
   type DeviceLog,
   type Diagnostics,
   Edge,
   FADER_POSITION_MAX,
+  Feature,
   FileFormat,
   type FirmwareStatus,
   KeyCaptions,
@@ -44,11 +47,14 @@ import type {
   CommanderDeckStart,
   CommanderDemo,
   CommanderDemoContent,
+  CommanderDemoControl,
+  CommanderDemoFaders,
   CommanderDemoScene,
   CommanderDemoStart,
   CommanderDiagnostics,
   CommanderEdgeFault,
   CommanderFault,
+  CommanderFeature,
   CommanderKeyCaptions,
   CommanderModule,
   CommanderModuleState,
@@ -321,10 +327,39 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   demoSound: settings.demoSound ?? null,
 });
 
-export const toDemo = ({ content, scene, step, sound, shopCodeSet }: DemoState): CommanderDemo => ({
+const DEMO_FADERS: Record<CommanderDemoFaders, DemoFaders> = {
+  follow: DemoFaders.FOLLOW,
+  mirror: DemoFaders.MIRROR,
+  free: DemoFaders.FREE,
+};
+
+const FEATURES: Record<CommanderFeature, Feature> = {
+  'reset-decks': Feature.RESET_DECKS,
+  'go-back': Feature.GO_BACK,
+  'tour-start': Feature.TOUR_START,
+  'lock-change': Feature.LOCK_CHANGE,
+  'demo-control': Feature.DEMO_CONTROL,
+};
+
+/** Without the ones that this Studio does not know. */
+export const toFeatures = (features: Feature[]): CommanderFeature[] =>
+  features.flatMap((feature) => nameIn(FEATURES, feature) ?? []);
+
+export const fromDemoControl = (wanted: CommanderDemoControl): DemoControl['control'] => {
+  if ('scene' in wanted) {
+    return { case: 'scene', value: DEMO_SCENES[wanted.scene] };
+  }
+  if ('faders' in wanted) {
+    return { case: 'faders', value: DEMO_FADERS[wanted.faders] };
+  }
+  return { case: 'next' in wanted ? 'next' : 'play', value: true };
+};
+
+export const toDemo = ({ content, scene, step, sound, shopCodeSet, faders }: DemoState): CommanderDemo => ({
   content: nameIn(DEMO_CONTENTS, content),
   scene: nameIn(DEMO_SCENES, scene),
   step: step || null,
+  faders: nameIn(DEMO_FADERS, faders),
   sound,
   shopCodeSet,
 });
@@ -340,9 +375,10 @@ const LOCK_KINDS: Partial<Record<LockKind, CommanderLock['kind']>> = {
   [LockKind.PATTERN]: 'pattern',
 };
 
-export const toLock = ({ kind, locked, trusted }: LockState): CommanderLock => ({
+export const toLock = ({ kind, locked, minutes, trusted }: LockState): CommanderLock => ({
   kind: LOCK_KINDS[kind] ?? null,
   locked,
+  minutes,
   trusted,
 });
 

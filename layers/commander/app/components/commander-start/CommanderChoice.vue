@@ -7,6 +7,7 @@ defineProps<{
   caption?: string;
   value: Value;
   choices: readonly { value: Value; label: string }[];
+  disabled?: boolean;
 }>();
 const emit = defineEmits<{ choose: [value: Value] }>();
 const id = useId();
@@ -28,7 +29,7 @@ const id = useId();
         {{ caption }}
       </span>
     </div>
-    <div class="gap-x-sm flex items-center">
+    <div class="gap-x-sm flex flex-wrap items-center">
       <div
         class="gap-tiny flex flex-wrap"
         role="group"
@@ -41,6 +42,7 @@ const id = useId();
           class="whitespace-nowrap"
           :class="planSegmentClass(choice.value === value)"
           :aria-pressed="choice.value === value"
+          :disabled="disabled"
           :data-commander-choice="choice.value"
           @click="emit('choose', choice.value)"
         >

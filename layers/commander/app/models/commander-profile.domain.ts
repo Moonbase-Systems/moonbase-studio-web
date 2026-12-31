@@ -157,7 +157,10 @@ export type CommanderRefusal =
   | 'no-connection'
   | 'failed';
 
-export type CommanderResult<T = void> = { ok: true; value: T } | { ok: false; reason: CommanderRefusal };
+/** `decksErased`: only for a reset with the decks, how many of them are empty although it was refused. */
+export type CommanderResult<T = void> =
+  | { ok: true; value: T }
+  | { ok: false; reason: CommanderRefusal; decksErased?: number };
 
 export const sameControl = (left: CommanderControl, right: CommanderControl): boolean =>
   left.moduleUid === right.moduleUid && left.kind === right.kind && left.index === right.index;

@@ -16,6 +16,7 @@ import { buildText, commonFirmware, serialText, versionRows } from '../../applic
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
+import CommanderGoBack from './CommanderGoBack.vue';
 import CommanderVersionPicture from './CommanderVersionPicture.vue';
 import CommanderVersionTable from './CommanderVersionTable.vue';
 import { stateOf, stateTone } from './version-state';
@@ -88,16 +89,24 @@ const details = computed(() => {
   ];
 });
 
+/** The program in the other copy of the core. An older firmware cannot start it for Studio. */
+const previous = computed(() => {
+  const now = device.value;
+  return now?.versions?.modules.find(({ uid }) => uid === now.uid)?.previous ?? null;
+});
+const goesBackTo = computed(() =>
+  current.value?.module.type === 'core' && device.value?.features.includes('go-back') ? previous.value : null,
+);
+
 const footer = computed(() => {
   const now = device.value;
   if (!now) {
     return [];
   }
-  const previous = now.versions?.modules.find(({ uid }) => uid === now.uid)?.previous;
   return [
     `SN ${serialText(now.uid)}`,
     t('commander.versions.protocol', { version: `${now.protocol}.0` }),
-    ...(previous ? [t('commander.versions.previous', { version: previous })] : []),
+    ...(previous.value ? [t('commander.versions.previous', { version: previous.value })] : []),
   ];
 });
 const programs = computed(() => ({ studio: studioVersion, bridge: bridge.bridgeVersion }));
@@ -310,6 +319,10 @@ async function copyReport() {
           >
             {{ t('commander.versions.update') }}
           </button>
+          <CommanderGoBack
+            v-if="goesBackTo"
+            :version="goesBackTo"
+          />
         </div>
       </TabsContent>
 

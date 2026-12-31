@@ -160,12 +160,22 @@
       "about": "What hands do on the controller in a demo does not reach the session.",
       "after": "After the demo the controller goes back to its profile, and the faders to the session.",
       "change": "Change content",
+      "faders": {
+        "follow": "Follow",
+        "free": "On their own",
+        "mirror": "Mirror"
+      },
       "idle": "No demo is playing",
       "locked": "locked",
       "needsModule": "This content needs a module next to the Core, other than the Bay.",
+      "next": "Next step",
       "onAir": "A demo does not start during a stream or a recording.",
       "open": "not locked",
+      "otherFaders": "The other faders",
+      "otherFadersAbout": "While a hand moves one of them.",
+      "play": "Go to the Playground",
       "running": "Controller in demo · {what}",
+      "scene": "Scene",
       "scenes": {
         "breath": "Breath",
         "chase": "Chase",
@@ -200,6 +210,14 @@
         "unknown": "No data"
       },
       "watts": "{state}, {watts} W"
+    },
+    "deviceTour": {
+      "about": "It starts on the screen of the Core.",
+      "demo": "First stop the demo.",
+      "modules": "Modules only",
+      "onAir": "A stream or a recording is running. Start it afterwards.",
+      "title": "Tour on the device",
+      "whole": "Whole"
     },
     "edge": {
       "bus-stuck": "a module blocks the link",
@@ -253,6 +271,14 @@
       "move": "Move",
       "press": "Press",
       "turn": "Turn"
+    },
+    "goBack": {
+      "about": "The Core will restart in this version. The present one stays in reserve.",
+      "confirm": "Yes, go back",
+      "none": "The Core has no complete previous version.",
+      "onAir": "A stream or a recording is running. Go back after it ends.",
+      "question": "Go back to version {version}?",
+      "start": "Go back to {version}"
     },
     "group": {
       "audio": "Audio",
@@ -364,6 +390,23 @@
     "listen": {
       "label": "Listen",
       "title": "Touch a control on the device to choose it here"
+    },
+    "lockChange": {
+      "after": "Lock after no use for",
+      "afterAbout": "It always locks after the power comes on.",
+      "demo": "First stop the demo.",
+      "go": "Lock",
+      "needsPairing": "Only a paired Studio can change this.",
+      "now": "Lock now",
+      "nowAbout": "The code or a paired Studio opens it.",
+      "onAir": "The lock does not work during a stream or a recording.",
+      "times": {
+        "0": "By hand only",
+        "1": "1 min",
+        "15": "15 min",
+        "5": "5 min",
+        "60": "1 h"
+      }
     },
     "missing": {
       "item": "{target} for: {labels}",
@@ -531,6 +574,14 @@
         "question": "Reset the Deck to factory settings?",
         "stays": "Only for this Deck. The program version and the serial number stay.",
         "warning": "The data will be erased from the memory of the Deck. This cannot be undone."
+      },
+      "decks": {
+        "about": "The same data will be erased from the memory of the Deck.",
+        "failed": "The Deck did not confirm. Decks erased: {n}. The data of the Core stayed.",
+        "only": "Only the data of the Deck are erased. The data of the Core stayed, because a stream, a recording or an update began.",
+        "silent": "The Deck in the Bay does not answer. Nothing was erased.",
+        "title": "Also the Deck in the Bay",
+        "waiting": "Erasing the data of the Deck. This takes up to 10 seconds."
       },
       "done": "Reset done. The Core will restart.",
       "keepsDeck": "This does not erase the data in the memory of the Deck. Take the Deck out of the Bay and connect it to the computer with its own cable.",

@@ -13,6 +13,7 @@ import {
   ProjectPhase,
   PROTOCOL_VERSION,
   RequestKind,
+  RESET_DECKS_TIMEOUT_MS,
   ResultCode,
   Role,
   startCablePairing,
@@ -25,6 +26,7 @@ import {
 
 import {
   type CommanderKey,
+  type CommanderLockChange,
   type CommanderPairResult,
   type CommanderProof,
   type CommanderUnlockResult,
@@ -33,6 +35,7 @@ import {
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
 import {
   type CommanderControlEvent,
+  type CommanderDemoControl,
   type CommanderDemoStart,
   type CommanderDevice,
   type CommanderDiagnostics,
@@ -61,6 +64,7 @@ import type {
 import { type CommanderTransport, CommanderTransportError, type CommanderWire } from '../ports/commander-transport';
 import {
   firmwareText,
+  fromDemoControl,
   fromDemoStart,
   fromFirmware,
   fromOffer,
@@ -70,6 +74,7 @@ import {
   toDemo,
   toDiagnostics,
   toEdgeFault,
+  toFeatures,
   toKeyFile,
   toLock,
   toLog,
@@ -201,6 +206,13 @@ export type CommanderSession = {
   stopTour(): Promise<CommanderResult>;
   /** Erases what is chosen. The device restarts right after its answer. Refused during a stream, a recording and an update. */
   factoryReset(scope: CommanderResetScope): Promise<CommanderResult>;
+  /** Starts `core` with the program it had before. It restarts right after its answer. */
+  goBack(): Promise<CommanderResult>;
+  /** The tutorial on the screen of the device: the whole one, or only the chapters of its modules. */
+  startTour(whole: boolean): Promise<CommanderResult>;
+  /** Closes a lock that is set, or changes its time. The time only for a trusted Studio, the code never. */
+  changeLock(change: CommanderLockChange): Promise<CommanderResult>;
+  controlDemo(control: CommanderDemoControl): Promise<CommanderResult>;
   /** The device wants a project of Studio for its demo or tutorial, or no longer. Without a listener it is refused. */
   subscribeProjects(listener: (request: CommanderProjectRequest) => void): () => void;
   /** The answer to a request, and later the end from this side. The device waits 5 s for the first one. */
@@ -316,7 +328,7 @@ export const createCommanderSession = (): CommanderSession => {
   const receive = (session: Open, message: CommanderMessage) => {
     const { body } = message;
     if (body.case === 'hello') {
-      const { deviceUid, name, fwVersion, protocolVersion, role } = body.value;
+      const { deviceUid, name, fwVersion, protocolVersion, role, features } = body.value;
       const accepted = protocolVersion === PROTOCOL_VERSION;
       // The state first: the answers to HelloAck belong to the device that is in it.
       setState(
@@ -328,6 +340,7 @@ export const createCommanderSession = (): CommanderSession => {
                 name,
                 firmware: firmwareText(fwVersion),
                 protocol: protocolVersion,
+                features: toFeatures(features),
                 modules: [],
                 chainBroken: false,
                 profiles: [],
@@ -627,15 +640,20 @@ export const createCommanderSession = (): CommanderSession => {
 
   const canUpdate = () => state.status === 'connected' || state.status === 'incompatible';
 
-  const command = async (body: MessageBody, ready = state.status === 'connected'): Promise<CommanderResult> => {
+  const command = async (
+    body: MessageBody,
+    ready = state.status === 'connected',
+    timeoutMs?: number,
+  ): Promise<CommanderResult> => {
     if (!open || !ready) {
       return { ok: false, reason: 'no-connection' };
     }
     try {
-      await open.link.command(body);
+      await open.link.command(body, timeoutMs);
       return { ok: true, value: undefined };
     } catch (error) {
-      return { ok: false, reason: refusalOf(error) };
+      const decksErased = body.case === 'factoryReset' && error instanceof LinkError ? error.detail : 0;
+      return { ok: false, reason: refusalOf(error), ...(decksErased > 0 ? { decksErased } : {}) };
     }
   };
 
@@ -776,7 +794,11 @@ export const createCommanderSession = (): CommanderSession => {
   };
 
   const factoryReset: CommanderSession['factoryReset'] = async (scope) => {
-    const result = await command({ case: 'factoryReset', value: scope });
+    const result = await command(
+      { case: 'factoryReset', value: scope },
+      undefined,
+      scope.decks ? RESET_DECKS_TIMEOUT_MS : undefined,
+    );
     if (result.ok) {
       for (const kind of [RequestKind.SETTINGS, RequestKind.PAIRING_LIST, RequestKind.PROFILE_LIST]) {
         open?.link.send({ case: 'request', value: { kind } });
@@ -957,6 +979,10 @@ export const createCommanderSession = (): CommanderSession => {
     startDemo: (demo) => command({ case: 'demoStart', value: fromDemoStart(demo) }),
     stopDemo: () => command({ case: 'demoStop', value: {} }),
     stopTour: () => command({ case: 'tourStop', value: {} }),
+    goBack: () => command({ case: 'firmwareGoBack', value: {} }),
+    startTour: (whole) => command({ case: 'tourStart', value: { whole } }),
+    changeLock: (change) => command({ case: 'lockChange', value: change }),
+    controlDemo: (control) => command({ case: 'demoControl', value: { control: fromDemoControl(control) } }),
     subscribeProjects: (listener) => {
       projectListeners.add(listener);
       return () => projectListeners.delete(listener);

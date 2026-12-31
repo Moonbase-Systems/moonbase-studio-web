@@ -4,7 +4,7 @@ import { useBridgeRecording } from '../../../studio/app/composables/useBridgeRec
 import { useBridgeStream } from '../../../studio/app/composables/useBridgeStream';
 import { useStudioRecording } from '../../../studio/app/composables/useStudioRecording';
 import { shownRecording } from '../application/commander-recording';
-import type { CommanderDemoStart } from '../models/commander-device.domain';
+import type { CommanderDemoControl, CommanderDemoStart } from '../models/commander-device.domain';
 import type { CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { useCommanderStore } from '../store/commander.store';
 
@@ -63,5 +63,6 @@ export function useCommanderDemo() {
     refused,
     start: (wanted: CommanderDemoStart) => run(() => commander.startDemo(wanted)),
     stop: () => run(() => commander.stopDemo()),
+    control: (wanted: CommanderDemoControl) => run(() => commander.controlDemo(wanted)),
   };
 }

@@ -12,7 +12,7 @@ import type {
   CommanderUnlockResult,
 } from '../models/commander-access.domain';
 import { type CommanderResetScope, isClosed } from '../models/commander-device.domain';
-import type { CommanderRefusal } from '../models/commander-profile.domain';
+import type { CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import type { CommanderKeyring } from '../ports/commander-keyring';
 import { useCommanderStore } from './commander.store';
 
@@ -123,23 +123,23 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
     return null;
   }
 
-  /** What a reset erases: the device on the cable. A core leaves the memory of its decks alone. */
+  /** What a reset erases: the device on the cable. A core erases its decks only when it is asked to. */
   const resets = computed(() => {
     const type = commander.device?.modules.find((module) => module.uid === uid.value)?.type;
     return type === 'core' || type === 'deck' ? type : null;
   });
 
   /** Back to the factory state. The device forgets this Studio with the pairings, so the key here is worth nothing. */
-  async function reset(scope: CommanderResetScope): Promise<CommanderRefusal | null> {
+  async function reset(scope: CommanderResetScope): Promise<CommanderResult> {
     const deviceUid = uid.value;
     const result = await commander.factoryReset(scope);
     if (!result.ok) {
-      return result.reason;
+      return result;
     }
     if (scope.pairings && deviceUid) {
       await forget(deviceUid);
     }
-    return null;
+    return result;
   }
 
   /** Ends the shop mode. Without the shop mode it takes the lock off the device. */
