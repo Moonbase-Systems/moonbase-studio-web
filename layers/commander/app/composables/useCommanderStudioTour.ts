@@ -141,7 +141,7 @@ export function useCommanderStudioTour(live: Pick<CommanderStudio, 'facts' | 'ru
       component: () =>
         virtualDevice.value &&
         stepMapping.value &&
-        h(CommanderTryControl, { device: virtualDevice.value, control: stepMapping.value.control }),
+        h(CommanderTryControl, { device: virtualDevice.value, control: stepMapping.value.control, turnOnly: true }),
       isShown: () => virtualDevice.value !== null && stepMapping.value !== null,
     }),
     ...Object.entries(conditions).map(([name, holds]) => tours.registerCondition(name, holds)),

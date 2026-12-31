@@ -12,7 +12,8 @@ import type { CommanderControl } from '../../models/commander-device.domain';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 
 /** The hand of the person on the virtual set. */
-const props = defineProps<{ device: VirtualCommander; control: CommanderControl }>();
+/** `turnOnly`: an encoder without its press, for a place that asks only for a turn. */
+const props = defineProps<{ device: VirtualCommander; control: CommanderControl; turnOnly?: boolean }>();
 
 const { t } = useI18n();
 const profiles = useCommanderProfileStore();
@@ -98,13 +99,14 @@ onBeforeUnmount(() => {
     >
       <button
         type="button"
-        :class="planButtonClass"
+        :class="[planButtonClass, turnOnly && 'flex-1']"
         :aria-label="t('commander.try.left')"
         @click="device.turn(place, -1)"
       >
         −
       </button>
       <button
+        v-if="!turnOnly"
         type="button"
         :class="[planButtonClass, 'flex-1']"
         @click="pressEncoder"
@@ -113,7 +115,7 @@ onBeforeUnmount(() => {
       </button>
       <button
         type="button"
-        :class="planButtonClass"
+        :class="[planButtonClass, turnOnly && 'flex-1']"
         :aria-label="t('commander.try.right')"
         @click="device.turn(place, 1)"
       >
