@@ -95,6 +95,13 @@
       "screen": "7″ screen",
       "set": "Set"
     },
+    "calibrate": {
+      "about": "The faders move over the whole range. Do not touch them meanwhile.",
+      "cannotMove": "The faders cannot move now: they lack power or are not ready.",
+      "onAir": "A stream or a recording is running. Calibrate after it ends.",
+      "start": "Calibrate the faders",
+      "started": "The calibration has started."
+    },
     "cancel": "Cancel",
     "connect": {
       "cable": "Connect over USB",
@@ -369,6 +376,7 @@
       "deck": "Deck",
       "encoder-deck": "Encoder deck",
       "identify": "Point out the module",
+      "identifyBay": "The modules inside blink",
       "identifyTitle": "The module blinks on the desk",
       "screen": "7″ screen",
       "strip-channel": "Channel strip",
@@ -608,6 +616,8 @@
       "demoSound": "Sound from the speaker",
       "faderSweep": "Fader sweep",
       "faderSweepAbout": "Up and down once, with full power only.",
+      "hints": "Hints on the device",
+      "hintsAbout": "The tour at the first start and for a new kind of module.",
       "kept": "Kept in the controller",
       "playing": "The sound is playing",
       "reduceMotion": "Reduce motion",

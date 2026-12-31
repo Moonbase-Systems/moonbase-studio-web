@@ -316,6 +316,7 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   faderSweep: settings.faderSweep ?? null,
   startSound: nameIn(START_SOUNDS, settings.startSound),
   reduceMotion: settings.reduceMotion ?? null,
+  hints: settings.hints ?? null,
   demoContent: nameIn(DEMO_CONTENTS, settings.demoContent),
   demoSound: settings.demoSound ?? null,
 });

@@ -30,7 +30,7 @@ const title = computed(() => t(access.resets === 'deck' ? 'commander.start.deckT
 const settings = computed(() => commander.device?.settings ?? null);
 const hasDeck = computed(() => commander.device?.modules.some(({ type }) => type === 'deck') ?? false);
 
-const START = ['startStyle', 'deckStart', 'startSound', 'faderSweep', 'reduceMotion'] as const;
+const START = ['startStyle', 'deckStart', 'startSound', 'faderSweep', 'reduceMotion', 'hints'] as const;
 const DEMO = ['demoContent', 'demoSound'] as const;
 const knows = (names: readonly (keyof CommanderStartSettings)[]) =>
   names.some((name) => settings.value?.[name] != null);
@@ -162,6 +162,14 @@ onBeforeUnmount(() => clearTimeout(ringing));
           :on="settings.reduceMotion"
           data-commander-setting="reduceMotion"
           @change="change({ reduceMotion: $event })"
+        />
+        <CommanderSwitch
+          v-if="settings.hints !== null"
+          :label="t('commander.start.hints')"
+          :caption="t('commander.start.hintsAbout')"
+          :on="settings.hints"
+          data-commander-setting="hints"
+          @change="change({ hints: $event })"
         />
       </section>
       <section v-if="knows(DEMO)">

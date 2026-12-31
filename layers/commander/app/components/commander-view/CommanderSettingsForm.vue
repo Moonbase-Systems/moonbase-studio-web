@@ -10,6 +10,7 @@ import StudioPlanSelectField from '../../../../studio/app/components/studio-plan
 import StudioPlanTextField from '../../../../studio/app/components/studio-plan/StudioPlanTextField.vue';
 import type { CommanderSettings, CommanderSettingsChange } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
+import CommanderCalibrate from './CommanderCalibrate.vue';
 
 /** Settings kept by the device. They are not a part of a profile, so a change works at once. */
 const { t } = useI18n();
@@ -166,5 +167,6 @@ function onSwitch(event: Event, name: Switch) {
     >
       {{ refused }}
     </p>
+    <CommanderCalibrate />
   </section>
 </template>
