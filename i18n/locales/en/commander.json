@@ -10,6 +10,8 @@
       },
       "closedLock": "The Commander is locked and takes no changes.",
       "closedShop": "The Commander is in shop mode and takes no changes.",
+      "deckAbout": "The Deck remembers this Studio. The key stays in this browser.",
+      "deckTitle": "Pairing",
       "endShop": "Turn off",
       "lockAbout": "After you remove it, you can set it again on the Commander's screen.",
       "notPaired": "This Studio is not paired",

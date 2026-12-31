@@ -14,6 +14,8 @@ import { type CommanderAccessRefusal, useCommanderAccessStore } from '../../stor
 const { t, te } = useI18n();
 const access = useCommanderAccessStore();
 const codeId = useId();
+/** A deck on its own cable has pairings, but no shop mode and no lock. */
+const isDeck = computed(() => access.resets === 'deck');
 
 const busy = ref(false);
 const code = ref('');
@@ -72,7 +74,7 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
       :class="planLabelClass"
       class="border-line pb-xxx-sm border-b"
     >
-      {{ t('commander.access.title') }}
+      {{ t(isDeck ? 'commander.access.deckTitle' : 'commander.access.title') }}
     </h3>
 
     <div
@@ -84,7 +86,15 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
           {{ t(access.paired ? 'commander.access.paired' : 'commander.access.notPaired') }}
         </p>
         <p :class="planCaptionClass">
-          {{ t(access.asked ? 'commander.access.asked' : 'commander.access.about') }}
+          {{
+            t(
+              access.asked
+                ? 'commander.access.asked'
+                : isDeck
+                  ? 'commander.access.deckAbout'
+                  : 'commander.access.about',
+            )
+          }}
         </p>
       </div>
       <button
