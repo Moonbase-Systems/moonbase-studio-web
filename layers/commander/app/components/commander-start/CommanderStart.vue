@@ -10,6 +10,7 @@ import type {
   CommanderStartStyle,
 } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
+import { useCommanderAccessStore } from '../../store/commander-access.store';
 import CommanderAccess from './CommanderAccess.vue';
 import CommanderChoice from './CommanderChoice.vue';
 import CommanderDemoPanel from './CommanderDemoPanel.vue';
@@ -22,6 +23,7 @@ const PLAYING_MS = 1600;
 /** The start of the device and its demo: the same settings as on its own screen. */
 const { t } = useI18n();
 const commander = useCommanderStore();
+const access = useCommanderAccessStore();
 const editor = useCommanderEditor();
 
 const settings = computed(() => commander.device?.settings ?? null);
@@ -187,8 +189,9 @@ onBeforeUnmount(() => clearTimeout(ringing));
         <CommanderDemoPanel />
       </section>
     </div>
+    <!-- A deck on its own cable has no start and no demo of its own: nothing is missing there. -->
     <p
-      v-else
+      v-else-if="!settings || access.resets !== 'deck'"
       class="text-body-sm text-on-surface-dim"
       role="status"
     >
