@@ -64,6 +64,17 @@ describe('commander repair store', () => {
     await vi.waitFor(() => expect(repair.canStart).toBe(true));
   });
 
+  it('starts after the recovery code has taken an open lock off', async () => {
+    const access = useCommanderAccessStore();
+    update.choose(createVirtualFirmware(update.modules));
+    device.unlock.recoveryCode = '40719925';
+    device.setLock(LockKind.PIN);
+    await vi.waitFor(() => expect(repair.barred).toBe(true));
+    expect(access.lock?.locked).toBe(false);
+    expect(await access.open('4071-9925')).toEqual({ ok: true });
+    await vi.waitFor(() => expect(repair.canStart).toBe(true));
+  });
+
   it('a paired Studio erases the settings after the restart has closed the lock', async () => {
     const access = useCommanderAccessStore();
     expect((await access.pair('Test')).ok).toBe(true);
