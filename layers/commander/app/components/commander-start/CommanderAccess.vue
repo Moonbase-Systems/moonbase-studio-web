@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { cn } from '~/utils/index';
-
-import { inspectorFocusRingClass } from '../../../../studio/app/components/properties-inspector/inspector-control-classes';
 import {
   planButtonClass,
   planCaptionClass,
   planLabelClass,
 } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
+import { isRecoveryCode } from '../../application/commander-recovery-code';
 import { browserName } from '../../infrastructure/browser-name';
 import { useCommanderStore } from '../../store/commander.store';
 import { type CommanderAccessRefusal, useCommanderAccessStore } from '../../store/commander-access.store';
 import CommanderLockChange from './CommanderLockChange.vue';
+import CommanderRecoveryCode from './CommanderRecoveryCode.vue';
 
 /** The pairing of this browser, and the ways out of the shop mode and of the lock without their codes. */
 const { t, te } = useI18n();
@@ -78,7 +77,6 @@ const canChangeLock = computed(
     Boolean(access.lock?.kind) &&
     (commander.device?.features.includes('lock-change') ?? false),
 );
-const digits = computed(() => code.value.replace(/[\s-]/g, ''));
 </script>
 
 <template>
@@ -209,25 +207,16 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
           >
             {{ t('commander.access.recovery') }}
           </label>
-          <input
+          <CommanderRecoveryCode
             :id="codeId"
             v-model="code"
-            :class="
-              cn(
-                'border-line bg-surface text-body-sm text-on-surface h-control px-x-sm w-[16rem] border font-mono',
-                inspectorFocusRingClass,
-              )
-            "
-            inputmode="numeric"
-            autocomplete="off"
-            maxlength="11"
-            placeholder="0000-0000"
+            class="w-[16rem]"
           />
         </div>
         <button
           type="submit"
           :class="planButtonClass"
-          :disabled="busy || digits.length !== 8"
+          :disabled="busy || !isRecoveryCode(code)"
           data-commander-recover
         >
           {{ t(barrier === 'shop' ? 'commander.access.endShop' : 'commander.access.takeOff') }}
