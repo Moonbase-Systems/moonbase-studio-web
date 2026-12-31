@@ -14,6 +14,7 @@ import {
 import { useBridgeRecording } from '../../../../studio/app/composables/useBridgeRecording';
 import { useBridgeStream } from '../../../../studio/app/composables/useBridgeStream';
 import { FIRMWARE_FILE_ENDING, readFirmwareFile } from '../../application/commander-firmware-file';
+import { isRecoveryCode } from '../../application/commander-recovery-code';
 import { useCommanderConnection } from '../../composables/useCommanderConnection';
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { createVirtualFirmware } from '../../infrastructure/virtual-firmware';
@@ -22,6 +23,7 @@ import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderAccessStore } from '../../store/commander-access.store';
 import { useCommanderRepairStore } from '../../store/commander-repair.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
+import CommanderRecoveryCode from './CommanderRecoveryCode.vue';
 
 /** The way back for a set whose code is lost, or whose program does not work as it should. */
 const { t, te } = useI18n();
@@ -53,9 +55,7 @@ const reason = computed(() => {
 });
 const compact = computed(() => code.value.replace(/\s/g, ''));
 const complete = computed(() =>
-  kind.value === 'recovery'
-    ? /^\d{8}$/.test(compact.value.replace(/-/g, ''))
-    : /^[A-Za-z0-9_-]{86}$/.test(compact.value),
+  kind.value === 'recovery' ? isRecoveryCode(code.value) : /^[A-Za-z0-9_-]{86}$/.test(compact.value),
 );
 
 function pick(next: CommanderCodeKind) {
@@ -213,10 +213,17 @@ const failure = computed(() => {
           >
             {{ t(`commander.repair.kind.${kind}`) }}
           </label>
-          <textarea
+          <CommanderRecoveryCode
+            v-if="kind === 'recovery'"
             :id="codeId"
             v-model="code"
-            :rows="kind === 'service' ? 3 : 1"
+            :described-by="hintId"
+          />
+          <textarea
+            v-else
+            :id="codeId"
+            v-model="code"
+            rows="3"
             :class="
               cn(
                 'border-line bg-surface text-body-sm text-on-surface px-x-sm py-xxx-sm w-full resize-none break-all border font-mono',
@@ -224,7 +231,6 @@ const failure = computed(() => {
               )
             "
             :aria-describedby="hintId"
-            :placeholder="kind === 'recovery' ? '0000-0000' : undefined"
             autocomplete="off"
             spellcheck="false"
             data-commander-code
