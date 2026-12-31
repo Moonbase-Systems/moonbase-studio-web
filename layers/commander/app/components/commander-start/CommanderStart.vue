@@ -26,6 +26,7 @@ const commander = useCommanderStore();
 const access = useCommanderAccessStore();
 const editor = useCommanderEditor();
 
+const title = computed(() => t(access.resets === 'deck' ? 'commander.start.deckTitle' : 'commander.start.title'));
 const settings = computed(() => commander.device?.settings ?? null);
 const hasDeck = computed(() => commander.device?.modules.some(({ type }) => type === 'deck') ?? false);
 
@@ -63,13 +64,13 @@ onBeforeUnmount(() => clearTimeout(ringing));
 <template>
   <section
     class="gap-x-lg p-x-lg mx-auto flex min-h-0 w-full max-w-[128rem] flex-1 flex-col overflow-y-auto"
-    :aria-label="t('commander.start.title')"
+    :aria-label="title"
     data-commander-start
   >
     <header class="gap-x-sm flex flex-wrap items-end">
       <div class="mr-auto">
         <p :class="planLabelClass">{{ t('commander.versions.caption') }}</p>
-        <h2 class="text-title text-on-surface font-light">{{ t('commander.start.title') }}</h2>
+        <h2 class="text-title text-on-surface font-light">{{ title }}</h2>
       </div>
       <div class="gap-x-sm flex items-center">
         <span :class="planLabelClass">
