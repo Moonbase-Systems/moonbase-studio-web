@@ -1,8 +1,11 @@
 import { cn } from '~/utils/index';
 
-/** Orbit focus ring for keyboard focus. */
+/**
+ * Orbit focus ring for keyboard focus. An outline: the gap inside it shows the background, whatever it is.
+ * `cn` takes `outline` and `outline-2` for the same thing and drops the first one, so the style has its own class.
+ */
 export const inspectorFocusRingClass =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:[outline-style:solid]';
 
 /** Control copy: Space Grotesk 400, 14px (inspector chrome; not the Figma Special/Standard scale). */
 export const inspectorBodyTextClass = 'font-sans text-body-sm font-normal';

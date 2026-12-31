@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAutoSetup } from '../../composables/useAutoSetup';
+import { inspectorFocusRingClass } from '../properties-inspector/inspector-control-classes';
 
 const { t } = useI18n();
 const autoSetup = useAutoSetup();
@@ -24,7 +25,8 @@ const headingId = useId();
     <div class="gap-md flex items-center">
       <button
         type="button"
-        class="text-body-sm text-accent hover:text-accent-dim focus-visible:ring-accent focus-visible:ring-offset-surface font-sans outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        class="text-body-sm text-accent hover:text-accent-dim font-sans"
+        :class="inspectorFocusRingClass"
         :data-auto-setup-offer-open="true"
         @click="autoSetup.open('offer')"
       >
@@ -32,7 +34,8 @@ const headingId = useId();
       </button>
       <button
         type="button"
-        class="text-body-sm text-on-surface hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-surface font-sans outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        class="text-body-sm text-on-surface hover:text-accent font-sans"
+        :class="inspectorFocusRingClass"
         @click="autoSetup.dismissOffer()"
       >
         {{ t('studio.autoSetup.later') }}

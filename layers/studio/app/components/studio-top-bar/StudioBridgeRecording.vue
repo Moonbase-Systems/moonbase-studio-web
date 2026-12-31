@@ -2,6 +2,7 @@
 import { gigabytes } from '../../application/recording-errors';
 import { useBridgeRecording } from '../../composables/useBridgeRecording';
 import { useOutputRehearsalStore } from '../../store/output-rehearsal.store';
+import { inspectorFocusRingClass } from '../properties-inspector/inspector-control-classes';
 
 const { t, n } = useI18n();
 const recording = useBridgeRecording();
@@ -82,8 +83,7 @@ const failureText = computed(() => {
     : base;
 });
 
-const buttonClass =
-  'inline-flex h-control shrink-0 items-center gap-xxx-sm border border-on-surface-dim px-x-sm font-sans text-body-sm text-on-surface transition-colors duration-short hover:border-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-transparent disabled:text-on-surface-dim';
+const buttonClass = `inline-flex h-control shrink-0 items-center gap-xxx-sm border border-on-surface-dim px-x-sm font-sans text-body-sm text-on-surface transition-colors duration-short hover:border-on-surface disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-transparent disabled:text-on-surface-dim ${inspectorFocusRingClass}`;
 const goClass = `${buttonClass} border-accent bg-accent font-bold text-on-accent hover:border-accent-dim hover:bg-accent-dim`;
 const stopClass = `${buttonClass} hover:border-error hover:text-error`;
 </script>
