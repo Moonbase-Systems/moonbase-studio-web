@@ -54,6 +54,7 @@ describe('useLanguage', () => {
 
 describe('the language before a choice', () => {
   // The function the i18n module calls on the server, with the languages of the Accept-Language header.
+  // It is not exported by the module, so its path in the import above may change with an update of @nuxtjs/i18n.
   const detected = (...browser: string[]) =>
     findBrowserLocale([...LANGUAGES], browser) || LANGUAGE_DETECTION.fallbackLocale;
 
