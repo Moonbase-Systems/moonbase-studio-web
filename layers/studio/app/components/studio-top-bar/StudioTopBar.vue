@@ -343,7 +343,7 @@ async function leaveToPublicSite() {
           <AlertDialogAction as-child>
             <BaseTextButton
               :text="t('studio.exitConfirm.yes')"
-              class="text-accent"
+              tone="signal"
               @click="leaveToPublicSite"
             />
           </AlertDialogAction>

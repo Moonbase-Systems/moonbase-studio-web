@@ -129,6 +129,7 @@ async function reset() {
         <template #actions>
           <BaseTextButton
             :text="t('commander.reset.confirm')"
+            tone="signal"
             data-commander-reset-confirm
             @click="reset"
           />

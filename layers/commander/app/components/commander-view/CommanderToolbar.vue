@@ -153,7 +153,7 @@ const selectId = useId();
         <template #actions>
           <BaseTextButton
             :text="t('commander.profile.keepDraft')"
-            class="text-accent"
+            tone="signal"
             @click="profiles.resolveConflict('draft')"
           />
           <BaseTextButton
