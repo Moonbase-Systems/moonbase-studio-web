@@ -216,7 +216,9 @@
       "demo": "First stop the demo.",
       "modules": "Modules only",
       "onAir": "A stream or a recording is running. Start it afterwards.",
+      "studioTour": "First end the tour of Studio.",
       "title": "Tour on the device",
+      "update": "An update is running. Start it afterwards.",
       "whole": "Whole"
     },
     "edge": {
@@ -260,7 +262,7 @@
     },
     "fault": {
       "address-conflict": "Two modules have the same address",
-      "bay-fuse": "The fuse of the Bay switched the module off",
+      "bay-fuse": "The fuse of the slot switched the module off",
       "bus-errors": "Interference on the link",
       "fader-missing": "The fader does not answer",
       "fader-stall": "The fader is stuck",
@@ -406,7 +408,8 @@
         "15": "15 min",
         "5": "5 min",
         "60": "1 h"
-      }
+      },
+      "update": "An update is running. Lock it afterwards."
     },
     "missing": {
       "item": "{target} for: {labels}",

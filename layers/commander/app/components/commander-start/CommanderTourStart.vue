@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { planButtonClass, planCaptionClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
+import { useTourStore } from '../../../../tour/app/store/tour.store';
 import { useCommanderDemo } from '../../composables/useCommanderDemo';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderAccessStore } from '../../store/commander-access.store';
@@ -10,25 +11,31 @@ const { t } = useI18n();
 const commander = useCommanderStore();
 const access = useCommanderAccessStore();
 const update = useCommanderUpdateStore();
+const tours = useTourStore();
 const { onAir, playing } = useCommanderDemo();
 
 const busy = ref(false);
 const refused = ref<string | null>(null);
 
-const about = computed(() =>
-  t(
-    onAir.value
-      ? 'commander.deviceTour.onAir'
-      : playing.value
-        ? 'commander.deviceTour.demo'
-        : access.lock?.locked
-          ? 'commander.refusal.device-locked'
-          : 'commander.deviceTour.about',
-  ),
-);
-const canStart = computed(
-  () => !busy.value && !onAir.value && !playing.value && !update.running && !access.closed && !access.lock?.locked,
-);
+/** Why it cannot start now. The step of the device would also end a tour of Studio, with its demo project. */
+const obstacle = computed(() => {
+  if (onAir.value) {
+    return 'commander.deviceTour.onAir';
+  }
+  if (update.running) {
+    return 'commander.deviceTour.update';
+  }
+  if (access.shopMode) {
+    return 'commander.access.closedShop';
+  }
+  if (access.closed || access.lock?.locked) {
+    return 'commander.refusal.device-locked';
+  }
+  if (playing.value) {
+    return 'commander.deviceTour.demo';
+  }
+  return tours.mode === 'internal' ? 'commander.deviceTour.studioTour' : null;
+});
 
 async function start(whole: boolean) {
   busy.value = true;
@@ -50,14 +57,14 @@ async function start(whole: boolean) {
           :class="planCaptionClass"
           role="status"
         >
-          {{ about }}
+          {{ t(obstacle ?? 'commander.deviceTour.about') }}
         </p>
       </div>
       <div class="gap-xxx-sm flex shrink-0">
         <button
           type="button"
           :class="planButtonClass"
-          :disabled="!canStart"
+          :disabled="busy || obstacle !== null"
           data-commander-device-tour-whole
           @click="start(true)"
         >
@@ -66,7 +73,7 @@ async function start(whole: boolean) {
         <button
           type="button"
           :class="planButtonClass"
-          :disabled="!canStart"
+          :disabled="busy || obstacle !== null"
           data-commander-device-tour-modules
           @click="start(false)"
         >
