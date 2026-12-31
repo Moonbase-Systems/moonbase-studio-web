@@ -92,6 +92,10 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
       if (!result.ok) {
         return result;
       }
+      // A trusted Studio takes a pairing back without the code, which the person has just entered.
+      if (lock.value?.kind && !lock.value.trusted) {
+        await commander.unlock((device, challenge) => proveTrust(device, challenge, result.key));
+      }
       try {
         await keyring.write(deviceUid, result.key);
       } catch {

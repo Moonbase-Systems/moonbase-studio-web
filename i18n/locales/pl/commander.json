@@ -103,6 +103,7 @@
       "started": "Kalibracja ruszyła."
     },
     "cancel": "Anuluj",
+    "codeAsked": "Wpisz kod na ekranie Commandera.",
     "connect": {
       "cable": "Połącz kablem USB",
       "connecting": {
@@ -507,6 +508,7 @@
       "device-locked": "Commander jest zablokowany. Odblokuj go na jego ekranie.",
       "failed": "Nie udało się. Spróbuj ponownie.",
       "locked": "Commander jest w trybie sklepowym",
+      "no-code": "Nie wpisano kodu. Nic się nie zmieniło.",
       "no-connection": "Brak połączenia",
       "no-space": "Brak miejsca na urządzeniu",
       "not-allowed": "Commander teraz na to nie pozwala",

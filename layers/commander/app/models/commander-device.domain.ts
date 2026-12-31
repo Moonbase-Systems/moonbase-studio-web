@@ -95,7 +95,7 @@ export type CommanderDemoControl =
   | { play: true };
 
 /** What a device can do beyond its first messages. An older firmware ignores them in silence, so they are not offered to it. */
-export type CommanderFeature = 'reset-decks' | 'go-back' | 'tour-start' | 'lock-change' | 'demo-control';
+export type CommanderFeature = 'reset-decks' | 'go-back' | 'tour-start' | 'lock-change' | 'demo-control' | 'lock-code';
 
 /** What the device says about its demo. The shop mode is apart: it stays while a stream holds the content back. */
 export type CommanderDemo = {
@@ -236,6 +236,14 @@ export type CommanderTour = {
 
 /** The device waits for its PIN or pattern, and takes no changes from this Studio. */
 export const isClosed = ({ lock }: Pick<CommanderDevice, 'lock'>): boolean => lock.locked && !lock.trusted;
+
+/** It asks on its own screen for the code of its open lock before a reset, the way back and the end of a pairing. */
+export const asksForCode = ({
+  features,
+  lock,
+  shopMode,
+}: Pick<CommanderDevice, 'features' | 'lock' | 'shopMode'>): boolean =>
+  features.includes('lock-code') && lock.kind !== null && !lock.locked && !lock.trusted && !shopMode;
 
 /** The device plays with its controls itself: Studio hears nothing from them, and is told what they show. */
 export const playsAlone = ({ demo }: Pick<CommanderDevice, 'demo'>): boolean =>

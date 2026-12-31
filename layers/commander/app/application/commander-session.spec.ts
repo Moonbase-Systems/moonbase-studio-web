@@ -349,7 +349,14 @@ describe('commander session', () => {
   it('knows what the device can do, and offers an older one nothing new', async () => {
     await session.connect(createVirtualTransport(new VirtualCommander()));
     await settle();
-    expect(deviceOf(session).features).toEqual(['reset-decks', 'go-back', 'tour-start', 'lock-change', 'demo-control']);
+    expect(deviceOf(session).features).toEqual([
+      'reset-decks',
+      'go-back',
+      'tour-start',
+      'lock-change',
+      'demo-control',
+      'lock-code',
+    ]);
     await session.disconnect();
     await session.connect(createVirtualTransport(new VirtualCommander({ features: [] })));
     await settle();
@@ -391,6 +398,81 @@ describe('commander session', () => {
     const none = session.goBack();
     await settle();
     expect(await none).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  describe('with a lock on the device', () => {
+    const settings = { settings: true, profiles: false, pairings: false };
+    let virtual: VirtualCommander;
+    let asked: boolean[];
+    const onAsked = (open: boolean) => asked.push(open);
+
+    beforeEach(async () => {
+      virtual = new VirtualCommander();
+      asked = [];
+      await session.connect(createVirtualTransport(virtual));
+      virtual.setLock(LockKind.PIN);
+      await settle();
+    });
+
+    it('sends the command again after the right code', async () => {
+      virtual.settings.brightnessPercent = 20;
+      const reset = session.factoryReset(settings, onAsked);
+      await settle();
+      expect(asked).toEqual([true]);
+      expect(virtual.settings.brightnessPercent).toBe(20);
+      expect(await session.goBack()).toEqual({ ok: false, reason: 'busy' });
+      virtual.answerCode(true);
+      await settle();
+      expect(await reset).toEqual({ ok: true, value: undefined });
+      expect(asked.at(-1)).toBe(false);
+      expect(virtual.settings.brightnessPercent).not.toBe(20);
+    });
+
+    it('gives the decks their time after the code', async () => {
+      virtual.deckReset = { delayMs: 8000, listens: true };
+      const reset = session.factoryReset({ ...settings, decks: true }, onAsked);
+      await vi.advanceTimersByTimeAsync(20_000);
+      virtual.answerCode(true);
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(await reset).toEqual({ ok: true, value: undefined });
+    });
+
+    it('does nothing when the question is left on the device, or here', async () => {
+      const back = session.goBack(onAsked);
+      await settle();
+      virtual.answerCode(false);
+      await settle();
+      expect(await back).toEqual({ ok: false, reason: 'no-code' });
+
+      const again = session.goBack(onAsked);
+      await settle();
+      session.leaveCode();
+      expect(await again).toEqual({ ok: false, reason: 'no-code' });
+      expect(asked).toEqual([true, false, true, false]);
+      virtual.answerCode(true);
+      await settle();
+      expect(virtual.code).toBe('may');
+    });
+
+    it('ends with the connection', async () => {
+      const back = session.goBack(onAsked);
+      await settle();
+      await session.disconnect();
+      expect(await back).toEqual({ ok: false, reason: 'no-connection' });
+      expect(asked.at(-1)).toBe(false);
+    });
+
+    it('asks nothing of a device with an older program', async () => {
+      await session.disconnect();
+      virtual = new VirtualCommander({ features: [] });
+      virtual.setLock(LockKind.PIN);
+      await session.connect(createVirtualTransport(virtual));
+      await settle();
+      const reset = session.factoryReset(settings, onAsked);
+      await settle();
+      expect(await reset).toEqual({ ok: true, value: undefined });
+      expect(asked).toEqual([]);
+    });
   });
 
   it('waits for the decks in a reset, and says when only they are empty', async () => {

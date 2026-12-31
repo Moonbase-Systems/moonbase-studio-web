@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia';
-import { computed, shallowRef } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
 import { createCommanderSession } from '../application/commander-session';
 import type { CommanderConnectionState } from '../models/commander-connection.domain';
-import { type CommanderControlEvent, playsAlone } from '../models/commander-device.domain';
+import { type CommanderControlEvent, type CommanderResetScope, playsAlone } from '../models/commander-device.domain';
 import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderOwnership } from '../ports/commander-ownership';
 import type { CommanderTransport } from '../ports/commander-transport';
@@ -41,6 +41,10 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
   session.subscribeDemo((changed) => {
     demoShown.value = new Map([...(demoShown.value ?? []), ...changed]);
   });
+
+  /** The device waits on its screen for the code of its lock, before a command of this Studio. */
+  const codeAsked = ref(false);
+  const onAsked = (asked: boolean) => (codeAsked.value = asked);
 
   const status = computed(() => state.value.status);
   const isConnected = computed(() => state.value.status === 'connected');
@@ -99,13 +103,15 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     diagnose: session.diagnose,
     refreshVersions: session.refreshVersions,
     pair: session.pair,
-    removePairing: session.removePairing,
+    codeAsked,
+    leaveCode: session.leaveCode,
+    removePairing: (id: string) => session.removePairing(id, onAsked),
     unlock: session.unlock,
     startDemo: session.startDemo,
     stopDemo: session.stopDemo,
     stopTour: session.stopTour,
     startTour: session.startTour,
-    goBack: session.goBack,
+    goBack: () => session.goBack(onAsked),
     changeLock: session.changeLock,
     controlDemo: session.controlDemo,
     calibrateFaders: session.calibrateFaders,
@@ -121,6 +127,6 @@ export const useCommanderStore = defineStore(STORE_KEYS.COMMANDER, () => {
     offerFirmware: session.offerFirmware,
     withdrawOffer: session.withdrawOffer,
     onOfferAnswer: session.subscribeAnswers,
-    factoryReset: session.factoryReset,
+    factoryReset: (scope: CommanderResetScope) => session.factoryReset(scope, onAsked),
   };
 });

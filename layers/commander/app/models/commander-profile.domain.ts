@@ -154,6 +154,8 @@ export type CommanderRefusal =
   | 'locked'
   /** The device waits for its PIN or pattern. */
   | 'device-locked'
+  /** The person left the question for the code of the lock, or nobody answered it. */
+  | 'no-code'
   | 'no-connection'
   | 'failed';
 

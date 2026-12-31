@@ -339,6 +339,7 @@ const FEATURES: Record<CommanderFeature, Feature> = {
   'tour-start': Feature.TOUR_START,
   'lock-change': Feature.LOCK_CHANGE,
   'demo-control': Feature.DEMO_CONTROL,
+  'lock-code': Feature.LOCK_CODE,
 };
 
 /** Without the ones that this Studio does not know. */
