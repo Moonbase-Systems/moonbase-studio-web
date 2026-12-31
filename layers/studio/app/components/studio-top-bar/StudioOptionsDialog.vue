@@ -392,7 +392,8 @@ function onAssetChange(assetId: string) {
             class="pl-xxxx-lg gap-md flex min-w-0 flex-1 flex-col"
             role="tabpanel"
           >
-            <div class="min-h-0 flex-1 overflow-y-auto">
+            <!-- 4 px on every side, taken back by the margin: the scrolling box would cut off the focus frame. -->
+            <div class="-m-tiny p-tiny min-h-0 flex-1 overflow-y-auto">
               <!-- Outside the Bridge gate: the wizard also works without Bridge, as an estimate. -->
               <div
                 v-if="sectionId === 'transmission'"
