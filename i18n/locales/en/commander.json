@@ -103,6 +103,7 @@
       "started": "The calibration has started."
     },
     "cancel": "Cancel",
+    "codeAsked": "Enter the code on the Commander's screen.",
     "connect": {
       "cable": "Connect over USB",
       "connecting": {
@@ -507,6 +508,7 @@
       "device-locked": "The Commander is locked. Unlock it on its screen.",
       "failed": "It did not work. Try again.",
       "locked": "The Commander is in shop mode",
+      "no-code": "The code was not entered. Nothing has changed.",
       "no-connection": "No connection",
       "no-space": "No space on the device",
       "not-allowed": "The Commander does not allow it now",

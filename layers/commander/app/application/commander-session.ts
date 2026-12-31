@@ -6,6 +6,7 @@ import {
   LIMITS,
   Link,
   LinkError,
+  LockCodeState,
   type MessageBody,
   ModuleState,
   PairingState,
@@ -34,6 +35,7 @@ import {
 } from '../models/commander-access.domain';
 import type { CommanderConnectionState, CommanderFailure } from '../models/commander-connection.domain';
 import {
+  asksForCode,
   type CommanderControlEvent,
   type CommanderDemoControl,
   type CommanderDemoStart,
@@ -100,6 +102,8 @@ const READ_TIMEOUT_MS = 5000;
 const IDENTIFY_MS = 3000;
 /** The next message of a pairing follows at once. */
 const PAIRING_STEP_MS = 3000;
+/** The question for the code follows the refusal at once. */
+const CODE_QUESTION_MS = 3000;
 
 const REFUSALS: Partial<Record<ResultCode, CommanderRefusal>> = {
   [ResultCode.CONFLICT]: 'conflict',
@@ -196,7 +200,9 @@ export type CommanderSession = {
    */
   pair(name: string, onAsked: (asked: boolean) => void): Promise<CommanderPairResult>;
   /** `id` as in the list of pairings. */
-  removePairing(id: string): Promise<CommanderResult>;
+  removePairing(id: string, onAsked?: (asked: boolean) => void): Promise<CommanderResult>;
+  /** Nobody waits for the code any more: the command does not go again, also after the right one. */
+  leaveCode(): void;
   /** Asks for a challenge and answers it with the proof: ends the shop mode, takes the lock off, or earns trust. */
   unlock(prove: CommanderProof): Promise<CommanderUnlockResult>;
   /** Refused during a stream and a recording. With `shopMode` only a proof ends it, not `stopDemo`. */
@@ -205,9 +211,9 @@ export type CommanderSession = {
   /** Ends the tutorial of the device. */
   stopTour(): Promise<CommanderResult>;
   /** Erases what is chosen. The device restarts right after its answer. Refused during a stream, a recording and an update. */
-  factoryReset(scope: CommanderResetScope): Promise<CommanderResult>;
+  factoryReset(scope: CommanderResetScope, onAsked?: (asked: boolean) => void): Promise<CommanderResult>;
   /** Starts `core` with the program it had before. It restarts right after its answer. */
-  goBack(): Promise<CommanderResult>;
+  goBack(onAsked?: (asked: boolean) => void): Promise<CommanderResult>;
   /** The tutorial on the screen of the device: the whole one, or only the chapters of its modules. */
   startTour(whole: boolean): Promise<CommanderResult>;
   /** Closes a lock that is set, or changes its time. The time only for a trusted Studio, the code never. */
@@ -243,6 +249,14 @@ type Open = {
   pings: number;
   diagnosis: Diagnosis | null;
   pairing: PairingAttempt | null;
+  codeQuestion: CodeQuestion | null;
+};
+
+/** A command that waits until the person has entered the code of the lock on the device. */
+type CodeQuestion = {
+  onStatus(state: LockCodeState): void;
+  end(reason: CommanderRefusal): void;
+  leave(): void;
 };
 
 /** What the messages of the device do to the pairing that runs. */
@@ -310,6 +324,7 @@ export const createCommanderSession = (): CommanderSession => {
     session.reads.clear();
     session.diagnosis?.answer({ ok: false, reason: 'no-connection' });
     session.pairing?.end({ ok: false, reason: 'no-connection' });
+    session.codeQuestion?.end('no-connection');
     setState(next);
     await session.wire?.close();
   };
@@ -487,6 +502,9 @@ export const createCommanderSession = (): CommanderSession => {
       case 'pairingStatus':
         session.pairing?.onStatus(body.value.state);
         break;
+      case 'lockCodeStatus':
+        session.codeQuestion?.onStatus(body.value.state);
+        break;
       case 'pairingOffer':
         void session.pairing?.onOffer(body.value.publicKey);
         break;
@@ -592,6 +610,7 @@ export const createCommanderSession = (): CommanderSession => {
       pings: 0,
       diagnosis: null,
       pairing: null,
+      codeQuestion: null,
     };
     open = session;
     setState({ status: 'connecting' });
@@ -655,6 +674,72 @@ export const createCommanderSession = (): CommanderSession => {
       const decksErased = body.case === 'factoryReset' && error instanceof LinkError ? error.detail : 0;
       return { ok: false, reason: refusalOf(error), ...(decksErased > 0 ? { decksErased } : {}) };
     }
+  };
+
+  /**
+   * For the commands that a device with a lock takes only after its code, which the person enters on its screen. After the
+   * right code the same command goes again. `onAsked` tells when the question opens and closes.
+   */
+  const commandWithCode = async (
+    body: MessageBody,
+    onAsked: (asked: boolean) => void = () => undefined,
+    timeoutMs?: number,
+  ): Promise<CommanderResult> => {
+    const session = open;
+    if (!session || state.status !== 'connected' || !asksForCode(state.device)) {
+      return command(body, undefined, timeoutMs);
+    }
+    if (session.codeQuestion) {
+      return { ok: false, reason: 'busy' };
+    }
+    return new Promise<CommanderResult>((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      /** The question may open before the refusal of the command is handled here. */
+      let asked = false;
+      let left = false;
+
+      const finish = (result: CommanderResult) => {
+        clearTimeout(timer);
+        if (session.codeQuestion === question) {
+          session.codeQuestion = null;
+          onAsked(false);
+          resolve(result);
+        }
+      };
+      const send = async () => {
+        const result = await command(body, undefined, timeoutMs);
+        if (result.ok || (result.reason !== 'locked' && result.reason !== 'device-locked')) {
+          finish(result);
+        } else if (!asked && session.codeQuestion === question) {
+          timer = setTimeout(() => finish({ ok: false, reason: 'device-locked' }), CODE_QUESTION_MS);
+        }
+      };
+      const question: CodeQuestion = {
+        end: (reason) => finish({ ok: false, reason }),
+        // A command that is on its way after the right code still gets its answer.
+        leave: () => {
+          left = true;
+          if (asked) {
+            finish({ ok: false, reason: 'no-code' });
+          }
+        },
+        onStatus: (status) => {
+          clearTimeout(timer);
+          if (status === LockCodeState.ASKED && !left) {
+            asked = true;
+            onAsked(true);
+          } else if (status === LockCodeState.RIGHT) {
+            asked = false;
+            onAsked(false);
+            void send();
+          } else {
+            finish({ ok: false, reason: 'no-code' });
+          }
+        },
+      };
+      session.codeQuestion = question;
+      void send();
+    });
   };
 
   const transfer = async (
@@ -793,10 +878,10 @@ export const createCommanderSession = (): CommanderSession => {
     }
   };
 
-  const factoryReset: CommanderSession['factoryReset'] = async (scope) => {
-    const result = await command(
+  const factoryReset: CommanderSession['factoryReset'] = async (scope, onAsked) => {
+    const result = await commandWithCode(
       { case: 'factoryReset', value: scope },
-      undefined,
+      onAsked,
       scope.decks ? RESET_DECKS_TIMEOUT_MS : undefined,
     );
     if (result.ok) {
@@ -938,7 +1023,8 @@ export const createCommanderSession = (): CommanderSession => {
   return {
     pair,
     unlock,
-    removePairing: (id) => command({ case: 'pairingRemove', value: { id: uidBytes(id) } }),
+    removePairing: (id, onAsked) => commandWithCode({ case: 'pairingRemove', value: { id: uidBytes(id) } }, onAsked),
+    leaveCode: () => open?.codeQuestion?.leave(),
     sendFirmware: (firmware, onProgress) => sendSigned(fromFirmware(firmware), onProgress),
     sendRelease: (release) => sendSigned(fromRelease(release)),
     offerFirmware: (offer) => command({ case: 'firmwareOffer', value: fromOffer(offer) }),
@@ -979,7 +1065,7 @@ export const createCommanderSession = (): CommanderSession => {
     startDemo: (demo) => command({ case: 'demoStart', value: fromDemoStart(demo) }),
     stopDemo: () => command({ case: 'demoStop', value: {} }),
     stopTour: () => command({ case: 'tourStop', value: {} }),
-    goBack: () => command({ case: 'firmwareGoBack', value: {} }),
+    goBack: (onAsked) => commandWithCode({ case: 'firmwareGoBack', value: {} }, onAsked),
     startTour: (whole) => command({ case: 'tourStart', value: { whole } }),
     changeLock: (change) => command({ case: 'lockChange', value: change }),
     controlDemo: (control) => command({ case: 'demoControl', value: { control: fromDemoControl(control) } }),

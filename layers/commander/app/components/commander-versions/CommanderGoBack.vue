@@ -23,12 +23,15 @@ const asking = ref(false);
 const busy = ref(false);
 const refused = ref<string | null>(null);
 
+onScopeDispose(() => busy.value && commander.leaveCode());
+
 /** The device restarts, so unsaved changes of a profile are settled first. */
 const ask = () => editor.guard(() => (asking.value = true));
 
 async function goBack() {
   asking.value = false;
   busy.value = true;
+  refused.value = null;
   const result = await commander.goBack();
   busy.value = false;
   refused.value = result.ok
@@ -49,7 +52,15 @@ async function goBack() {
       {{ t('commander.goBack.start', { version }) }}
     </button>
     <p
-      v-if="refused"
+      v-if="busy && commander.codeAsked"
+      class="text-body-sm text-on-surface"
+      role="status"
+      data-commander-code-asked
+    >
+      {{ t('commander.codeAsked') }}
+    </p>
+    <p
+      v-else-if="refused"
       class="text-body-sm text-error"
       role="alert"
     >

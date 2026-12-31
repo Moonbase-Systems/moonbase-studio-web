@@ -49,10 +49,13 @@ const keepsDeck = computed(
 const onAir = computed(() => stream.value.active || recording.value.active);
 const asking = ref(false);
 const busy = ref(false);
+const asksForCode = computed(() => busy.value && commander.codeAsked);
 const outcome = ref<{ good: boolean; text: string } | null>(null);
 const canReset = computed(
   () => chosen.value.length > 0 && !busy.value && !onAir.value && !update.running && !access.closed,
 );
+
+onScopeDispose(() => busy.value && commander.leaveCode());
 
 const waitsForDecks = ref(false);
 /** The decks go first, so they can be empty although the core has kept everything. */
@@ -164,11 +167,12 @@ async function reset() {
       {{ t('commander.reset.keepsDeck') }}
     </p>
     <p
-      v-if="waitsForDecks"
+      v-if="asksForCode || waitsForDecks"
       class="text-body-sm text-on-surface pt-x-sm"
       role="status"
+      :data-commander-code-asked="asksForCode || undefined"
     >
-      {{ t('commander.reset.decks.waiting') }}
+      {{ t(asksForCode ? 'commander.codeAsked' : 'commander.reset.decks.waiting') }}
     </p>
     <p
       v-if="outcome"

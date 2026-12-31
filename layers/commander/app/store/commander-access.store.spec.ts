@@ -72,16 +72,56 @@ describe('commander access store', () => {
     device.setLock(LockKind.PIN);
     const answer = access.pair('Studio');
     await vi.waitFor(() => expect(access.asked).toBe(true));
-    device.answerPairing(true);
+    device.answerCode(true);
     expect(await answer).toEqual({ ok: true });
     expect(access.asked).toBe(false);
+  });
+
+  it('asks for the code once when it pairs again, and removes the pairing before', async () => {
+    await access.pair('Studio');
+    const first = access.ownId;
+    device.setLock(LockKind.PIN);
+    await keyring.remove(commander.device!.uid);
+    await reconnect();
+    const other = access.pair('Studio');
+    await vi.waitFor(() => expect(access.asked).toBe(true));
+    device.answerCode(true);
+    expect(await other).toEqual({ ok: true });
+    expect(access.ownId).not.toBe(first);
+    expect(await access.unpair(first!)).toBeNull();
+    expect(commander.codeAsked).toBe(false);
+  });
+
+  it('takes the pairing back without a second code when the browser cannot keep the key', async () => {
+    device.setLock(LockKind.PIN);
+    access.keepIn({ ...keyring, write: () => Promise.reject(new Error('full')) });
+    const answer = access.pair('Studio');
+    await vi.waitFor(() => expect(access.asked).toBe(true));
+    device.answerCode(true);
+    expect(await answer).toEqual({ ok: false, reason: 'not-kept' });
+    expect(device.pairings.size).toBe(0);
+  });
+
+  it('waits for the code before a Studio without a pairing removes another one', async () => {
+    await access.pair('Studio');
+    const id = access.ownId!;
+    await keyring.remove(commander.device!.uid);
+    device.setLock(LockKind.PIN);
+    await reconnect();
+    const removed = access.unpair(id);
+    await vi.waitFor(() => expect(commander.codeAsked).toBe(true));
+    expect(device.pairings.size).toBe(1);
+    device.answerCode(true);
+    expect(await removed).toBeNull();
+    expect(device.pairings.size).toBe(0);
+    expect(commander.codeAsked).toBe(false);
   });
 
   it('tells that the question was left', async () => {
     device.setLock(LockKind.PIN);
     const answer = access.pair('Studio');
     await vi.waitFor(() => expect(access.asked).toBe(true));
-    device.answerPairing(false);
+    device.answerCode(false);
     expect(await answer).toEqual({ ok: false, reason: 'rejected' });
     expect(access.pairing).toBe(false);
   });

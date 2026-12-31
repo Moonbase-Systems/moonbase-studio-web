@@ -29,6 +29,8 @@ const textOf = (reason: CommanderAccessRefusal, seconds = 0) => {
   return te(own) ? t(own, { n: seconds }) : t(`commander.refusal.${reason}`);
 };
 
+onScopeDispose(() => busy.value && commander.leaveCode());
+
 async function run(work: () => Promise<string | null>) {
   busy.value = true;
   refused.value = null;
@@ -213,7 +215,15 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
     <CommanderLockChange v-if="canChangeLock" />
 
     <p
-      v-if="refused"
+      v-if="busy && commander.codeAsked"
+      class="text-body-sm text-on-surface pt-x-sm"
+      role="status"
+      data-commander-code-asked
+    >
+      {{ t('commander.codeAsked') }}
+    </p>
+    <p
+      v-else-if="refused"
       class="text-body-sm text-error pt-x-sm"
       role="alert"
     >
