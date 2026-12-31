@@ -23,6 +23,9 @@ const isDeck = computed(() => access.resets === 'deck');
 const busy = ref(false);
 const code = ref('');
 const refused = ref<string | null>(null);
+/** The pairing that is being removed, or the last one that was not. Its row says what goes on. */
+const removing = ref<string | null>(null);
+const asksForCode = computed(() => busy.value && commander.codeAsked);
 
 const textOf = (reason: CommanderAccessRefusal, seconds = 0) => {
   const own = `commander.access.refusal.${reason}`;
@@ -31,8 +34,9 @@ const textOf = (reason: CommanderAccessRefusal, seconds = 0) => {
 
 onScopeDispose(() => busy.value && commander.leaveCode());
 
-async function run(work: () => Promise<string | null>) {
+async function run(work: () => Promise<string | null>, pairing: string | null = null) {
   busy.value = true;
+  removing.value = pairing;
   refused.value = null;
   refused.value = await work();
   busy.value = false;
@@ -48,7 +52,7 @@ const unpair = (id: string) =>
   run(async () => {
     const reason = await access.unpair(id);
     return reason && textOf(reason);
-  });
+  }, id);
 
 const open = (recoveryCode?: string) =>
   run(async () => {
@@ -102,9 +106,11 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
             t(
               access.asked
                 ? 'commander.access.asked'
-                : isDeck
-                  ? 'commander.access.deckAbout'
-                  : 'commander.access.about',
+                : asksForCode && removing === access.ownId
+                  ? 'commander.codeAsked'
+                  : isDeck
+                    ? 'commander.access.deckAbout'
+                    : 'commander.access.about',
             )
           }}
         </p>
@@ -139,7 +145,24 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
       class="border-line gap-x-sm py-x-sm flex items-center justify-between border-b"
       data-commander-other-pairing
     >
-      <p class="text-body-md text-on-surface min-w-0 truncate">{{ name }}</p>
+      <div class="min-w-0">
+        <p class="text-body-md text-on-surface truncate">{{ name }}</p>
+        <p
+          v-if="removing === id && asksForCode"
+          class="text-body-sm text-on-surface"
+          role="status"
+          data-commander-code-asked
+        >
+          {{ t('commander.codeAsked') }}
+        </p>
+        <p
+          v-else-if="removing === id && refused"
+          class="text-body-sm text-error"
+          role="alert"
+        >
+          {{ refused }}
+        </p>
+      </div>
       <button
         type="button"
         :class="planButtonClass"
@@ -215,15 +238,7 @@ const digits = computed(() => code.value.replace(/[\s-]/g, ''));
     <CommanderLockChange v-if="canChangeLock" />
 
     <p
-      v-if="busy && commander.codeAsked"
-      class="text-body-sm text-on-surface pt-x-sm"
-      role="status"
-      data-commander-code-asked
-    >
-      {{ t('commander.codeAsked') }}
-    </p>
-    <p
-      v-else-if="refused"
+      v-if="refused && !access.others.some(({ id }) => id === removing)"
       class="text-body-sm text-error pt-x-sm"
       role="alert"
     >
