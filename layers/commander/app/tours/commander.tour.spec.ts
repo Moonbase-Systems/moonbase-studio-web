@@ -72,6 +72,15 @@ describe('tour "Working with the Commander"', () => {
     }
   });
 
+  it('points in the live steps at what the controls change', () => {
+    const live = steps.filter(({ id }) => ['scene', 'mix', 'encoders'].includes(id));
+    expect(live.map(({ id, anchor }) => [id, anchor])).toEqual([
+      ['scene', 'scenes-panel'],
+      ['mix', 'mixer'],
+      ['encoders', 'mixer'],
+    ]);
+  });
+
   it('comes back to the connection from every step after it', () => {
     expect(steps.map(({ resumeAt }) => resumeAt)).toEqual([undefined, undefined, ...Array(10).fill('connect')]);
   });
