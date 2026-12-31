@@ -599,6 +599,7 @@
         "tests": "Wynik testu",
         "wordmark": "Napis"
       },
+      "deckTitle": "Parowanie i ustawienia fabryczne",
       "demo": "Demo",
       "demoContent": "Co gra",
       "demoContentAbout": "Sesja demo otwiera się w Studio.",

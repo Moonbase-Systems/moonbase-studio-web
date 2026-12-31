@@ -7,6 +7,7 @@ import {
 import { useCommanderConnection } from '../../composables/useCommanderConnection';
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import { useCommanderStore } from '../../store/commander.store';
+import { useCommanderAccessStore } from '../../store/commander-access.store';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 import { useCommanderRepairStore } from '../../store/commander-repair.store';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
@@ -15,6 +16,7 @@ import CommanderSettingsForm from './CommanderSettingsForm.vue';
 
 const { t } = useI18n();
 const commander = useCommanderStore();
+const access = useCommanderAccessStore();
 const editor = useCommanderEditor();
 const profiles = useCommanderProfileStore();
 const repair = useCommanderRepairStore();
@@ -128,7 +130,7 @@ async function clean() {
       data-commander-start-open
       @click="editor.page.value = 'start'"
     >
-      {{ t('commander.start.title') }}
+      {{ t(access.resets === 'deck' ? 'commander.start.deckTitle' : 'commander.start.title') }}
     </button>
     <button
       v-if="repair.core"

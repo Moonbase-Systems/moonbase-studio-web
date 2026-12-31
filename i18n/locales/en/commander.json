@@ -599,6 +599,7 @@
         "tests": "Test result",
         "wordmark": "Wordmark"
       },
+      "deckTitle": "Pairing and factory reset",
       "demo": "Demo",
       "demoContent": "What plays",
       "demoContentAbout": "The demo session opens in Studio.",
