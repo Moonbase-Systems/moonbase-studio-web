@@ -45,11 +45,12 @@ const onTab = (value: string | number) => {
           {{ t(`commander.panel.${id}`) }}
         </TabsTrigger>
       </TabsList>
+      <!-- The padding leaves room for the focus frames of the controls at the edge. -->
       <TabsContent
         v-for="(panel, id) in PANELS"
         :key="id"
         :value="id"
-        class="focus-visible:ring-accent min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        class="focus-visible:ring-accent -m-xxx-sm p-xxx-sm min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         <component :is="panel" />
       </TabsContent>
