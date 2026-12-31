@@ -359,7 +359,7 @@ function onAssetChange(assetId: string) {
 
         <div class="flex min-h-0 flex-1">
           <div
-            class="border-line pr-md flex w-[20rem] shrink-0 flex-col overflow-y-auto border-r"
+            class="border-line pr-md flex w-max min-w-[20rem] shrink-0 flex-col overflow-y-auto border-r"
             role="tablist"
             aria-orientation="vertical"
             :aria-label="t('studio.options.title')"
