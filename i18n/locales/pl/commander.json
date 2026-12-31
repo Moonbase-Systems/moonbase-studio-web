@@ -216,7 +216,9 @@
       "demo": "Najpierw zatrzymaj demo.",
       "modules": "Tylko moduły",
       "onAir": "Trwa transmisja albo nagranie. Uruchom po zakończeniu.",
+      "studioTour": "Najpierw zakończ samouczek Studio.",
       "title": "Samouczek na urządzeniu",
+      "update": "Trwa aktualizacja. Uruchom po zakończeniu.",
       "whole": "Cały"
     },
     "edge": {
@@ -260,7 +262,7 @@
     },
     "fault": {
       "address-conflict": "Dwa moduły mają ten sam adres",
-      "bay-fuse": "Bezpiecznik wnęki wyłączył moduł",
+      "bay-fuse": "Bezpiecznik gniazda wyłączył moduł",
       "bus-errors": "Zakłócenia na łączu",
       "fader-missing": "Suwak nie odpowiada",
       "fader-stall": "Suwak się zaciął",
@@ -406,7 +408,8 @@
         "15": "15 min",
         "5": "5 min",
         "60": "1 h"
-      }
+      },
+      "update": "Trwa aktualizacja. Zablokuj po zakończeniu."
     },
     "missing": {
       "item": "{target} dla: {labels}",

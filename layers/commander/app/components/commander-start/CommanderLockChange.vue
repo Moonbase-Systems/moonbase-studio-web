@@ -4,12 +4,14 @@ import { useCommanderDemo } from '../../composables/useCommanderDemo';
 import { type CommanderLockChange, LOCK_MINUTES } from '../../models/commander-access.domain';
 import { useCommanderStore } from '../../store/commander.store';
 import { useCommanderAccessStore } from '../../store/commander-access.store';
+import { useCommanderUpdateStore } from '../../store/commander-update.store';
 import CommanderChoice from './CommanderChoice.vue';
 
 /** A lock that is set: closes it at once, and changes its time. Its code belongs to the screen of the device. */
 const { t } = useI18n();
 const commander = useCommanderStore();
 const access = useCommanderAccessStore();
+const update = useCommanderUpdateStore();
 const { onAir, playing } = useCommanderDemo();
 
 const times = computed(() =>
@@ -48,9 +50,11 @@ async function change(next: CommanderLockChange) {
             t(
               onAir
                 ? 'commander.lockChange.onAir'
-                : playing
-                  ? 'commander.lockChange.demo'
-                  : 'commander.lockChange.nowAbout',
+                : update.running
+                  ? 'commander.lockChange.update'
+                  : playing
+                    ? 'commander.lockChange.demo'
+                    : 'commander.lockChange.nowAbout',
             )
           }}
         </p>
@@ -59,7 +63,7 @@ async function change(next: CommanderLockChange) {
         type="button"
         :class="planButtonClass"
         class="shrink-0"
-        :disabled="busy || onAir || playing !== null"
+        :disabled="busy || onAir || update.running || playing !== null"
         data-commander-lock-now
         @click="change({ now: true })"
       >
