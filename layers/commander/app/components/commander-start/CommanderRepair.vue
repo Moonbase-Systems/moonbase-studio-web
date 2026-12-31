@@ -370,7 +370,7 @@ const failure = computed(() => {
         <template #actions>
           <BaseTextButton
             :text="t('commander.repair.confirm')"
-            tone="signal"
+            tone="error"
             data-commander-repair-confirm
             @click="confirm"
           />

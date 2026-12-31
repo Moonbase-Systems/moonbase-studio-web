@@ -395,7 +395,7 @@ const menuItemClass =
           <AlertDialogAction as-child>
             <BaseTextButton
               :text="t('studio.document.discardConfirm')"
-              tone="signal"
+              tone="error"
               @click="confirmDiscard"
             />
           </AlertDialogAction>
