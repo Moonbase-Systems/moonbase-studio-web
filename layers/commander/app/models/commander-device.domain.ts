@@ -229,7 +229,6 @@ export const playsAlone = ({ demo }: Pick<CommanderDevice, 'demo'>): boolean =>
 export const hasModuleToPlay = ({ modules }: Pick<CommanderDevice, 'modules'>): boolean =>
   modules.some(({ type }) => type !== 'core' && type !== 'bay');
 
-/** Something on the desk needs a hand. */
 /** The faders that can be calibrated now. Without power for the motors the device takes the command and does nothing. */
 export const fadersToCalibrate = ({ modules, power }: CommanderDevice): CommanderModule[] =>
   power?.state === 'pd-required' || power?.state === 'pd-too-weak'
@@ -239,6 +238,7 @@ export const fadersToCalibrate = ({ modules, power }: CommanderDevice): Commande
           faders > 0 && (state === 'ready' || fault === 'fader-stall') && !(edge && power?.cutEdges.includes(edge)),
       );
 
+/** Something on the desk needs a hand. */
 export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>
   chainBroken ||
   modules.some(({ state, fault }) => fault !== null || ['fault', 'incompatible', 'over-limit'].includes(state)) ||
