@@ -72,8 +72,8 @@ describe('tour "Working with the Commander"', () => {
     }
   });
 
-  it('points in the live steps at what the controls change', () => {
-    const live = steps.filter(({ id }) => ['scene', 'mix', 'encoders'].includes(id));
+  it('has the virtual hand in the live steps, on what the controls change', () => {
+    const live = steps.filter(({ widget }) => widget === 'commander-hand');
     expect(live.map(({ id, anchor }) => [id, anchor])).toEqual([
       ['scene', 'scenes-panel'],
       ['mix', 'mixer'],

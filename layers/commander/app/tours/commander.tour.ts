@@ -91,6 +91,7 @@ export const COMMANDER_TOUR: Tour = {
     {
       ...sharedStep('commander/live-scene'),
       id: 'scene',
+      widget: 'commander-hand',
       waitFor: 'commander-scene-switched',
       requires: ['commander-tour-profile'],
       resumeAt: 'connect',
@@ -100,6 +101,7 @@ export const COMMANDER_TOUR: Tour = {
     {
       ...sharedStep('commander/live-mix'),
       id: 'mix',
+      widget: 'commander-hand',
       waitFor: 'commander-level-changed',
       requires: ['commander-tour-profile', 'commander-faders'],
       resumeAt: 'connect',
@@ -111,6 +113,7 @@ export const COMMANDER_TOUR: Tour = {
       anchor: 'mixer',
       placement: 'top',
       prepare: 'editor',
+      widget: 'commander-hand',
       waitFor: 'commander-parameter-changed',
       requires: ['commander-tour-profile', 'commander-encoders'],
       resumeAt: 'connect',
