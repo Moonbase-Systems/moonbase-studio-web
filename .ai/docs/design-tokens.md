@@ -82,7 +82,7 @@ Every radius token is `0`. `rounded-full` only for the status dot.
 - `BaseFrame` / `BaseFrameBrackets` — 1px frame, corner brackets for the active block.
 - `BaseStatusBadge` — status dot plus a mono word.
 - `BasePropertyCard`, `BaseOptionGroup` — frame with brackets, mono or thin title.
-- `StudioDialog` (studio layer) — dialog with four brackets, mono label, thin title, actions under a line.
+- `StudioDialog` (studio layer) — dialog with four brackets, mono label, thin title, actions under a line. The page behind it is dimmed with `bg-surface/70`.
 
 ---
 
