@@ -123,6 +123,12 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
     return null;
   }
 
+  /** What a reset erases: the device on the cable. A core leaves the memory of its decks alone. */
+  const resets = computed(() => {
+    const type = commander.device?.modules.find((module) => module.uid === uid.value)?.type;
+    return type === 'core' || type === 'deck' ? type : null;
+  });
+
   /** Back to the factory state. The device forgets this Studio with the pairings, so the key here is worth nothing. */
   async function reset(scope: CommanderResetScope): Promise<CommanderRefusal | null> {
     const deviceUid = uid.value;
@@ -155,5 +161,21 @@ export const useCommanderAccessStore = defineStore(STORE_KEYS.COMMANDER_ACCESS, 
     return result;
   }
 
-  return { ownId, pairings, paired, others, pairing, asked, shopMode, lock, closed, keepIn, pair, unpair, reset, open };
+  return {
+    ownId,
+    pairings,
+    paired,
+    others,
+    pairing,
+    asked,
+    shopMode,
+    lock,
+    closed,
+    keepIn,
+    pair,
+    unpair,
+    resets,
+    reset,
+    open,
+  };
 });

@@ -511,7 +511,19 @@
         "settings": "Brightness, sounds, start, demo, language, hints."
       },
       "confirm": "Yes, reset",
+      "deck": {
+        "about": {
+          "pairings": "Studio and the app.",
+          "profiles": "All except the factory one, with the pictures of the keys.",
+          "settings": "Brightness, idle keys, sleep, start and the charging display."
+        },
+        "done": "Reset done. The Deck is still connected.",
+        "question": "Reset the Deck to factory settings?",
+        "stays": "Only for this Deck. The program version and the serial number stay.",
+        "warning": "The data will be erased from the memory of the Deck. This cannot be undone."
+      },
       "done": "Reset done. The core will restart.",
+      "keepsDeck": "This does not erase the data in the memory of the Deck. Take the Deck out of the Bay and connect it to the computer with its own cable.",
       "onAir": "A stream or a recording is running. Reset after it ends.",
       "question": "Reset to factory settings?",
       "scope": {

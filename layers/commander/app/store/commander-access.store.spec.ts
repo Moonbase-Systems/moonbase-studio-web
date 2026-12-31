@@ -1,5 +1,5 @@
-import { DemoContent, LockKind, serviceMessage } from '@moonbase/commander-protocol';
-import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
+import { DemoContent, LockKind, ModuleType, serviceMessage } from '@moonbase/commander-protocol';
+import { VirtualCommander, virtualModule } from '@moonbase/commander-protocol/virtual';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -165,6 +165,28 @@ describe('commander access store', () => {
     expect(await access.reset({ settings: false, profiles: false, pairings: true })).toBeNull();
     await vi.waitFor(() => expect(access.pairings).toEqual([]));
     expect(await keyring.read(uid)).toBeNull();
+  });
+
+  it('resets a deck on its own cable, and the pictures of its keys are gone for Studio too', async () => {
+    expect(access.resets).toBe('core');
+    await commander.disconnect();
+    const deck = virtualModule(ModuleType.DECK, 3);
+    device = new VirtualCommander({ modules: [deck] });
+    // The virtual device speaks as its core: here the deck is alone on the cable.
+    Object.defineProperty(device, 'core', { get: () => deck });
+    await connect();
+    await vi.waitFor(() => expect(commander.device?.storage?.files).toEqual([]));
+    expect(access.resets).toBe('deck');
+
+    const content = new Uint8Array(64);
+    // A picture is known by the start of its hash.
+    const hash = Buffer.from(await crypto.subtle.digest('SHA-256', content)).toString('hex');
+    const picture = { id: hash.slice(0, 16), name: 'Logo', format: 'gif', length: 64, content } as const;
+    expect(await commander.sendPicture(picture)).toMatchObject({ ok: true });
+    expect(commander.device?.storage?.files).toHaveLength(1);
+    expect(await access.reset({ settings: false, profiles: true, pairings: false })).toBeNull();
+    await vi.waitFor(() => expect(commander.device?.storage?.files).toEqual([]));
+    expect(commander.status).toBe('connected');
   });
 
   it('leaves the shop mode with the answer of Moonbase to the service challenge', async () => {
