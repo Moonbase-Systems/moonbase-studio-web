@@ -10,6 +10,8 @@
       },
       "closedLock": "Commander jest zablokowany i nie przyjmuje zmian.",
       "closedShop": "Commander jest w trybie sklepowym i nie przyjmuje zmian.",
+      "deckAbout": "Deck zapamiętuje to Studio. Klucz zostaje w tej przeglądarce.",
+      "deckTitle": "Parowanie",
       "endShop": "Wyłącz",
       "lockAbout": "Po zdjęciu ustawisz ją od nowa na ekranie Commandera.",
       "notPaired": "To Studio nie jest sparowane",
