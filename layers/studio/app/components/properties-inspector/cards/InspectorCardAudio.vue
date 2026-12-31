@@ -2,6 +2,7 @@
 import { cn } from '~/utils/index';
 
 import { bridgeIgnoresEarlyOffset } from '../../../application/bridge-sync-offset';
+import { useInspectorReveal } from '../../../composables/useInspectorReveal';
 import { useStudioAudioEngine } from '../../../composables/useStudioAudioEngine';
 import { peekOverlayAssetUrl } from '../../../infrastructure/audio/overlay-asset-url';
 import {
@@ -41,6 +42,11 @@ const audioEngine = useStudioAudioEngine();
 const bridge = useBridgeConnectionStore();
 
 const advancedOpen = ref(false);
+useInspectorReveal(({ advanced }) => {
+  if (advanced) {
+    advancedOpen.value = true;
+  }
+});
 
 const textControlClass = inspectorControlTextClass;
 const labelClass = inspectorLabelClass;
@@ -151,7 +157,10 @@ function decorationClass(active: boolean) {
 </script>
 
 <template>
-  <div class="gap-xxx-sm flex w-full min-w-0 flex-col items-stretch">
+  <div
+    class="gap-xxx-sm flex w-full min-w-0 flex-col items-stretch"
+    data-tour="channel-settings"
+  >
     <InspectorAudioDevices
       :channel-id="channelId"
       :scene-id="sceneId"

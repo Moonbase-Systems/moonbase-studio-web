@@ -255,7 +255,7 @@ const spread = () => {
           <AlertDialogAction as-child>
             <BaseTextButton
               :text="t('commander.profile.delete')"
-              class="text-accent"
+              tone="signal"
               @click="remove"
             />
           </AlertDialogAction>

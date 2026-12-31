@@ -36,9 +36,27 @@ const TRIAL = 12;
 /** Seconds to write one module on the bus. */
 const MODULE = 20;
 
-/** How long a module takes after its image is on the device. Only the proportions matter: they keep the bar even. */
-const weight = ({ type, inBay }: CommanderUpdateStep, bytes: number) =>
+type Part = Pick<CommanderUpdateStep, 'type' | 'inBay'>;
+
+/** How long a module takes after its image is on the device, in seconds. */
+const weight = ({ type, inBay }: Part, bytes: number) =>
   type === 'deck' && inBay ? bytes / BAY_SPEED + TRIAL : type === 'core' || type === 'deck' ? TRIAL : MODULE;
+
+const sizeOf = (type: Part['type'], firmwares: readonly CommanderFirmware[]) =>
+  firmwares.find((image) => image.type === type)?.content.length ?? 0;
+
+/** The bytes that go over the cable. Modules of one type share an image. */
+const bytesOf = (parts: readonly Part[], firmwares: readonly CommanderFirmware[]) =>
+  [...new Set(parts.map(({ type }) => type))].reduce((sum, type) => sum + sizeOf(type, firmwares), 0);
+
+/** How long the whole update takes, about. */
+export const updateSeconds = (parts: readonly Part[], firmwares: readonly CommanderFirmware[]): number =>
+  Math.round(
+    parts.reduce(
+      (sum, part) => sum + weight(part, sizeOf(part.type, firmwares)),
+      bytesOf(parts, firmwares) / CABLE_SPEED,
+    ),
+  );
 
 /** The whole update as 0 to 1. `sent` counts the bytes of all images that have arrived. */
 export const updateProgress = (
@@ -46,13 +64,11 @@ export const updateProgress = (
   firmwares: readonly CommanderFirmware[],
   sent: number,
 ): number => {
-  const sizeOf = (type: CommanderUpdateStep['type']) =>
-    firmwares.find((image) => image.type === type)?.content.length ?? 0;
-  const total = [...new Set(steps.map(({ type }) => type))].reduce((sum, type) => sum + sizeOf(type), 0);
+  const total = bytesOf(steps, firmwares);
   const parts = [
     { size: total / CABLE_SPEED, done: total > 0 ? Math.min(1, sent / total) : 1 },
     ...steps.map((step) => ({
-      size: weight(step, sizeOf(step.type)),
+      size: weight(step, sizeOf(step.type, firmwares)),
       // The restart is the last tenth.
       done: isOver(step) ? 1 : step.state === 'restarting' ? 0.9 : (step.percent / 100) * 0.9,
     })),

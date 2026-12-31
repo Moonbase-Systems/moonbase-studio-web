@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMjpegImage } from '../../composables/useMjpegImage';
 import { useMonitorPlaying } from '../../composables/useMonitorPlaying';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 
@@ -41,6 +42,7 @@ const src = computed(() => {
   url.searchParams.set('width', props.size === 'main' ? '1280' : '640');
   return url.toString();
 });
+const { image } = useMjpegImage(src);
 </script>
 
 <template>
@@ -53,10 +55,12 @@ const src = computed(() => {
     class="m-0 box-border border bg-black"
     :style="frameStyle"
     data-program-monitor
+    data-tour="program-monitor"
     :data-on-air="live ? '' : undefined"
   >
     <img
       v-if="src"
+      ref="image"
       :key="src"
       :src="src"
       alt=""

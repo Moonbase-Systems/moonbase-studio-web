@@ -2,6 +2,7 @@
 import { FADER_POSITION_MAX } from '@moonbase/commander-protocol';
 import type { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 
+import { inspectorFocusRingClass } from '../../../../studio/app/components/properties-inspector/inspector-control-classes';
 import {
   planButtonClass,
   planCaptionClass,
@@ -12,7 +13,8 @@ import type { CommanderControl } from '../../models/commander-device.domain';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
 
 /** The hand of the person on the virtual set. */
-const props = defineProps<{ device: VirtualCommander; control: CommanderControl }>();
+/** `turnOnly`: an encoder without its press, for a place that asks only for a turn. */
+const props = defineProps<{ device: VirtualCommander; control: CommanderControl; turnOnly?: boolean }>();
 
 const { t } = useI18n();
 const profiles = useCommanderProfileStore();
@@ -32,6 +34,18 @@ const release = () => {
     down = null;
   }
 };
+/** The fader the hand is on. */
+let held: ReturnType<typeof toProtocolRef> | null = null;
+const move = () => {
+  held = place.value;
+  props.device.moveFader(held, position.value);
+};
+const letGo = () => {
+  if (held) {
+    props.device.releaseFader(held);
+    held = null;
+  }
+};
 const pressEncoder = () => {
   props.device.turn(place.value, 0, true);
   props.device.turn(place.value, 0, false);
@@ -41,13 +55,17 @@ watch(
   place,
   (now) => {
     release();
+    letGo();
     if (props.control.kind === 'fader') {
       position.value = props.device.fader(now).position;
     }
   },
   { immediate: true },
 );
-onBeforeUnmount(release);
+onBeforeUnmount(() => {
+  release();
+  letGo();
+});
 </script>
 
 <template>
@@ -82,13 +100,14 @@ onBeforeUnmount(release);
     >
       <button
         type="button"
-        :class="planButtonClass"
+        :class="[planButtonClass, turnOnly && 'flex-1']"
         :aria-label="t('commander.try.left')"
         @click="device.turn(place, -1)"
       >
         −
       </button>
       <button
+        v-if="!turnOnly"
         type="button"
         :class="[planButtonClass, 'flex-1']"
         @click="pressEncoder"
@@ -97,7 +116,7 @@ onBeforeUnmount(release);
       </button>
       <button
         type="button"
-        :class="planButtonClass"
+        :class="[planButtonClass, turnOnly && 'flex-1']"
         :aria-label="t('commander.try.right')"
         @click="device.turn(place, 1)"
       >
@@ -110,11 +129,11 @@ onBeforeUnmount(release);
       type="range"
       min="0"
       :max="FADER_POSITION_MAX"
-      class="accent-accent w-full"
+      :class="['accent-accent w-full', inspectorFocusRingClass]"
       :aria-label="t('commander.try.fader')"
       data-commander-try
-      @input="device.moveFader(place, position)"
-      @change="device.releaseFader(place)"
+      @input="move"
+      @change="letGo"
     />
   </section>
 </template>

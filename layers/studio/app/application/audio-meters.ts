@@ -225,7 +225,10 @@ export const assignLevels = (target: AudioLevels, next: AudioLevels): void => {
 };
 
 /** The channels the mixer row shows for a scene: global ones, and those a visible layer lets through. */
-export const audibleChannels = (project: Project, sceneId: string | null): AudioChannel[] => {
+export const audibleChannels = (
+  project: Pick<Project, 'scenes' | 'sources' | 'audioMixer'>,
+  sceneId: string | null,
+): AudioChannel[] => {
   const scene = sceneId === null ? undefined : project.scenes.find((item) => item.id === sceneId);
   const enabled = enabledChannelIdsInScene(scene, project.audioMixer.channels, project.sources);
   return project.audioMixer.channels.filter((channel) => channelAudibleInScene(channel, enabled));

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { sceneEntryTransition } from '../../application/commands/scene-commands';
 import { programView, sceneProgramAction } from '../../application/program-view';
+import { useTourPreparation } from '../../composables/useTourPreparation';
 import type { SceneId } from '../../models/ids.domain';
 import { displayNameSchema } from '../../schemas/display-name.schema';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -75,6 +76,58 @@ watch(
   },
   { immediate: true },
 );
+
+const sceneMenus = useTemplateRef<InstanceType<typeof SceneContextMenu>[]>('sceneMenus');
+
+function unfoldActiveScene() {
+  if (store.activeSceneId) {
+    openBySceneId[store.activeSceneId] = true;
+  }
+}
+
+useTourPreparation('scene-open', unfoldActiveScene);
+
+useTourPreparation('elements-shown', () => {
+  if (store.activeScene?.elements.length === 0) {
+    const filled = scenes.value.find((scene) => scene.elements.length > 0);
+    if (filled) {
+      store.setActiveScene(filled.id);
+    }
+  }
+  unfoldActiveScene();
+});
+
+useTourPreparation('add-panel', () => {
+  const sceneId = store.activeSceneId;
+  if (!sceneId) {
+    return;
+  }
+  unfoldActiveScene();
+  addPanelOpenBySceneId[sceneId] = true;
+  return () => {
+    addPanelOpenBySceneId[sceneId] = false;
+  };
+});
+
+useTourPreparation('scene-menu', () => {
+  let closed = false;
+  let menu: InstanceType<typeof SceneContextMenu> | undefined;
+  // The Editor may have been hidden until now, and a hidden row has no place.
+  void nextTick(() => {
+    const row = listRef.value?.querySelector('[data-tour="scene-row"]');
+    menu = sceneMenus.value?.[scenes.value.findIndex((scene) => scene.id === store.activeSceneId)];
+    if (closed || !row || !menu) {
+      return;
+    }
+    row.scrollIntoView({ block: 'nearest' });
+    const { left, width, bottom } = row.getBoundingClientRect();
+    void menu.show({ x: left + width / 2, y: bottom });
+  });
+  return () => {
+    closed = true;
+    menu?.hide();
+  };
+});
 
 function onSelect(sceneId: SceneId) {
   store.setActiveScene(sceneId);
@@ -173,7 +226,10 @@ function handleKeyDown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <aside class="flex h-full min-h-0 w-full flex-col">
+  <aside
+    class="flex h-full min-h-0 w-full flex-col"
+    data-tour="scenes-panel"
+  >
     <div class="flex shrink-0 items-center justify-between">
       <h2 class="text-label text-on-surface-dim font-mono font-normal uppercase">
         {{ t('studio.sceneList.title') }}
@@ -181,6 +237,7 @@ function handleKeyDown(event: KeyboardEvent) {
       <BaseIconButton
         :label="t('studio.sceneList.add')"
         class="text-accent hover:text-accent-dim size-row"
+        data-tour="scene-add"
         @click="onAddScene"
       >
         <IconPlus />
@@ -196,6 +253,7 @@ function handleKeyDown(event: KeyboardEvent) {
       <SceneContextMenu
         v-for="(scene, index) in scenes"
         :key="scene.id"
+        ref="sceneMenus"
         :can-delete="canDeleteScene"
         :can-rename="true"
         :can-move-up="index > 0"

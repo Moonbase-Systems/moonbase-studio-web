@@ -4,7 +4,7 @@ import { cn } from '~/utils/index';
 import { inspectorFocusRingClass } from '../../../../studio/app/components/properties-inspector/inspector-control-classes';
 
 /** A setting that is on or off. It shows what the device has, so a refused change does not move it. */
-defineProps<{ label: string; caption?: string; on: boolean }>();
+defineProps<{ label: string; caption?: string; on: boolean; disabled?: boolean }>();
 const emit = defineEmits<{ change: [on: boolean] }>();
 const id = useId();
 </script>
@@ -30,9 +30,10 @@ const id = useId();
       role="switch"
       :aria-checked="on"
       :aria-labelledby="id"
+      :disabled="disabled"
       :class="
         cn(
-          'h-xx-lg w-xx-huge p-tiny duration-short flex shrink-0 items-center border transition-colors',
+          'h-xx-lg w-xx-huge p-tiny duration-short flex shrink-0 items-center border transition-colors disabled:cursor-not-allowed disabled:border-dashed',
           inspectorFocusRingClass,
           on ? 'border-accent justify-end' : 'border-on-surface-dim justify-start',
         )

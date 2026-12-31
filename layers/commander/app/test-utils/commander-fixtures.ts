@@ -62,6 +62,7 @@ export const commanderFacts = (changes: Partial<CommanderFacts> = {}): Commander
   canSetProgram: true,
   stream: { state: 'idle', canStart: true, canStop: false, canResume: false, since: null },
   recording: { state: 'idle', canStart: true, canStop: false, since: null },
+  rehearsal: false,
   director: {
     available: true,
     mode: 'manual',
@@ -69,6 +70,7 @@ export const commanderFacts = (changes: Partial<CommanderFacts> = {}): Commander
     canPause: true,
     nextSceneId: null,
     countdownMs: 0,
+    reason: '',
   },
   playingSoundIds: new Set(),
   playingFilmIds: new Set(),

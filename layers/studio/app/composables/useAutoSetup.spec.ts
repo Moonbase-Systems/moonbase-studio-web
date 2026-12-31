@@ -2,6 +2,9 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 
+import type { Tour } from '../../../tour/app/models/tour.domain';
+import { useTourStore } from '../../../tour/app/store/tour.store';
+import { useTourProgressStore } from '../../../tour/app/store/tour-progress.store';
 import type { BridgeConnectionState } from '../application/bridge-connection';
 import type { BenchmarkStatePayload, RecordingStatePayload } from '../models/bridge/contract.generated';
 import {
@@ -338,5 +341,71 @@ describe('useAutoSetup, the measuring step', () => {
     wizard.next();
     emit(connected(payload(benchmarkStateCancelled)));
     expect(wizard.phase.value).toEqual({ kind: 'ready' });
+  });
+});
+
+describe('useAutoSetup, the offer', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  afterEach(() => {
+    for (const scope of scopes.splice(0)) {
+      scope.stop();
+    }
+  });
+
+  const TRIAL: Tour = {
+    id: 'trial',
+    nameKey: 'name',
+    project: 'current',
+    steps: [{ id: 'one', titleKey: 'title', bodyKey: 'body' }],
+  };
+
+  const visible = () => {
+    const { wizard, emit } = setup();
+    emit(connected(null));
+    wizard.close();
+    return wizard.offerVisible;
+  };
+
+  it('is there at once when no tour is proposed', () => {
+    expect(visible().value).toBe(true);
+  });
+
+  it('is not there while a demo has its project open', () => {
+    const offer = visible();
+    const session = useStudioSessionStore();
+    session.lendProject({ ...session.project!, id: 'lent' });
+    expect(session.lent).toBe(true);
+    expect(offer.value).toBe(false);
+  });
+
+  it('waits for the proposed tour to be finished', () => {
+    const tours = useTourStore();
+    tours.registerTour(TRIAL);
+    tours.registerOffer(TRIAL.id);
+    const offer = visible();
+    expect(offer.value).toBe(false);
+    tours.start(TRIAL.id);
+    expect(offer.value).toBe(false);
+    tours.next();
+    expect(offer.value).toBe(true);
+  });
+
+  it('waits for the proposal to be skipped, or the hints to be off and that answered', () => {
+    const tours = useTourStore();
+    const progress = useTourProgressStore();
+    tours.registerTour(TRIAL);
+    tours.registerOffer(TRIAL.id);
+    const offer = visible();
+    progress.turnHintsOff();
+    expect(offer.value).toBe(false);
+    progress.closeHintsOffNotice();
+    expect(offer.value).toBe(true);
+    progress.undoHintsOff();
+    expect(offer.value).toBe(false);
+    progress.skipOffer();
+    expect(offer.value).toBe(true);
   });
 });

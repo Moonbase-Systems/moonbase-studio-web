@@ -378,6 +378,30 @@
       "transitionOther": "{type}: Bridge plays it as a cut",
       "ungroup": "Remove from group"
     },
+    "demoProject": {
+      "backSoon": "Back soon",
+      "effect": "Voice tone",
+      "jingle": "Jingle",
+      "name": {
+        "demo": "Demo session",
+        "tour": "Tutorial"
+      },
+      "scenes": {
+        "guest": "Guest",
+        "pause": "Break",
+        "presentation": "Presentation",
+        "talk": "Talk"
+      },
+      "slide": {
+        "points": "Scenes on the keys\nSound on the faders\nEffects on the knobs",
+        "title": "Moonbase"
+      },
+      "tracks": {
+        "guest": "Guest",
+        "microphone": "Microphone",
+        "music": "Music"
+      }
+    },
     "director": {
       "badge": {
         "auto": "Auto",
@@ -502,6 +526,7 @@
       "importFile": "Import from file",
       "invalidFile": "This project file is invalid or uses an unsupported format.",
       "invalidProjectName": "Name must be between 1 and 128 characters.",
+      "lentProject": "During the demo and the tutorial your project waits aside. After them it comes back unchanged.",
       "menu": "Project menu",
       "new": "New",
       "notFound": "Saved project was not found.",
@@ -1141,12 +1166,12 @@
       "master": "Master",
       "metrics": {
         "bitrate": "Bitrate",
-        "bitrateUnit": "kb/s",
+        "bitrateUnit": "Mb/s",
         "fps": "Frames",
         "fpsUnit": "fps",
-        "latency": "Latency",
-        "latencyUnit": "s",
-        "link": "Link"
+        "link": "Link",
+        "lost": "Dropped",
+        "lostUnit": "%"
       },
       "mixer": "Mixer",
       "onAir": "On air",
@@ -1159,7 +1184,7 @@
       "programNotLoaded": "Bridge has no project",
       "renderFailed": "The scene could not be drawn.",
       "resize": "Resize preview",
-      "resting": "Idle",
+      "resting": "No Bridge",
       "source": {
         "busy": "Too many previews open, retrying",
         "loading": "Waiting for Bridge preview",
@@ -1686,7 +1711,7 @@
       "simulatedStudio": "Simulated studio: cameras and microphones from a recording",
       "statusConnecting": "Connecting…",
       "statusError": "RTMP error",
-      "statusIdle": "Idle",
+      "statusIdle": "Off",
       "statusLive": "Live",
       "statusPaused": "Paused",
       "statusStopping": "Stopping…",

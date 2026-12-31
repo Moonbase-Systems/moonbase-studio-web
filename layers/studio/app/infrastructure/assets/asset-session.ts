@@ -67,6 +67,18 @@ export function sessionUrlForAsset(asset: Pick<Asset, 'id' | 'location'>): strin
   return peekAssetUrl(asset.id) ?? null;
 }
 
+/** Drops the files of some assets and keeps the rest. */
+export function releaseAssets(assetIds: readonly string[]): void {
+  for (const id of assetIds) {
+    const item = held.get(id);
+    if (item) {
+      revokeUrl(item.url);
+      held.delete(id);
+    }
+  }
+  assetSessionRevision.value += 1;
+}
+
 export function clearAssetSession(): void {
   for (const item of held.values()) {
     revokeUrl(item.url);

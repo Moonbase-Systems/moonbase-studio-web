@@ -3,19 +3,23 @@ import { computed, shallowRef } from 'vue';
 import { useTheme } from '#layers/moonbase-core/app/composables/useTheme';
 
 import type { AudioEffectLocation } from '../../../studio/app/application/commands/audio-effect-commands';
+import { directorReasonText } from '../../../studio/app/components/studio-plan/director-deck-text';
 import { useBridgeRecording } from '../../../studio/app/composables/useBridgeRecording';
 import { useBridgeStream } from '../../../studio/app/composables/useBridgeStream';
 import { useDirectorDeck } from '../../../studio/app/composables/useDirectorDeck';
 import { useFilmControl } from '../../../studio/app/composables/useFilmControl';
 import { useStudioOverlayPlayback } from '../../../studio/app/composables/useStudioOverlayPlayback';
+import { useStudioRecording } from '../../../studio/app/composables/useStudioRecording';
 import type { Project } from '../../../studio/app/models/project.domain';
 import { filmTransport } from '../../../studio/app/playback/film-transport';
 import { useBridgeConnectionStore } from '../../../studio/app/store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../../studio/app/store/bridge-project-sync.store';
+import { useOutputRehearsalStore } from '../../../studio/app/store/output-rehearsal.store';
 import { useStudioSessionStore } from '../../../studio/app/store/studio-session.store';
 import { findEffect } from '../application/commander-actions';
 import { type CommanderHolds, holdValue, NO_HOLDS, projectWithHolds } from '../application/commander-holds';
 import { createMixerSender } from '../application/commander-mixer';
+import { shownRecording } from '../application/commander-recording';
 import type {
   CommanderCommand,
   CommanderFacts,
@@ -47,9 +51,12 @@ export function useCommanderStudio(): CommanderStudio {
   const director = useDirectorDeck();
   const stream = useBridgeStream();
   const recording = useBridgeRecording();
+  const browserRecording = useStudioRecording();
+  const rehearsal = useOutputRehearsalStore();
   const sounds = useStudioOverlayPlayback();
   const films = useFilmControl();
   const { theme } = useTheme();
+  const { t, locale } = useI18n();
 
   const sendMixer = createMixerSender((payload) => bridge.send('mixer.set', payload));
   /** Bridge plays this document and takes single values of the mixer. */
@@ -81,7 +88,7 @@ export function useCommanderStudio(): CommanderStudio {
         ? 'stopping'
         : pending !== null
           ? 'starting'
-          : bridge.rtmpState === 'error'
+          : bridge.rtmpState === 'error' && !rehearsal.active
             ? 'error'
             : !active
               ? 'idle'
@@ -95,13 +102,16 @@ export function useCommanderStudio(): CommanderStudio {
 
   const recordingOutput = computed<CommanderOutput>(() => {
     const { canStart, canStop } = recording.controls.value;
-    const state = recording.state.value?.state;
-    return {
-      state: state === 'recording' ? 'live' : (state ?? 'idle'),
-      canStart,
-      canStop,
-      since: recording.recordingSince.value,
-    };
+    const state = rehearsal.recording ? 'recording' : recording.state.value?.state;
+    return shownRecording(
+      {
+        state: state === 'recording' ? 'live' : (state ?? 'idle'),
+        canStart,
+        canStop,
+        since: recording.recordingSince.value,
+      },
+      browserRecording.state.value,
+    );
   });
 
   const directorFacts = computed<CommanderFacts['director']>(() => {
@@ -114,18 +124,26 @@ export function useCommanderStudio(): CommanderStudio {
       canPause: director.pauseSupported.value,
       nextSceneId: deck.canCut ? (deck.next?.sceneId ?? null) : null,
       countdownMs: Math.max(0, deck.countdownMs ?? 0),
+      reason: deck.next ? directorReasonText(t, locale.value, deck.next.reason) : '',
     };
   });
+
+  /**
+   * The demo project works also without Bridge, which plays Program: the scene in the preview stands for it. The same
+   * when Bridge does not take the project, as an older one with a newer format.
+   */
+  const withoutBridge = computed(() => store.lent && (!bridge.isOnline || projectSync.refusal !== null));
 
   const facts = computed<CommanderFacts>(() => {
     const { project } = store;
     return {
       project: project && projectWithHolds(project, holds.value),
       previewSceneId: store.activeSceneId,
-      programSceneId: director.programSceneId.value,
-      canSetProgram: director.canPick.value,
+      programSceneId: withoutBridge.value ? store.activeSceneId : director.programSceneId.value,
+      canSetProgram: withoutBridge.value || director.canPick.value,
       stream: streamOutput.value,
       recording: recordingOutput.value,
+      rehearsal: rehearsal.active,
       director: directorFacts.value,
       playingSoundIds: new Set(sounds.instances.value.map(({ soundId }) => soundId)),
       playingFilmIds: new Set(
@@ -188,7 +206,11 @@ export function useCommanderStudio(): CommanderStudio {
   const run = (command: CommanderCommand) => {
     switch (command.type) {
       case 'program':
-        void director.pickScene(command.sceneId);
+        if (withoutBridge.value) {
+          store.setActiveScene(command.sceneId);
+        } else {
+          void director.pickScene(command.sceneId);
+        }
         break;
       case 'preview':
         store.setActiveScene(command.sceneId);

@@ -1,3 +1,4 @@
+import type { CommanderLock, CommanderPairing } from './commander-access.domain';
 import type { CommanderStorage } from './commander-picture.domain';
 import type { CommanderLog, CommanderVersions } from './commander-versions.domain';
 
@@ -83,6 +84,35 @@ export type CommanderStartStyle = 'default' | 'sunrise' | 'telemetry';
 export type CommanderDeckStart = 'as-core' | 'sign' | 'wordmark' | 'tests';
 export type CommanderStartSound = 'off' | 'signal' | 'pulse' | 'orbit';
 export type CommanderDemoContent = 'show' | 'playground' | 'guide' | 'session';
+export type CommanderDemoScene = 'breath' | 'wave' | 'mirror' | 'chase' | 'mix';
+/** What the other faders do in the playground while a hand moves one. */
+export type CommanderDemoFaders = 'follow' | 'mirror' | 'free';
+/** Leads the demo that plays: a scene of the show, the faders of the playground, the next step of the guide, or from the show to the playground. */
+export type CommanderDemoControl =
+  | { scene: CommanderDemoScene }
+  | { faders: CommanderDemoFaders }
+  | { next: true }
+  | { play: true };
+
+/** What a device can do beyond its first messages. An older firmware ignores them in silence, so they are not offered to it. */
+export type CommanderFeature = 'reset-decks' | 'go-back' | 'tour-start' | 'lock-change' | 'demo-control' | 'lock-code';
+
+/** What the device says about its demo. The shop mode is apart: it stays while a stream holds the content back. */
+export type CommanderDemo = {
+  /** `null`: no demo plays. */
+  content: CommanderDemoContent | null;
+  /** Of the show. */
+  scene: CommanderDemoScene | null;
+  /** Of the guide, from 1. */
+  step: number | null;
+  /** Of the playground. */
+  faders: CommanderDemoFaders | null;
+  sound: boolean;
+  /** The way out of the shop mode. It is set on the device only, and the shop mode needs it. */
+  shopCodeSet: boolean;
+};
+
+export type CommanderDemoStart = { content: CommanderDemoContent; sound: boolean; shopMode: boolean };
 
 /** The settings of the start and the demo. `null`: the firmware does not have this one yet. */
 export type CommanderStartSettings = {
@@ -93,11 +123,16 @@ export type CommanderStartSettings = {
   /** The device plays a sound that is written here. */
   startSound: CommanderStartSound | null;
   reduceMotion: boolean | null;
+  /** The tour of the first start and of new kinds of modules. */
+  hints: boolean | null;
   /** What the keys of the device start. */
   demoContent: CommanderDemoContent | null;
   /** The speaker takes part in the demo. */
   demoSound: boolean | null;
 };
+
+/** `briefly`: for some seconds after they have changed. */
+export type CommanderKeyCaptions = 'always' | 'briefly' | 'never';
 
 /** The settings the device keeps itself. */
 export type CommanderSettings = CommanderStartSettings & {
@@ -108,6 +143,10 @@ export type CommanderSettings = CommanderStartSettings & {
   brightnessPercent: number;
   /** The light sensor corrects the brightness. */
   brightnessAuto: boolean;
+  /** Percent, for the automatic brightness. `null`: the firmware does not have it yet. */
+  brightnessSensitivity: number | null;
+  /** Whether the 7 inch screen shows the labels of the keys above it. `null`: the firmware does not have it yet. */
+  keyCaptions: CommanderKeyCaptions | null;
   sounds: boolean;
   /** Charges the deck to 100 % instead of the limit that saves the cell. */
   deckFullCharge: boolean;
@@ -120,6 +159,17 @@ export type CommanderSettings = CommanderStartSettings & {
   deckShowsTime: boolean;
   deckShowsSpeed: boolean;
   rawMeasurements: boolean;
+};
+
+/** What a reset to the factory state erases. The programs and the serial number always stay. */
+export type CommanderResetScope = {
+  settings: boolean;
+  /** All except the one of the factory. */
+  profiles: boolean;
+  /** With the code of the shop mode. The lock of the device stays. */
+  pairings: boolean;
+  /** The same in every deck that sits in a bay. They go first, and the device waits up to 10 s for them. */
+  decks?: boolean;
 };
 
 /** The settings to write. The others stay as they are. */
@@ -143,6 +193,7 @@ export type CommanderDevice = {
   firmware: string;
   /** Major version of the protocol. */
   protocol: number;
+  features: CommanderFeature[];
   modules: CommanderModule[];
   chainBroken: boolean;
   profiles: CommanderProfileInfo[];
@@ -160,9 +211,56 @@ export type CommanderDevice = {
   versions: CommanderVersions | null;
   /** `null` until Studio has asked for it. */
   log: CommanderLog | null;
+  lock: CommanderLock;
+  /** `null`: the firmware has no demo yet. */
+  demo: CommanderDemo | null;
+  /** Nothing on the device can be changed until the shop mode ends. */
+  shopMode: boolean;
+  /** The apps it is paired with. `null` until it has told them. */
+  pairings: CommanderPairing[] | null;
   /** The charge of the cell in percent, by the UID of the deck. */
   batteries: Record<string, number>;
+  /** The step of the tutorial that runs on the device. No stream and no recording may start from its controls then. */
+  tour: CommanderTour | null;
 };
+
+/** What a step of the tutorial teaches. The `live` ones happen in a project of Studio. */
+export type CommanderTourTopic = 'live-scene' | 'live-mix' | 'live-output' | 'device';
+
+export type CommanderTour = {
+  topic: CommanderTourTopic;
+  /** Place in the tutorial, from 1. */
+  step: number;
+  steps: number;
+};
+
+/** The device waits for its PIN or pattern, and takes no changes from this Studio. */
+export const isClosed = ({ lock }: Pick<CommanderDevice, 'lock'>): boolean => lock.locked && !lock.trusted;
+
+/** It asks on its own screen for the code of its open lock before a reset, the way back and the end of a pairing. */
+export const asksForCode = ({
+  features,
+  lock,
+  shopMode,
+}: Pick<CommanderDevice, 'features' | 'lock' | 'shopMode'>): boolean =>
+  features.includes('lock-code') && lock.kind !== null && !lock.locked && !lock.trusted && !shopMode;
+
+/** The device plays with its controls itself: Studio hears nothing from them, and is told what they show. */
+export const playsAlone = ({ demo }: Pick<CommanderDevice, 'demo'>): boolean =>
+  demo !== null && demo.content !== null && demo.content !== 'session';
+
+/** The show and the playground move other modules. The bay has nothing to move. */
+export const hasModuleToPlay = ({ modules }: Pick<CommanderDevice, 'modules'>): boolean =>
+  modules.some(({ type }) => type !== 'core' && type !== 'bay');
+
+/** The faders that can be calibrated now. Without power for the motors the device takes the command and does nothing. */
+export const fadersToCalibrate = ({ modules, power }: CommanderDevice): CommanderModule[] =>
+  power?.state === 'pd-required' || power?.state === 'pd-too-weak'
+    ? []
+    : modules.filter(
+        ({ faders, state, fault, edge }) =>
+          faders > 0 && (state === 'ready' || fault === 'fader-stall') && !(edge && power?.cutEdges.includes(edge)),
+      );
 
 /** Something on the desk needs a hand. */
 export const needsAttention = ({ modules, chainBroken, power }: CommanderDevice): boolean =>

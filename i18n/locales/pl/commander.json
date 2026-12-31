@@ -1,7 +1,43 @@
 {
   "commander": {
+    "access": {
+      "about": "Sparowane Studio wyłącza tryb sklepowy i zdejmuje blokadę bez kodu. Klucz zostaje w tej przeglądarce.",
+      "asked": "Wpisz obecny kod na ekranie Commandera.",
+      "barrier": {
+        "pattern": "Blokada wzorem",
+        "pin": "Blokada PIN-em",
+        "shop": "Tryb sklepowy jest włączony"
+      },
+      "closedLock": "Commander jest zablokowany i nie przyjmuje zmian.",
+      "closedShop": "Commander jest w trybie sklepowym i nie przyjmuje zmian.",
+      "deckAbout": "Deck zapamiętuje to Studio. Klucz zostaje w tej przeglądarce.",
+      "deckTitle": "Parowanie",
+      "endShop": "Wyłącz",
+      "lockAbout": "Po zdjęciu ustawisz ją od nowa na ekranie Commandera.",
+      "notPaired": "To Studio nie jest sparowane",
+      "pair": "Sparuj",
+      "paired": "To Studio jest sparowane",
+      "pairing": "Paruję…",
+      "recovery": "Kod odzyskiwania",
+      "refusal": {
+        "expired": "Minął czas na parowanie. Spróbuj ponownie.",
+        "no-space": "Commander ma już komplet parowań. Usuń jedno z nich.",
+        "not-kept": "Przeglądarka nie zapisała klucza, więc parowanie zostało cofnięte.",
+        "paused": "Za dużo błędnych kodów. Spróbuj za {n} s.",
+        "rejected": "Parowanie przerwane na ekranie Commandera.",
+        "unknown-pairing": "Commander nie zna już tego Studio. Sparuj je ponownie.",
+        "wrong": "Commander nie przyjął tego kodu."
+      },
+      "remove": "Usuń",
+      "removeOther": "Usuń parowanie: {name}",
+      "shopAbout": "Ustawienia, parowanie i profile są zamknięte.",
+      "show": "Odblokuj",
+      "takeOff": "Zdejmij",
+      "title": "Parowanie i blokada"
+    },
     "action": {
       "brightness": "Jasność",
+      "brightness-auto-toggle": "Automatyczna jasność",
       "camera-to-program": "Kamera na Program",
       "channel-monitor": "Odsłuch kanału",
       "channel-mute": "Wycisz kanał",
@@ -59,7 +95,15 @@
       "screen": "Ekran 7″",
       "set": "Zestaw"
     },
+    "calibrate": {
+      "about": "Fadery przejadą cały zakres. Nie dotykaj ich w tym czasie.",
+      "cannotMove": "Fadery nie mogą teraz ruszyć: brakuje im mocy albo nie są gotowe.",
+      "onAir": "Trwa transmisja albo nagranie. Skalibruj po zakończeniu.",
+      "start": "Kalibruj fadery",
+      "started": "Kalibracja ruszyła."
+    },
     "cancel": "Anuluj",
+    "codeAsked": "Wpisz kod na ekranie Commandera.",
     "connect": {
       "cable": "Połącz kablem USB",
       "connecting": {
@@ -88,7 +132,7 @@
         "title": "Ta przeglądarka nie obsługuje kabla"
       },
       "none": {
-        "body": "Podłącz moduł główny kablem USB i wybierz go z listy przeglądarki.",
+        "body": "Podłącz Moduł główny kablem USB i wybierz go z listy przeglądarki.",
         "title": "Podłącz Commandera"
       },
       "otherTab": {
@@ -113,6 +157,44 @@
       "fader": "Suwak {n}",
       "key": "Klawisz {n}"
     },
+    "demo": {
+      "about": "Ruchy z kontrolera w demo nie trafiają do sesji.",
+      "after": "Po demo kontroler wraca do profilu, a fadery na pozycje sesji.",
+      "change": "Zmień treść",
+      "faders": {
+        "follow": "Za ręką",
+        "free": "Osobno",
+        "mirror": "Lustro"
+      },
+      "idle": "Demo nie gra",
+      "locked": "z blokadą",
+      "needsModule": "Ta treść potrzebuje modułu obok Modułu głównego, innego niż Bay.",
+      "next": "Następny krok",
+      "onAir": "W czasie transmisji i nagrania demo nie rusza.",
+      "open": "bez blokady",
+      "otherFaders": "Pozostałe fadery",
+      "otherFadersAbout": "Gdy ręka przesuwa jeden z nich.",
+      "play": "Przejdź do Placu zabaw",
+      "running": "Kontroler w demo · {what}",
+      "scene": "Scena",
+      "scenes": {
+        "breath": "Oddech",
+        "chase": "Pościg",
+        "mirror": "Lustro",
+        "mix": "Miks",
+        "wave": "Fala"
+      },
+      "shopMode": "Tryb sklepowy",
+      "shopModeAbout": "Blokada do wyjścia kodem, także po restarcie.",
+      "shopModeNoCode": "Najpierw ustaw kod wyjścia na ekranie Commandera.",
+      "soundOff": "dźwięk wył.",
+      "soundOn": "dźwięk wł.",
+      "start": "Uruchom demo",
+      "step": "krok {n}",
+      "stop": "Zatrzymaj demo",
+      "untouched": "Sesja w Studio stoi nietknięta.",
+      "waiting": "Demo wróci po transmisji i nagraniu"
+    },
     "device": {
       "chainBroken": "Jeden z modułów nie odpowiada. Dosuń moduły do siebie.",
       "firmware": "Oprogramowanie",
@@ -129,6 +211,16 @@
         "unknown": "Brak danych"
       },
       "watts": "{state}, {watts} W"
+    },
+    "deviceTour": {
+      "about": "Rusza na ekranie Modułu głównego.",
+      "demo": "Najpierw zatrzymaj demo.",
+      "modules": "Tylko moduły",
+      "onAir": "Trwa transmisja albo nagranie. Uruchom po zakończeniu.",
+      "studioTour": "Najpierw zakończ samouczek Studio.",
+      "title": "Samouczek na urządzeniu",
+      "update": "Trwa aktualizacja. Uruchom po zakończeniu.",
+      "whole": "Cały"
     },
     "edge": {
       "bus-stuck": "moduł zablokował łącze",
@@ -171,7 +263,7 @@
     },
     "fault": {
       "address-conflict": "Dwa moduły mają ten sam adres",
-      "bay-fuse": "Bezpiecznik wnęki wyłączył moduł",
+      "bay-fuse": "Bezpiecznik gniazda wyłączył moduł",
       "bus-errors": "Zakłócenia na łączu",
       "fader-missing": "Suwak nie odpowiada",
       "fader-stall": "Suwak się zaciął",
@@ -182,6 +274,14 @@
       "move": "Ruch",
       "press": "Naciśnięcie",
       "turn": "Obrót"
+    },
+    "goBack": {
+      "about": "Moduł główny uruchomi się ponownie w tej wersji. Obecna zostanie w zapasie.",
+      "confirm": "Tak, wróć",
+      "none": "W Module głównym nie ma kompletnej poprzedniej wersji.",
+      "onAir": "Trwa transmisja albo nagranie. Wróć po zakończeniu.",
+      "question": "Wrócić do wersji {version}?",
+      "start": "Wróć do wersji {version}"
     },
     "group": {
       "audio": "Dźwięk",
@@ -238,11 +338,13 @@
     },
     "inspector": {
       "action": "Akcja",
+      "brightnessAuto": "Przy automatycznej jasności zmienia czułość światła.",
       "clear": "Usuń akcję",
       "color": "Kolor",
       "colorAuto": "Kolor akcji",
       "colorOfAction": "Kolor akcji",
       "empty": "Wybierz klawisz, enkoder albo suwak. Możesz też włączyć nasłuch i dotknąć go na urządzeniu.",
+      "fixedValue": "Wartość",
       "free": "Bez akcji. Wybierz ją z listy po lewej.",
       "gesture": "Gest",
       "holdTime": "Czas przytrzymania",
@@ -265,6 +367,18 @@
       "factory": "Fabryczny",
       "scenes": "Sceny"
     },
+    "licences": {
+      "count": "Składniki: {n}",
+      "failed": "Nie udało się wczytać licencji. Otwórz ekran ponownie.",
+      "place": {
+        "bay": "Bay",
+        "core": "Moduł główny",
+        "deck": "Deck",
+        "encoder-deck": "Enkodery",
+        "strip": "Suma i Kanał"
+      },
+      "title": "Licencje"
+    },
     "link": {
       "check": "Sprawdź łącze",
       "errors": "Błędy transmisji",
@@ -280,6 +394,24 @@
       "label": "Nasłuch",
       "title": "Dotknij elementu na urządzeniu, żeby go tu wybrać"
     },
+    "lockChange": {
+      "after": "Blokuj po czasie bez użycia",
+      "afterAbout": "Po włączeniu zasilania blokuje się zawsze.",
+      "demo": "Najpierw zatrzymaj demo.",
+      "go": "Zablokuj",
+      "needsPairing": "Zmienić może tylko sparowane Studio.",
+      "now": "Zablokuj teraz",
+      "nowAbout": "Otworzy go kod albo sparowane Studio.",
+      "onAir": "W czasie transmisji i nagrania blokada nie działa.",
+      "times": {
+        "0": "Tylko ręcznie",
+        "1": "1 min",
+        "15": "15 min",
+        "5": "5 min",
+        "60": "1 h"
+      },
+      "update": "Trwa aktualizacja. Zablokuj po zakończeniu."
+    },
     "missing": {
       "item": "{target} dla: {labels}",
       "title": "Brakujące cele: {n}"
@@ -290,7 +422,8 @@
       "core": "Moduł główny",
       "deck": "Deck",
       "encoder-deck": "Enkodery",
-      "identify": "Pokaż na biurku",
+      "identify": "Wskaż moduł",
+      "identifyBay": "Zamigają moduły w środku",
       "identifyTitle": "Moduł zamiga na biurku",
       "screen": "Ekran 7″",
       "strip-channel": "Kanał",
@@ -372,8 +505,10 @@
       "bad-signature": "Zły podpis pliku",
       "busy": "Commander jest zajęty. Spróbuj za chwilę.",
       "conflict": "Profil zmienił się na urządzeniu",
+      "device-locked": "Commander jest zablokowany. Odblokuj go na jego ekranie.",
       "failed": "Nie udało się. Spróbuj ponownie.",
       "locked": "Commander jest w trybie sklepowym",
+      "no-code": "Nie wpisano kodu. Nic się nie zmieniło.",
       "no-connection": "Brak połączenia",
       "no-space": "Brak miejsca na urządzeniu",
       "not-allowed": "Commander teraz na to nie pozwala",
@@ -381,6 +516,91 @@
       "on-air": "Trwa transmisja albo nagranie",
       "too-long": "Profil jest za duży dla Commandera",
       "too-old": "Ta wersja jest za stara dla Commandera"
+    },
+    "repair": {
+      "again": "{version}, wgrany od nowa",
+      "confirm": "Tak, napraw",
+      "data": "Ustawienia, profile, parowanie",
+      "does": "Co zrobi naprawa",
+      "done": "Gotowe. Program wgrany, ustawienia fabryczne przywrócone.",
+      "erased": "skasowane",
+      "failed": {
+        "program": "Program nie został wgrany: {reason}. Ustawienia zostały.",
+        "reset": "Program jest wgrany, ale ustawienia nie zostały skasowane: {reason}."
+      },
+      "first": "Najpierw odblokuj Commandera.",
+      "hint": {
+        "recovery": "Osiem cyfr pokazanych na Commanderze przy ustawianiu kodu.",
+        "service": "Wklej odpowiedź Moonbase na wyzwanie z ekranu Commandera. Pasuje tylko do tego zestawu."
+      },
+      "keep": "Nie odłączaj kabla.",
+      "kind": {
+        "recovery": "Kod odzyskiwania",
+        "service": "Kod serwisowy"
+      },
+      "lockCloses": "Commander ma ustawioną blokadę, która zamknie się po wgraniu programu.",
+      "lockSet": "Najpierw wyłącz blokadę na ekranie Commandera albo sparuj to Studio.",
+      "modules": "Wersje pozostałych modułów",
+      "needsFile": "Najpierw wybierz plik aktualizacji.",
+      "noFile": "wybierz plik",
+      "notNeeded": "Commander nie jest zablokowany. Naprawa nie wymaga dowodu.",
+      "onAir": "Trwa transmisja albo nagranie. Napraw po zakończeniu.",
+      "program": "Program Modułu głównego",
+      "proof": "Dowód właściciela",
+      "question": "Naprawić Commandera?",
+      "refusal": {
+        "service": {
+          "not-allowed": "Commander nie przyjął kodu serwisowego. Starszy program ich nie obsługuje.",
+          "wrong": "Ta odpowiedź nie pasuje do wyzwania, które Commander pokazuje teraz."
+        }
+      },
+      "resetting": "Kasuję ustawienia",
+      "same": "bez zmian",
+      "start": "Napraw",
+      "title": "Napraw",
+      "unlocked": "Commander przyjął kod. Jest odblokowany, a ustawienia i profile zostały.",
+      "warning": "Program zostanie wgrany od nowa, a ustawienia, profile i parowanie skasowane. Tego nie da się cofnąć.",
+      "writing": "Wgrywam program: {percent}%"
+    },
+    "reset": {
+      "about": {
+        "pairings": "Studio, aplikacja i kod trybu sklepowego.",
+        "profiles": "Wszystkie poza fabrycznym.",
+        "settings": "Jasność, dźwięki, start, demo, język, podpowiedzi."
+      },
+      "confirm": "Tak, przywróć",
+      "deck": {
+        "about": {
+          "pairings": "Studio i aplikacja.",
+          "profiles": "Wszystkie poza fabrycznym, z obrazami klawiszy.",
+          "settings": "Jasność, wygaszanie, uśpienie, start i wskazania ładowania."
+        },
+        "done": "Przywrócone. Deck jest nadal połączony.",
+        "question": "Przywrócić ustawienia fabryczne Decka?",
+        "stays": "Dotyczy tylko tego Decka. Wersja programu i numer seryjny zostają.",
+        "warning": "Dane znikną z pamięci Decka. Tego nie da się cofnąć."
+      },
+      "decks": {
+        "about": "Te same dane znikną z pamięci Decka.",
+        "failed": "Deck nie potwierdził kasowania. Skasowane Decki: {n}. Dane Modułu głównego zostały.",
+        "only": "Skasowane są tylko dane Decka. Dane Modułu głównego zostały, bo zaczęła się transmisja, nagranie albo aktualizacja.",
+        "silent": "Deck w Bayu nie odpowiada. Nic nie zostało skasowane.",
+        "title": "Także Deck w Bayu",
+        "waiting": "Kasuję dane Decka. To potrwa do 10 sekund."
+      },
+      "done": "Przywrócone. Moduł główny uruchomi się ponownie.",
+      "keepsDeck": "Danych w pamięci Decka to nie kasuje. Wyjmij Deck z Baya i podłącz go do komputera jego własnym kablem.",
+      "onAir": "Trwa transmisja albo nagranie. Przywróć po zakończeniu.",
+      "question": "Przywrócić ustawienia fabryczne?",
+      "scope": {
+        "pairings": "Parowanie",
+        "profiles": "Profile",
+        "settings": "Ustawienia"
+      },
+      "start": "Przywróć zaznaczone",
+      "stays": "Wersje programu i numer seryjny zostają.",
+      "title": "Ustawienia fabryczne",
+      "warning": "Tego nie da się cofnąć."
     },
     "screen": {
       "add": "Dodaj element",
@@ -400,8 +620,9 @@
     "settings": {
       "brightness": "Jasność",
       "brightnessAuto": "Jasność dopasowana do otoczenia",
-      "deckFullCharge": "Ładuj deck do 100%",
-      "deckIdle": "Klawisze decka bez Studio",
+      "brightnessSensitivity": "Czułość światła",
+      "deckFullCharge": "Ładuj Deck do 100%",
+      "deckIdle": "Klawisze Decka bez Studio",
       "deckIdleAfter": "Po czasie bez użycia",
       "deckIdles": {
         "bright": "Świecą",
@@ -411,7 +632,13 @@
       "deckShowsPercent": "Deck w ładowaniu pokazuje procent",
       "deckShowsSpeed": "Deck w ładowaniu pokazuje szybkość",
       "deckShowsTime": "Deck w ładowaniu pokazuje czas do końca",
-      "deckSleep": "Uśpij deck po",
+      "deckSleep": "Uśpij Deck po",
+      "keyCaptionModes": {
+        "always": "Zawsze",
+        "briefly": "Chwilowo",
+        "never": "Nigdy"
+      },
+      "keyCaptions": "Podpisy klawiszy",
       "language": "Język",
       "rawMeasurements": "Pomiary surowe",
       "sounds": "Dźwięki",
@@ -430,20 +657,23 @@
         "session": "Sesja demo",
         "show": "Pokaz"
       },
-      "deckStart": "Start decka",
-      "deckStartAbout": "Deck pamięta wybór także bez modułu głównego.",
+      "deckStart": "Start Decka",
+      "deckStartAbout": "Deck pamięta wybór także bez Modułu głównego.",
       "deckStarts": {
-        "as-core": "Jak moduł główny",
+        "as-core": "Jak Moduł główny",
         "sign": "Znak",
         "tests": "Wynik testu",
         "wordmark": "Napis"
       },
+      "deckTitle": "Parowanie i ustawienia fabryczne",
       "demo": "Demo",
       "demoContent": "Co gra",
       "demoContentAbout": "Sesja demo otwiera się w Studio.",
       "demoSound": "Dźwięk z głośnika",
       "faderSweep": "Przejazd faderów",
       "faderSweepAbout": "Raz góra–dół, tylko przy pełnej mocy.",
+      "hints": "Podpowiedzi na urządzeniu",
+      "hintsAbout": "Samouczek przy pierwszym uruchomieniu i przy nowym rodzaju modułu.",
       "kept": "Zapisane w kontrolerze",
       "playing": "Dźwięk gra",
       "reduceMotion": "Ogranicz animacje",
@@ -497,6 +727,26 @@
       "sound": "Dźwięk"
     },
     "title": "Kontroler",
+    "tour": {
+      "label": "Samouczek na Commanderze",
+      "mix": {
+        "body": "Przesuń fader na Commanderze. Tutaj zmieni się poziom ścieżki.",
+        "title": "Miks na żywo"
+      },
+      "output": {
+        "body": "Przytrzymaj klawisz transmisji na Commanderze, żeby ją zacząć, i drugi raz, żeby skończyć. Nic nie wyjdzie na antenę.",
+        "title": "Transmisja na próbę"
+      },
+      "profile": {
+        "failed": "Nie udało się utworzyć profilu trasy.",
+        "name": "Trasa Studio",
+        "noSpace": "Na Commanderze nie ma miejsca na profil trasy."
+      },
+      "scene": {
+        "body": "Naciśnij klawisz ze sceną na Commanderze. Tutaj zmieni się scena.",
+        "title": "Scena na żywo"
+      }
+    },
     "try": {
       "fader": "Położenie suwaka",
       "left": "Obróć w lewo",
@@ -519,12 +769,24 @@
       },
       "hide": "Ukryj",
       "keep": "Nie odłączaj kabla ani modułów. Przerwana aktualizacja zostawia starą wersję.",
+      "news": {
+        "minutes": "ok. {n} min",
+        "oldest": "Potem wrócisz najdalej do",
+        "pause": "W czasie aktualizacji zestaw nie steruje sesją.",
+        "takes": "Potrwa",
+        "title": "Co nowego w {version}"
+      },
       "none": "Zestaw ma już tę wersję. Zaznacz moduł, żeby wgrać ją jeszcze raz.",
+      "offered": {
+        "later": "Na Commanderze wybrano „Później”. Możesz zacząć tutaj.",
+        "shown": "Commander pokazuje tę aktualizację. Możesz ją zacząć także na jego ekranie."
+      },
       "onAir": "Trwa transmisja albo nagranie. Zaktualizuj po zakończeniu.",
       "reason": {
         "bad-signature": "Plik nie ma podpisu Moonbase",
         "busy": "Trwa już inna aktualizacja",
         "conflict": "Nie udało się",
+        "device-locked": "Commander jest zablokowany. Odblokuj go na jego ekranie.",
         "failed": "Nie udało się",
         "locked": "Commander jest w trybie sklepowym",
         "no-connection": "Brak połączenia",
@@ -543,7 +805,7 @@
       },
       "retry": "Ponów nieudane",
       "running": "Trwa aktualizacja",
-      "slowDeck": "Deck we wnęce aktualizuje się około 8 minut. Podłączony własnym kablem poniżej minuty.",
+      "slowDeck": "Deck w Bayu aktualizuje się około 8 minut. Podłączony własnym kablem poniżej minuty.",
       "start": "Aktualizuj moduły: {n}",
       "state": {
         "done": "Gotowe",
@@ -579,6 +841,7 @@
         "unknown": "Commander nie podaje szczegółów wersji"
       },
       "log": {
+        "about": "Dziennik trafia do raportu. Bez danych sesji, haseł i nazw sieci.",
         "failedTest": "Ostatni nieudany test startowy",
         "faults": "Restarty po błędzie",
         "hardwareTest": "Ostatni test sprzętu",
@@ -590,10 +853,10 @@
       "module": "Moduł",
       "others": "Pozostałe mają wersję {version}.",
       "place": {
-        "front": "bay, przód",
+        "front": "Bay, przód",
         "left": "lewa {n}",
         "middle": "środek",
-        "rear": "bay, tył",
+        "rear": "Bay, tył",
         "right": "prawa {n}",
         "title": "Miejsce"
       },
@@ -625,12 +888,13 @@
         "unknown": "brak danych"
       },
       "status": {
-        "current": "Aktualny, zgodny z modułem głównym.",
-        "due": "Starsza niż w module głównym. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
+        "current": "Aktualny, zgodny z Modułem głównym.",
+        "due": "Starsza niż w Module głównym. Reszta zestawu działa, ten moduł może nie mieć nowych funkcji.",
         "unknown": "Starsze oprogramowanie nie podaje builda ani zgodności. Zaktualizuj zestaw."
       },
       "tab": {
         "label": "Widok wersji",
+        "log": "Dziennik",
         "set": "Zestaw",
         "table": "Tabela dla serwisu"
       },
@@ -660,7 +924,7 @@
       "stream": "Transmisja"
     },
     "widgetAbout": {
-      "battery": "Naładowanie decka",
+      "battery": "Naładowanie Decka",
       "director": "Tryb i powód następnego cięcia",
       "levels": "Mierniki kanałów miksera",
       "link": "Droga połączenia ze Studio",

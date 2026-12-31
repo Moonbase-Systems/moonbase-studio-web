@@ -19,6 +19,7 @@ import type {
 } from '../models/ids.domain';
 import type { Project, ProjectType } from '../models/project.domain';
 import type { SceneBackground } from '../models/scene.domain';
+import type { TextElementSettings } from '../models/scene-elements/text-element.domain';
 import type { DirectorValue, StudioRoom } from '../models/studio.domain';
 import {
   addAsset,
@@ -61,6 +62,7 @@ import {
   openProject,
   pushHistoryEntry,
   redo,
+  remeasureText,
   removeAsset,
   removeAudioChannel,
   removeAudioEffect,
@@ -385,6 +387,10 @@ export const createStudioService = (deps: { state: StudioSessionState; context?:
 
     updateLayer: (sceneId: SceneId, layerId: ElementId, changes: LayerUpdateChanges) =>
       run((session, context) => updateLayer(session, sceneId, layerId, changes, context)),
+
+    /** Not a step to undo: a dynamic frame follows its text, and the operator changed nothing. */
+    remeasureText: (canMeasure: (settings: TextElementSettings) => boolean) =>
+      run((session, context) => remeasureText(session, canMeasure, context), { recordHistory: false }),
 
     moveLayer: (sceneId: SceneId, layerId: ElementId, targetIndex: number) =>
       run((session, context) => moveLayer(session, sceneId, layerId, targetIndex, context)),

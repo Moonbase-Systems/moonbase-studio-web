@@ -7,7 +7,7 @@ import { measureDynamicTextFrame } from '../playback/measure-text-frame';
 import { shapeSettingsSchema, textSettingsSchema } from '../schemas/scene-elements/scene-element.schema';
 import { createSessionWithProject } from '../test-utils/studio-session-fixtures';
 import { addAsset } from './commands/asset-commands';
-import { addLayer, updateLayer } from './commands/layer-commands';
+import { addLayer, remeasureText, updateLayer } from './commands/layer-commands';
 import { addSource } from './commands/source-commands';
 import { SHAPE_FRAME_SIZE } from './element-frame';
 
@@ -242,5 +242,35 @@ describe('element creation frames', () => {
     expect(shapeSettingsSchema.parse({ ...createDefaultShapeElementSettings(), shapeType: 'line' }).shapeType).toBe(
       'triangle',
     );
+  });
+});
+
+describe('remeasureText', () => {
+  it('leaves text whose typeface is not at hand, and returns the same session when nothing changes', () => {
+    const { session, ctx } = createSessionWithProject(['project', 'scene', 'scene-2', 'source', 'ready', 'waiting']);
+    const sceneId = session.project!.scenes[0]!.id;
+    const take = <T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T => {
+      if (!result.ok) {
+        throw new Error(JSON.stringify(result.error));
+      }
+      return result.value;
+    };
+    let now = take(addSource(session, { type: 'text', name: 'Title', content: 'Hello' }, ctx));
+    const sourceId = now.project!.sources[0]!.id;
+    now = take(addLayer(now, sceneId, sourceId, undefined, ctx));
+    now = take(addLayer(now, sceneId, sourceId, undefined, ctx));
+    const waiting = now.project!.scenes[0]!.elements[1]!.id;
+    now = take(updateLayer(now, sceneId, waiting, { settings: { fontWeight: 700 } }, ctx));
+    now = structuredClone(now);
+    now.project!.scenes[0]!.elements.forEach((element) => (element.transform.width = 7));
+
+    const canMeasure = (settings: TextElement['settings']) => settings.fontWeight !== 700;
+    const after = take(remeasureText(now, canMeasure, ctx));
+    const texts = after.project!.scenes[0]!.elements as TextElement[];
+    expect(texts.map((element) => element.transform.width)).toEqual([
+      measureDynamicTextFrame(texts[0]!.settings).width,
+      7,
+    ]);
+    expect(take(remeasureText(after, canMeasure, ctx))).toBe(after);
   });
 });

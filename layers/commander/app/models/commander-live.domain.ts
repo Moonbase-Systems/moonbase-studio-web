@@ -11,6 +11,8 @@ export type CommanderFacts = {
   canSetProgram: boolean;
   stream: CommanderOutput & { canResume: boolean };
   recording: CommanderOutput;
+  /** The two above are the rehearsal of a tour. The device must not take them for a real output. */
+  rehearsal: boolean;
   director: {
     available: boolean;
     mode: 'auto' | 'manual';
@@ -19,6 +21,8 @@ export type CommanderFacts = {
     /** The scene the director would take next, when a cut to it is possible. */
     nextSceneId: string | null;
     countdownMs: number;
+    /** Why the next scene comes, in the language of Studio. Empty without one. */
+    reason: string;
   };
   /** Overlay sounds that play now. */
   playingSoundIds: ReadonlySet<string>;

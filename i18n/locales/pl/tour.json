@@ -1,0 +1,280 @@
+{
+  "tour": {
+    "audio": {
+      "add-sound": {
+        "body": "Kliknij + i wybierz „Mikrofony” albo „Dźwięk systemu lub aplikacji”.",
+        "title": "Dodaj dźwięk"
+      },
+      "channel": {
+        "body": "Kliknij kanał na liście. We Właściwościach pojawią się jego ustawienia: „Głośność”, „Wyciszenie”, „Solo” i „Odsłuch”, a pod „Zaawansowane” także „Wzmocnienie” i „Balans stereo”.",
+        "title": "Ustawienia kanału"
+      },
+      "effects": {
+        "body": "Kliknij „Dodaj efekt”. Do głosu zwykle wystarczą „Górnoprzepustowy”, „Bramka” i „Kompresor”. „Presety” to gotowe punkty wyjścia.",
+        "title": "Efekty"
+      },
+      "finish": {
+        "body": "Następna trasa: Wyjście.",
+        "title": "Miks gotowy"
+      },
+      "global-sounds": {
+        "body": "Te dźwięki grają niezależnie od sceny: mikrofon, dźwięk systemu, muzyka z pliku.",
+        "title": "Dźwięki globalne"
+      },
+      "level": {
+        "body": "Mów do mikrofonu albo puść dźwięk i przeciągnij pole poziomu. Miernik ma zostawać poniżej czerwonych segmentów.",
+        "title": "Ustaw poziom"
+      },
+      "mixer": {
+        "body": "Każdy kanał ma miernik, poziom w dB i „Wyciszenie”. „Master” pokazuje sumę, która idzie na Program.",
+        "title": "Mikser"
+      },
+      "monitor": {
+        "body": "„Odsłuch” puszcza kanał na Twoje słuchawki. Wyjście odsłuchu wybierzesz w „Opcje” › „Dźwięk”.",
+        "title": "Odsłuch"
+      },
+      "sync": {
+        "body": "Gdy dźwięk wyprzedza obraz, „Przesunięcie” pod „Zaawansowane” opóźnia kanał o podaną liczbę milisekund.",
+        "title": "Synchronizacja"
+      }
+    },
+    "back": "Wstecz",
+    "basics": {
+      "add-element": {
+        "body": "Kliknij + pod nazwą sceny i wybierz element. Na początek wystarczy „Tekst”.",
+        "title": "Dodaj element"
+      },
+      "add-scene": {
+        "body": "Kliknij +, żeby dodać scenę.",
+        "title": "Dodaj scenę"
+      },
+      "elements": {
+        "body": "Każdy element ma wiersz na liście. Oko pokazuje go albo ukrywa, kłódka chroni przed przypadkowym ruchem.",
+        "title": "Elementy sceny"
+      },
+      "help": {
+        "body": "Kolejne trasy są tutaj, w menu Pomoc: Sceny i źródła, Miks dźwięku, Wyjście, Praca z Commanderem.",
+        "title": "To już podstawy"
+      },
+      "intro": {
+        "body": "Krótka trasa: scena, element, podgląd, Program. Możesz ją przerwać w każdej chwili i wrócić z menu Pomoc.",
+        "title": "Podstawy edytora"
+      },
+      "preview": {
+        "body": "Tak wygląda edytowana scena. Przeciągnij element, żeby go przesunąć. Na jego ramce zmienisz rozmiar i obrót.",
+        "title": "Podgląd"
+      },
+      "project": {
+        "body": "Pod nazwą projektu są „Zapisz”, „Eksportuj do pliku”, „Importuj z pliku” i „Opcje”.",
+        "title": "Projekt"
+      },
+      "properties": {
+        "body": "Tu są ustawienia zaznaczonego elementu: położenie, rozmiar, wygląd i źródło.",
+        "title": "Właściwości"
+      },
+      "scenes": {
+        "body": "Scena to jeden gotowy obraz transmisji, na przykład kamera z podpisem albo ekran z grą. W czasie transmisji przełączasz się między scenami.",
+        "title": "Sceny"
+      },
+      "to-program": {
+        "body": "Podgląd to jeszcze nie antena. Kliknij „PGM” przy nazwie sceny, żeby ta scena stała się obrazem transmisji. To samo robi dwuklik na nazwie sceny i Ctrl+Enter.",
+        "title": "Na program"
+      },
+      "views": {
+        "body": "„Edytor” układa sceny. „Studio” to plan studia z automatycznym realizatorem. „Kontroler” ustawia Commandera.",
+        "title": "Widoki"
+      }
+    },
+    "blocked": {
+      "demoFailed": "Nie udało się otworzyć projektu demo. Spróbuj jeszcze raz.",
+      "demoTaken": "Kontroler używa teraz projektu demo. Tę trasę uruchomisz, gdy skończy.",
+      "external": "Trwa samouczek kontrolera. Trasę uruchomisz po zakończeniu.",
+      "onAir": "Trwa transmisja albo nagranie. Trasę uruchomisz po zakończeniu."
+    },
+    "commander": {
+      "action": {
+        "body": "Kliknij akcję na liście, na przykład „Scena na Program”. Studio wstawi pierwszą scenę projektu.",
+        "title": "Przypisz akcję"
+      },
+      "connect": {
+        "body": "Podłącz Moduł główny kablem USB i kliknij „Połącz kablem USB”. Bez sprzętu wybierz „Wypróbuj wirtualny zestaw”.",
+        "title": "Połącz zestaw"
+      },
+      "control": {
+        "body": "Kliknij klawisz, enkoder albo suwak. Z włączonym „Nasłuch” wystarczy dotknąć go na urządzeniu.",
+        "title": "Wybierz element"
+      },
+      "details": {
+        "body": "Tu zmienisz scenę, gest, podpis i kolor. Klawisz na Decku ma też własny ekran: tekst, ikonę, obraz albo kamerę.",
+        "title": "Szczegóły elementu"
+      },
+      "encoders": {
+        "body": "Obróć enkoder. Zmienia parametr efektu albo inną przypisaną wartość.",
+        "title": "Enkodery"
+      },
+      "finish": {
+        "body": "Wszystkie trasy uruchomisz ponownie z menu Pomoc.",
+        "title": "Commander gotowy"
+      },
+      "mix": {
+        "body": "Przesuń suwak. Poziom kanału zmieni się w mikserze.",
+        "title": "Miks na żywo"
+      },
+      "profiles": {
+        "body": "Profil to komplet przypisań; przełączysz go z listy „Profil”. W widoku „Ekran 7″” układasz ekran Modułu głównego.",
+        "title": "Profile i ekran 7″"
+      },
+      "save": {
+        "body": "Zmiany działają dopiero po „Zapisz”. Profil jest wtedy w Commanderze.",
+        "title": "Zapisz na urządzeniu"
+      },
+      "scene": {
+        "body": "Naciśnij klawisz z przypisaną sceną. Scena przełączy się tutaj.",
+        "title": "Scena na żywo"
+      },
+      "set": {
+        "body": "Studio rysuje moduły, które są podpięte. Trasa pokazuje tylko je.",
+        "title": "Twój zestaw"
+      },
+      "view": {
+        "body": "Kliknij „Kontroler”. Tu ustawiasz, co robią klawisze, enkodery i suwaki Commandera.",
+        "title": "Widok Kontroler"
+      }
+    },
+    "done": "Gotowe",
+    "finish": "Zakończ",
+    "help": {
+      "button": "Pomoc",
+      "completed": "Ukończona",
+      "hints": "Podpowiedzi",
+      "inProgress": "W toku · krok {n} z {total}",
+      "needsDemo": "Otwiera projekt demo. Twój projekt wróci po trasie.",
+      "restart": "Od początku",
+      "resume": "Wznów",
+      "start": "Uruchom",
+      "tours": "Trasy"
+    },
+    "hintsOff": "Wyłącz podpowiedzi",
+    "hintsOffDone": {
+      "body": "Ani teraz, ani przy kolejnych trasach. Włączysz je w menu Pomoc.",
+      "label": "Podpowiedzi wyłączone",
+      "ok": "OK",
+      "title": "Nie będę już podpowiadać",
+      "undo": "Cofnij"
+    },
+    "names": {
+      "audio": "Miks dźwięku",
+      "basics": "Podstawy edytora",
+      "basicsShort": "Podstawy",
+      "commander": "Praca z Commanderem",
+      "output": "Wyjście: transmisja i nagranie",
+      "scenes": "Sceny i źródła"
+    },
+    "next": "Dalej",
+    "offer": {
+      "body": "Trasa „Podstawy” pokaże edytor krok po kroku: scena, element, podgląd, Program.",
+      "skip": "Pomiń",
+      "start": "Zacznij",
+      "title": "Pierwszy raz w Studio?"
+    },
+    "output": {
+      "auto-setup": {
+        "body": "„Automatyczna konfiguracja” dobiera rozmiar obrazu, klatki, bitrate i koder do tego komputera i łącza.",
+        "title": "Automatyczna konfiguracja"
+      },
+      "bridge": {
+        "body": "Bridge to program na Twoim komputerze. Składa obraz Programu, nadaje go i nagrywa. Znacznik pokazuje, czy jest połączony.",
+        "title": "Bridge"
+      },
+      "destination": {
+        "body": "W „Opcje” › „Transmisja” ustawiasz „Cel”, „Adres RTMP” i „Klucz”. Adres i klucz dostajesz w panelu platformy, na przykład YouTube albo Twitch.",
+        "title": "Dokąd nadajesz"
+      },
+      "finish": {
+        "body": "Projekt demo się zamyka, Twój projekt wraca bez zmian.",
+        "title": "Gotowe do nadawania"
+      },
+      "intro": {
+        "body": "Ta trasa otwiera projekt demo. Transmisja i nagranie są w niej próbą: nic nie jest nadawane ani zapisywane, a Twój projekt wraca po zakończeniu.",
+        "title": "Próba wyjścia"
+      },
+      "program": {
+        "body": "Nadajesz Program, a nie edytowaną scenę. Zanim zaczniesz, daj właściwą scenę na Program.",
+        "title": "Program"
+      },
+      "recording": {
+        "body": "Z Bridge przycisk nazywa się „Nagraj Program”: zapisuje Program do pliku w folderze Bridge i nagrywa dalej po zamknięciu tej karty. Bez Bridge „Nagrywanie” nagrywa w przeglądarce scenę, którą edytujesz.",
+        "title": "Nagrywanie"
+      },
+      "start": {
+        "body": "Kliknij „Stream”. To próba: nic nie jest nadawane.",
+        "bodyWithKey": "Kliknij „Stream” albo uruchom transmisję klawiszem na Commanderze. To próba: nic nie jest nadawane.",
+        "title": "Start transmisji"
+      },
+      "status": {
+        "body": "Znacznik pokazuje stan, obok biegnie czas. W próbie wyglądają tak samo jak przy prawdziwej transmisji.",
+        "title": "Stan transmisji"
+      },
+      "stop": {
+        "body": "Kliknij „Zatrzymaj”.",
+        "bodyWithKey": "Kliknij „Zatrzymaj” albo zatrzymaj transmisję klawiszem na Commanderze.",
+        "title": "Koniec transmisji"
+      }
+    },
+    "progress": "Krok {n} z {total}",
+    "requires": {
+      "bridge": "Ten krok wymaga Bridge.",
+      "bridgeProject": "Bridge wczytuje projekt. Krok ruszy za chwilę.",
+      "bridgeRefused": "Bridge nie przyjął projektu. Po zakończeniu trasy najedź na znacznik Bridge, żeby zobaczyć powód.",
+      "bridgeTooOld": "Ten Bridge nie czyta projektów z tej wersji Studio. Zaktualizuj Bridge.",
+      "camera": "Nie widać kamery ani ekranu do przechwycenia.",
+      "commander": "Commander nie jest połączony. Podłącz go albo użyj wirtualnego zestawu.",
+      "module": "Tego modułu nie ma w zestawie."
+    },
+    "scenes": {
+      "finish": {
+        "body": "Następna trasa: Miks dźwięku.",
+        "title": "Sceny gotowe"
+      },
+      "groups": {
+        "body": "Zaznacz kilka elementów i wybierz „Grupuj elementy” z menu pod prawym przyciskiem. Grupę zwiniesz i rozwiniesz na liście.",
+        "title": "Grupy"
+      },
+      "kinds": {
+        "body": "„Kamera” i „Źródło ekranu” to obraz na żywo. „Obraz”, „Tekst”, „Kształt” i „Animacja” to grafika. „Przeglądarka” pokazuje stronę internetową, „Źródło audio” dodaje dźwięk.",
+        "title": "Rodzaje elementów"
+      },
+      "layer-order": {
+        "body": "Element wyżej na liście jest na wierzchu obrazu. Przeciągnij wiersz, żeby zmienić kolejność. W menu pod prawym przyciskiem są też „Na górę” i „Na dół”.",
+        "title": "Kolejność warstw"
+      },
+      "live-picture": {
+        "body": "Wybierz „Kamera” albo „Źródło ekranu”.",
+        "title": "Obraz na żywo"
+      },
+      "monitors": {
+        "body": "Z Bridge obok podglądu widać Program. Układ zmienisz tutaj: sam podgląd, sam Program, oba obok siebie albo obraz w obrazie.",
+        "title": "Podgląd i Program"
+      },
+      "second-scene": {
+        "body": "Dodaj drugą scenę, żeby mieć między czym przełączać.",
+        "title": "Druga scena"
+      },
+      "source": {
+        "body": "W zakładce „Źródło” wskazujesz kamerę, ekran albo okno.",
+        "title": "Źródło"
+      },
+      "transform": {
+        "body": "„Transformacja” ustawia położenie, rozmiar i obrót w liczbach. Pola „Przycięcie” na tej samej zakładce przycinają obraz z każdej strony.",
+        "title": "Transformacja i kadr"
+      },
+      "transition": {
+        "body": "Menu pod prawym przyciskiem na scenie ma „Przejście”: „Cięcie” albo przenikanie. Tak scena wchodzi na Program.",
+        "title": "Przejście"
+      }
+    },
+    "skip": "Pomiń samouczek",
+    "srStep": "Samouczek, krok {n} z {total}: {title}",
+    "waiting": "Zrób to, żeby przejść dalej"
+  }
+}

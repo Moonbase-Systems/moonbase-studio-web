@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 
+import { useTourStore } from '../../../tour/app/store/tour.store';
 import type { BridgeConnectionState } from '../application/bridge-connection';
 import type { RecordingStatePayload } from '../models/bridge/contract.generated';
 import { bridgeHello, recordingState, recordingStateError, sessionState } from '../models/bridge/examples.generated';
@@ -10,6 +11,7 @@ import { portErr, portOk } from '../ports/result';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
 import { useBridgeRecording } from './useBridgeRecording';
+import { useBridgeStream } from './useBridgeStream';
 
 const localState = ref('idle');
 vi.mock('./useStudioRecording', () => ({ useStudioRecording: () => ({ state: localState }) }));
@@ -237,5 +239,62 @@ describe('useBridgeRecording', () => {
     );
     recording?.closeNotice();
     expect(recording?.notice.value).toBeNull();
+  });
+
+  it('rehearses both outputs while a tour teaches them, and sends nothing to Bridge', () => {
+    const { emit, send, scope } = setup();
+    emit(connected(idle));
+    useTourStore().registerDevice(() => ({ touring: true, rehearsal: true }));
+    scope.run(() => {
+      const [stream, recording] = [useBridgeStream(), useBridgeRecording()];
+      const startLocal = vi.fn();
+      void stream.send('start');
+      recording.record(startLocal);
+      expect(stream.stream.value).toMatchObject({ status: 'live', canStop: true });
+      expect(stream.since.value).not.toBeNull();
+      expect(recording.controls.value).toMatchObject({ status: 'recording', canStop: true });
+      void stream.send('resume');
+      void stream.send('stop');
+      recording.stop();
+      expect(stream.stream.value.active).toBe(false);
+      expect(recording.controls.value.active).toBe(false);
+      expect(recording.notice.value).toBeNull();
+      expect(startLocal).not.toHaveBeenCalled();
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing in a tour that does not teach the output', () => {
+    const { emit, send, scope } = setup();
+    useTourStore().registerDevice(() => ({ touring: true, rehearsal: false }));
+    const startLocal = vi.fn();
+    for (const features of [['recording'], []]) {
+      emit(connected(idle, features));
+      scope.run(() => {
+        const [stream, recording] = [useBridgeStream(), useBridgeRecording()];
+        void stream.send('start');
+        void stream.send('resume');
+        recording.record(startLocal);
+        recording.start();
+        expect(recording.recordDisabled.value).toBe(true);
+        expect(stream.stream.value.canStart).toBe(false);
+      });
+    }
+    expect(startLocal).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('stops a real output also while the device says it is in its tour', () => {
+    const { emit, send, scope } = setup();
+    const tours = useTourStore();
+    tours.registerDevice(() => ({ touring: true, rehearsal: true }));
+    tours.registerBroadcast(() => ({ streaming: true, recording: true }));
+    emit(connected({ ...idle, state: 'recording' }));
+    scope.run(() => {
+      void useBridgeStream().send('stop');
+      useBridgeRecording().stop();
+    });
+    expect(send).toHaveBeenNthCalledWith(1, 'stream.stop', {});
+    expect(send).toHaveBeenNthCalledWith(2, 'recording.stop', {});
   });
 });

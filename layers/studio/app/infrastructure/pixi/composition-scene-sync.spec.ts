@@ -76,6 +76,12 @@ describe('planSceneSync', () => {
 });
 
 describe('elementContentKey', () => {
+  it('changes for text when its own typeface arrives', () => {
+    const text = element('a', textSource);
+    expect(elementContentKey(text, 'own-font')).not.toBe(elementContentKey(text, 'stand-in-font'));
+    expect(elementContentKey(text, 'own-font')).toBe(elementContentKey(structuredClone(text), 'own-font'));
+  });
+
   it('ignores position, rotation, opacity and visibility', () => {
     const base = element('a', textSource);
     const moved: SceneElement = {

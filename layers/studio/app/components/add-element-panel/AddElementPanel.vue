@@ -19,7 +19,10 @@ function onPick(key: AddElementPanelKey) {
 </script>
 
 <template>
-  <div class="gap-x-sm flex h-full min-h-0 flex-col">
+  <div
+    class="gap-x-sm flex h-full min-h-0 flex-col"
+    data-tour="add-element-panel"
+  >
     <BaseOptionGroup
       :title="t('studio.addPanel.groups.core')"
       tone="accent"

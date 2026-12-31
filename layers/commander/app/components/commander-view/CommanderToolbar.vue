@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertDialogCancel, AlertDialogRoot } from 'reka-ui';
+import { AlertDialogRoot } from 'reka-ui';
 
 import StudioDialog from '../../../../studio/app/components/studio-dialog/StudioDialog.vue';
 import {
@@ -58,7 +58,10 @@ const selectId = useId();
 </script>
 
 <template>
-  <header class="border-line gap-x-sm px-md py-x-sm flex flex-wrap items-center border-b">
+  <header
+    class="border-line gap-x-sm px-md py-x-sm flex flex-wrap items-center border-b"
+    data-tour="commander-toolbar"
+  >
     <label
       :for="selectId"
       :class="planLabelClass"
@@ -144,31 +147,6 @@ const selectId = useId();
       </button>
     </div>
 
-    <AlertDialogRoot
-      :open="editor.waiting.value !== null"
-      @update:open="!$event && (editor.waiting.value = null)"
-    >
-      <StudioDialog
-        :title="t('commander.profile.unsavedTitle')"
-        :description="t('commander.profile.unsavedMessage')"
-      >
-        <template #actions>
-          <BaseTextButton
-            :text="t('commander.profile.save')"
-            class="text-accent"
-            @click="editor.answer(true)"
-          />
-          <BaseTextButton
-            :text="t('commander.profile.discard')"
-            @click="editor.answer(false)"
-          />
-          <AlertDialogCancel as-child>
-            <BaseTextButton :text="t('commander.cancel')" />
-          </AlertDialogCancel>
-        </template>
-      </StudioDialog>
-    </AlertDialogRoot>
-
     <AlertDialogRoot :open="profiles.status.kind === 'conflict'">
       <StudioDialog
         tone="error"
@@ -178,7 +156,7 @@ const selectId = useId();
         <template #actions>
           <BaseTextButton
             :text="t('commander.profile.keepDraft')"
-            class="text-accent"
+            tone="signal"
             @click="profiles.resolveConflict('draft')"
           />
           <BaseTextButton

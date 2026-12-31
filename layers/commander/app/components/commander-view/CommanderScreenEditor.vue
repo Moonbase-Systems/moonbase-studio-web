@@ -36,7 +36,7 @@ const keyLabels = computed(() => {
   const core = commander.device?.modules.find(({ type }) => type === 'core');
   return Array.from({ length: CORE_ROW }, (_, index) => {
     const key = core && ({ moduleUid: core.uid, kind: 'key', index } as const);
-    return (key && (editor.mappingOf(key, 'press') ?? editor.mappingOf(key, 'hold'))?.label) ?? '';
+    return key ? editor.labelOf(editor.mappingOf(key, 'press') ?? editor.mappingOf(key, 'hold')) : '';
   });
 });
 

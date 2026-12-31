@@ -80,6 +80,8 @@ export const nextPreviewSource = (input: {
   /** The monitors are seen (`useMonitorPlaying`). */
   playing: boolean;
   next: MonitorNext | null;
+  /** The scene Bridge was last told to draw. */
+  toldSceneId: string | null;
   programSceneId: string | null;
   streamUrl: string;
 }): NextPreviewSource => {
@@ -94,6 +96,10 @@ export const nextPreviewSource = (input: {
   }
   // Bridge does not draw the Program scene again, and keeping the last picture would mislead.
   if (!input.sessionUsable || !input.playing || input.next.sceneId === input.programSceneId) {
+    return { kind: 'placeholder', reason: 'idle' };
+  }
+  // Until Bridge is told, the stream would carry another scene and be opened again a moment later.
+  if (input.toldSceneId !== input.next.sceneId) {
     return { kind: 'placeholder', reason: 'idle' };
   }
   return { kind: 'stream', url: input.streamUrl };

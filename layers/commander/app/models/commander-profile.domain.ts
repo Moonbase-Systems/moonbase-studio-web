@@ -45,7 +45,8 @@ export type CommanderActionKind =
   | 'encoder-bank-next'
   | 'session-layout'
   | 'screen-view'
-  | 'brightness';
+  | 'brightness'
+  | 'brightness-auto-toggle';
 
 export type CommanderAction = {
   kind: CommanderActionKind;
@@ -151,10 +152,17 @@ export type CommanderRefusal =
   | 'too-old'
   /** The shop mode is on. */
   | 'locked'
+  /** The device waits for its PIN or pattern. */
+  | 'device-locked'
+  /** The person left the question for the code of the lock, or nobody answered it. */
+  | 'no-code'
   | 'no-connection'
   | 'failed';
 
-export type CommanderResult<T = void> = { ok: true; value: T } | { ok: false; reason: CommanderRefusal };
+/** `decksErased`: only for a reset with the decks, how many of them are empty although it was refused. */
+export type CommanderResult<T = void> =
+  | { ok: true; value: T }
+  | { ok: false; reason: CommanderRefusal; decksErased?: number };
 
 export const sameControl = (left: CommanderControl, right: CommanderControl): boolean =>
   left.moduleUid === right.moduleUid && left.kind === right.kind && left.index === right.index;

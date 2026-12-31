@@ -1,22 +1,36 @@
 import {
   ControlKind,
+  DemoContent,
   Edge,
   FADER_POSITION_MAX,
   Link,
+  LockKind,
   type MessageBody,
   ModuleFault,
   ModuleState,
   ModuleType,
+  OutputState,
   PowerState,
   PROTOCOL_VERSION,
+  ResultCode,
   Role,
   type StartSound,
+  TourTopic,
 } from '@moonbase/commander-protocol';
 import { VirtualCommander } from '@moonbase/commander-protocol/virtual';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createVirtualTransport } from '../infrastructure/virtual-transport';
-import { type CommanderControlEvent, type CommanderDevice, needsAttention } from '../models/commander-device.domain';
+import {
+  type CommanderControlEvent,
+  type CommanderDevice,
+  controlKey,
+  fadersToCalibrate,
+  hasModuleToPlay,
+  isClosed,
+  needsAttention,
+} from '../models/commander-device.domain';
+import type { CommanderShown } from '../models/commander-live.domain';
 import type { CommanderProfile } from '../models/commander-profile.domain';
 import {
   type CommanderTransport,
@@ -36,9 +50,22 @@ const deviceOf = (session: CommanderSession): CommanderDevice => {
 };
 
 /** A device end written by hand, for what the virtual one never does. */
-const handmade = (closed = vi.fn()) => {
+const handmade = (closed = vi.fn(), demoAnswer = ResultCode.OK, calibrateAnswer = ResultCode.OK) => {
+  const calibrated: Uint8Array[] = [];
   let handlers: CommanderWireHandlers | null = null;
-  const device = new Link({ side: 'device', write: (frame) => handlers?.onBytes(frame) });
+  const device: Link = new Link({
+    side: 'device',
+    write: (frame) => handlers?.onBytes(frame),
+    onMessage: ({ body }, seq) => {
+      if (body.case === 'demoStart') {
+        device.result(seq, demoAnswer);
+      }
+      if (body.case === 'faderCalibrate') {
+        calibrated.push(body.value.control!.moduleUid);
+        device.result(seq, calibrateAnswer);
+      }
+    },
+  });
   const transport: CommanderTransport = {
     open: async (given) => {
       handlers = given;
@@ -50,7 +77,14 @@ const handmade = (closed = vi.fn()) => {
       case: 'hello',
       value: { role: Role.CORE, deviceUid: new Uint8Array(8), name: 'Old', fwVersion: 0x000100, protocolVersion },
     });
-  return { transport, hello, closed, send: (body: MessageBody) => device.send(body), lose: () => handlers?.onLost() };
+  return {
+    transport,
+    hello,
+    closed,
+    calibrated,
+    send: (body: MessageBody) => device.send(body),
+    lose: () => handlers?.onLost(),
+  };
 };
 
 describe('commander session', () => {
@@ -107,6 +141,62 @@ describe('commander session', () => {
     virtual.attach(strip);
     await settle();
     expect(deviceOf(session).modules).toHaveLength(9);
+  });
+
+  it('knows when the tutorial of the device runs', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).tour).toBeNull();
+
+    virtual.demo.showTour(TourTopic.FADER, 5, 9);
+    await settle();
+    expect(deviceOf(session).tour).toEqual({ topic: 'device', step: 5, steps: 9 });
+    session.subscribeProjects(() => {});
+    virtual.demo.showTour(TourTopic.LIVE_OUTPUT, 8, 9);
+    await settle();
+    expect(deviceOf(session).tour).toEqual({ topic: 'live-output', step: 8, steps: 9 });
+
+    expect((await session.stopTour()).ok).toBe(true);
+    await settle();
+    expect(deviceOf(session).tour).toBeNull();
+  });
+
+  it('starts a demo, follows what the controls show in it, and ends it', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    expect(deviceOf(session).demo).toMatchObject({ content: null, shopCodeSet: false });
+    const seen: ReadonlyMap<string, CommanderShown>[] = [];
+    session.subscribeDemo((shown) => seen.push(shown));
+
+    const started = session.startDemo({ content: 'show', sound: false, shopMode: false });
+    await settle();
+    expect(await started).toMatchObject({ ok: true });
+    expect(deviceOf(session).demo).toMatchObject({ content: 'show', scene: 'breath', sound: false });
+    await vi.advanceTimersByTimeAsync(300);
+    const strip = deviceOf(session).modules.find(({ type }) => type === 'strip-master')!;
+    const values = seen.map((shown) => shown.get(controlKey({ moduleUid: strip.uid, kind: 'fader', index: 0 }))?.value);
+    expect(values.length).toBeGreaterThan(1);
+    expect(new Set(values).size).toBe(values.length);
+
+    const stopped = session.stopDemo();
+    await settle();
+    expect(await stopped).toMatchObject({ ok: true });
+    expect(deviceOf(session).demo?.content).toBeNull();
+  });
+
+  it('refuses the shop mode without its exit code, and a project it does not have', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const locked = session.startDemo({ content: 'show', sound: true, shopMode: true });
+    await settle();
+    expect(await locked).toEqual({ ok: false, reason: 'not-allowed' });
+
+    virtual.demo.start(DemoContent.SESSION, true);
+    await settle();
+    expect(deviceOf(session).demo?.content).toBeNull();
   });
 
   it('keeps the reason of a fault while the module and the edge have it', async () => {
@@ -191,6 +281,8 @@ describe('commander session', () => {
       language: 'pl',
       brightnessPercent: 70,
       brightnessAuto: true,
+      brightnessSensitivity: 50,
+      keyCaptions: 'always',
       sounds: false,
       deckFullCharge: false,
       deckSleepMinutes: 10,
@@ -205,6 +297,7 @@ describe('commander session', () => {
       faderSweep: true,
       startSound: 'signal',
       reduceMotion: false,
+      hints: true,
       demoContent: 'show',
       demoSound: true,
     });
@@ -233,6 +326,237 @@ describe('commander session', () => {
     expect(deviceOf(session).settings?.brightnessPercent).toBe(70);
   });
 
+  it('tells the lock of the device from the shop mode', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    virtual.setLock(LockKind.PIN, 5, true);
+    await settle();
+    expect(isClosed(deviceOf(session))).toBe(true);
+    const refused = session.changeSettings({ brightnessSensitivity: 80 });
+    await settle();
+    expect(await refused).toEqual({ ok: false, reason: 'device-locked' });
+
+    virtual.setLock(LockKind.PIN, 5, false);
+    await settle();
+    expect(isClosed(deviceOf(session))).toBe(false);
+    const written = session.changeSettings({ brightnessSensitivity: 80, keyCaptions: 'briefly' });
+    await settle();
+    expect(await written).toEqual({ ok: true, value: undefined });
+    expect(deviceOf(session).settings).toMatchObject({ brightnessSensitivity: 80, keyCaptions: 'briefly' });
+  });
+
+  it('knows what the device can do, and offers an older one nothing new', async () => {
+    await session.connect(createVirtualTransport(new VirtualCommander()));
+    await settle();
+    expect(deviceOf(session).features).toEqual([
+      'reset-decks',
+      'go-back',
+      'tour-start',
+      'lock-change',
+      'demo-control',
+      'lock-code',
+    ]);
+    await session.disconnect();
+    await session.connect(createVirtualTransport(new VirtualCommander({ features: [] })));
+    await settle();
+    expect(deviceOf(session).features).toEqual([]);
+  });
+
+  it('leads a demo', async () => {
+    await session.connect(createVirtualTransport(new VirtualCommander()));
+    await settle();
+    const run = async (work: ReturnType<CommanderSession['controlDemo']>) => {
+      await settle();
+      return work;
+    };
+    expect(await run(session.controlDemo({ next: true }))).toEqual({ ok: false, reason: 'not-allowed' });
+    await run(session.startDemo({ content: 'show', sound: false, shopMode: false }));
+    expect((await run(session.controlDemo({ scene: 'chase' }))).ok).toBe(true);
+    expect(deviceOf(session).demo).toMatchObject({ content: 'show', scene: 'chase', faders: null });
+    expect((await run(session.controlDemo({ play: true }))).ok).toBe(true);
+    expect((await run(session.controlDemo({ faders: 'mirror' }))).ok).toBe(true);
+    expect(deviceOf(session).demo).toMatchObject({ content: 'playground', faders: 'mirror' });
+    await run(session.startDemo({ content: 'guide', sound: false, shopMode: false }));
+    expect((await run(session.controlDemo({ next: true }))).ok).toBe(true);
+    expect(deviceOf(session).demo).toMatchObject({ content: 'guide', step: 2 });
+  });
+
+  it('starts the tutorial of the device, and the program before', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const started = session.startTour(false);
+    await settle();
+    expect((await started).ok).toBe(true);
+    expect(deviceOf(session).tour).toMatchObject({ step: 1, steps: 5 });
+
+    const back = session.goBack();
+    await settle();
+    expect((await back).ok).toBe(true);
+    virtual.previousFirmware = 0;
+    const none = session.goBack();
+    await settle();
+    expect(await none).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  describe('with a lock on the device', () => {
+    const settings = { settings: true, profiles: false, pairings: false };
+    let virtual: VirtualCommander;
+    let asked: boolean[];
+    const onAsked = (open: boolean) => asked.push(open);
+
+    beforeEach(async () => {
+      virtual = new VirtualCommander();
+      asked = [];
+      await session.connect(createVirtualTransport(virtual));
+      virtual.setLock(LockKind.PIN);
+      await settle();
+    });
+
+    it('sends the command again after the right code', async () => {
+      virtual.settings.brightnessPercent = 20;
+      const reset = session.factoryReset(settings, onAsked);
+      await settle();
+      expect(asked).toEqual([true]);
+      expect(virtual.settings.brightnessPercent).toBe(20);
+      expect(await session.goBack()).toEqual({ ok: false, reason: 'busy' });
+      virtual.answerCode(true);
+      await settle();
+      expect(await reset).toEqual({ ok: true, value: undefined });
+      expect(asked.at(-1)).toBe(false);
+      expect(virtual.settings.brightnessPercent).not.toBe(20);
+    });
+
+    it('gives the decks their time after the code', async () => {
+      virtual.deckReset = { delayMs: 8000, listens: true };
+      const reset = session.factoryReset({ ...settings, decks: true }, onAsked);
+      await vi.advanceTimersByTimeAsync(20_000);
+      virtual.answerCode(true);
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(await reset).toEqual({ ok: true, value: undefined });
+    });
+
+    it('does nothing when the question is left on the device, or here', async () => {
+      const back = session.goBack(onAsked);
+      await settle();
+      virtual.answerCode(false);
+      await settle();
+      expect(await back).toEqual({ ok: false, reason: 'no-code' });
+
+      const again = session.goBack(onAsked);
+      await settle();
+      session.leaveCode();
+      expect(await again).toEqual({ ok: false, reason: 'no-code' });
+      expect(asked).toEqual([true, false, true, false]);
+      virtual.answerCode(true);
+      await settle();
+      expect(virtual.code).toBe('may');
+    });
+
+    it('ends with the connection', async () => {
+      const back = session.goBack(onAsked);
+      await settle();
+      await session.disconnect();
+      expect(await back).toEqual({ ok: false, reason: 'no-connection' });
+      expect(asked.at(-1)).toBe(false);
+    });
+
+    it('asks nothing of a device with an older program', async () => {
+      await session.disconnect();
+      virtual = new VirtualCommander({ features: [] });
+      virtual.setLock(LockKind.PIN);
+      await session.connect(createVirtualTransport(virtual));
+      await settle();
+      const reset = session.factoryReset(settings, onAsked);
+      await settle();
+      expect(await reset).toEqual({ ok: true, value: undefined });
+      expect(asked).toEqual([]);
+    });
+  });
+
+  it('waits for the decks in a reset, and says when only they are empty', async () => {
+    const virtual = new VirtualCommander();
+    await session.connect(createVirtualTransport(virtual));
+    await settle();
+    const scope = { settings: true, profiles: false, pairings: false, decks: true };
+    const reset = async () => {
+      const result = session.factoryReset(scope);
+      await vi.advanceTimersByTimeAsync(9000);
+      return result;
+    };
+    virtual.deckReset = { delayMs: 8000, listens: false };
+    expect(await reset()).toEqual({ ok: false, reason: 'not-found' });
+    virtual.deckReset = { delayMs: 8000, listens: true, erased: 0 };
+    expect(await reset()).toEqual({ ok: false, reason: 'failed' });
+    virtual.deckReset = { delayMs: 8000, listens: true };
+    expect(await reset()).toEqual({ ok: true, value: undefined });
+
+    const late = session.factoryReset(scope);
+    session.tell({ case: 'sessionState', value: { stream: { state: OutputState.LIVE } } });
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(await late).toEqual({ ok: false, reason: 'on-air', decksErased: 1 });
+  });
+
+  it('calibrates the faders that can move', async () => {
+    const { transport, hello, send, calibrated } = handmade();
+    void session.connect(transport);
+    await settle();
+    hello(PROTOCOL_VERSION);
+    await settle();
+    const strip = (id: number, edge: Edge, state = ModuleState.READY) => ({
+      uid: new Uint8Array(8).fill(id),
+      type: ModuleType.STRIP_CHANNEL,
+      state,
+      edge,
+      position: id,
+      faderCount: 1,
+    });
+    const power = (state: PowerState, left: boolean) => ({
+      state,
+      contract: { millivolts: 12000, milliamps: 3000 },
+      edges: [
+        { edge: Edge.LEFT, enabled: left },
+        { edge: Edge.RIGHT, enabled: true },
+      ],
+    });
+    const modules = [
+      strip(1, Edge.LEFT),
+      strip(2, Edge.RIGHT),
+      strip(3, Edge.RIGHT, ModuleState.STARTING),
+      strip(4, Edge.RIGHT, ModuleState.FAULT),
+      { ...strip(5, Edge.RIGHT), type: ModuleType.DECK, faderCount: 0 },
+    ];
+    send({ case: 'inventory', value: { modules } });
+    // A stalled fader may work again after a calibration.
+    send({ case: 'moduleEvent', value: { module: modules[3], fault: ModuleFault.FADER_STALL } });
+    send({ case: 'powerStatus', value: power(PowerState.LIMITED, false) });
+    await settle();
+
+    const done = session.calibrateFaders();
+    await settle();
+    expect(await done).toEqual({ ok: true, value: undefined });
+    expect(calibrated.map(([id]) => id)).toEqual([2, 4]);
+
+    send({ case: 'powerStatus', value: power(PowerState.PD_REQUIRED, true) });
+    await settle();
+    expect(fadersToCalibrate(deviceOf(session))).toEqual([]);
+  });
+
+  it('tells why the device does not calibrate', async () => {
+    const { transport, hello, send } = handmade(vi.fn(), ResultCode.OK, ResultCode.ON_AIR);
+    void session.connect(transport);
+    await settle();
+    hello(PROTOCOL_VERSION);
+    const uid = new Uint8Array(8).fill(1);
+    const module = { uid, type: ModuleType.STRIP_MASTER, state: ModuleState.READY, edge: Edge.RIGHT, faderCount: 1 };
+    send({ case: 'inventory', value: { modules: [module] } });
+    await settle();
+    const done = session.calibrateFaders();
+    await settle();
+    expect(await done).toEqual({ ok: false, reason: 'on-air' });
+  });
+
   it('writes the settings of the start and the demo', async () => {
     const virtual = new VirtualCommander();
     await session.connect(createVirtualTransport(virtual));
@@ -243,6 +567,7 @@ describe('commander session', () => {
       faderSweep: false,
       startSound: 'orbit',
       reduceMotion: true,
+      hints: false,
       demoContent: 'guide',
       demoSound: false,
     } as const;
@@ -476,5 +801,58 @@ describe('commander session', () => {
       await session.connect(busyFor(1));
       expect(session.getState()).toEqual({ status: 'failed', reason: 'port-busy' });
     });
+  });
+
+  it('answers a request for a project, and lends a profile that the device drops with it', async () => {
+    const device = new VirtualCommander();
+    const requests: unknown[] = [];
+    session.subscribeProjects((request) => requests.push(request));
+    await session.connect(createVirtualTransport(device));
+    await settle();
+    const profile: CommanderProfile = {
+      id: 7,
+      name: 'Lent',
+      revision: 3,
+      color: 0,
+      keyPages: 1,
+      mappings: [],
+      faces: [],
+      layout: 'factory',
+      widgets: [],
+    };
+    expect(await session.lendProfile(profile)).toEqual({ ok: false, reason: 'not-allowed' });
+
+    expect((await session.startDemo({ content: 'session', sound: false, shopMode: false })).ok).toBe(true);
+    await settle();
+    expect(requests).toEqual([{ kind: 'demo', open: true }]);
+    session.tellProject('demo', 'ready');
+    expect((await session.lendProfile(profile)).ok).toBe(true);
+    expect(deviceOf(session).profiles.map(({ name }) => name)).not.toContain('Lent');
+
+    session.tellProject('demo', 'refused');
+    await settle();
+    expect(deviceOf(session).demo?.content).toBeNull();
+    expect((await session.lendProfile(profile)).ok).toBe(false);
+  });
+
+  it('says that the device is locked, not in shop mode, when it refuses a trusted app', async () => {
+    const { transport, hello, send } = handmade(vi.fn(), ResultCode.LOCKED);
+    await session.connect(transport);
+    hello(PROTOCOL_VERSION);
+    send({ case: 'lockState', value: { kind: LockKind.PIN, locked: true, trusted: true } });
+    await settle();
+    expect(isClosed(deviceOf(session))).toBe(false);
+    const start = () => session.startDemo({ content: 'guide', sound: false, shopMode: false });
+    expect(await start()).toEqual({ ok: false, reason: 'device-locked' });
+    send({ case: 'demoState', value: { shopMode: true } });
+    await settle();
+    expect(await start()).toEqual({ ok: false, reason: 'locked' });
+  });
+
+  it('needs a module other than the bay for the show', () => {
+    const modules = (...types: string[]) => ({ modules: types.map((type) => ({ type })) }) as CommanderDevice;
+    expect(hasModuleToPlay(modules('core'))).toBe(false);
+    expect(hasModuleToPlay(modules('core', 'bay'))).toBe(false);
+    expect(hasModuleToPlay(modules('core', 'bay', 'deck'))).toBe(true);
   });
 });

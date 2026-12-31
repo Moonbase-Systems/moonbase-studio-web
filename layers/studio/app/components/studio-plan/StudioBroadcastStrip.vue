@@ -1,53 +1,17 @@
 <script setup lang="ts">
-import { type BroadcastLink, broadcastStripView } from '../../application/broadcast-strip-view';
+import type { BroadcastLink } from '../../application/broadcast-strip-view';
+import { useBroadcastReadout } from '../../composables/useBroadcastReadout';
 import { useDirectorLog } from '../../composables/useDirectorLog';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
-import { planCaptionClass, planLabelClass } from './studio-plan-classes';
+import { planCaptionClass, planLabelClass, planUnitClass } from './studio-plan-classes';
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const bridge = useBridgeConnectionStore();
 
 // The strip is in both layouts, so the change log starts with the Studio view.
 useDirectorLog();
 
-const now = ref(Date.now());
-let timer: ReturnType<typeof setInterval> | null = null;
-onMounted(() => {
-  timer = setInterval(() => {
-    now.value = Date.now();
-  }, 1000);
-});
-onBeforeUnmount(() => {
-  if (timer !== null) {
-    clearInterval(timer);
-  }
-});
-
-const view = computed(() => {
-  const state = bridge.state;
-  return broadcastStripView({
-    connected: state.status === 'connected',
-    stats: state.status === 'connected' ? state.stats : [],
-    rtmp: bridge.rtmpState,
-    simulated: bridge.isSimulated,
-    now: now.value,
-  });
-});
-
-const whole = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }));
-const oneDecimal = computed(
-  () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-);
-const upToOneDecimal = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }));
-
-const EMPTY = '—';
-const fpsText = computed(() => (view.value.fps === null ? EMPTY : whole.value.format(view.value.fps)));
-const bitrateText = computed(() =>
-  view.value.bitrateMbps === null ? EMPTY : oneDecimal.value.format(view.value.bitrateMbps),
-);
-const lostText = computed(() =>
-  view.value.lostPercent === null ? EMPTY : upToOneDecimal.value.format(view.value.lostPercent),
-);
+const { view, fpsText, bitrateText, lostText } = useBroadcastReadout();
 
 const LINK_CLASS: Record<BroadcastLink, string> = {
   offline: 'text-on-surface-dim',
@@ -85,7 +49,7 @@ const LINK_CLASS: Record<BroadcastLink, string> = {
           {{ bitrateText }}
           <span
             v-if="view.bitrateMbps !== null"
-            :class="planLabelClass"
+            :class="planUnitClass"
           >
             {{ t('studio.plan.broadcast.bitrateUnit') }}
           </span>
@@ -97,7 +61,7 @@ const LINK_CLASS: Record<BroadcastLink, string> = {
           {{ lostText }}
           <span
             v-if="view.lostPercent !== null"
-            :class="planLabelClass"
+            :class="planUnitClass"
           >
             {{ t('studio.plan.broadcast.lostUnit') }}
           </span>

@@ -378,6 +378,30 @@
       "transitionOther": "{type}: Bridge gra je jako cięcie",
       "ungroup": "Wyciągnij z grupy"
     },
+    "demoProject": {
+      "backSoon": "Zaraz wracamy",
+      "effect": "Barwa głosu",
+      "jingle": "Dżingiel",
+      "name": {
+        "demo": "Sesja demo",
+        "tour": "Samouczek"
+      },
+      "scenes": {
+        "guest": "Gość",
+        "pause": "Przerwa",
+        "presentation": "Prezentacja",
+        "talk": "Rozmowa"
+      },
+      "slide": {
+        "points": "Sceny pod klawiszami\nDźwięk pod faderami\nEfekty pod gałkami",
+        "title": "Moonbase"
+      },
+      "tracks": {
+        "guest": "Gość",
+        "microphone": "Mikrofon",
+        "music": "Muzyka"
+      }
+    },
     "director": {
       "badge": {
         "auto": "Automat",
@@ -502,6 +526,7 @@
       "importFile": "Importuj z pliku",
       "invalidFile": "Plik projektu jest niepoprawny albo ma nieobsługiwaną wersję.",
       "invalidProjectName": "Nazwa musi mieć od 1 do 128 znaków.",
+      "lentProject": "W czasie demo i samouczka Twój projekt czeka z boku. Po nich wróci bez zmian.",
       "menu": "Menu projektu",
       "new": "Nowy",
       "notFound": "Nie znaleziono zapisanego projektu.",
@@ -1141,12 +1166,12 @@
       "master": "Master",
       "metrics": {
         "bitrate": "Bitrate",
-        "bitrateUnit": "kb/s",
+        "bitrateUnit": "Mb/s",
         "fps": "Klatki",
         "fpsUnit": "fps",
-        "latency": "Opóźnienie",
-        "latencyUnit": "s",
-        "link": "Łącze"
+        "link": "Łącze",
+        "lost": "Zgubione",
+        "lostUnit": "%"
       },
       "mixer": "Mikser",
       "onAir": "Na antenie",
@@ -1159,7 +1184,7 @@
       "programNotLoaded": "Bridge bez projektu",
       "renderFailed": "Nie udało się narysować sceny.",
       "resize": "Zmień wysokość podglądu",
-      "resting": "Cisza",
+      "resting": "Bez Bridge",
       "source": {
         "busy": "Za dużo podglądów, ponawiam",
         "loading": "Czekam na podgląd z Bridge",
@@ -1686,7 +1711,7 @@
       "simulatedStudio": "Symulowane studio: kamery i mikrofony z nagrania",
       "statusConnecting": "Łączenie…",
       "statusError": "Błąd RTMP",
-      "statusIdle": "Cisza",
+      "statusIdle": "Nieaktywna",
       "statusLive": "Na żywo",
       "statusPaused": "Pauza",
       "statusStopping": "Zatrzymywanie…",

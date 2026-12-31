@@ -5,22 +5,27 @@ import { normalizeLevelDb } from '../../../studio/app/models/audio.domain';
 import type { AudioLevels } from '../../../studio/app/models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../../studio/app/store/bridge-connection.store';
 import { createCommanderLive } from '../application/commander-live';
+import type { CommanderCommand, CommanderStudio } from '../models/commander-live.domain';
 import { useCommanderStore } from '../store/commander.store';
 import { useCommanderProfileStore } from '../store/commander-profile.store';
-import { useCommanderStudio } from './useCommanderStudio';
 
 /** A change reaches the device within one frame of its screen, and a moving value does not flood the cable. */
 const STATE_EVERY_MS = 33;
 const LEVELS_EVERY_MS = 50;
 
-/** Steers Studio from the connected Commander, in every view. Mount once, below `StudioWorkspace`. */
-export function useCommanderLive(): void {
+/** Steers Studio from the connected Commander, in every view. Mount once, below `StudioWorkspace`. `onRun` hears every command before it runs. */
+export function useCommanderLive(studio: CommanderStudio, onRun: (command: CommanderCommand) => void): void {
   const commander = useCommanderStore();
   const profiles = useCommanderProfileStore();
   const bridge = useBridgeConnectionStore();
-  const studio = useCommanderStudio();
   const live = createCommanderLive({
-    studio,
+    studio: {
+      ...studio,
+      run: (command) => {
+        onRun(command);
+        studio.run(command);
+      },
+    },
     tell: commander.tell,
     onShown: (controls) => {
       commander.shown = new Map([...controls].map(([key, { shown }]) => [key, shown]));
@@ -28,8 +33,18 @@ export function useCommanderLive(): void {
   });
 
   const stopEvents = commander.onControlEvent(live.handle);
-  watch(() => profiles.saved, live.setProfile, { immediate: true });
+  watch(() => profiles.steering, live.setProfile, { immediate: true });
   watch(() => commander.device, live.setDevice, { immediate: true });
+  // After a demo the device shows what the demo left, so it needs everything again.
+  watch(
+    () => commander.demoShown === null,
+    (over) => {
+      if (over) {
+        live.forget();
+        live.refresh();
+      }
+    },
+  );
   watch(studio.facts, useThrottleFn(live.refresh, STATE_EVERY_MS, true));
 
   const sendLevels = useThrottleFn(({ channels }: AudioLevels) => {

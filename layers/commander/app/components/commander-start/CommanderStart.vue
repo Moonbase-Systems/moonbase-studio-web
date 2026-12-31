@@ -10,8 +10,13 @@ import type {
   CommanderStartStyle,
 } from '../../models/commander-device.domain';
 import { useCommanderStore } from '../../store/commander.store';
+import { useCommanderAccessStore } from '../../store/commander-access.store';
+import CommanderAccess from './CommanderAccess.vue';
 import CommanderChoice from './CommanderChoice.vue';
+import CommanderDemoPanel from './CommanderDemoPanel.vue';
+import CommanderReset from './CommanderReset.vue';
 import CommanderSwitch from './CommanderSwitch.vue';
+import CommanderTourStart from './CommanderTourStart.vue';
 
 /** How long the mark of a playing sound stays. The device does not tell when the sound ends. */
 const PLAYING_MS = 1600;
@@ -19,12 +24,14 @@ const PLAYING_MS = 1600;
 /** The start of the device and its demo: the same settings as on its own screen. */
 const { t } = useI18n();
 const commander = useCommanderStore();
+const access = useCommanderAccessStore();
 const editor = useCommanderEditor();
 
+const title = computed(() => t(access.resets === 'deck' ? 'commander.start.deckTitle' : 'commander.start.title'));
 const settings = computed(() => commander.device?.settings ?? null);
 const hasDeck = computed(() => commander.device?.modules.some(({ type }) => type === 'deck') ?? false);
 
-const START = ['startStyle', 'deckStart', 'startSound', 'faderSweep', 'reduceMotion'] as const;
+const START = ['startStyle', 'deckStart', 'startSound', 'faderSweep', 'reduceMotion', 'hints'] as const;
 const DEMO = ['demoContent', 'demoSound'] as const;
 const knows = (names: readonly (keyof CommanderStartSettings)[]) =>
   names.some((name) => settings.value?.[name] != null);
@@ -58,13 +65,13 @@ onBeforeUnmount(() => clearTimeout(ringing));
 <template>
   <section
     class="gap-x-lg p-x-lg mx-auto flex min-h-0 w-full max-w-[128rem] flex-1 flex-col overflow-y-auto"
-    :aria-label="t('commander.start.title')"
+    :aria-label="title"
     data-commander-start
   >
     <header class="gap-x-sm flex flex-wrap items-end">
       <div class="mr-auto">
         <p :class="planLabelClass">{{ t('commander.versions.caption') }}</p>
-        <h2 class="text-title text-on-surface font-light">{{ t('commander.start.title') }}</h2>
+        <h2 class="text-title text-on-surface font-light">{{ title }}</h2>
       </div>
       <div class="gap-x-sm flex items-center">
         <span :class="planLabelClass">
@@ -157,6 +164,15 @@ onBeforeUnmount(() => clearTimeout(ringing));
           data-commander-setting="reduceMotion"
           @change="change({ reduceMotion: $event })"
         />
+        <CommanderSwitch
+          v-if="settings.hints !== null"
+          :label="t('commander.start.hints')"
+          :caption="t('commander.start.hintsAbout')"
+          :on="settings.hints"
+          data-commander-setting="hints"
+          @change="change({ hints: $event })"
+        />
+        <CommanderTourStart v-if="commander.device?.features.includes('tour-start')" />
       </section>
       <section v-if="knows(DEMO)">
         <h3
@@ -181,14 +197,18 @@ onBeforeUnmount(() => clearTimeout(ringing));
           data-commander-setting="demoSound"
           @change="change({ demoSound: $event })"
         />
+        <CommanderDemoPanel />
       </section>
     </div>
+    <!-- A deck on its own cable has no start and no demo of its own: nothing is missing there. -->
     <p
-      v-else
+      v-else-if="!settings || access.resets !== 'deck'"
       class="text-body-sm text-on-surface-dim"
       role="status"
     >
       {{ t(settings ? 'commander.start.tooOld' : 'commander.start.waiting') }}
     </p>
+    <CommanderAccess />
+    <CommanderReset />
   </section>
 </template>

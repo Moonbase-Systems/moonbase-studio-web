@@ -1,7 +1,43 @@
 {
   "commander": {
+    "access": {
+      "about": "A paired Studio ends shop mode and removes the lock without a code. The key stays in this browser.",
+      "asked": "Enter the current code on the Commander's screen.",
+      "barrier": {
+        "pattern": "Pattern lock",
+        "pin": "PIN lock",
+        "shop": "Shop mode is on"
+      },
+      "closedLock": "The Commander is locked and takes no changes.",
+      "closedShop": "The Commander is in shop mode and takes no changes.",
+      "deckAbout": "The Deck remembers this Studio. The key stays in this browser.",
+      "deckTitle": "Pairing",
+      "endShop": "Turn off",
+      "lockAbout": "After you remove it, you can set it again on the Commander's screen.",
+      "notPaired": "This Studio is not paired",
+      "pair": "Pair",
+      "paired": "This Studio is paired",
+      "pairing": "Pairing…",
+      "recovery": "Recovery code",
+      "refusal": {
+        "expired": "The time to pair ran out. Try again.",
+        "no-space": "The Commander has no room for another pairing. Remove one.",
+        "not-kept": "The browser could not save the key, so the pairing was undone.",
+        "paused": "Too many wrong codes. Try again in {n} s.",
+        "rejected": "Pairing was cancelled on the Commander's screen.",
+        "unknown-pairing": "The Commander no longer knows this Studio. Pair it again.",
+        "wrong": "The Commander did not accept this code."
+      },
+      "remove": "Remove",
+      "removeOther": "Remove the pairing: {name}",
+      "shopAbout": "Settings, pairing and profiles are closed.",
+      "show": "Unlock",
+      "takeOff": "Remove lock",
+      "title": "Pairing and lock"
+    },
     "action": {
       "brightness": "Brightness",
+      "brightness-auto-toggle": "Automatic brightness",
       "camera-to-program": "Camera to Program",
       "channel-monitor": "Monitor channel",
       "channel-mute": "Mute channel",
@@ -59,7 +95,15 @@
       "screen": "7″ screen",
       "set": "Set"
     },
+    "calibrate": {
+      "about": "The faders move over the whole range. Do not touch them meanwhile.",
+      "cannotMove": "The faders cannot move now: they lack power or are not ready.",
+      "onAir": "A stream or a recording is running. Calibrate after it ends.",
+      "start": "Calibrate the faders",
+      "started": "The calibration has started."
+    },
     "cancel": "Cancel",
+    "codeAsked": "Enter the code on the Commander's screen.",
     "connect": {
       "cable": "Connect over USB",
       "connecting": {
@@ -113,6 +157,44 @@
       "fader": "Fader {n}",
       "key": "Key {n}"
     },
+    "demo": {
+      "about": "What hands do on the controller in a demo does not reach the session.",
+      "after": "After the demo the controller goes back to its profile, and the faders to the session.",
+      "change": "Change content",
+      "faders": {
+        "follow": "Follow",
+        "free": "On their own",
+        "mirror": "Mirror"
+      },
+      "idle": "No demo is playing",
+      "locked": "locked",
+      "needsModule": "This content needs a module next to the Core, other than the Bay.",
+      "next": "Next step",
+      "onAir": "A demo does not start during a stream or a recording.",
+      "open": "not locked",
+      "otherFaders": "The other faders",
+      "otherFadersAbout": "While a hand moves one of them.",
+      "play": "Go to the Playground",
+      "running": "Controller in demo · {what}",
+      "scene": "Scene",
+      "scenes": {
+        "breath": "Breath",
+        "chase": "Chase",
+        "mirror": "Mirror",
+        "mix": "Mix",
+        "wave": "Wave"
+      },
+      "shopMode": "Shop mode",
+      "shopModeAbout": "Locked until the exit code, also after a restart.",
+      "shopModeNoCode": "First set the exit code on the Commander's screen.",
+      "soundOff": "sound off",
+      "soundOn": "sound on",
+      "start": "Start demo",
+      "step": "step {n}",
+      "stop": "Stop demo",
+      "untouched": "The session in Studio is not touched.",
+      "waiting": "The demo comes back after the stream and the recording"
+    },
     "device": {
       "chainBroken": "One of the modules does not answer. Push the modules together.",
       "firmware": "Firmware",
@@ -129,6 +211,16 @@
         "unknown": "No data"
       },
       "watts": "{state}, {watts} W"
+    },
+    "deviceTour": {
+      "about": "It starts on the screen of the Core.",
+      "demo": "First stop the demo.",
+      "modules": "Modules only",
+      "onAir": "A stream or a recording is running. Start it afterwards.",
+      "studioTour": "First end the tour of Studio.",
+      "title": "Tour on the device",
+      "update": "An update is running. Start it afterwards.",
+      "whole": "Whole"
     },
     "edge": {
       "bus-stuck": "a module blocks the link",
@@ -171,7 +263,7 @@
     },
     "fault": {
       "address-conflict": "Two modules have the same address",
-      "bay-fuse": "The fuse of the bay switched the module off",
+      "bay-fuse": "The fuse of the slot switched the module off",
       "bus-errors": "Interference on the link",
       "fader-missing": "The fader does not answer",
       "fader-stall": "The fader is stuck",
@@ -182,6 +274,14 @@
       "move": "Move",
       "press": "Press",
       "turn": "Turn"
+    },
+    "goBack": {
+      "about": "The Core will restart in this version. The present one stays in reserve.",
+      "confirm": "Yes, go back",
+      "none": "The Core has no complete previous version.",
+      "onAir": "A stream or a recording is running. Go back after it ends.",
+      "question": "Go back to version {version}?",
+      "start": "Go back to {version}"
     },
     "group": {
       "audio": "Audio",
@@ -238,11 +338,13 @@
     },
     "inspector": {
       "action": "Action",
+      "brightnessAuto": "With automatic brightness on, it changes the light sensitivity.",
       "clear": "Remove action",
       "color": "Colour",
       "colorAuto": "Colour of the action",
       "colorOfAction": "Colour of the action",
       "empty": "Choose a key, an encoder or a fader. You can also turn listening on and touch it on the device.",
+      "fixedValue": "Value",
       "free": "No action. Pick one from the list on the left.",
       "gesture": "Gesture",
       "holdTime": "Hold time",
@@ -265,6 +367,18 @@
       "factory": "Factory",
       "scenes": "Scenes"
     },
+    "licences": {
+      "count": "Parts: {n}",
+      "failed": "The licences did not load. Open the page again.",
+      "place": {
+        "bay": "Bay",
+        "core": "Core",
+        "deck": "Deck",
+        "encoder-deck": "Encoder deck",
+        "strip": "Master strip and Channel strip"
+      },
+      "title": "Licences"
+    },
     "link": {
       "check": "Check the link",
       "errors": "Transmission errors",
@@ -280,6 +394,24 @@
       "label": "Listen",
       "title": "Touch a control on the device to choose it here"
     },
+    "lockChange": {
+      "after": "Lock after no use for",
+      "afterAbout": "It always locks after the power comes on.",
+      "demo": "First stop the demo.",
+      "go": "Lock",
+      "needsPairing": "Only a paired Studio can change this.",
+      "now": "Lock now",
+      "nowAbout": "The code or a paired Studio opens it.",
+      "onAir": "The lock does not work during a stream or a recording.",
+      "times": {
+        "0": "By hand only",
+        "1": "1 min",
+        "15": "15 min",
+        "5": "5 min",
+        "60": "1 h"
+      },
+      "update": "An update is running. Lock it afterwards."
+    },
     "missing": {
       "item": "{target} for: {labels}",
       "title": "Missing targets: {n}"
@@ -290,7 +422,8 @@
       "core": "Core",
       "deck": "Deck",
       "encoder-deck": "Encoder deck",
-      "identify": "Show on the desk",
+      "identify": "Point out the module",
+      "identifyBay": "The modules inside blink",
       "identifyTitle": "The module blinks on the desk",
       "screen": "7″ screen",
       "strip-channel": "Channel strip",
@@ -372,8 +505,10 @@
       "bad-signature": "The signature of the file is wrong",
       "busy": "The Commander is busy. Try again in a moment.",
       "conflict": "The profile changed on the device",
+      "device-locked": "The Commander is locked. Unlock it on its screen.",
       "failed": "It did not work. Try again.",
       "locked": "The Commander is in shop mode",
+      "no-code": "The code was not entered. Nothing has changed.",
       "no-connection": "No connection",
       "no-space": "No space on the device",
       "not-allowed": "The Commander does not allow it now",
@@ -381,6 +516,91 @@
       "on-air": "A stream or a recording is running",
       "too-long": "The profile is too big for the Commander",
       "too-old": "This version is too old for the Commander"
+    },
+    "repair": {
+      "again": "{version}, written again",
+      "confirm": "Yes, repair",
+      "data": "Settings, profiles, pairings",
+      "does": "What the repair does",
+      "done": "Done. The program is written, and the set is back to its factory settings.",
+      "erased": "erased",
+      "failed": {
+        "program": "The program was not written: {reason}. The settings stayed.",
+        "reset": "The program is written, but the settings were not erased: {reason}."
+      },
+      "first": "First unlock the Commander.",
+      "hint": {
+        "recovery": "Eight digits shown on the Commander when the code was set.",
+        "service": "Paste the answer of Moonbase to the challenge on the Commander's screen. It fits only this set."
+      },
+      "keep": "Do not unplug the cable.",
+      "kind": {
+        "recovery": "Recovery code",
+        "service": "Service code"
+      },
+      "lockCloses": "The Commander has a lock set, and it closes after the program is written.",
+      "lockSet": "First turn the lock off on the Commander's screen, or pair this Studio.",
+      "modules": "Versions of the other modules",
+      "needsFile": "First choose an update file.",
+      "noFile": "choose a file",
+      "notNeeded": "The Commander is not locked. The repair needs no proof.",
+      "onAir": "A stream or a recording is running. Repair after it ends.",
+      "program": "Program of the Core",
+      "proof": "Proof of the owner",
+      "question": "Repair the Commander?",
+      "refusal": {
+        "service": {
+          "not-allowed": "The Commander did not take the service code. An older program does not know them.",
+          "wrong": "This answer does not fit the challenge the Commander shows now."
+        }
+      },
+      "resetting": "Erasing the settings",
+      "same": "no change",
+      "start": "Repair",
+      "title": "Repair",
+      "unlocked": "The Commander took the code. It is unlocked, and the settings and profiles stayed.",
+      "warning": "The program is written again, and the settings, profiles and pairings are erased. This cannot be undone.",
+      "writing": "Writing the program: {percent}%"
+    },
+    "reset": {
+      "about": {
+        "pairings": "Studio, the app and the shop mode code.",
+        "profiles": "All except the factory one.",
+        "settings": "Brightness, sounds, start, demo, language, hints."
+      },
+      "confirm": "Yes, reset",
+      "deck": {
+        "about": {
+          "pairings": "Studio and the app.",
+          "profiles": "All except the factory one, with the pictures of the keys.",
+          "settings": "Brightness, idle keys, sleep, start and the charging display."
+        },
+        "done": "Reset done. The Deck is still connected.",
+        "question": "Reset the Deck to factory settings?",
+        "stays": "Only for this Deck. The program version and the serial number stay.",
+        "warning": "The data will be erased from the memory of the Deck. This cannot be undone."
+      },
+      "decks": {
+        "about": "The same data will be erased from the memory of the Deck.",
+        "failed": "The Deck did not confirm. Decks erased: {n}. The data of the Core stayed.",
+        "only": "Only the data of the Deck are erased. The data of the Core stayed, because a stream, a recording or an update began.",
+        "silent": "The Deck in the Bay does not answer. Nothing was erased.",
+        "title": "Also the Deck in the Bay",
+        "waiting": "Erasing the data of the Deck. This takes up to 10 seconds."
+      },
+      "done": "Reset done. The Core will restart.",
+      "keepsDeck": "This does not erase the data in the memory of the Deck. Take the Deck out of the Bay and connect it to the computer with its own cable.",
+      "onAir": "A stream or a recording is running. Reset after it ends.",
+      "question": "Reset to factory settings?",
+      "scope": {
+        "pairings": "Pairing",
+        "profiles": "Profiles",
+        "settings": "Settings"
+      },
+      "start": "Reset the selected",
+      "stays": "The program versions and the serial number stay.",
+      "title": "Factory reset",
+      "warning": "This cannot be undone."
     },
     "screen": {
       "add": "Add an element",
@@ -400,7 +620,8 @@
     "settings": {
       "brightness": "Brightness",
       "brightnessAuto": "Match the brightness to the room",
-      "deckFullCharge": "Charge the deck to 100%",
+      "brightnessSensitivity": "Light sensitivity",
+      "deckFullCharge": "Charge the Deck to 100%",
       "deckIdle": "Deck keys without Studio",
       "deckIdleAfter": "After no use for",
       "deckIdles": {
@@ -408,10 +629,16 @@
         "dark": "Go dark",
         "dim": "Go dim"
       },
-      "deckShowsPercent": "A charging deck shows the percent",
-      "deckShowsSpeed": "A charging deck shows the speed",
-      "deckShowsTime": "A charging deck shows the time left",
-      "deckSleep": "Put the deck to sleep after",
+      "deckShowsPercent": "A charging Deck shows the percent",
+      "deckShowsSpeed": "A charging Deck shows the speed",
+      "deckShowsTime": "A charging Deck shows the time left",
+      "deckSleep": "Put the Deck to sleep after",
+      "keyCaptionModes": {
+        "always": "Always",
+        "briefly": "Briefly",
+        "never": "Never"
+      },
+      "keyCaptions": "Key captions",
       "language": "Language",
       "rawMeasurements": "Raw measurements",
       "sounds": "Sounds",
@@ -431,19 +658,22 @@
         "show": "Show"
       },
       "deckStart": "Deck start",
-      "deckStartAbout": "The deck keeps the choice without the core too.",
+      "deckStartAbout": "The Deck keeps the choice without the Core too.",
       "deckStarts": {
-        "as-core": "As the core",
+        "as-core": "As the Core",
         "sign": "Sign",
         "tests": "Test result",
         "wordmark": "Wordmark"
       },
+      "deckTitle": "Pairing and factory reset",
       "demo": "Demo",
       "demoContent": "What plays",
       "demoContentAbout": "The demo session opens in Studio.",
       "demoSound": "Sound from the speaker",
       "faderSweep": "Fader sweep",
       "faderSweepAbout": "Up and down once, with full power only.",
+      "hints": "Hints on the device",
+      "hintsAbout": "The tour at the first start and for a new kind of module.",
       "kept": "Kept in the controller",
       "playing": "The sound is playing",
       "reduceMotion": "Reduce motion",
@@ -497,6 +727,26 @@
       "sound": "Sound"
     },
     "title": "Controller",
+    "tour": {
+      "label": "Tutorial on the Commander",
+      "mix": {
+        "body": "Move the fader on the Commander. The level of the track changes here.",
+        "title": "The mix, live"
+      },
+      "output": {
+        "body": "Hold the stream key on the Commander to start it, and once more to end it. Nothing goes on air.",
+        "title": "A stream as a rehearsal"
+      },
+      "profile": {
+        "failed": "The tour profile could not be created.",
+        "name": "Studio tour",
+        "noSpace": "The Commander has no room for the tour profile."
+      },
+      "scene": {
+        "body": "Press a key with a scene on the Commander. The scene changes here.",
+        "title": "A scene, live"
+      }
+    },
     "try": {
       "fader": "Position of the fader",
       "left": "Turn left",
@@ -519,12 +769,24 @@
       },
       "hide": "Hide",
       "keep": "Keep the cable and the modules connected. An interrupted update leaves the old version in place.",
+      "news": {
+        "minutes": "about {n} min",
+        "oldest": "After that you can go back to",
+        "pause": "The set does not control the session during the update.",
+        "takes": "Takes",
+        "title": "New in {version}"
+      },
       "none": "The set already has this version. Tick a module to install it once more.",
+      "offered": {
+        "later": "\"Later\" was chosen on the Commander. You can start it here.",
+        "shown": "The Commander shows this update. You can also start it on its screen."
+      },
       "onAir": "A stream or a recording is running. Update after it ends.",
       "reason": {
         "bad-signature": "The file has no Moonbase signature",
         "busy": "Another update is already running",
         "conflict": "Failed",
+        "device-locked": "The Commander is locked. Unlock it on its screen.",
         "failed": "Failed",
         "locked": "The Commander is in shop mode",
         "no-connection": "No connection",
@@ -543,7 +805,7 @@
       },
       "retry": "Try the failed ones again",
       "running": "Update in progress",
-      "slowDeck": "A deck in the bay takes about 8 minutes. On its own cable it takes less than a minute.",
+      "slowDeck": "A Deck in the Bay takes about 8 minutes. On its own cable it takes less than a minute.",
       "start": "Update modules: {n}",
       "state": {
         "done": "Done",
@@ -579,6 +841,7 @@
         "unknown": "The Commander does not tell the details of its versions"
       },
       "log": {
+        "about": "The log is part of the report. No session data, passwords or network names.",
         "failedTest": "Last failed start test",
         "faults": "Restarts after a fault",
         "hardwareTest": "Last hardware test",
@@ -590,10 +853,10 @@
       "module": "Module",
       "others": "The others have version {version}.",
       "place": {
-        "front": "bay, front",
+        "front": "Bay, front",
         "left": "left {n}",
         "middle": "middle",
-        "rear": "bay, rear",
+        "rear": "Bay, rear",
         "right": "right {n}",
         "title": "Place"
       },
@@ -625,12 +888,13 @@
         "unknown": "no data"
       },
       "status": {
-        "current": "Up to date, matches the core.",
-        "due": "Older than the core. The rest of the set works, this module may lack new functions.",
+        "current": "Up to date, matches the Core.",
+        "due": "Older than the Core. The rest of the set works, this module may lack new functions.",
         "unknown": "An older firmware does not tell its build or whether it matches. Update the set."
       },
       "tab": {
         "label": "View of the versions",
+        "log": "Log",
         "set": "Set",
         "table": "Service table"
       },
@@ -660,7 +924,7 @@
       "stream": "Stream"
     },
     "widgetAbout": {
-      "battery": "Charge of the deck",
+      "battery": "Charge of the Deck",
       "director": "Mode and the reason of the next cut",
       "levels": "Meters of the mixer channels",
       "link": "The way to Studio",

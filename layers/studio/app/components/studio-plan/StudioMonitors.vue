@@ -9,6 +9,7 @@ import {
 } from '../../application/studio-monitors-view';
 import { useDirector } from '../../composables/useDirector';
 import { useDirectorDeck } from '../../composables/useDirectorDeck';
+import { useMjpegImage } from '../../composables/useMjpegImage';
 import { useMonitorPlaying } from '../../composables/useMonitorPlaying';
 import { useScenePreview } from '../../composables/useScenePreview';
 import { outputFrame } from '../../models/output-profile.domain';
@@ -69,14 +70,14 @@ const { deck } = useDirectorDeck();
 const next = computed<MonitorNext | null>(() => monitorNextOf(deck.value));
 const root = ref<HTMLElement | null>(null);
 const { playing } = useMonitorPlaying(root);
-const { told } = useScenePreview(next, playing);
+const { told, commands } = useScenePreview(next, playing);
 
-// No scene in the address: a new one would close the stream with every change of the next scene.
 const streamUrl = computed(() => {
   const url = new URL('/preview.mjpeg', String(config.public.bridgeUrl));
   // Bridge allows 10 frames a second and 640 pixels at most.
   url.searchParams.set('fps', '10');
   url.searchParams.set('width', '640');
+  url.searchParams.set('n', String(commands.value));
   return url.toString();
 });
 const source = computed(() =>
@@ -86,29 +87,22 @@ const source = computed(() =>
     canPreviewScene: bridge.canPreviewScene,
     playing: playing.value,
     next: next.value,
+    toldSceneId: told.value,
     programSceneId: programSceneId.value,
     streamUrl: streamUrl.value,
   }),
 );
 
-// The picture goes away (monitor unseen, Bridge gone, next scene on Program): close the stream.
-// Removing the element may not close it in every browser. Dropping the address does.
-const nextImage = ref<HTMLImageElement | null>(null);
-const closeStream = () => nextImage.value?.removeAttribute('src');
-// Runs before the DOM changes: `nextImage` is still the element being removed.
-// A new scene is a new element and a new connection: the old one still holds the picture of the scene before.
-const streamKey = computed(() => (source.value.kind === 'stream' ? `${source.value.url} ${told.value}` : null));
-// The first picture takes a moment (Bridge is told the scene, then draws it). Until it is there, and
-// while Bridge still draws another scene, the monitor shows the name.
+// The address has the number of the command that chose the scene: every scene is its own stream, and the browser
+// cannot show the last picture of the one before.
+const streamKey = computed(() => (source.value.kind === 'stream' ? source.value.url : null));
+const { image: nextImage } = useMjpegImage(streamKey);
+// The first picture takes a moment. Until it is there, the monitor shows the name.
 const loadedKey = ref<string | null>(null);
-const pictureShown = computed(
-  () => streamKey.value !== null && loadedKey.value === streamKey.value && told.value === next.value?.sceneId,
-);
+const pictureShown = computed(() => streamKey.value !== null && loadedKey.value === streamKey.value);
 watch(streamKey, () => {
   loadedKey.value = null;
-  closeStream();
 });
-onBeforeUnmount(closeStream);
 
 const aspect = computed(() => {
   const frame = outputFrame(store.project);

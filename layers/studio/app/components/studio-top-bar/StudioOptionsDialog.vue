@@ -10,7 +10,9 @@ import {
 } from 'reka-ui';
 
 import { bridgeAudioPick } from '../../application/bridge-audio';
+import { useDialogCover } from '../../composables/useDialogCover';
 import { useStudioAudioEngine } from '../../composables/useStudioAudioEngine';
+import { useTourPreparation } from '../../composables/useTourPreparation';
 import { KEYBOARD_SHORTCUT_BINDINGS } from '../../config/keyboard-shortcuts';
 import type { FixedShortcutActionId, ShortcutActionId, ShortcutBinding } from '../../models/shortcut.domain';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -44,6 +46,7 @@ const { t } = useI18n();
 const store = useStudioSessionStore();
 const bridge = useBridgeConnectionStore();
 const audioEngine = useStudioAudioEngine();
+const cover = useDialogCover();
 
 const SECTIONS = [
   'transmission',
@@ -68,6 +71,14 @@ const BRIDGE_SHORTCUTS = [
 ] as const;
 
 const sectionId = ref<SectionId>('transmission');
+
+useTourPreparation('options-stream', () => {
+  sectionId.value = 'transmission';
+  open.value = true;
+  return () => {
+    open.value = false;
+  };
+});
 
 const imageAssets = computed(() => store.project?.assets.filter((asset) => asset.type === 'image') ?? []);
 const background = computed(() => store.activeScene?.background ?? { kind: 'none' as const });
@@ -310,7 +321,10 @@ function onAssetChange(assetId: string) {
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-50" />
+      <DialogOverlay
+        class="fixed inset-0 z-50"
+        :class="cover"
+      />
       <DialogContent
         class="border-line bg-surface-container p-xxxx-lg gap-xxxx-lg fixed left-1/2 top-1/2 z-50 flex h-[min(72rem,calc(100dvh-6.4rem))] w-[min(96rem,calc(100vw-3.2rem))] -translate-x-1/2 -translate-y-1/2 flex-col border outline-none"
       >
@@ -378,11 +392,13 @@ function onAssetChange(assetId: string) {
             class="pl-xxxx-lg gap-md flex min-w-0 flex-1 flex-col"
             role="tabpanel"
           >
-            <div class="min-h-0 flex-1 overflow-y-auto">
+            <!-- 4 px on every side, taken back by the margin: the scrolling box would cut off the focus frame. -->
+            <div class="-m-tiny p-tiny min-h-0 flex-1 overflow-y-auto">
               <!-- Outside the Bridge gate: the wizard also works without Bridge, as an estimate. -->
               <div
                 v-if="sectionId === 'transmission'"
                 class="gap-md mb-xx-lg flex flex-wrap items-baseline"
+                data-tour="options-auto-setup"
               >
                 <button
                   type="button"
@@ -565,6 +581,7 @@ function onAssetChange(assetId: string) {
               <div
                 v-else-if="availability(sectionId) === 'offline' || availability(sectionId) === 'incompatible'"
                 class="gap-xxx-sm flex flex-col"
+                data-tour="options-transmission"
               >
                 <p
                   class="text-body-sm max-w-[46rem] font-sans"
