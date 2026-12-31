@@ -7,11 +7,13 @@ import {
   type MessageBody,
   OutputState,
   RingStyle,
+  type StateUpdate,
   Theme,
 } from '@moonbase/commander-protocol';
 
-import type { CommanderControl } from '../models/commander-device.domain';
+import { type CommanderControl, controlKey } from '../models/commander-device.domain';
 import type { CommanderFacts, CommanderOutput, CommanderShown } from '../models/commander-live.domain';
+import { toControl } from './commander-messages';
 import { toRef } from './commander-profile-messages';
 
 /** The one place where the state of Studio becomes messages for the device. */
@@ -33,6 +35,8 @@ const OUTPUT_STATES: Record<CommanderOutput['state'], OutputState> = {
 };
 
 const RING_MAX = 127;
+/** `Director.reason` in protocol.options. The package does not export it. */
+const DIRECTOR_REASON_BYTES = 48;
 
 export type ControlShown = { control: CommanderControl; page: number; shown: CommanderShown };
 
@@ -56,6 +60,53 @@ const valueOf = (kind: CommanderControl['kind'], { state, onProgram, value, cent
   }
 };
 
+const nameOfState = (state: KeyUiState): CommanderShown['state'] =>
+  (Object.keys(KEY_STATES) as CommanderShown['state'][]).find((name) => KEY_STATES[name] === state) ?? 'idle';
+
+/** What the controls show in a demo, as the device tells it. By `controlKey`. */
+export const shownInDemo = ({ controls }: StateUpdate): Map<string, CommanderShown> => {
+  const shown = new Map<string, CommanderShown>();
+  for (const { control: ref, value, text } of controls) {
+    const control = toControl(ref);
+    if (!control) {
+      continue;
+    }
+    const base: CommanderShown = {
+      state: 'idle',
+      onProgram: false,
+      value: null,
+      centered: false,
+      muted: false,
+      text,
+    };
+    switch (value.case) {
+      case 'key':
+        shown.set(controlKey(control), {
+          ...base,
+          state: nameOfState(value.value.state),
+          onProgram: value.value.onProgram,
+        });
+        break;
+      case 'encoder':
+        shown.set(controlKey(control), {
+          ...base,
+          value: value.value.style === RingStyle.OFF ? null : Math.min(1, value.value.value / RING_MAX),
+          centered: value.value.style === RingStyle.CENTER,
+          muted: value.value.muted,
+        });
+        break;
+      case 'fader':
+        shown.set(controlKey(control), {
+          ...base,
+          value: Math.min(1, value.value.position / FADER_POSITION_MAX),
+          muted: value.value.muted,
+        });
+        break;
+    }
+  }
+  return shown;
+};
+
 /** One message holds a limited number of controls, so many of them take several messages. */
 export const stateUpdates = (controls: readonly ControlShown[]): MessageBody[] => {
   const states: NonNullable<ControlStates> = controls.map(({ control, page, shown }) => ({
@@ -75,6 +126,8 @@ const outputMessage = ({ state, since }: CommanderOutput, now: number) => ({
   elapsedS: since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000)),
 });
 
+const NO_OUTPUT: CommanderOutput = { state: 'idle', canStart: false, canStop: false, since: null };
+
 /** What the 7 inch screen shows of the session. `channelIds` are the slots of the levels. */
 export const sessionState = (facts: CommanderFacts, channelIds: readonly string[], now: number): MessageBody => {
   const { project, director } = facts;
@@ -86,12 +139,17 @@ export const sessionState = (facts: CommanderFacts, channelIds: readonly string[
     value: {
       activeScene: sceneName(facts.programSceneId),
       nextScene: sceneName(auto ? director.nextSceneId : facts.previewSceneId),
-      stream: outputMessage(facts.stream, now),
-      recording: outputMessage(facts.recording, now),
+      stream: outputMessage(facts.rehearsal ? NO_OUTPUT : facts.stream, now),
+      recording: outputMessage(facts.rehearsal ? NO_OUTPUT : facts.recording, now),
+      // Apart from the real outputs, because the device closes itself for those.
+      rehearsal: facts.rehearsal
+        ? { stream: outputMessage(facts.stream, now), recording: outputMessage(facts.recording, now) }
+        : undefined,
       director: {
         mode: !director.available ? DirectorMode.UNAVAILABLE : auto ? DirectorMode.AUTO : DirectorMode.MANUAL,
         paused: director.paused,
         countdownMs: Math.round(director.countdownMs),
+        reason: fitText(director.reason, DIRECTOR_REASON_BYTES),
       },
       channels: channelIds.map((id) => {
         const channel = project?.audioMixer.channels.find((item) => item.id === id);

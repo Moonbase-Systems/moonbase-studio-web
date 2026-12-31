@@ -9,6 +9,7 @@ import {
   monitorSlots,
   moveInset,
   parseInsetBox,
+  pictureMinHeight,
   resizeInset,
 } from './monitor-layout';
 
@@ -30,6 +31,13 @@ describe('monitor layout', () => {
     expect(monitorSlots('pip', true, true)).toEqual({ main: ['program'], inset: 'preview' });
     // Swapping matters only for the picture in picture.
     expect(monitorSlots('split', true, true)).toEqual({ main: ['preview', 'program'], inset: null });
+  });
+
+  it('keeps the longer side of the smallest picture the same for every frame', () => {
+    expect(pictureMinHeight(16 / 9)).toBeCloseTo(18);
+    expect(pictureMinHeight(4 / 3)).toBeCloseTo(24);
+    expect(pictureMinHeight(1)).toBe(32);
+    expect(pictureMinHeight(9 / 16)).toBe(32);
   });
 
   it('accepts only known layouts from storage', () => {

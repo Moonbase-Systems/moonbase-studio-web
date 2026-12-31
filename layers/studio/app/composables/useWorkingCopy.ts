@@ -73,7 +73,7 @@ export async function restoreWorkingCopy(): Promise<boolean> {
 
 /**
  * Writes the open document to the working copy shortly after each committed change, and when
- * another project opens. Not during a drag. Mount once in the studio workspace.
+ * another project opens. Not during a drag, and never a lent project. Mount once in the studio workspace.
  */
 export function useWorkingCopyAutosave() {
   const store = useStudioSessionStore();
@@ -86,14 +86,14 @@ export function useWorkingCopyAutosave() {
 
   const write = () => {
     timer = null;
-    const project = store.project;
+    const project = store.ownProject;
     if (!project) {
       return;
     }
     const revision = sync.state.localProjectId === project.id ? sync.state.local : null;
     const copy = {
       file: serializeProjectFile(project),
-      dirty: store.isDirty,
+      dirty: store.ownDirty,
       revision,
       savedAt: new Date().toISOString(),
     };
@@ -114,7 +114,7 @@ export function useWorkingCopyAutosave() {
 
   onMounted(() => {
     stop = watch(
-      () => [store.project, store.isDirty, store.gestureActive, sync.state.local] as const,
+      () => [store.ownProject, store.ownDirty, store.gestureActive, sync.state.local] as const,
       ([project, , gesture]) => {
         if (!project) {
           if (openId !== null) {

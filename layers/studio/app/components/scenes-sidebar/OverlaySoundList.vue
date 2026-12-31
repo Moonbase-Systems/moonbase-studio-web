@@ -269,7 +269,10 @@ function removeGlobalChannel(channelId: ChannelId) {
 </script>
 
 <template>
-  <section class="border-line pt-md flex max-h-[50%] min-h-[24rem] min-w-0 shrink-0 flex-col border-t">
+  <section
+    class="border-line pt-md flex max-h-[50%] min-h-[24rem] min-w-0 shrink-0 flex-col border-t"
+    data-tour="global-sounds"
+  >
     <div class="flex shrink-0 items-center justify-between">
       <h2 class="text-label text-on-surface-dim font-mono font-normal uppercase">
         {{ t('studio.audio.overlay.globalSounds') }}
@@ -278,6 +281,7 @@ function removeGlobalChannel(channelId: ChannelId) {
         :label="t('studio.audio.overlay.addSound')"
         class="text-accent hover:text-accent-dim size-row"
         :aria-expanded="adding"
+        data-tour="global-sound-add"
         @click="toggleAdding"
       >
         <IconPlus />
@@ -301,6 +305,7 @@ function removeGlobalChannel(channelId: ChannelId) {
       <div
         v-if="adding"
         class="gap-xxx-sm py-xxx-sm flex w-full min-w-0 flex-col"
+        data-tour="global-sound-choices"
       >
         <button
           type="button"

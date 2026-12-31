@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { inspectorFocusRingClass } from '../../../../studio/app/components/properties-inspector/inspector-control-classes';
 import { planLabelClass, planSegmentClass } from '../../../../studio/app/components/studio-plan/studio-plan-classes';
+import { warningOf } from '../../application/commander-places';
 import { shownWidgets } from '../../application/commander-screen';
 import { useCommanderEditor } from '../../composables/useCommanderEditor';
 import type { CommanderControl as Control, CommanderModule } from '../../models/commander-device.domain';
 import { useCommanderProfileStore } from '../../store/commander-profile.store';
-import { moduleClass } from './commander-classes';
+import { moduleClass, warningClass } from './commander-classes';
 import CommanderControl from './CommanderControl.vue';
 import CommanderScreenPicture from './CommanderScreenPicture.vue';
 
@@ -26,14 +27,8 @@ const encoders = computed(() => controls('encoder', props.module.encoders));
 const faders = computed(() => controls('fader', props.module.faders));
 const isStrip = computed(() => props.module.type === 'strip-master' || props.module.type === 'strip-channel');
 const title = computed(() => t(`commander.module.${props.module.type}`));
-const deckPages = computed(() => (props.module.type === 'deck' ? (profiles.draft?.keyPages ?? 1) : 1));
-const warning = computed(() => {
-  const { state, fault } = props.module;
-  if (fault) {
-    return t(`commander.fault.${fault}`);
-  }
-  return state === 'ready' ? null : t(`commander.moduleState.${state}`);
-});
+const deckPages = computed(() => (props.module.type === 'deck' ? (profiles.drawn?.keyPages ?? 1) : 1));
+const warning = computed(() => warningOf(props.module));
 </script>
 
 <template>
@@ -45,9 +40,9 @@ const warning = computed(() => {
     <h3 :class="planLabelClass">{{ title }}</h3>
     <p
       v-if="warning"
-      class="text-label text-warning w-0 min-w-full font-mono uppercase"
+      :class="warningClass"
     >
-      {{ warning }}
+      {{ t(warning) }}
     </p>
 
     <template v-if="module.type === 'core'">
@@ -70,8 +65,8 @@ const warning = computed(() => {
           @click="editor.area.value = 'screen'"
         >
           <CommanderScreenPicture
-            v-if="profiles.draft"
-            :widgets="shownWidgets(profiles.draft)"
+            v-if="profiles.drawn"
+            :widgets="shownWidgets(profiles.drawn)"
           />
         </button>
         <div class="gap-xxx-sm flex flex-col justify-end">

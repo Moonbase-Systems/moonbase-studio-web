@@ -3,6 +3,7 @@ import { AlertDialogAction, AlertDialogCancel, AlertDialogRoot, AlertDialogTrigg
 
 import { PUBLIC_SITE_URL } from '#layers/core/app/constants/public-site';
 
+import TourHelpMenu from '../../../../tour/app/components/TourHelpMenu.vue';
 import { bridgeNeedsUpdate as bridgeUpdateOffered } from '../../application/bridge-download';
 import { isBridgeOutdated } from '../../application/bridge-version';
 import { rtmpFailure } from '../../application/stream-errors';
@@ -13,6 +14,7 @@ import { useStudioRecording } from '../../composables/useStudioRecording';
 import { BRIDGE_CONTRACT } from '../../models/bridge/contract.generated';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../../store/bridge-project-sync.store';
+import { useOutputRehearsalStore } from '../../store/output-rehearsal.store';
 import { useStudioSessionStore } from '../../store/studio-session.store';
 import StudioDialog from '../studio-dialog/StudioDialog.vue';
 import ProjectDocumentActions from './ProjectDocumentActions.vue';
@@ -32,6 +34,7 @@ const open = ref(false);
 const bridge = useBridgeConnectionStore();
 const projectSync = useBridgeProjectSyncStore();
 const studio = useStudioSessionStore();
+const rehearsal = useOutputRehearsalStore();
 
 const { issue: streamIssue, stream, pending: pendingStream, since: streamSince, send: sendStream } = useBridgeStream();
 const streamDisabled = computed(() => !stream.value.canStart);
@@ -258,7 +261,9 @@ const transportStatus = computed(() => {
  * says so, and the tooltip tells the rest.
  */
 const recordsProgram = bridgeRecording.recordsProgram;
-const recordHint = computed(() => (recordsProgram.value ? t('studio.bridgeRecording.hint') : undefined));
+const recordHint = computed(() =>
+  recordsProgram.value && !rehearsal.active ? t('studio.bridgeRecording.hint') : undefined,
+);
 const recordDisabled = bridgeRecording.recordDisabled;
 
 const transportLabels = computed(() => ({
@@ -306,7 +311,7 @@ function onTransportStop() {
 
 /** The public site is another app: leaving drops the project held in memory. */
 const exitMessage = computed(() =>
-  studio.isDirty ? t('studio.exitConfirm.messageUnsaved') : t('studio.exitConfirm.message'),
+  studio.ownDirty ? t('studio.exitConfirm.messageUnsaved') : t('studio.exitConfirm.message'),
 );
 
 async function leaveToPublicSite() {
@@ -338,7 +343,7 @@ async function leaveToPublicSite() {
           <AlertDialogAction as-child>
             <BaseTextButton
               :text="t('studio.exitConfirm.yes')"
-              class="text-accent"
+              tone="signal"
               @click="leaveToPublicSite"
             />
           </AlertDialogAction>
@@ -355,6 +360,9 @@ async function leaveToPublicSite() {
       </template>
       <template #trailing>
         <BaseTransportControl
+          data-tour="transport"
+          :stream-attrs="{ 'data-tour': 'transport-stream' }"
+          :record-attrs="{ 'data-tour': 'transport-record' }"
           :state="transportState"
           :time="elapsedLabel"
           :stream-disabled="streamDisabled"
@@ -376,6 +384,7 @@ async function leaveToPublicSite() {
         />
         <div class="gap-md flex shrink-0 items-center">
           <BaseStatusBadge
+            data-tour="bridge-badge"
             :state="bridgeBadgeState"
             :label="t('studio.transport.bridge')"
             :title="bridgeBadgeTitle"
@@ -393,6 +402,7 @@ async function leaveToPublicSite() {
           class="bg-line h-xx-lg w-px shrink-0"
           aria-hidden="true"
         />
+        <TourHelpMenu />
       </template>
     </ProjectDocumentActions>
   </header>

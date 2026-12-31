@@ -3,6 +3,8 @@ import { cn } from '~/utils/index';
 import { inspectorFocusRingClass } from '../properties-inspector/inspector-control-classes';
 
 export const planLabelClass = 'font-mono text-label uppercase text-on-surface-dim';
+/** A unit keeps its case: `Mb/s` in capitals reads as megabytes. */
+export const planUnitClass = 'font-mono text-label text-on-surface-dim';
 export const planCaptionClass = 'font-sans text-body-x-sm text-on-surface-dim';
 export const planGroupClass = 'flex flex-col gap-xxx-sm';
 

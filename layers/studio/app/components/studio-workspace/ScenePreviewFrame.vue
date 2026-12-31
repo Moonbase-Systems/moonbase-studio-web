@@ -9,15 +9,19 @@ import {
   monitorSlots,
   moveInset,
   parseInsetBox,
+  pictureMinHeight,
   resizeInset,
 } from '../../application/monitor-layout';
 import { programView } from '../../application/program-view';
 import { noteEditorCanvasShown } from '../../composables/useBridgeSourcePreviews';
+import { useBroadcastReadout } from '../../composables/useBroadcastReadout';
 import { cameraMatchIssues } from '../../composables/useCameraDeviceMatching';
 import { useStudioCompositionEngine } from '../../composables/useCompositionEngine';
 import { useFrameClocks } from '../../composables/useFrameClocks';
+import { useTourPreparation } from '../../composables/useTourPreparation';
 import { assetSessionRevision } from '../../infrastructure/assets/asset-session';
 import { bridgePreviewRevision } from '../../infrastructure/bridge/bridge-preview-feed';
+import { programFonts } from '../../infrastructure/fonts/program-fonts';
 import { outputFrame } from '../../models/output-profile.domain';
 import { sourcePreviewFrameRate } from '../../models/project-frame-rates';
 import { useBridgeConnectionStore } from '../../store/bridge-connection.store';
@@ -39,6 +43,12 @@ const { host, isReady, lastError } = compositionEngine;
 
 const activeScene = computed(() => store.activeScene ?? undefined);
 const bridge = useBridgeConnectionStore();
+const { view: broadcast, fpsText, bitrateText, lostText } = useBroadcastReadout();
+/** Nothing to say about the link before the stream starts. */
+const linkText = computed(() => {
+  const { link } = broadcast.value;
+  return link === 'idle' || link === 'offline' ? null : t(`studio.plan.broadcast.linkState.${link}`);
+});
 
 const program = computed(() => programView(bridge.state, store.project?.scenes ?? [], store.activeSceneId));
 /** The edited scene is the one on Program: the frame takes the red tally. */
@@ -195,6 +205,17 @@ function setLayout(value: string) {
   }
 }
 
+useTourPreparation('preview-shown', () => {
+  if (!showsPane('preview')) {
+    layout.value = 'pip';
+  }
+});
+useTourPreparation('program-shown', () => {
+  if (programAvailable.value && !showsPane('program')) {
+    layout.value = 'pip';
+  }
+});
+
 /** Place and size of the small window; the large panes lay themselves out. */
 function paneStyle(pane: MonitorPane) {
   if (slots.value.inset !== pane) {
@@ -239,6 +260,16 @@ const frameStyle = computed(() => ({
   width: `min(100cqw, calc(100cqh * ${aspectValue.value}))`,
 }));
 
+/** The mixer and the readouts below give way first; the picture keeps a size one can work on. */
+const panelStyle = computed(() => ({ minHeight: `${pictureMinHeight(aspectValue.value)}rem` }));
+
+/** Four readouts in one row; where they do not fit at their full width they get narrower, then two in a row. */
+const readoutsClass =
+  'gap-x-sm ml-auto flex flex-wrap [@container(max-width:57.9rem)]:grid [@container(max-width:57.9rem)]:w-full [@container(max-width:49.9rem)]:grid-cols-2 [@container(min-width:50rem)_and_(max-width:57.9rem)]:grid-cols-4';
+const readoutClass = '[@container(max-width:57.9rem)]:px-x-sm [@container(max-width:57.9rem)]:min-w-0';
+/** The link is a word, longer than the numbers: smaller in a narrow column, so it stays in its tile. */
+const linkReadoutClass = `${readoutClass} [@container(max-width:57.9rem)]:[&>span:last-child]:text-body-sm`;
+
 const resolutionLabel = computed(() =>
   t('studio.preview.heading', {
     width: frame.value.width,
@@ -273,6 +304,8 @@ watch(
     bridgePreviewRevision,
     // A file picked for an animation, video or image arrives after the element is in the document.
     assetSessionRevision,
+    // A font file can arrive after the first picture.
+    programFonts.revision,
     // A camera error, a lost camera or a failed name match changes the camera's caption.
     () => bridge.sourceErrors,
     () => bridge.devices,
@@ -289,21 +322,12 @@ watch(
   },
 );
 
-/** The first paint can run before Inter and Roboto finish loading. Measure again once they have. */
 onMounted(() => {
   const readPace = (): void => {
     creatorPace.value = compositionEngine.readCreatorPace();
   };
   readPace();
   paceTimer = setInterval(readPace, 500);
-  void document.fonts.load('400 16px Inter');
-  void document.fonts.load('400 16px Roboto');
-  void document.fonts.ready.then(() => {
-    const scene = store.activeScene;
-    if (scene && isReady.value) {
-      void compositionEngine.render(scene);
-    }
-  });
 });
 
 onBeforeUnmount(() => {
@@ -315,7 +339,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="p-xx-lg gap-xx-lg focus-visible:ring-accent relative flex h-full min-h-0 flex-col overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    class="p-xx-lg gap-xx-lg focus-visible:ring-accent relative flex h-full min-h-0 flex-col overflow-y-auto overflow-x-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset"
     data-scene-preview
     tabindex="0"
     @pointerdown="onPreviewPointerDown"
@@ -339,10 +363,11 @@ onBeforeUnmount(() => {
           {{ activeScene?.name ?? '—' }}
         </h1>
       </div>
-      <div class="gap-md flex items-center">
+      <div class="gap-x-md gap-y-xxx-sm flex min-w-0 flex-wrap items-center">
         <BaseStatusBadge
           :state="programBadge.state"
           :label="programBadge.label"
+          class="min-w-0"
           live
         />
         <BaseIconRail
@@ -351,6 +376,7 @@ onBeforeUnmount(() => {
           :items="layoutItems"
           class="flex-row"
           :aria-label="t('studio.preview.layout.label')"
+          data-tour="monitor-layout"
           @update:model-value="setLayout"
         />
       </div>
@@ -358,7 +384,8 @@ onBeforeUnmount(() => {
 
     <div
       ref="panel"
-      class="gap-md relative flex min-h-0 w-full flex-1"
+      class="gap-md relative flex w-full flex-1"
+      :style="panelStyle"
       data-monitor-layout
       :data-layout="programAvailable ? layout : 'preview'"
     >
@@ -373,6 +400,7 @@ onBeforeUnmount(() => {
           corners="all"
           class="relative max-h-full max-w-full bg-transparent p-0"
           :style="frameStyle"
+          data-tour="preview"
         >
           <!-- The picture of the broadcast stands on black in both themes. The overlay below keeps the theme of the page: its outlines also run outside the picture. -->
           <div
@@ -444,29 +472,39 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <section class="border-line gap-xxxx-lg pt-md flex shrink-0 flex-wrap items-end border-t">
-      <PreviewMixerMeters />
+    <!-- In a short window this part scrolls. When not even its least height fits, the whole panel does. -->
+    <section class="border-line min-h-key flex flex-col border-t">
+      <!-- The side padding leaves room for the focus rings, which a scrolled box would cut off. -->
+      <div
+        class="gap-xxxx-lg pt-md -mx-tiny px-tiny flex min-h-0 flex-wrap items-end overflow-y-auto [container-type:inline-size]"
+      >
+        <PreviewMixerMeters />
 
-      <div class="gap-x-sm ml-auto flex flex-wrap">
-        <BaseMetric
-          :label="t('studio.preview.metrics.fps')"
-          :unit="t('studio.preview.metrics.fpsUnit')"
-          :value="null"
-        />
-        <BaseMetric
-          :label="t('studio.preview.metrics.bitrate')"
-          :unit="t('studio.preview.metrics.bitrateUnit')"
-          :value="null"
-        />
-        <BaseMetric
-          :label="t('studio.preview.metrics.latency')"
-          :unit="t('studio.preview.metrics.latencyUnit')"
-          :value="null"
-        />
-        <BaseMetric
-          :label="t('studio.preview.metrics.link')"
-          :value="null"
-        />
+        <div :class="readoutsClass">
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.fps')"
+            :unit="t('studio.preview.metrics.fpsUnit')"
+            :value="broadcast.fps === null ? null : fpsText"
+          />
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.bitrate')"
+            :unit="t('studio.preview.metrics.bitrateUnit')"
+            :value="broadcast.bitrateMbps === null ? null : bitrateText"
+          />
+          <BaseMetric
+            :class="readoutClass"
+            :label="t('studio.preview.metrics.lost')"
+            :unit="t('studio.preview.metrics.lostUnit')"
+            :value="broadcast.lostPercent === null ? null : lostText"
+          />
+          <BaseMetric
+            :class="linkReadoutClass"
+            :label="t('studio.preview.metrics.link')"
+            :value="linkText"
+          />
+        </div>
       </div>
     </section>
   </div>

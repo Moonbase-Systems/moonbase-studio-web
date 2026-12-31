@@ -33,10 +33,14 @@ export type ActionTarget =
 export type ActionInfo = {
   group: ActionGroup;
   target: ActionTarget;
-  /** `button`: a key, or the press of an encoder. `value`: a fader or an encoder. */
-  input: 'button' | 'value';
+  /** `button`: a key, or the press of an encoder. `value`: a fader or an encoder. `both`: a button sets a fixed value. */
+  input: 'button' | 'value' | 'both';
   /** Done by the device, also without Studio. */
   local?: true;
+  /** The device gives it a name that follows its settings, so a label is sent only when a person has written it. */
+  namedByDevice?: true;
+  /** No firmware does it. Not offered, but a profile that has it still loads. */
+  hidden?: true;
 };
 
 /** The catalogue: every action, in the order Studio shows them. */
@@ -81,10 +85,17 @@ export const ACTIONS: Record<CommanderActionKind, ActionInfo> = {
   'profile-next': { group: 'commander', target: 'none', input: 'button', local: true },
   'key-page': { group: 'commander', target: 'number', input: 'button', local: true },
   'key-page-next': { group: 'commander', target: 'none', input: 'button', local: true },
-  'encoder-bank-next': { group: 'commander', target: 'none', input: 'button', local: true },
+  'encoder-bank-next': { group: 'commander', target: 'none', input: 'button', local: true, hidden: true },
   'session-layout': { group: 'commander', target: 'number', input: 'button', local: true },
   'screen-view': { group: 'commander', target: 'number', input: 'button', local: true },
-  brightness: { group: 'commander', target: 'none', input: 'value', local: true },
+  brightness: { group: 'commander', target: 'none', input: 'both', local: true, namedByDevice: true },
+  'brightness-auto-toggle': {
+    group: 'commander',
+    target: 'none',
+    input: 'button',
+    local: true,
+    namedByDevice: true,
+  },
 };
 
 type Evaluated = {

@@ -6,6 +6,7 @@ import {
   type InspectorRailId,
   inspectorRailsForElementType,
 } from '../../application/inspector-sections';
+import { useInspectorReveal } from '../../composables/useInspectorReveal';
 import type { SceneId } from '../../models/ids.domain';
 import type { SceneElement } from '../../models/scene-element.domain';
 import InspectorCardAppearance from './cards/InspectorCardAppearance.vue';
@@ -17,6 +18,8 @@ import InspectorCardHeader from './InspectorCardHeader.vue';
 const props = defineProps<{
   sceneId: SceneId;
   element: SceneElement;
+  /** What the preview stands on. Without it, the page itself. */
+  previewGround?: 'dark' | 'light';
 }>();
 
 const { t } = useI18n();
@@ -38,6 +41,14 @@ watch(rails, (next) => {
   }
 });
 
+useInspectorReveal(({ rail }) => {
+  if (rails.value.some((item) => item.id === rail)) {
+    activeRailId.value = rail;
+  }
+});
+
+const GROUND_CLASS = { dark: 'theme-dark bg-surface', light: 'theme-light bg-surface' };
+
 const cardTitle = computed(() => inspectorCardTitleForRail(activeRailId.value, props.element.type));
 
 const iconRailItems = computed(() =>
@@ -56,7 +67,11 @@ const iconRailItems = computed(() =>
       :element="element"
     />
 
-    <div class="border-line py-md px-x-sm flex min-w-0 items-center justify-center border">
+    <div
+      class="border-line py-md px-x-sm flex min-w-0 items-center justify-center border"
+      :class="previewGround && GROUND_CLASS[previewGround]"
+      data-inspector-preview
+    >
       <slot name="preview">
         <p :class="cn(inspectorBodyTextClass, 'text-on-surface truncate')">
           {{ element.name }}
@@ -69,6 +84,7 @@ const iconRailItems = computed(() =>
         v-model="activeRailId"
         :items="iconRailItems"
         class="flex-row self-start"
+        data-tour="properties-tabs"
       />
       <BasePropertyCard
         :title="t(cardTitle)"

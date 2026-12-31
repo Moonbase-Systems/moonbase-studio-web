@@ -21,7 +21,7 @@ const measureContentWidth = (settings: TextElementSettings, lines: readonly stri
   }
 
   const family = settings.fontFamily.includes(' ') ? `"${settings.fontFamily}"` : settings.fontFamily;
-  context.font = `${settings.fontStyle} ${settings.fontWeight} ${settings.fontSize}px ${family}`;
+  context.font = `${settings.fontStyle} ${settings.fontWeight} ${settings.fontSize}px ${family}, sans-serif`;
 
   let width = 0;
   for (const line of lines) {

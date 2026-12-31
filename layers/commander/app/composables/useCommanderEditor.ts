@@ -8,7 +8,8 @@ import {
   findFace,
   findMapping,
   gesturesOf,
-  newAction,
+  labelFor,
+  newActionFor,
   withFace,
   withFollowingFace,
   withMapping,
@@ -28,8 +29,8 @@ import { useCommanderProfileStore } from '../store/commander-profile.store';
 
 /** What the middle of the view shows: the picture of the set, or the layout of the 7 inch screen. */
 export type CommanderArea = 'set' | 'screen';
-/** `versions`: the software of the modules. `start`: the start of the device and its demo. */
-export type CommanderPage = 'versions' | 'start';
+/** `versions`: the software of the modules. `licences`: the parts of others in it. `start`: the start of the device and its demo. */
+export type CommanderPage = 'versions' | 'licences' | 'start';
 export type CommanderPanel = 'control' | 'profile' | 'device';
 
 /** How long a control stays lit after the hand has left it. */
@@ -61,8 +62,12 @@ function createCommanderEditor() {
   /** Only the keys of a deck have pages. */
   const pageOf = (control: CommanderControl) => (isDeck(control.moduleUid) ? (pages[control.moduleUid] ?? 0) : 0);
 
+  /** What the control says. Without a label of its own it is the name of the action. */
+  const labelOf = (mapping: CommanderMapping | null): string =>
+    mapping ? mapping.label || t(`commander.action.${mapping.action.kind}`) : '';
+
   const mappingOf = (control: CommanderControl, of: CommanderGesture): CommanderMapping | null =>
-    profiles.draft && findMapping(profiles.draft, { control, page: pageOf(control), gesture: of });
+    profiles.drawn && findMapping(profiles.drawn, { control, page: pageOf(control), gesture: of });
 
   const place = computed(
     () => selected.value && { control: selected.value, page: pageOf(selected.value), gesture: gesture.value },
@@ -70,7 +75,7 @@ function createCommanderEditor() {
   const mapping = computed(() => selected.value && mappingOf(selected.value, gesture.value));
 
   const faceOf = (control: CommanderControl): CommanderKeyFace | null =>
-    profiles.draft && control.kind === 'key' ? findFace(profiles.draft, control, pageOf(control)) : null;
+    profiles.drawn && control.kind === 'key' ? findFace(profiles.drawn, control, pageOf(control)) : null;
   const face = computed(() => selected.value && faceOf(selected.value));
   /** The key with a screen that is open now, as text. `null` for every other control. */
   const facePlace = computed(() => {
@@ -82,7 +87,7 @@ function createCommanderEditor() {
     () => selected.value && (mappingOf(selected.value, 'press') ?? mappingOf(selected.value, 'hold')),
   );
   const keyAction = computed(() => keyMapping.value?.action ?? null);
-  const keyLabel = computed(() => keyMapping.value?.label ?? '');
+  const keyLabel = computed(() => labelOf(keyMapping.value));
 
   type FacePlace = Pick<CommanderKeyFace, 'control' | 'page'>;
   /** Changes the screen of the key that is open now, also later, when another one is open. */
@@ -110,9 +115,11 @@ function createCommanderEditor() {
       wanted ?? possible.find((candidate) => mappingOf(control, candidate)) ?? possible[0] ?? gesture.value;
   }
 
-  /** The label a mapping gets until the person writes another one: the target, or the name of the action. */
+  /** The label a mapping gets until the person writes another one (`labelFor`): the target, or the name of the action. */
   const autoLabel = (action: CommanderAction) =>
-    fitText(targetName(action, studio.project) ?? t(`commander.action.${action.kind}`), LIMITS.label);
+    ACTIONS[action.kind].namedByDevice
+      ? ''
+      : fitText(targetName(action, studio.project) ?? t(`commander.action.${action.kind}`), LIMITS.label);
 
   function setMapping(changes: Partial<CommanderMapping>) {
     const at = place.value;
@@ -121,8 +128,7 @@ function createCommanderEditor() {
     if (!at || !action) {
       return;
     }
-    const written = before !== null && before.label !== '' && before.label !== autoLabel(before.action);
-    const label = changes.label ?? (written ? before.label : autoLabel(action));
+    const label = changes.label ?? labelFor(before, action, autoLabel);
     profiles.edit((profile) => withFollowingFace(profile, withMapping(profile, at, { ...changes, action, label }), at));
   }
 
@@ -138,9 +144,10 @@ function createCommanderEditor() {
     }
     select(control, chosen);
     const [first] = targetChoices(kind, studio.project);
-    const kept = mapping.value && ACTIONS[mapping.value.action.kind].target === ACTIONS[kind].target;
+    const { target } = ACTIONS[kind];
+    const kept = target !== 'none' && mapping.value && ACTIONS[mapping.value.action.kind].target === target;
     setMapping({
-      action: kept ? { ...mapping.value!.action, kind } : newAction(kind, first?.id),
+      action: kept ? { ...mapping.value!.action, kind } : newActionFor(kind, chosen, first?.id),
       range: null,
     });
     return true;
@@ -231,6 +238,7 @@ function createCommanderEditor() {
     mapping,
     pageOf,
     mappingOf,
+    labelOf,
     faceOf,
     face,
     facePlace,

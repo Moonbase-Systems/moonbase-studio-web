@@ -1,5 +1,6 @@
 import { create, toBinary } from '@bufbuild/protobuf';
 import {
+  DemoContent,
   Link,
   ModuleType,
   ReleaseNotesSchema,
@@ -95,17 +96,31 @@ describe('commander update', () => {
     expect(readFirmwareFile(new TextEncoder().encode('{"profile": 1}'))).toBeNull();
   });
 
-  it('reads the images of a file and leaves its list of changes out', () => {
+  it('reads the images of a file and its list of changes', () => {
     const about = { fwVersion: 0x000300, oldestAllowed: 0x000200, signature: new Uint8Array(64).fill(7) };
     const part = (moduleType: ModuleType, content: Uint8Array<ArrayBuffer>) => {
       const image: UpdateImage = { ...about, moduleType, content };
       return [...updateHeader(image), ...image.signature, ...content];
     };
-    const notes = toBinary(ReleaseNotesSchema, create(ReleaseNotesSchema, about));
+    const notes = toBinary(
+      ReleaseNotesSchema,
+      create(ReleaseNotesSchema, {
+        ...about,
+        notes: [{ titlePl: 'Nowość', titleEn: 'News', textPl: 'Opis', textEn: 'Text' }],
+      }),
+    );
     const file = [...part(ModuleType.CORE, Uint8Array.of(1, 2)), ...part(ModuleType.UNSPECIFIED, notes)];
-    expect(readFirmwareFile(Uint8Array.from(file))).toEqual([
-      { type: 'core', version: '0.3.0', oldest: '0.2.0', signature: about.signature, content: Uint8Array.of(1, 2) },
-    ]);
+    const { signature } = about;
+    expect(readFirmwareFile(Uint8Array.from(file))).toEqual({
+      firmwares: [{ type: 'core', version: '0.3.0', oldest: '0.2.0', signature, content: Uint8Array.of(1, 2) }],
+      release: {
+        version: '0.3.0',
+        oldest: '0.2.0',
+        notes: [{ title: { pl: 'Nowość', en: 'News' }, text: { pl: 'Opis', en: 'Text' } }],
+        signature,
+        content: notes,
+      },
+    });
   });
 
   it('says that a version is too old for the device', async () => {
@@ -191,9 +206,18 @@ describe('commander update', () => {
     expect(commander.status).toBe('incompatible');
     expect(update.modules).toMatchObject([{ type: 'core', firmware: '0.1.0' }]);
 
-    update.choose([
-      { type: 'core', version: '0.3.0', oldest: '0.1.0', signature: new Uint8Array(64), content: new Uint8Array(5000) },
-    ]);
+    update.choose({
+      release: null,
+      firmwares: [
+        {
+          type: 'core',
+          version: '0.3.0',
+          oldest: '0.1.0',
+          signature: new Uint8Array(64),
+          content: new Uint8Array(5000),
+        },
+      ],
+    });
     void update.start();
     await vi.advanceTimersByTimeAsync(3000);
     expect(update.phase).toBe('sending');
@@ -227,9 +251,18 @@ describe('commander update', () => {
     core.hello(99, 0x000100);
     await opening;
     await vi.advanceTimersByTimeAsync(0);
-    update.choose([
-      { type: 'core', version: '0.3.0', oldest: '0.1.0', signature: new Uint8Array(64), content: new Uint8Array(5000) },
-    ]);
+    update.choose({
+      release: null,
+      firmwares: [
+        {
+          type: 'core',
+          version: '0.3.0',
+          oldest: '0.1.0',
+          signature: new Uint8Array(64),
+          content: new Uint8Array(5000),
+        },
+      ],
+    });
     void update.start();
     await vi.advanceTimersByTimeAsync(500);
     core.say(UpdateState.RESTARTING, 100);
@@ -250,6 +283,69 @@ describe('commander update', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(update.open).toBe(true);
     expect(update.steps).toMatchObject([{ type: 'core', from: '0.1.0', to: '0.3.0', state: 'writing', percent: 40 }]);
+  });
+
+  /** Until the link has brought the list of changes and the offer over. */
+  const settled = () => vi.advanceTimersByTimeAsync(500);
+
+  it('offers the update on the device and starts it with a yes there', async () => {
+    const device = await virtual();
+    update.choose(createVirtualFirmware(update.modules));
+    await settled();
+    expect(device.offer).toMatchObject({ fwVersion: 0x000300, moduleCount: 9, durationS: update.seconds });
+    expect(update.offered).toBe('shown');
+
+    const [first] = update.chosen;
+    update.toggle(first ?? '');
+    await settled();
+    expect(device.offer?.moduleCount).toBe(8);
+
+    device.answerOffer(true);
+    await settled();
+    expect(update.open).toBe(true);
+    expect(update.running).toBe(true);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(update.phase).toBe('over');
+    expect(update.failed).toEqual([]);
+    expect(update.offered).toBeNull();
+  });
+
+  it('keeps the update here after a no on the device', async () => {
+    const device = await virtual();
+    update.choose(createVirtualFirmware(update.modules));
+    await settled();
+    device.answerOffer(false);
+    await settled();
+    expect(update.offered).toBe('later');
+    expect(update.phase).toBe('choosing');
+  });
+
+  it('takes the offer back when nothing new is chosen, and offers nothing older', async () => {
+    const device = await virtual();
+    const file = createVirtualFirmware(update.modules);
+    update.choose(file);
+    await settled();
+    [...update.chosen].forEach(update.toggle);
+    await settled();
+    expect(device.offer).toBeUndefined();
+    expect(update.offered).toBeNull();
+
+    update.choose({ ...file, release: file.release && { ...file.release, version: '0.0.9' } });
+    await settled();
+    expect(device.offer).toBeUndefined();
+  });
+
+  it('waits with the offer until the shop mode ends', async () => {
+    const device = await virtual();
+    device.demo.shopCodeSet = true;
+    device.demo.start(DemoContent.SHOW, false, true);
+    await settled();
+    update.choose(createVirtualFirmware(update.modules));
+    await settled();
+    expect(device.offer).toBeUndefined();
+    device.demo.stop();
+    await settled();
+    expect(device.offer).toBeDefined();
   });
 
   it('weighs the slow way into a bay', () => {

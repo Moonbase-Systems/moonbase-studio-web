@@ -18,6 +18,8 @@ import { ACTIONS, targetMissing } from './commander-actions';
 export type MappingPlace = Pick<CommanderMapping, 'control' | 'page' | 'gesture'>;
 
 const HOLD_MS = 1000;
+/** In percent. The middle of the sensitivity of the light sensor. */
+const FIXED_VALUE = 50;
 
 const samePlace = (left: MappingPlace, right: MappingPlace) =>
   left.gesture === right.gesture && left.page === right.page && sameControl(left.control, right.control);
@@ -25,9 +27,15 @@ const samePlace = (left: MappingPlace, right: MappingPlace) =>
 export const gesturesOf = (kind: CommanderControl['kind']): readonly CommanderGesture[] =>
   kind === 'fader' ? ['move'] : kind === 'encoder' ? ['turn', 'press'] : ['press', 'hold'];
 
+const isValueGesture = (gesture: CommanderGesture) => gesture === 'turn' || gesture === 'move';
+
+/** The action sets the value that is written in it. A turn and a move bring their own. */
+export const setsFixedValue = (kind: CommanderActionKind, gesture: CommanderGesture): boolean =>
+  ACTIONS[kind].input === 'both' && !isValueGesture(gesture);
+
 /** An action with a value needs a control that has one. */
 export const actionFits = (kind: CommanderActionKind, gesture: CommanderGesture): boolean =>
-  (ACTIONS[kind].input === 'value') === (gesture === 'turn' || gesture === 'move');
+  ACTIONS[kind].input === 'both' || (ACTIONS[kind].input === 'value') === isValueGesture(gesture);
 
 export const findMapping = (profile: CommanderProfile, place: MappingPlace): CommanderMapping | null =>
   profile.mappings.find((mapping) => samePlace(mapping, place)) ?? null;
@@ -38,6 +46,28 @@ export const newAction = (kind: CommanderActionKind, targetId = ''): CommanderAc
   number: ACTIONS[kind].target === 'number' ? 1 : 0,
   parameter: '',
 });
+
+/** An action as it is on `gesture`, for a control that gets it now. */
+export const newActionFor = (kind: CommanderActionKind, gesture: CommanderGesture, targetId = ''): CommanderAction => ({
+  ...newAction(kind, targetId),
+  ...(setsFixedValue(kind, gesture) ? { number: FIXED_VALUE } : {}),
+});
+
+/** Names Studio used to write as the label of an action that the device names itself. */
+const FORMER_LABELS: Partial<Record<CommanderActionKind, readonly string[]>> = {
+  brightness: ['Jasność', 'Brightness'],
+};
+
+/** Takes off the labels nobody has written, so the device can show its own. The same object when there are none. */
+export const withDeviceNames = (profile: CommanderProfile): CommanderProfile => {
+  const isFormer = ({ action, label }: CommanderMapping) => FORMER_LABELS[action.kind]?.includes(label) ?? false;
+  return profile.mappings.some(isFormer)
+    ? {
+        ...profile,
+        mappings: profile.mappings.map((mapping) => (isFormer(mapping) ? { ...mapping, label: '' } : mapping)),
+      }
+    : profile;
+};
 
 /** Puts `changes` on the control. A control that had nothing gets a new mapping. */
 export const withMapping = (
@@ -135,6 +165,19 @@ export const withTarget = (profile: CommanderProfile, from: CommanderAction, tar
         : face,
     ),
   };
+};
+
+/**
+ * The label of a mapping that gets `action`. One the person wrote stays while the kind of the action does, also with
+ * another target. Another kind takes its own name: the old label would tell what the control no longer does.
+ */
+export const labelFor = (
+  before: Pick<CommanderMapping, 'action' | 'label'> | null,
+  action: CommanderAction,
+  nameOf: (action: CommanderAction) => string,
+): string => {
+  const written = before !== null && before.label !== '' && before.label !== nameOf(before.action);
+  return written && before.action.kind === action.kind ? before.label : nameOf(action);
 };
 
 /** A key that shows the camera it switches to goes on showing the one it switches to now. */

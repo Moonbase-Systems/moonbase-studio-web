@@ -17,6 +17,9 @@ bun.lock
 *.ttf
 *.txt
 *.ico
+*.webm
+*.mp3
+*.py
 *.tsbuildinfo
 coverage/**
 live-css/**

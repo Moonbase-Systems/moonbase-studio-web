@@ -1,0 +1,280 @@
+{
+  "tour": {
+    "audio": {
+      "add-sound": {
+        "body": "Click + and choose “Microphones” or “System or app audio”.",
+        "title": "Add a sound"
+      },
+      "channel": {
+        "body": "Click a channel in the list. Properties shows its settings: “Volume”, “Mute”, “Solo” and “Monitor”, and under “Advanced” also “Gain” and “Stereo balance”.",
+        "title": "Channel settings"
+      },
+      "effects": {
+        "body": "Click “Add effect”. For a voice, “High-pass”, “Gate” and “Compressor” are usually enough. “Presets” are ready starting points.",
+        "title": "Effects"
+      },
+      "finish": {
+        "body": "Next tour: Output.",
+        "title": "The mix is ready"
+      },
+      "global-sounds": {
+        "body": "These sounds play whatever the scene: a microphone, system audio, music from a file.",
+        "title": "Global sounds"
+      },
+      "level": {
+        "body": "Speak into the microphone or play the sound and drag the level field. Keep the meter below the red segments.",
+        "title": "Set the level"
+      },
+      "mixer": {
+        "body": "Every channel has a meter, a level in dB and “Mute”. “Master” shows the sum that goes to Program.",
+        "title": "Mixer"
+      },
+      "monitor": {
+        "body": "“Monitor” plays the channel in your headphones. Choose the monitor output in “Options” › “Audio”.",
+        "title": "Monitor"
+      },
+      "sync": {
+        "body": "When sound runs ahead of the picture, “Offset” under “Advanced” delays the channel by the given number of milliseconds.",
+        "title": "Sync"
+      }
+    },
+    "back": "Back",
+    "basics": {
+      "add-element": {
+        "body": "Click + below the scene name and choose an element. “Text” is enough to start.",
+        "title": "Add an element"
+      },
+      "add-scene": {
+        "body": "Click + to add a scene.",
+        "title": "Add a scene"
+      },
+      "elements": {
+        "body": "Every element has a row in the list. The eye shows or hides it, the lock protects it from accidental moves.",
+        "title": "Scene elements"
+      },
+      "help": {
+        "body": "More tours are here in the Help menu: Scenes and sources, Audio mix, Output, Working with the Commander.",
+        "title": "Those are the basics"
+      },
+      "intro": {
+        "body": "A short tour: a scene, an element, the preview, Program. You can stop at any time and come back from the Help menu.",
+        "title": "Editor basics"
+      },
+      "preview": {
+        "body": "This is the scene you are editing. Drag an element to move it. Its frame lets you resize and rotate it.",
+        "title": "Preview"
+      },
+      "project": {
+        "body": "Under the project name you will find “Save”, “Export to file”, “Import from file” and “Options”.",
+        "title": "Project"
+      },
+      "properties": {
+        "body": "Settings of the selected element live here: position, size, look and source.",
+        "title": "Properties"
+      },
+      "scenes": {
+        "body": "A scene is one finished picture of the broadcast, such as a camera with a caption or a screen with a game. During a broadcast you switch between scenes.",
+        "title": "Scenes"
+      },
+      "to-program": {
+        "body": "The preview is not on air yet. Click “PGM” next to the scene name to make this scene the broadcast picture. A double-click on the scene name or Ctrl+Enter does the same.",
+        "title": "To Program"
+      },
+      "views": {
+        "body": "“Editor” arranges scenes. “Studio” is the studio plan with the automatic director. “Controller” sets up the Commander.",
+        "title": "Views"
+      }
+    },
+    "blocked": {
+      "demoFailed": "The demo project did not open. Try again.",
+      "demoTaken": "The controller is using the demo project now. Start this tour when it is done.",
+      "external": "The controller's tour is running. Start the tour when it ends.",
+      "onAir": "A stream or recording is running. Start the tour when it ends."
+    },
+    "commander": {
+      "action": {
+        "body": "Click an action in the list, such as “Scene to Program”. Studio fills in the first scene of the project.",
+        "title": "Assign an action"
+      },
+      "connect": {
+        "body": "Plug the Core in with a USB cable and click “Connect over USB”. Without hardware choose “Try the virtual set”.",
+        "title": "Connect the set"
+      },
+      "control": {
+        "body": "Click a key, an encoder or a fader. With “Listen” on, touching it on the device is enough.",
+        "title": "Choose a control"
+      },
+      "details": {
+        "body": "Change the scene, the gesture, the label and the colour here. A Deck key also has its own screen: text, an icon, a picture or a camera.",
+        "title": "Control details"
+      },
+      "encoders": {
+        "body": "Turn an encoder. It changes an effect parameter or another assigned value.",
+        "title": "Encoders"
+      },
+      "finish": {
+        "body": "You can run every tour again from the Help menu.",
+        "title": "The Commander is ready"
+      },
+      "mix": {
+        "body": "Move the fader. The channel level changes in the mixer.",
+        "title": "The mix, live"
+      },
+      "profiles": {
+        "body": "A profile is a full set of assignments; switch it in the “Profile” list. The “7″ screen” view arranges the screen of the Core.",
+        "title": "Profiles and the 7″ screen"
+      },
+      "save": {
+        "body": "Changes work only after “Save”. The profile is then stored in the Commander.",
+        "title": "Save to the device"
+      },
+      "scene": {
+        "body": "Press the key with the scene on it. The scene switches here.",
+        "title": "A scene, live"
+      },
+      "set": {
+        "body": "Studio draws the modules that are attached. The tour covers only those.",
+        "title": "Your set"
+      },
+      "view": {
+        "body": "Click “Controller”. Here you set what the Commander's keys, encoders and faders do.",
+        "title": "The Controller view"
+      }
+    },
+    "done": "Done",
+    "finish": "Finish",
+    "help": {
+      "button": "Help",
+      "completed": "Completed",
+      "hints": "Hints",
+      "inProgress": "In progress · step {n} of {total}",
+      "needsDemo": "Opens the demo project. Your project comes back after the tour.",
+      "restart": "Start over",
+      "resume": "Resume",
+      "start": "Start",
+      "tours": "Tours"
+    },
+    "hintsOff": "Turn off hints",
+    "hintsOffDone": {
+      "body": "Neither now nor for later tours. The Help menu switches them on again.",
+      "label": "Hints are off",
+      "ok": "OK",
+      "title": "No more hints",
+      "undo": "Undo"
+    },
+    "names": {
+      "audio": "Audio mix",
+      "basics": "Editor basics",
+      "basicsShort": "Basics",
+      "commander": "Working with the Commander",
+      "output": "Output: stream and recording",
+      "scenes": "Scenes and sources"
+    },
+    "next": "Next",
+    "offer": {
+      "body": "The Basics tour walks you through the editor: a scene, an element, the preview, Program.",
+      "skip": "Skip",
+      "start": "Start",
+      "title": "First time in Studio?"
+    },
+    "output": {
+      "auto-setup": {
+        "body": "“Automatic setup” matches picture size, frame rate, bitrate and encoder to this computer and connection.",
+        "title": "Automatic setup"
+      },
+      "bridge": {
+        "body": "Bridge is an app on your computer. It builds the Program picture, streams it and records it. The badge shows whether it is connected.",
+        "title": "Bridge"
+      },
+      "destination": {
+        "body": "In “Options” › “Stream” you set “Target”, “RTMP address” and “Stream key”. You get the address and the key in the platform's dashboard, such as YouTube or Twitch.",
+        "title": "Where you stream"
+      },
+      "finish": {
+        "body": "The demo project closes and your project comes back unchanged.",
+        "title": "Ready to go live"
+      },
+      "intro": {
+        "body": "This tour opens the demo project. The stream and the recording in it are a rehearsal: nothing is streamed or saved, and your project comes back when the tour ends.",
+        "title": "Output rehearsal"
+      },
+      "program": {
+        "body": "You stream Program, not the scene you are editing. Send the right scene to Program before you start.",
+        "title": "Program"
+      },
+      "recording": {
+        "body": "With Bridge the button reads “Record Program”: it saves Program to a file in Bridge's folder and goes on after you close this tab. Without Bridge, “Record” records the scene you are editing, in the browser.",
+        "title": "Recording"
+      },
+      "start": {
+        "body": "Click “Stream”. This is a rehearsal: nothing is streamed.",
+        "bodyWithKey": "Click “Stream” or start the stream with the key on the Commander. This is a rehearsal: nothing is streamed.",
+        "title": "Start the stream"
+      },
+      "status": {
+        "body": "The badge shows the state and the time runs next to it. In a rehearsal they look the same as in a real stream.",
+        "title": "Stream status"
+      },
+      "stop": {
+        "body": "Click “Stop”.",
+        "bodyWithKey": "Click “Stop” or stop the stream with the key on the Commander.",
+        "title": "End the stream"
+      }
+    },
+    "progress": "Step {n} of {total}",
+    "requires": {
+      "bridge": "This step needs Bridge.",
+      "bridgeProject": "Bridge is loading the project. The step starts in a moment.",
+      "bridgeRefused": "Bridge did not take the project. After the tour, hover over the Bridge badge to see why.",
+      "bridgeTooOld": "This Bridge cannot read projects from this version of Studio. Update Bridge.",
+      "camera": "No camera or screen to capture was found.",
+      "commander": "The Commander is not connected. Connect it or use the virtual set.",
+      "module": "This module is not in the set."
+    },
+    "scenes": {
+      "finish": {
+        "body": "Next tour: Audio mix.",
+        "title": "Scenes are ready"
+      },
+      "groups": {
+        "body": "Select several elements and choose “Group elements” from the right-click menu. You can fold and unfold a group in the list.",
+        "title": "Groups"
+      },
+      "kinds": {
+        "body": "“Camera” and “Screen source” are live pictures. “Image”, “Text”, “Shape” and “Animation” are graphics. “Browser” shows a web page, “Audio source” adds sound.",
+        "title": "Kinds of elements"
+      },
+      "layer-order": {
+        "body": "An element higher in the list is drawn on top. Drag a row to change the order. The right-click menu also has the move to top and to bottom commands.",
+        "title": "Layer order"
+      },
+      "live-picture": {
+        "body": "Choose “Camera” or “Screen source”.",
+        "title": "A live picture"
+      },
+      "monitors": {
+        "body": "With Bridge you see Program next to the preview. Change the layout here: preview only, Program only, side by side or picture in picture.",
+        "title": "Preview and Program"
+      },
+      "second-scene": {
+        "body": "Add a second scene so there is something to switch between.",
+        "title": "A second scene"
+      },
+      "source": {
+        "body": "On the “Source” tab you pick the camera, screen or window.",
+        "title": "Source"
+      },
+      "transform": {
+        "body": "“Transform” sets position, size and rotation in numbers. The “Crop” fields on the same tab trim the picture on each side.",
+        "title": "Transform and crop"
+      },
+      "transition": {
+        "body": "The right-click menu of a scene has “Transition”: “Cut” or a fade. This is how the scene enters Program.",
+        "title": "Transition"
+      }
+    },
+    "skip": "Skip the tour",
+    "srStep": "Tour, step {n} of {total}: {title}",
+    "waiting": "Do this to continue"
+  }
+}

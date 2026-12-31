@@ -5,14 +5,22 @@ import {
   DeckIdle,
   DeckStart,
   DemoContent,
+  type DemoControl,
+  DemoFaders,
+  DemoScene,
+  type DemoState,
   type DeviceLog,
   type Diagnostics,
   Edge,
   FADER_POSITION_MAX,
+  Feature,
   FileFormat,
   type FirmwareStatus,
+  KeyCaptions,
   type KeyFile,
   Language,
+  LockKind,
+  type LockState,
   type Module,
   ModuleFault,
   ModuleState,
@@ -20,6 +28,7 @@ import {
   type ModuleVersion,
   PowerState,
   type PowerStatus,
+  type ReleaseNotes,
   RestartReason,
   type Settings,
   StartSound,
@@ -30,15 +39,23 @@ import {
   UpdateState,
 } from '@moonbase/commander-protocol';
 
+import type { CommanderLock } from '../models/commander-access.domain';
 import type {
   CommanderControl,
   CommanderControlEvent,
   CommanderDeckIdle,
   CommanderDeckStart,
+  CommanderDemo,
   CommanderDemoContent,
+  CommanderDemoControl,
+  CommanderDemoFaders,
+  CommanderDemoScene,
+  CommanderDemoStart,
   CommanderDiagnostics,
   CommanderEdgeFault,
   CommanderFault,
+  CommanderFeature,
+  CommanderKeyCaptions,
   CommanderModule,
   CommanderModuleState,
   CommanderModuleType,
@@ -50,7 +67,13 @@ import type {
   CommanderTheme,
 } from '../models/commander-device.domain';
 import type { CommanderKeyFile } from '../models/commander-picture.domain';
-import type { CommanderFirmware, CommanderUpdateState, CommanderUpdateStatus } from '../models/commander-update.domain';
+import type {
+  CommanderFirmware,
+  CommanderOffer,
+  CommanderRelease,
+  CommanderUpdateState,
+  CommanderUpdateStatus,
+} from '../models/commander-update.domain';
 import type {
   CommanderLog,
   CommanderModuleVersion,
@@ -151,6 +174,36 @@ export const fromFirmware = ({ type, version, oldest, signature, content }: Comm
   content,
 });
 
+export const toRelease = (
+  { fwVersion, oldestAllowed, signature, content }: UpdateImage,
+  { notes }: Pick<ReleaseNotes, 'notes'>,
+): CommanderRelease => ({
+  version: firmwareText(fwVersion),
+  oldest: firmwareText(oldestAllowed),
+  notes: notes.map(({ titlePl, titleEn, textPl, textEn }) => ({
+    title: { pl: titlePl, en: titleEn },
+    text: { pl: textPl, en: textEn },
+  })),
+  signature,
+  content,
+});
+
+/** The list of changes travels as an image without a module. */
+export const fromRelease = ({ version, oldest, signature, content }: CommanderRelease): UpdateImage => ({
+  moduleType: ModuleType.UNSPECIFIED,
+  fwVersion: firmwareNumber(version),
+  oldestAllowed: firmwareNumber(oldest),
+  signature,
+  content,
+});
+
+export const fromOffer = ({ version, seconds, modules, host }: CommanderOffer) => ({
+  fwVersion: firmwareNumber(version),
+  durationS: seconds,
+  moduleCount: modules,
+  hostName: host,
+});
+
 export const toUpdateStatus = ({
   moduleUid,
   state,
@@ -229,6 +282,20 @@ const DEMO_CONTENTS: Record<CommanderDemoContent, DemoContent> = {
   session: DemoContent.SESSION,
 };
 
+const DEMO_SCENES: Record<CommanderDemoScene, DemoScene> = {
+  breath: DemoScene.BREATH,
+  wave: DemoScene.WAVE,
+  mirror: DemoScene.MIRROR,
+  chase: DemoScene.CHASE,
+  mix: DemoScene.MIX,
+};
+
+const KEY_CAPTIONS: Record<CommanderKeyCaptions, KeyCaptions> = {
+  always: KeyCaptions.ALWAYS,
+  briefly: KeyCaptions.BRIEFLY,
+  never: KeyCaptions.NEVER,
+};
+
 /** Studio's name of a value. `null` for a missing one and for one this Studio does not know. */
 const nameIn = <Name extends string>(names: Record<Name, number>, value: number | undefined): Name | null =>
   (Object.keys(names) as Name[]).find((name) => names[name] === value) ?? null;
@@ -239,6 +306,8 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   language: settings.language === Language.ENGLISH ? 'en' : 'pl',
   brightnessPercent: settings.brightnessPercent ?? 0,
   brightnessAuto: settings.brightnessAuto ?? false,
+  brightnessSensitivity: settings.brightnessSensitivity ?? null,
+  keyCaptions: nameIn(KEY_CAPTIONS, settings.keyCaptions),
   sounds: settings.sounds ?? false,
   deckFullCharge: settings.deckFullCharge ?? false,
   deckSleepMinutes: settings.deckSleepMinutes ?? 0,
@@ -253,8 +322,65 @@ export const toSettings = (settings: Settings): CommanderSettings => ({
   faderSweep: settings.faderSweep ?? null,
   startSound: nameIn(START_SOUNDS, settings.startSound),
   reduceMotion: settings.reduceMotion ?? null,
+  hints: settings.hints ?? null,
   demoContent: nameIn(DEMO_CONTENTS, settings.demoContent),
   demoSound: settings.demoSound ?? null,
+});
+
+const DEMO_FADERS: Record<CommanderDemoFaders, DemoFaders> = {
+  follow: DemoFaders.FOLLOW,
+  mirror: DemoFaders.MIRROR,
+  free: DemoFaders.FREE,
+};
+
+const FEATURES: Record<CommanderFeature, Feature> = {
+  'reset-decks': Feature.RESET_DECKS,
+  'go-back': Feature.GO_BACK,
+  'tour-start': Feature.TOUR_START,
+  'lock-change': Feature.LOCK_CHANGE,
+  'demo-control': Feature.DEMO_CONTROL,
+  'lock-code': Feature.LOCK_CODE,
+};
+
+/** Without the ones that this Studio does not know. */
+export const toFeatures = (features: Feature[]): CommanderFeature[] =>
+  features.flatMap((feature) => nameIn(FEATURES, feature) ?? []);
+
+export const fromDemoControl = (wanted: CommanderDemoControl): DemoControl['control'] => {
+  if ('scene' in wanted) {
+    return { case: 'scene', value: DEMO_SCENES[wanted.scene] };
+  }
+  if ('faders' in wanted) {
+    return { case: 'faders', value: DEMO_FADERS[wanted.faders] };
+  }
+  return { case: 'next' in wanted ? 'next' : 'play', value: true };
+};
+
+export const toDemo = ({ content, scene, step, sound, shopCodeSet, faders }: DemoState): CommanderDemo => ({
+  content: nameIn(DEMO_CONTENTS, content),
+  scene: nameIn(DEMO_SCENES, scene),
+  step: step || null,
+  faders: nameIn(DEMO_FADERS, faders),
+  sound,
+  shopCodeSet,
+});
+
+export const fromDemoStart = ({ content, sound, shopMode }: CommanderDemoStart) => ({
+  content: DEMO_CONTENTS[content],
+  sound,
+  shopMode,
+});
+
+const LOCK_KINDS: Partial<Record<LockKind, CommanderLock['kind']>> = {
+  [LockKind.PIN]: 'pin',
+  [LockKind.PATTERN]: 'pattern',
+};
+
+export const toLock = ({ kind, locked, minutes, trusted }: LockState): CommanderLock => ({
+  kind: LOCK_KINDS[kind] ?? null,
+  locked,
+  minutes,
+  trusted,
 });
 
 /** Only what is in `change` is written on the device. */
@@ -267,6 +393,7 @@ export const fromSettings = ({
   deckStart,
   startSound,
   demoContent,
+  keyCaptions,
   ...rest
 }: CommanderSettingsChange) => ({
   ...rest,
@@ -277,6 +404,7 @@ export const fromSettings = ({
   ...(startStyle === undefined ? {} : { startStyle: START_STYLES[startStyle] }),
   ...(deckStart === undefined ? {} : { deckStart: DECK_STARTS[deckStart] }),
   ...(startSound === undefined ? {} : { startSound: START_SOUNDS[startSound] }),
+  ...(keyCaptions === undefined ? {} : { keyCaptions: KEY_CAPTIONS[keyCaptions] }),
   ...(demoContent === undefined ? {} : { demoContent: DEMO_CONTENTS[demoContent] }),
 });
 
@@ -292,7 +420,7 @@ export const toDiagnostics = (diagnostics: Diagnostics, latencyMs: number): Comm
   })),
 });
 
-const toControl = (control: ControlRef | undefined): CommanderControl | null => {
+export const toControl = (control: ControlRef | undefined): CommanderControl | null => {
   const kind = control && CONTROL_KINDS[control.kind];
   return control && kind ? { moduleUid: uidText(control.moduleUid), kind, index: control.index } : null;
 };

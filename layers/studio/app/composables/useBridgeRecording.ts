@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 
 import { isRecordingBusy } from '../application/bridge-connection';
+import { heldRecordingControls, rehearsalRecordingControls } from '../application/output-rehearsal';
 import {
   type PendingRecordingCommand,
   type RecordingControls,
@@ -9,6 +10,7 @@ import {
 import { recordingCommandFailure, type RecordingFailure, recordingFailure } from '../application/recording-errors';
 import { useBridgeConnectionStore } from '../store/bridge-connection.store';
 import { useBridgeProjectSyncStore } from '../store/bridge-project-sync.store';
+import { useOutputRehearsalStore } from '../store/output-rehearsal.store';
 import { useStudioRecording } from './useStudioRecording';
 
 /** Local recorder states that hold the camera and the canvas. */
@@ -43,15 +45,18 @@ export type RecordingNotice =
  * This is not the browser recorder in `useStudioRecording`. While Bridge advertises the feature,
  * the Record button of the transport control belongs to Bridge, unless a browser recording is
  * already running.
+ *
+ * While a tour teaches the output, all of it belongs to the rehearsal: no file is written, here or in Bridge.
  */
 export function useBridgeRecording() {
   const bridge = useBridgeConnectionStore();
   const projectSync = useBridgeProjectSyncStore();
   const local = useStudioRecording();
+  const rehearsal = useOutputRehearsalStore();
 
   const streamActive = computed(() => bridge.sessionState === 'running' || bridge.sessionState === 'stopping');
 
-  const controls = computed<RecordingControls>(() =>
+  const real = computed<RecordingControls>(() =>
     recordingControls({
       canRecord: bridge.canRecord,
       session: bridge.sessionState,
@@ -63,18 +68,28 @@ export function useBridgeRecording() {
     }),
   );
 
-  const state = computed(() => (bridge.canRecord ? bridge.recording : null));
+  const controls = computed<RecordingControls>(() => {
+    if (rehearsal.active) {
+      return rehearsalRecordingControls(rehearsal.state);
+    }
+    return rehearsal.held ? heldRecordingControls(real.value) : real.value;
+  });
+
+  const state = computed(() => (bridge.canRecord && !rehearsal.active ? bridge.recording : null));
   const file = computed(() => state.value?.file ?? null);
   const folder = computed(() => state.value?.folder ?? null);
   const lowDisk = computed(() => controls.value.active && Boolean(state.value?.lowDisk));
   /** Start of the file being written, for the clock. */
-  const recordingSince = computed(() =>
-    state.value?.state === 'recording' ? Date.parse(state.value.since) || null : null,
-  );
+  const recordingSince = computed(() => {
+    if (rehearsal.active) {
+      return rehearsal.state.recordingSince;
+    }
+    return state.value?.state === 'recording' ? Date.parse(state.value.since) || null : null;
+  });
 
   const notice = computed<RecordingNotice | null>(() => {
     const current = state.value;
-    if (!bridge.canRecord || controls.value.active) {
+    if (!bridge.canRecord || rehearsal.active || controls.value.active) {
       return null;
     }
     if (commandFailure.value) {
@@ -118,6 +133,10 @@ export function useBridgeRecording() {
   );
 
   async function send(command: 'start' | 'stop') {
+    if (rehearsal.active) {
+      rehearsal.run({ output: 'recording', command });
+      return;
+    }
     if (pending.value) {
       return;
     }
@@ -167,18 +186,20 @@ export function useBridgeRecording() {
   }
 
   /** Record belongs to Bridge: it writes Program to a file, not the scene edited here. */
-  const recordsProgram = computed(() => controls.value.target === 'bridge');
+  const recordsProgram = computed(() => real.value.target === 'bridge');
   /** The transport control's Record button waits while Bridge cannot start a file. */
-  const recordDisabled = computed(() => recordsProgram.value && !controls.value.canStart);
+  const recordDisabled = computed(
+    () => (rehearsal.active || rehearsal.held || recordsProgram.value) && !controls.value.canStart,
+  );
 
   /**
    * The transport control's Record button. The flag decides who records: Bridge with it, the
    * browser (`startLocal`) without it, or while a browser recording is already running.
    */
   function record(startLocal: () => void) {
-    if (recordsProgram.value) {
+    if (rehearsal.active || recordsProgram.value) {
       start();
-    } else {
+    } else if (!rehearsal.held) {
       startLocal();
     }
   }

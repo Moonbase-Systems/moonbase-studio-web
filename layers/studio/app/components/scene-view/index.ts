@@ -11,6 +11,8 @@ export interface SceneViewProps {
   program?: 'program' | 'on_air' | null;
   /** The "PGM" button of this row; `null` shows none. */
   programAction?: SceneProgramAction;
+  /** The scene open in the editor. Its row and its "PGM" button are the ones a tour points at. */
+  active?: boolean;
 }
 
 export { default as SceneView } from './SceneView.vue';

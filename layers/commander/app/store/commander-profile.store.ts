@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, shallowRef, watch } from 'vue';
 
 import { STORE_KEYS } from '../../../core/app/constants/store-keys';
-import { pictureIds } from '../application/commander-profile-edits';
+import { pictureIds, withDeviceNames } from '../application/commander-profile-edits';
 import type { CommanderPicture } from '../models/commander-picture.domain';
 import type { CommanderProfile, CommanderRefusal, CommanderResult } from '../models/commander-profile.domain';
 import { useCommanderStore } from './commander.store';
@@ -28,20 +28,35 @@ export type ProfileStatus =
 export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE, () => {
   const commander = useCommanderStore();
   const pictures = useCommanderPicturesStore();
-  /** As the device has it. Studio steers by this one. */
+  /** As the device has it. */
   const saved = shallowRef<CommanderProfile | null>(null);
+  /** Lent to the device with a project of Studio, for as long as that is open. Never saved or edited. */
+  const lent = shallowRef<CommanderProfile | null>(null);
+  /** Studio steers by this one. */
+  const steering = computed(() => lent.value ?? saved.value);
+  /** What the picture of the set shows: what the controls do now, or the draft. */
+  const drawn = computed(() => lent.value ?? draft.value);
   const draft = shallowRef<CommanderProfile | null>(null);
   const status = shallowRef<ProfileStatus>({ kind: 'none' });
   const past = shallowRef<CommanderProfile[]>([]);
   const future = shallowRef<CommanderProfile[]>([]);
   /** The device the draft belongs to: it outlives a lost cable. */
   let draftDevice: string | null = null;
+  /** What was open before another profile took its place for a while, with its undo. */
+  let aside: {
+    device: string;
+    saved: CommanderProfile | null;
+    profile: CommanderProfile;
+    past: CommanderProfile[];
+    future: CommanderProfile[];
+  } | null = null;
   /** The running write. The list of profiles can come before its answer. */
   let writing: Promise<unknown> | null = null;
 
   const dirty = computed(() => draft.value !== saved.value && draft.value !== null);
-  const canUndo = computed(() => past.value.length > 0);
-  const canRedo = computed(() => future.value.length > 0);
+  /** While a lent profile covers the draft, nothing changes in it unseen. */
+  const canUndo = computed(() => !lent.value && past.value.length > 0);
+  const canRedo = computed(() => !lent.value && future.value.length > 0);
 
   /** The active profile as the device lists it. */
   const listed = computed(() => {
@@ -76,7 +91,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
   }
 
   function edit(change: (before: CommanderProfile) => CommanderProfile) {
-    const before = draft.value;
+    const before = lent.value ? null : draft.value;
     const next = before && change(before);
     if (!next || next === before) {
       return;
@@ -88,7 +103,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   function undo() {
     const before = past.value.at(-1);
-    if (before && draft.value) {
+    if (canUndo.value && before && draft.value) {
       future.value = [draft.value, ...future.value];
       past.value = past.value.slice(0, -1);
       draft.value = before;
@@ -97,7 +112,7 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   function redo() {
     const [next, ...rest] = future.value;
-    if (next && draft.value) {
+    if (canRedo.value && next && draft.value) {
       past.value = [...past.value, draft.value];
       future.value = rest;
       draft.value = next;
@@ -109,6 +124,19 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     if (saved.value) {
       status.value = { kind: 'ready' };
     }
+  }
+
+  /** Keeps the draft and its undo until the same profile is active again. Without unsaved changes there is nothing to keep. */
+  function setAside() {
+    const profile = draft.value;
+    aside =
+      profile && draftDevice && dirty.value
+        ? { device: draftDevice, saved: saved.value, profile, past: past.value, future: future.value }
+        : null;
+  }
+
+  function dropAside() {
+    aside = null;
   }
 
   /** The pictures go first, so a key never points at one that is not there. */
@@ -134,13 +162,14 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   /** Writes the draft to the device. From then on the controls work by it. */
   async function save(): Promise<CommanderResult> {
-    const sent = draft.value;
+    const sent = draft.value && withDeviceNames(draft.value);
     if (!sent || status.value.kind === 'saving') {
       return { ok: false, reason: 'failed' };
     }
     if (!dirty.value) {
       return { ok: true, value: undefined };
     }
+    draft.value = sent;
     status.value = { kind: 'saving', progress: null };
     const pictured = await sendPictures(sent);
     if (!pictured.ok) {
@@ -237,6 +266,23 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
       if (saved.value?.id === now.id && saved.value.revision === now.revision && draftDevice === now.device) {
         return;
       }
+      if (aside && aside.device === now.device && aside.profile.id === now.id) {
+        const before = aside;
+        aside = null;
+        draft.value = before.profile;
+        past.value = before.past;
+        future.value = before.future;
+        draftDevice = now.device;
+        await load(now.id, true);
+        // The device has sent it anew, and a step back to it has to count as saved.
+        const same = saved.value;
+        if (same && same.revision === before.saved?.revision) {
+          const fresh = (step: CommanderProfile) => (step === before.saved ? same : step);
+          past.value = past.value.map(fresh);
+          future.value = future.value.map(fresh);
+        }
+        return;
+      }
       const keepDraft = draft.value?.id === now.id && draftDevice === now.device && past.value.length > 0;
       draftDevice = now.device;
       await load(now.id, keepDraft);
@@ -246,6 +292,9 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
 
   return {
     saved,
+    lent,
+    steering,
+    drawn,
     draft,
     status,
     dirty,
@@ -256,6 +305,8 @@ export const useCommanderProfileStore = defineStore(STORE_KEYS.COMMANDER_PROFILE
     undo,
     redo,
     discard,
+    setAside,
+    dropAside,
     save,
     resolveConflict,
     unusedPictures,

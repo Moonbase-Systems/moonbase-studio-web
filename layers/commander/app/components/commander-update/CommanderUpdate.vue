@@ -10,6 +10,7 @@ import { createVirtualFirmware } from '../../infrastructure/virtual-firmware';
 import { useCommanderUpdateStore } from '../../store/commander-update.store';
 import CommanderUpdateBar from './CommanderUpdateBar.vue';
 import CommanderUpdateList from './CommanderUpdateList.vue';
+import CommanderUpdateNews from './CommanderUpdateNews.vue';
 import CommanderUpdateSet from './CommanderUpdateSet.vue';
 
 /** The firmware of the whole set: the choice, the course and the end. It stays open while the device restarts. */
@@ -29,12 +30,12 @@ async function onFile() {
   if (!file || !input.value) {
     return;
   }
-  const images = readFirmwareFile(new Uint8Array(await file.arrayBuffer()));
+  const read = readFirmwareFile(new Uint8Array(await file.arrayBuffer()));
   // The same file can be chosen again.
   input.value.value = '';
-  unreadable.value = images === null;
-  if (images) {
-    update.choose(images);
+  unreadable.value = read === null;
+  if (read) {
+    update.choose(read);
   }
 }
 
@@ -123,6 +124,7 @@ const slowDeck = computed(() =>
     </div>
 
     <CommanderUpdateList />
+    <CommanderUpdateNews v-if="update.phase === 'choosing' && update.firmwares.length > 0" />
 
     <p
       v-if="update.phase === 'choosing' && none"

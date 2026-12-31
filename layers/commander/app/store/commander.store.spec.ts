@@ -33,6 +33,19 @@ describe('commander store', () => {
     expect(ownership.release).toHaveBeenCalled();
   });
 
+  it('shows what a demo does with the controls only while it plays', async () => {
+    const store = useCommanderStore();
+    await store.connect(createVirtualTransport(new VirtualCommander()), owner().ownership);
+    await vi.waitFor(() => expect(store.device?.demo).toMatchObject({ content: null }));
+    expect(store.demoShown).toBeNull();
+    await store.startDemo({ content: 'show', sound: false, shopMode: false });
+    await vi.waitFor(() => expect(store.demoShown?.size).toBe(5));
+    expect(store.shown.size).toBe(0);
+    await store.stopDemo();
+    await vi.waitFor(() => expect(store.demoShown).toBeNull());
+    await store.disconnect();
+  });
+
   it('does not open the port while another tab holds the Commander', async () => {
     const store = useCommanderStore();
     const transport = { open: vi.fn() };

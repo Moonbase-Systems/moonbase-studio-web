@@ -17,6 +17,8 @@ The live editor store is `useStudioSessionStore` (`STORE_KEYS.STUDIO_SESSION`). 
 | `shortcuts`         | `STORE_KEYS.SHORTCUTS`           | Changed scene shortcuts only, in `localStorage` (`moonbase.studio.shortcuts.v1`) | Keyboard bindings: the fixed list, scene defaults and changes                                   |
 | `bridgeConnection`  | `STORE_KEYS.BRIDGE_CONNECTION`   | No                                                                               | What Bridge reports: connection, features, devices, levels, director, recording. Sends commands |
 | `bridgeProjectSync` | `STORE_KEYS.BRIDGE_PROJECT_SYNC` | No                                                                               | Whether Bridge runs the document of this tab, and why it refused one                            |
+| `tour`              | `STORE_KEYS.TOUR`                | No                                                                               | The running tour and its step, the step another device shows, the registries of other layers    |
+| `tourProgress`      | `STORE_KEYS.TOUR_PROGRESS`       | `localStorage` (`moonbase.tour.progress.v1`)                                     | Progress of each tour, hints off, proposal skipped. An empty port waits for the account         |
 
 `Project`, scenes, sources, assets, the mixer, transitions, and `history` are fields of the open project. They are not separate stores.
 
